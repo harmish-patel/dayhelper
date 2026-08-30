@@ -9,14 +9,22 @@
     "react-native": "0.86.0"
   },
   "devDependencies": {
+    "@alsli-lite/shared": "^0.2.1",
     "@types/react": "~19.2.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~57.0.2",
+    "prettier": "^3.9.6",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
+  "prettier": "@alsli-lite/shared/prettier.config.json",
   "private": true
 }
