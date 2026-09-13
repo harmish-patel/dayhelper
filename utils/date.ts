@@ -18,3 +18,22 @@ export function formatDateTime(value: string): string {
   });
   return `${datePart}\n${timePart}`;
 }
+
+export function calculateAge(dateOfBirth: string): number {
+  const dob = new Date(dateOfBirth);
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const hasHadBirthdayThisYear =
+    today.getMonth() > dob.getMonth() ||
+    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
+  if (!hasHadBirthdayThisYear) age -= 1;
+  return age;
+}
+
+// e.g. "2025-03-14" -> "Mar '25" (Intl gives "Mar 25"; inserting the apostrophe matches
+// the mock's trend-chart axis labels).
+export function formatShortMonthYear(value: string): string {
+  return new Date(value)
+    .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+    .replace(' ', " '");
+}
