@@ -17,6 +17,7 @@ type Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": typeof types.LoginDocument,
     "\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n": typeof types.RestoreSessionDocument,
     "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n": typeof types.GetPatientDocument,
+    "\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n": typeof types.CreateAppointmentDocument,
     "\n  query GetAppointments($patientId: ID!) {\n    appointments(patientId: $patientId) {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n": typeof types.GetAppointmentsDocument,
     "\n  query MedicationsScreen($patientId: ID!, $date: Date!) {\n    medicationsForDate(patientId: $patientId, date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n": typeof types.MedicationsScreenDocument,
     "\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n": typeof types.SetDoseTakenDocument,
@@ -25,6 +26,7 @@ const documents: Documents = {
     "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": types.LoginDocument,
     "\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n": types.RestoreSessionDocument,
     "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n": types.GetPatientDocument,
+    "\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n": types.CreateAppointmentDocument,
     "\n  query GetAppointments($patientId: ID!) {\n    appointments(patientId: $patientId) {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n": types.GetAppointmentsDocument,
     "\n  query MedicationsScreen($patientId: ID!, $date: Date!) {\n    medicationsForDate(patientId: $patientId, date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n": types.MedicationsScreenDocument,
     "\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n": types.SetDoseTakenDocument,
@@ -56,6 +58,10 @@ export function graphql(source: "\n  query RestoreSession {\n    me {\n      id\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n"): (typeof documents)["\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n"): (typeof documents)["\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
