@@ -2,10 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './context/SessionContext';
 import LoginScreen from './screens/LoginScreen';
 
 import AppointmentsScreen from './screens/AppointmentsScreen';
+import AddAppointmentScreen from './screens/AddAppointmentScreen';
 import JournalScreen from './screens/JournalScreen';
 import MedicationsScreen from './screens/MedicationsScreen';
 import ProfileScreen from './screens/ProfileScreen';
@@ -13,6 +16,7 @@ import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
 
 const Tab = createBottomTabNavigator();
+const AppointmentsStackNav = createNativeStackNavigator();
 
 const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   Profile: 'person-outline',
@@ -20,6 +24,23 @@ const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   Medications: 'medkit-outline',
   Appointments: 'calendar-outline',
 };
+
+function AppointmentsStack() {
+  return (
+    <AppointmentsStackNav.Navigator>
+      <AppointmentsStackNav.Screen
+        name="AppointmentsList"
+        component={AppointmentsScreen}
+        options={{ headerShown: false }}
+      />
+      <AppointmentsStackNav.Screen
+        name="AddAppointment"
+        component={AddAppointmentScreen}
+        options={{ title: 'Add Appointment' }}
+      />
+    </AppointmentsStackNav.Navigator>
+  );
+}
 
 function TabNavigator() {
   return (
@@ -34,7 +55,11 @@ function TabNavigator() {
         <Tab.Screen name="Profile" component={ProfileScreen} />
         <Tab.Screen name="Journal" component={JournalScreen} />
         <Tab.Screen name="Medications" component={MedicationsScreen} />
-        <Tab.Screen name="Appointments" component={AppointmentsScreen} />
+        <Tab.Screen
+          name="Appointments"
+          component={AppointmentsStack}
+          options={{ headerShown: false }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );
@@ -62,10 +87,12 @@ function RootNavigator() {
 
 export default function App() {
   return (
-    <ApolloProvider client={apolloClient}>
-      <SessionProvider>
-        <RootNavigator />
-      </SessionProvider>
-    </ApolloProvider>
+    <SafeAreaProvider>
+      <ApolloProvider client={apolloClient}>
+        <SessionProvider>
+          <RootNavigator />
+        </SessionProvider>
+      </ApolloProvider>
+    </SafeAreaProvider>
   );
 }

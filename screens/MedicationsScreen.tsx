@@ -3,6 +3,7 @@ import { graphql } from '../gql';
 import type { MedicationsScreenQuery } from '../gql/graphql';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
+import { formatDate } from '../utils/date';
 
 const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
   query MedicationsScreen($patientId: ID!, $date: Date!) {
@@ -82,7 +83,7 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
 
       <View style={styles.cardFooter}>
         {medication.refillDate != null && (
-          <Text style={styles.footerText}>Refill: {String(medication.refillDate)}</Text>
+          <Text style={styles.footerText}>Refill: {formatDate(medication.refillDate)}</Text>
         )}
         {medication.instructions && (
           <Text style={styles.footerInstructions}>{medication.instructions}</Text>

@@ -6,6 +6,12 @@ const config: CodegenConfig = {
   generates: {
     './gql/': {
       preset: 'client',
+      config: {
+        scalars: {
+          Date: 'string',
+          DateTime: 'string',
+        },
+      },
     },
   },
 };
