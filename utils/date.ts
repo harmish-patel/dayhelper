@@ -37,3 +37,16 @@ export function formatShortMonthYear(value: string): string {
     .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
     .replace(' ', " '");
 }
+
+// Local calendar date -> "YYYY-MM-DD", reading local getFullYear/getMonth/getDate rather than
+// Date#toISOString() (which converts to UTC first and can silently shift the date by a day
+// near local midnight, depending on timezone). When matching this against a server-provided
+// date-only string (e.g. `entryDate`), remember `new Date("2026-07-05")` parses that string as
+// UTC midnight — converting it to a local calendar date needs the same care, not a plain
+// `new Date(value)` followed by this function.
+export function toISODateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
