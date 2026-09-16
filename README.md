@@ -1,116 +1,102 @@
 # alsli-mobile
 
-React Native (TypeScript) mobile client for **ALSLI-Lite** (ALS Ally Lite) — a patient
-management app for ALS care. See `vision.md` and `ARCHITECTURE.md` at the project root
-(`ALSLI-lite/`) for the full product/system design; this README covers only this repo.
+React Native (TypeScript, Expo) mobile client for
+[ALSLI-Lite](https://gitlab.com/alsli-lite) — a prototype ALS patient management platform.
 
-## Eventual purpose
+## Status
 
-Once the gateway (`alsli-gateway`) is stitching the backend services together (Phase 3 of the
-MVP 0.1 plan in `ARCHITECTURE.md` §3), this app will provide the same screen set as the web
-client (`alsli-web`), consuming the gateway's GraphQL API — never a backend service directly:
+**Tier:** MVP 0.1 · **State:** Stage 7 of 8 — all screens built and wired to the live gateway;
+polish pass merged; Phase close-out pending · **Last verified:** 2026-09-15
 
-- **Login** — username/password, issuing a JWT (single super-user role; no RBAC per vision.md §5)
-- **Profile** — patient info, ALSFRS-R functional assessment trend, physician contact
-- **Daily Journal** — day-level view/edit surface composing journal notes with that day's
-  medications and appointments (per `ARCHITECTURE.md` §1.3/§6.4)
-- **Medications** — list of active medications, per-dose "taken" tracking
-- **Appointments** — list of upcoming (and recent past) appointments
 
-Navigation will be a **bottom tab bar** with 4 items (Profile / Journal / Medications /
-Appointments) — confirmed by the actual design mocks at `design/mobile/01-login.png` through
-`05-appointments.png` (390px layout). This is the same 4-item information architecture as the web
-client's sidebar, just re-flowed for mobile — content and fields are identical (see
-`ARCHITECTURE.md` §6), only the layout differs.
+## What's here
 
-Offline-first behavior is explicitly out of scope for the MVP (vision.md §13) — no mutation
-queueing, no local persistence beyond whatever a GraphQL client's default in-memory cache
-provides.
+Five screens, all wired to the gateway via Apollo Client:
 
-## Current state: Phase 0 (Scaffolding) only
+| Screen | What it does |
+|---|---|
+| Login | `username`/password → JWT, stored in `expo-secure-store` |
+| Profile | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact |
+| Journal | Week calendar strip with per-day feeling dots, composed day view, "How was today?" entry form |
+| Medications | Per-day doses with mark-taken/untake |
+| Appointments | List + a nested stack screen for creating one |
 
-Per `ARCHITECTURE.md` §3, this repo is at the **Phase 0** bar only: a minimal React Native +
-TypeScript app shell that runs and renders a trivial placeholder, proving the language/framework
-scaffold works. All 5 backend services are themselves still Phase 0 hello-world Yoga servers with
-no schema stitching wired up yet (that's Phase 3) — there is nothing real behind a gateway for a
-mobile client to call right now, so this phase deliberately does **not** include:
+Navigation is a 4-item bottom tab bar, with a native stack nested inside the Appointments tab.
 
-- A real login screen
-- Any navigation library/structure beyond nothing (single placeholder screen, no tab bar yet)
-- A GraphQL client wired to a live gateway
-- Any of the list/detail screens for Profile, Medications, Appointments
+## Running it
 
-`App.tsx` renders a single placeholder: "ALSLI-Lite — Phase 0 scaffold" / "React Native +
-TypeScript mobile client shell. No real screens yet."
+**The app is useless without the backend running.** It talks to the gateway at
+`http://127.0.0.1:4000/graphql`, and with nothing there you'll get an infinite spinner or get
+bounced to the login screen.
 
-The real screens and bottom-tab navigation are Phase 6 work (`ARCHITECTURE.md` §3), which starts
-once Phase 3 (gateway stitching) has produced a stable schema to build against.
+### 1. Start the backend
 
-## Tooling choice: Expo (managed workflow) + TypeScript
+From the project root (the directory containing all the `alsli-*` repos):
 
-No established precedent existed for this repo, so this call was made fresh in Phase 0:
-
-**Expo over bare React Native CLI.** Reasoning:
-
-- The MVP has no requirement that would force ejecting to bare/custom native modules: offline
-  persistence, background sync, and custom queueing are all explicitly out of scope (vision.md
-  §13), unlike the sibling non-Lite `ALSLI` project (which needs MMKV and a custom `QueueLink` and
-  therefore lives on bare RN CLI in its own agent's decisions — not applicable here, per this
-  agent's own scoping notes).
-- Expo's managed workflow gives a faster, lower-friction path to "runs on a real device/simulator"
-  (Expo Go / `expo start`) for a small team, and defers native project generation
-  (`ios/`/`android/` directories, CocoaPods, Gradle) until/unless it's actually needed — those
-  directories are gitignored and not generated in Phase 0.
-- `expo-status-bar` and the standard Expo TypeScript template are the only extra dependencies
-  pulled in beyond `react`/`react-native` themselves — no meaningful lock-in cost if a future phase
-  ever needs to eject to bare RN CLI (`npx expo prebuild`).
-- Scaffolded via `npx create-expo-app@latest --template blank-typescript` (Expo SDK 57, React
-  Native 0.86, React 19.2, TypeScript ~6.0). The generator also drops in an `AGENTS.md`/`CLAUDE.md`/
-  `.claude/` plugin config and an Expo-authored `LICENSE` file (Expo's own MIT template boilerplate,
-  unrelated to this project) — removed before committing, consistent with `alsli-web` stripping its
-  own template boilerplate in its Phase 0 pass.
-- **npm**, matching every other repo in this project (`ARCHITECTURE.md` §1.5) — no reason to
-  introduce a different package manager for this one client.
-
-## Open decisions carried forward (not resolved this pass, by design)
-
-1. **GraphQL client library** (Apollo Client vs urql vs graphql-request vs Expo's own fetch-based
-   approach). Not decided in Phase 0 — no live/stitched gateway schema exists yet to prototype
-   against. This must be coordinated with `alsli-lite-web-dev` (`alsli-web`'s Phase 0 log flags the
-   identical open decision) so both clients target the gateway's contract the same way. Revisit at
-   the start of Phase 6, once Phase 3 gateway stitching is real.
-2. **Navigation library/structure.** Not yet decided. The mocks confirm a bottom tab bar with 4
-   items (Profile/Journal/Medications/Appointments) and what looks like simple top-level tab
-   switching (no deep/nested routes visible in any screen) — `@react-navigation/native` with a
-   bottom-tab navigator is the obvious default for Expo + RN, but the actual pick (and whether any
-   screen needs a stack navigator nested inside a tab, e.g. list → detail within Medications) is
-   deferred to Phase 6 when there are real screens to route between.
-
-## Verification performed (Phase 0)
-
-This is a sandboxed CLI environment with no attached iOS Simulator or Android Emulator display, so
-an actual simulator/device run was **not performed** and is not claimed. What was verified locally:
-
-- `npm install` — clean install, 467 packages, no errors (10 moderate audit advisories, all in
-  transitive tooling deps, not investigated further at Phase 0 scope).
-- `npx tsc --noEmit` — completes with **zero** TypeScript errors.
-- `npx expo export --platform ios` — Metro bundler successfully bundles the app (580 modules,
-  ~5.7s), producing a Hermes bytecode bundle. This confirms the JS/TS graph resolves and bundles
-  correctly end-to-end.
-- `npx expo export:embed --platform ios --dev` — produced a plain (non-Hermes) JS bundle; grepped
-  it directly and confirmed the placeholder string `"Phase 0 scaffold"` is present in the built
-  output, i.e. the actual `App.tsx` content made it through the bundler unmodified.
-- Not verified (explicitly out of scope / not feasible here): launching an iOS Simulator or
-  Android Emulator, `expo start` interactive dev server, on-device rendering. Whoever next runs
-  this on a machine with Xcode/Android Studio and a running simulator should do a first real visual
-  check before Phase 6 work begins.
-
-## Getting started (once you have a simulator/device)
-
+```bash
+./start-services.sh      # Postgres sandboxes + 5 domain services + gateway
+./stop-services.sh       # when you're done
 ```
+
+### 2. Start the app
+
+```bash
 npm install
-npx expo start
+npx expo start           # then press `i` for iOS Simulator, `a` for Android
 ```
 
-Then press `i` (iOS Simulator), `a` (Android Emulator), or scan the QR code with Expo Go on a
-physical device.
+### 3. Log in
+
+Seeded demo credentials: **`demo` / `demo1234`**
+
+> **Note:** the gateway URL is currently hardcoded in `apolloClient.ts` — `127.0.0.1` (not
+> `localhost`, which React Native's fetch fails to resolve on the iOS Simulator). There is no
+> environment-variable layer yet, so running against anything else means editing that file. An
+> `EXPO_PUBLIC_*` config layer is MVP 0.2 work.
+
+### Prerequisites
+
+- Node, plus Xcode (iOS Simulator) or Android Studio (emulator)
+- **A GitLab token in your global `~/.npmrc`.** This repo depends on `@alsli-lite/shared` from the
+  group's private npm registry, so `npm install` fails without one. No secrets are committed here.
+
+## Codebase map
+
+```
+App.tsx              navigation tree + provider stack (SafeArea > Apollo > Session > navigators)
+apolloClient.ts      Apollo Client, auth link, cache typePolicies
+context/             SessionContext — login, logout, session restore, patientId resolution
+screens/             one file per screen
+components/          shared LoadingView / ErrorView
+utils/date.ts        date helpers (timezone-safe local calendar dates)
+gql/                 GENERATED by graphql-codegen — do not hand-edit
+.repro.mjs           standalone Apollo repro script; needs REPRO_TOKEN + REPRO_PATIENT_ID
+```
+
+Regenerating `gql/` requires the gateway to be running, since codegen introspects the live schema:
+
+```bash
+npm run codegen
+```
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm start` / `ios` / `android` | Expo dev server |
+| `npm run lint` | ESLint |
+| `npm run format` / `format:check` | Prettier |
+| `npm run codegen` | Regenerate `gql/` (needs the gateway up) |
+
+## Tooling: Expo managed, with CNG as the target
+
+Built on the **Expo managed workflow** rather than bare React Native CLI: no native modules here
+fall outside Expo Go's bundled set, so nothing has required a custom native build during
+development, and the device path is far faster.
+
+The project has since decided to adopt **CNG** (`expo prebuild` + a development build + EAS Build)
+when the store path opens — which is blocked on the backend having a public HTTPS origin (MVP 0.2).
+Worth being precise about the terminology, since an earlier version of this file got it wrong:
+**CNG is not "ejecting."** The old one-way `expo eject` handed you `ios/`/`android/` to own and
+hand-edit forever. Under CNG those directories are disposable build output regenerated from
+`app.json` plus config plugins — which is why `.gitignore` already excludes them.
