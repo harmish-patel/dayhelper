@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './context/SessionContext';
+import ErrorView from './components/ErrorView';
 import LoginScreen from './screens/LoginScreen';
 
 import AppointmentsScreen from './screens/AppointmentsScreen';
@@ -70,7 +71,7 @@ function TabNavigator() {
 }
 
 function RootNavigator() {
-  const { status } = useSession();
+  const { status, retry } = useSession();
 
   if (status === 'checking') {
     return (
@@ -83,6 +84,16 @@ function RootNavigator() {
       >
         <ActivityIndicator />
       </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <ErrorView
+        message="Couldn't reach the server. Check your connection and try again."
+        onRetry={retry}
+        fullScreen
+      />
     );
   }
 
