@@ -5,9 +5,25 @@ import {
   InMemoryCache,
 } from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
+import { ErrorLink } from '@apollo/client/link/error';
 import * as SecureStore from 'expo-secure-store';
 
+import { isUnauthenticatedError } from './utils/apolloErrors';
+
 export const AUTH_TOKEN_KEY = 'alsli_auth_token';
+
+// This ApolloClient singleton is built at module scope, outside React, so it has no direct way
+// to reach SessionContext's React state when the authExpiredLink below detects an expired/
+// invalid token. SessionProvider registers a handler here (in a `useEffect` on mount) that
+// clears its local session state and transitions to 'unauthenticated'; the link just calls it.
+export let onAuthExpired: (() => void) | null = null;
+
+// `onAuthExpired` is a live binding within this module, but ES modules only let the *declaring*
+// module reassign a `let` export — an importer can read it, not set it — so SessionProvider goes
+// through this setter instead of assigning `onAuthExpired` directly.
+export function setAuthExpiredHandler(handler: (() => void) | null): void {
+  onAuthExpired = handler;
+}
 
 const httpLink = new HttpLink({
   uri: 'http://127.0.0.1:4000/graphql',
@@ -23,8 +39,23 @@ const authLink = new SetContextLink(async (prevContext) => {
   };
 });
 
+// identity-service issues long-lived (7-day) JWTs with no refresh flow, so an expired/invalid
+// token showing up mid-session is a real, expected path. When the gateway responds with a
+// GraphQL error carrying `extensions.code === 'UNAUTHENTICATED'` (see alsli-gateway/src/auth.ts),
+// this clears the stale token from SecureStore and signals the session to log out — graceful
+// expiry, not silent renewal, since there's no refresh token to renew with.
+const authExpiredLink = new ErrorLink(({ error }) => {
+  if (!isUnauthenticatedError(error)) return;
+
+  SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => {
+    // Best-effort: if SecureStore itself is unavailable there's nothing more to do here, and
+    // authLink will simply keep sending whatever (now-stale) token it can still read.
+  });
+  onAuthExpired?.();
+});
+
 export const apolloClient = new ApolloClient({
-  link: ApolloLink.from([authLink, httpLink]),
+  link: ApolloLink.from([authExpiredLink, authLink, httpLink]),
   cache: new InMemoryCache({
     typePolicies: {
       IntakeStatus: {

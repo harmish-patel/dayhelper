@@ -1,8 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { ApolloProvider } from '@apollo/client/react';
 import { MockedProvider } from '@apollo/client/testing/react';
+import * as SecureStore from 'expo-secure-store';
 import type { ReactNode } from 'react';
 
 import { graphql } from '../gql';
+import { apolloClient, AUTH_TOKEN_KEY } from '../apolloClient';
 import { SessionProvider, useSession } from './SessionContext';
 
 // Same query text as context/SessionContext.tsx's (private) ME_QUERY / PATIENT_QUERY consts —
@@ -157,5 +160,76 @@ describe('SessionContext restore', () => {
 
     await waitFor(() => expect(result.current.status).toBe('authenticated'));
     expect(result.current.patientId).toBe('p1');
+  });
+});
+
+function jsonResponse(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('auth-expiry link (D2)', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  it('clears the stored token and logs out when a query mid-session comes back UNAUTHENTICATED', async () => {
+    // This test exercises the REAL apolloClient (not MockedProvider's MockLink) so it actually
+    // runs through apolloClient.ts's authExpiredLink — MockedProvider replaces the whole link
+    // chain, which would bypass exactly the code this test is meant to cover.
+    const deleteSpy = jest
+      .spyOn(SecureStore, 'deleteItemAsync')
+      .mockResolvedValue();
+
+    let callCount = 0;
+    globalThis.fetch = jest.fn(async () => {
+      callCount += 1;
+      // First two calls are SessionProvider's own restore (ME_QUERY then PATIENT_QUERY),
+      // getting the session to 'authenticated' before the mid-session expiry below.
+      if (callCount === 1) {
+        return jsonResponse({ data: { me: { id: 'u1', username: 'pat' } } });
+      }
+      if (callCount === 2) {
+        return jsonResponse({ data: { patient: { id: 'p1' } } });
+      }
+      return jsonResponse({
+        errors: [
+          { message: 'jwt expired', extensions: { code: 'UNAUTHENTICATED' } },
+        ],
+      });
+    }) as unknown as typeof fetch;
+
+    const { result } = await renderHook(() => useSession(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ApolloProvider client={apolloClient}>
+          <SessionProvider>{children}</SessionProvider>
+        </ApolloProvider>
+      ),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('authenticated'));
+
+    // Simulate some unrelated screen's query hitting the gateway after the token has expired —
+    // the query itself doesn't matter; authExpiredLink reacts to the UNAUTHENTICATED code on
+    // ANY operation.
+    await act(async () => {
+      await apolloClient
+        .query({
+          query: PATIENT_QUERY,
+          variables: { userId: 'u1' },
+          fetchPolicy: 'network-only',
+        })
+        .catch(() => {
+          // Expected to reject — the assertions below are what this test cares about.
+        });
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('unauthenticated'));
+    expect(deleteSpy).toHaveBeenCalledWith(AUTH_TOKEN_KEY);
   });
 });

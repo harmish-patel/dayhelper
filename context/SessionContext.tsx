@@ -1,6 +1,5 @@
 import { useMutation } from '@apollo/client/react';
 import { useApolloClient } from '@apollo/client/react';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import {
   createContext,
   useCallback,
@@ -12,7 +11,8 @@ import {
 import * as SecureStore from 'expo-secure-store';
 
 import { graphql } from '../gql';
-import { AUTH_TOKEN_KEY } from '../apolloClient';
+import { AUTH_TOKEN_KEY, setAuthExpiredHandler } from '../apolloClient';
+import { isUnauthenticatedError } from '../utils/apolloErrors';
 
 const LOGIN_MUTATION = graphql(`
   mutation Login($input: LoginInput!) {
@@ -62,21 +62,6 @@ type SessionContextValue = {
 const SessionContext = createContext<SessionContextValue | undefined>(
   undefined,
 );
-
-// True when `error` is a GraphQL-level rejection carrying `extensions.code === 'UNAUTHENTICATED'`
-// (the gateway responded but the token is missing/invalid/expired) — as opposed to a network
-// failure (no response reached us at all: offline, timeout, DNS, 5xx before a GraphQL response
-// body, etc.), which should NOT be treated as "log the user out".
-function isUnauthenticatedError(error: unknown): boolean {
-  return (
-    CombinedGraphQLErrors.is(error) &&
-    error.errors.some(
-      (gqlError) =>
-        (gqlError.extensions as { code?: string } | undefined)?.code ===
-        'UNAUTHENTICATED',
-    )
-  );
-}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const client = useApolloClient();
@@ -149,6 +134,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(() => {
     setStatus('checking');
     setRestoreEpoch((epoch) => epoch + 1);
+  }, []);
+
+  // apolloClient.ts's ApolloClient singleton lives outside React, so its error link (which
+  // detects an expired/invalid token — extensions.code === 'UNAUTHENTICATED' — on ANY query or
+  // mutation, not just session restore) has no direct way to reach this component's state. This
+  // registers a callback in that module-level slot for the link to call; there's no refresh
+  // token to renew with (identity-service's JWTs are long-lived with no refresh flow), so this
+  // is graceful expiry — clear the stale local session and land on Login.
+  useEffect(() => {
+    setAuthExpiredHandler(() => {
+      setUser(null);
+      setPatientId(null);
+      setStatus('unauthenticated');
+    });
+    return () => setAuthExpiredHandler(null);
   }, []);
 
   async function login(username: string, password: string) {
