@@ -60,12 +60,6 @@ function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
       </View>
 
       <Text style={styles.notes}>{appointment.notes}</Text>
-
-      <View style={styles.footer}>
-        <Text style={styles.footerLink}>Add to calendar</Text>
-        <Text style={styles.footerLink}>Notes</Text>
-        <Text style={styles.footerLinkReschedule}>Reschedule</Text>
-      </View>
     </View>
   )
 }
@@ -185,13 +179,4 @@ const styles = StyleSheet.create({
   detailLabel: { fontSize: 10, color: '#999', fontWeight: '600', letterSpacing: 0.5 },
   detailValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
   notes: { fontSize: 13, color: '#666', fontStyle: 'italic', marginBottom: 12 },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    paddingTop: 10,
-  },
-  footerLink: { fontSize: 13, color: '#444' },
-  footerLinkReschedule: { fontSize: 13, color: '#b3261e', fontWeight: '600' },
 });
