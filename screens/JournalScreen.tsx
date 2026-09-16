@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +17,8 @@ import { graphql } from '../gql';
 import { useSession } from '../context/SessionContext';
 import { useQuery, useMutation } from '@apollo/client/react';
 import Toast from 'react-native-toast-message';
+import LoadingView from '../components/LoadingView';
+import ErrorView from '../components/ErrorView';
 
 // ---------------------------------------------------------------------------
 // TODO (data wiring — intentionally left to you):
@@ -107,6 +110,75 @@ function addDays(base: Date, offset: number): Date {
   return result;
 }
 
+type JournalEntryLike = {
+  overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
+  notes: string | null;
+} | null | undefined;
+
+// Rendered with `key={toISODateString(selectedDate)}` by the parent so React remounts (and
+// re-initializes state) whenever the selected day changes, instead of syncing local state from
+// `journalEntry` via an effect — this component only ever mounts once `dayView` has already
+// resolved for that day (JournalScreen shows a loading state until then), so the initial state
+// here is never stale.
+function JournalEntryForm({
+  journalEntry,
+  onSave,
+}: {
+  journalEntry: JournalEntryLike;
+  onSave: (feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT', notes: string) => void;
+}) {
+  const [feeling, setFeeling] = useState<'GOOD' | 'MODERATE' | 'DIFFICULT' | null>(
+    journalEntry?.overallFeeling ?? null,
+  );
+  const [notes, setNotes] = useState(journalEntry?.notes ?? '');
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.journalHeaderRow}>
+        <Text style={styles.heading}>How was today?</Text>
+        <Text style={styles.voiceNote}>🎤 Voice note</Text>
+      </View>
+
+      <Text style={styles.label}>OVERALL FEELING</Text>
+      <View style={styles.feelingRow}>
+        {FEELINGS.map((option) => {
+          const isSelected = feeling === option.value;
+          return (
+            <TouchableOpacity
+              key={option.value}
+              style={[styles.feelingButton, isSelected && styles.feelingButtonSelected]}
+              onPress={() => setFeeling(option.value)}
+            >
+              <Text style={[styles.feelingText, isSelected && styles.feelingTextSelected]}>
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <TextInput
+        style={styles.notesInput}
+        multiline
+        placeholder="How did your body feel? Any notable symptoms, wins, or observations..."
+        value={notes}
+        onChangeText={setNotes}
+      />
+
+      <TouchableOpacity
+        style={[styles.saveButton, feeling === null && styles.saveButtonDisabled]}
+        disabled={feeling === null}
+        onPress={() => feeling && onSave(feeling, notes)}
+        hitSlop={8}
+      >
+        <Text style={[styles.saveButtonText, feeling === null && styles.saveButtonTextDisabled]}>
+          Save entry
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function JournalScreen() {
   const today = useMemo(() => new Date(), []);
   const { patientId } = useSession();  
@@ -117,9 +189,6 @@ export default function JournalScreen() {
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
   );
-  const [feeling, setFeeling] = useState<'GOOD' | 'MODERATE' | 'DIFFICULT' | null>(null);
-  const [notes, setNotes] = useState('');
-
   const isToday = toISODateString(selectedDate) === toISODateString(today);
   const monthLabel = selectedDate
     .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -131,7 +200,11 @@ export default function JournalScreen() {
     year: 'numeric',
   });
 
-  const {data: stripData, refetch: refetchStrip} = useQuery(GET_CALENDAR_STRIP,{
+  const {
+    data: stripData,
+    error: stripError,
+    refetch: refetchStrip,
+  } = useQuery(GET_CALENDAR_STRIP, {
     variables: {
       patientId: patientId ?? '',
       from: toISODateString(weekStart),
@@ -149,10 +222,22 @@ export default function JournalScreen() {
     return lookup;
   }, [stripData]);
 
-  const { data: dayData, refetch: refetchDay } = useQuery(GET_DAY_VIEW, {
+  const {
+    data: dayData,
+    loading: dayLoading,
+    error: dayError,
+    refetch: refetchDay,
+  } = useQuery(GET_DAY_VIEW, {
     variables: { patientId: patientId ?? '', date: toISODateString(selectedDate) },
     skip: !patientId,
   });
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await Promise.all([refetchStrip(), refetchDay()]);
+    setRefreshing(false);
+  }
 
   const [saveFeeling] = useMutation(SAVE_DAY_FEELING, {
     onCompleted: () => {      
@@ -165,22 +250,8 @@ export default function JournalScreen() {
     },
   });
 
-  // For step 4: prefill the "How was today?" form from this day's existing entry, if any.
+  // For step 4: this day's existing entry, if any — passed to JournalEntryForm below.
   const journalEntry = dayData?.dayView.journalEntry;
-
-  // Clear immediately on day change, so the previous day's feeling/notes never linger while
-  // the new day's dayView is still loading (journalEntry won't update until that resolves).
-  useEffect(() => {
-    setFeeling(null);
-    setNotes('');
-  }, [selectedDate]);
-
-  // Once the new day's dayView arrives, populate from its journalEntry if one exists.
-  useEffect(() => {
-    if (!journalEntry) return;
-    setFeeling(journalEntry.overallFeeling);
-    setNotes(journalEntry.notes ?? '');
-  }, [journalEntry]);
 
   // For step 3: dayView.medications/appointments feed the cards below.
   const medications = dayData?.dayView.medications ?? [];
@@ -204,8 +275,7 @@ export default function JournalScreen() {
     setSelectedDate(today);
   }
 
-  function handleSaveEntry() {
-    if (!feeling) return;
+  function handleSaveEntry(feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT', notes: string) {
     saveFeeling({
       variables: {
         input: {
@@ -218,20 +288,33 @@ export default function JournalScreen() {
     });
   }
 
+  if (!patientId) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <LoadingView label="Loading journal…" />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+        }
+      >
       <View style={styles.stripCard}>
         <View style={styles.monthHeaderRow}>
           <Text style={styles.monthLabel}>{monthLabel}</Text>
           <View style={styles.monthNav}>
-            <TouchableOpacity onPress={goToPreviousWeek} hitSlop={8}>
+            <TouchableOpacity onPress={goToPreviousWeek} hitSlop={16}>
               <Ionicons name="chevron-back" size={18} color="#2f5865" />
             </TouchableOpacity>
-            <TouchableOpacity onPress={goToToday} hitSlop={8}>
+            <TouchableOpacity onPress={goToToday} hitSlop={16}>
               <Text style={styles.todayLink}>Today</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={goToNextWeek} hitSlop={8}>
+            <TouchableOpacity onPress={goToNextWeek} hitSlop={16}>
               <Ionicons name="chevron-forward" size={18} color="#2f5865" />
             </TouchableOpacity>
           </View>
@@ -270,8 +353,21 @@ export default function JournalScreen() {
         <Text style={styles.selectedDateLabel}>
           {isToday ? `Today — ${dayLabel}` : dayLabel}
         </Text>
+        {stripError && (
+          <Text style={styles.stripErrorText}>Could not load the calendar dots.</Text>
+        )}
       </View>
 
+      {dayLoading ? (
+        <LoadingView label="Loading this day…" fullScreen={false} />
+      ) : dayError ? (
+        <ErrorView
+          message="Couldn't load this day."
+          onRetry={() => refetchDay()}
+          fullScreen={false}
+        />
+      ) : (
+        <>
             <View style={styles.card}>
               <View style={styles.cardHeaderRow}>
                 <View style={styles.cardTitleRow}>
@@ -338,55 +434,13 @@ export default function JournalScreen() {
               )}
             </View>
 
-            <View style={styles.card}>
-              <View style={styles.journalHeaderRow}>
-                <Text style={styles.heading}>How was today?</Text>
-                <Text style={styles.voiceNote}>🎤 Voice note</Text>
-              </View>
-
-              <Text style={styles.label}>OVERALL FEELING</Text>
-              <View style={styles.feelingRow}>
-                {FEELINGS.map((option) => {
-                  const isSelected = feeling === option.value;
-                  return (
-                    <TouchableOpacity
-                      key={option.value}
-                      style={[styles.feelingButton, isSelected && styles.feelingButtonSelected]}
-                      onPress={() => setFeeling(option.value)}
-                    >
-                      <Text
-                        style={[styles.feelingText, isSelected && styles.feelingTextSelected]}
-                      >
-                        {option.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <TextInput
-                style={styles.notesInput}
-                multiline
-                placeholder="How did your body feel? Any notable symptoms, wins, or observations..."
-                value={notes}
-                onChangeText={setNotes}
-              />
-
-              <TouchableOpacity
-                style={[styles.saveButton, feeling === null && styles.saveButtonDisabled]}
-                disabled={feeling === null}
-                onPress={handleSaveEntry}
-              >
-                <Text
-                  style={[
-                    styles.saveButtonText,
-                    feeling === null && styles.saveButtonTextDisabled,
-                  ]}
-                >
-                  Save entry
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <JournalEntryForm
+              key={toISODateString(selectedDate)}
+              journalEntry={journalEntry}
+              onSave={handleSaveEntry}
+            />
+        </>
+      )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -428,6 +482,12 @@ const styles = StyleSheet.create({
     color: '#444',
     paddingHorizontal: 16,
     marginTop: 12,
+  },
+  stripErrorText: {
+    fontSize: 12,
+    color: '#c0392b',
+    paddingHorizontal: 16,
+    marginTop: 6,
   },
 
   card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12 },
