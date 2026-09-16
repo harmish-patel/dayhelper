@@ -49,10 +49,10 @@ npx expo start           # then press `i` for iOS Simulator, `a` for Android
 
 Seeded demo credentials: **`demo` / `demo1234`**
 
-> **Note:** the gateway URL is currently hardcoded in `apolloClient.ts` — `127.0.0.1` (not
-> `localhost`, which React Native's fetch fails to resolve on the iOS Simulator). There is no
-> environment-variable layer yet, so running against anything else means editing that file. An
-> `EXPO_PUBLIC_*` config layer is MVP 0.2 work.
+> **Note:** the gateway URL defaults to `127.0.0.1:4000` (not `localhost`, which React Native's
+> fetch fails to resolve on the iOS Simulator). Copy `.env.example` to `.env` and set
+> `EXPO_PUBLIC_GRAPHQL_URL` to point at a different gateway — e.g. your machine's LAN IP, to run
+> against a physical device on the same wifi network.
 
 ### Prerequisites
 
