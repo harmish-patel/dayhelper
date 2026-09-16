@@ -1,9 +1,13 @@
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { graphql } from '../gql';
 import type { MedicationsScreenQuery } from '../gql/graphql';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
 import { formatDate, toISODateString } from '../utils/date';
+import LoadingView from '../components/LoadingView';
+import ErrorView from '../components/ErrorView';
 
 const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
   query MedicationsScreen($patientId: ID!, $date: Date!) {
@@ -68,8 +72,9 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
       {doses.map((dose) => (
         <View key={dose.scheduleTimeId} style={styles.doseRow}>
           <Text style={styles.doseTime}>{dose.timeOfDay}</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
               style={dose.taken? styles.takenPill : styles.markTakenPill}
+              hitSlop={10}
               onPress={()=>{
                 setDoseTaken({
                   variables:{ scheduleTimeId: dose.scheduleTimeId, date, taken: !dose.taken }
@@ -96,13 +101,32 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
 export default function MedicationsScreen() {
   const { patientId } = useSession();
   const today = toISODateString(new Date());
-  const { data, loading, error } = useQuery(MEDICATIONS_SCREEN_QUERY, {
+  const { data, loading, error, refetch } = useQuery(MEDICATIONS_SCREEN_QUERY, {
     variables: { patientId: patientId ?? '', date: today },
     skip: !patientId,
   });
+  const [refreshing, setRefreshing] = useState(false);
 
-  if (loading || !patientId) return <Text>Loading...</Text>;
-  if (error) return <Text>Error: {error.message}</Text>;
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  if (loading || !patientId) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <LoadingView label="Loading medications…" />
+      </SafeAreaView>
+    );
+  }
+  if (error) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <ErrorView message="Couldn't load medications." onRetry={() => refetch()} />
+      </SafeAreaView>
+    );
+  }
 
   const medications = data?.medicationsForDate ?? [];
   const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
@@ -112,34 +136,38 @@ export default function MedicationsScreen() {
   );
 
   return (
-    <FlatList
-      style={styles.screen}
-      data={medications}
-      keyExtractor={(item) => item.medication.id}
-      renderItem={({ item }) => <MedicationCard item={item} date={today} />}
-      contentContainerStyle={styles.listContent}
-      ListHeaderComponent={
-        <View style={styles.header}>
-          <View style={styles.headerRow}>
-            <Text style={styles.title}>Medications</Text>
-            <View>
-              <Text style={styles.takenLabel}>Taken today</Text>
-              <Text style={styles.takenCount}>
-                {takenCount}/{totalDoses}
-              </Text>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <FlatList
+        data={medications}
+        keyExtractor={(item) => item.medication.id}
+        renderItem={({ item }) => <MedicationCard item={item} date={today} />}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+        }
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.headerRow}>
+              <Text style={styles.title}>Medications</Text>
+              <View>
+                <Text style={styles.takenLabel}>Taken today</Text>
+                <Text style={styles.takenCount}>
+                  {takenCount}/{totalDoses}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: totalDoses ? `${(takenCount / totalDoses) * 100}%` : '0%' },
+                ]}
+              />
             </View>
           </View>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                { width: totalDoses ? `${(takenCount / totalDoses) * 100}%` : '0%' },
-              ]}
-            />
-          </View>
-        </View>
-      }
-    />
+        }
+      />
+    </SafeAreaView>
   );
 }
 
