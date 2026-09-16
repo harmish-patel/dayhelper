@@ -50,3 +50,10 @@ export function toISODateString(date: Date): string {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+// Sunday of the week containing `date` (Sun–Sat week), at local midnight.
+export function startOfWeek(date: Date): Date {
+  const result = new Date(date);
+  result.setDate(result.getDate() - result.getDay());
+  return result;
+}

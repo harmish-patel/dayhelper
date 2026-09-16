@@ -19,7 +19,8 @@
     "react-native-gifted-charts": "^1.4.78",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
-    "react-native-svg": "15.15.4"
+    "react-native-svg": "15.15.4",
+    "react-native-toast-message": "^2.5.2"
   },
   "devDependencies": {
     "@alsli-lite/shared": "^0.2.1",

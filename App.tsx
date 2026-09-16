@@ -14,6 +14,7 @@ import MedicationsScreen from './screens/MedicationsScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
+import Toast from 'react-native-toast-message';
 
 const Tab = createBottomTabNavigator();
 const AppointmentsStackNav = createNativeStackNavigator();
@@ -44,24 +45,27 @@ function AppointmentsStack() {
 
 function TabNavigator() {
   return (
-    <NavigationContainer>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
-          ),
-        })}
-      >
-        <Tab.Screen name="Profile" component={ProfileScreen} />
-        <Tab.Screen name="Journal" component={JournalScreen} />
-        <Tab.Screen name="Medications" component={MedicationsScreen} />
-        <Tab.Screen
-          name="Appointments"
-          component={AppointmentsStack}
-          options={{ headerShown: false }}
-        />
-      </Tab.Navigator>
-    </NavigationContainer>
+    <>
+      <NavigationContainer>
+        <Tab.Navigator
+          screenOptions={({ route }) => ({
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
+            ),
+          })}
+        >
+          <Tab.Screen name="Profile" component={ProfileScreen} />
+          <Tab.Screen name="Journal" component={JournalScreen} />
+          <Tab.Screen name="Medications" component={MedicationsScreen} />
+          <Tab.Screen
+            name="Appointments"
+            component={AppointmentsStack}
+            options={{ headerShown: false }}
+          />
+        </Tab.Navigator>
+      </NavigationContainer>
+      <Toast />
+    </>
   );
 }
 

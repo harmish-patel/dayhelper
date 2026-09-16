@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,14 +11,21 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { formatDate, toISODateString } from '../utils/date';
+import { formatDate, startOfWeek, toISODateString } from '../utils/date';
+import { graphql } from '../gql';
+import { useSession } from '../context/SessionContext';
+import { useQuery, useMutation } from '@apollo/client/react';
+import Toast from 'react-native-toast-message';
 
 // ---------------------------------------------------------------------------
 // TODO (data wiring — intentionally left to you):
-// 1. Add a `graphql()`-tagged JournalScreen query (aliased `calendarStrip` + `dayView`
-//    fields, per `Journal Screen - Load.bru`) and wire it with `useQuery`, keyed off
-//    `selectedDate` for `dayView`'s `date` variable and the strip's date-range bounds
-//    (`STRIP_DAYS_BEFORE`/`STRIP_DAYS_AFTER` below) for `calendarStrip`'s `from`/`to`.
+// 1. Add two separate `graphql()`-tagged queries (per `Journal Screen - Load.bru`'s
+//    `calendarStrip`/`dayView` fields, split into their own operations) and wire each
+//    with its own `useQuery`: `calendarStrip` keyed on the locked week's bounds
+//    (`weekStart` / `addDays(weekStart, 6)`), refetching whenever `weekStart` changes;
+//    `dayView` keyed on `selectedDate`, refetching whenever the selected day changes
+//    within the same week. Changing weeks changes both `weekStart` and `selectedDate`
+//    together, so both queries refetch — same as the initial load.
 // 2. Replace each day cell's placeholder gray dot with a color derived from
 //    `calendarStrip`'s `overallFeeling` for that day (see FEELING_COLORS below).
 // 3. Replace the Medications/Appointments cards' hardcoded placeholder content with
@@ -29,10 +36,57 @@ import { formatDate, toISODateString } from '../utils/date';
 //    both this day's `dayView` and its `calendarStrip` dot reflect the save afterward.
 // ---------------------------------------------------------------------------
 
-const STRIP_DAYS_BEFORE = 90;
-const STRIP_DAYS_AFTER = 90;
-const CELL_WIDTH = 44;
-const CELL_GAP = 8;
+const GET_CALENDAR_STRIP = graphql(`
+  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {
+    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {
+      entryDate
+      overallFeeling
+    }
+  }
+`)
+
+const GET_DAY_VIEW = graphql(`
+  query JournalScreen_DayView($patientId: ID!, $date: Date!) {
+    dayView: journalDayView(patientId: $patientId, date: $date) {
+      journalEntry {
+        id
+        overallFeeling
+        notes
+      }
+      medications {
+        medication {
+          id
+          name
+          dosage
+        }
+        doses {
+          scheduleTimeId
+          timeOfDay
+          taken
+          date
+        }
+      }
+      appointments {
+        id
+        title
+        scheduledAt
+      }
+    }
+  }
+`)
+
+const SAVE_DAY_FEELING = graphql(`
+  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {
+    saveJournalEntry(input: $input) {
+      id
+      entryDate
+      overallFeeling
+      notes
+      createdAt
+      updatedAt
+    }
+  }
+`)
 
 const FEELINGS: { value: 'GOOD' | 'MODERATE' | 'DIFFICULT'; label: string }[] = [
   { value: 'GOOD', label: 'Good' },
@@ -54,18 +108,15 @@ function addDays(base: Date, offset: number): Date {
 }
 
 export default function JournalScreen() {
-  const flatListRef = useRef<FlatList<Date>>(null);
   const today = useMemo(() => new Date(), []);
-  const days = useMemo(
-    () =>
-      Array.from(
-        { length: STRIP_DAYS_BEFORE + STRIP_DAYS_AFTER + 1 },
-        (_, i) => addDays(today, i - STRIP_DAYS_BEFORE),
-      ),
-    [today],
-  );
-
+  const { patientId } = useSession();  
   const [selectedDate, setSelectedDate] = useState(today);
+
+  const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
+  const days = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
+    [weekStart],
+  );
   const [feeling, setFeeling] = useState<'GOOD' | 'MODERATE' | 'DIFFICULT' | null>(null);
   const [notes, setNotes] = useState('');
 
@@ -80,32 +131,91 @@ export default function JournalScreen() {
     year: 'numeric',
   });
 
-  function scrollToDate(date: Date) {
-    const index = days.findIndex((d) => toISODateString(d) === toISODateString(date));
-    if (index === -1) return;
-    flatListRef.current?.scrollToIndex({ index, animated: true });
-  }
+  const {data: stripData, refetch: refetchStrip} = useQuery(GET_CALENDAR_STRIP,{
+    variables: {
+      patientId: patientId ?? '',
+      from: toISODateString(weekStart),
+      to: toISODateString(addDays(weekStart,6)),
+    },
+    skip: !patientId
+  });
+
+  // For step 2: entryDate -> overallFeeling, so each day cell can look up its own dot color.
+  const feelingByDate = useMemo(() => {
+    const lookup: Partial<Record<string, 'GOOD' | 'MODERATE' | 'DIFFICULT'>> = {};
+    for (const entry of stripData?.calendarStrip ?? []) {
+      lookup[entry.entryDate] = entry.overallFeeling;
+    }
+    return lookup;
+  }, [stripData]);
+
+  const { data: dayData, refetch: refetchDay } = useQuery(GET_DAY_VIEW, {
+    variables: { patientId: patientId ?? '', date: toISODateString(selectedDate) },
+    skip: !patientId,
+  });
+
+  const [saveFeeling] = useMutation(SAVE_DAY_FEELING, {
+    onCompleted: () => {      
+      refetchStrip();
+      refetchDay();
+      Toast.show({ type: 'success', text1: 'Entry saved' });
+    },
+    onError: (err) => {
+      Alert.alert('Could not save entry', 'Please try again.');
+    },
+  });
+
+  // For step 4: prefill the "How was today?" form from this day's existing entry, if any.
+  const journalEntry = dayData?.dayView.journalEntry;
+
+  // Clear immediately on day change, so the previous day's feeling/notes never linger while
+  // the new day's dayView is still loading (journalEntry won't update until that resolves).
+  useEffect(() => {
+    setFeeling(null);
+    setNotes('');
+  }, [selectedDate]);
+
+  // Once the new day's dayView arrives, populate from its journalEntry if one exists.
+  useEffect(() => {
+    if (!journalEntry) return;
+    setFeeling(journalEntry.overallFeeling);
+    setNotes(journalEntry.notes ?? '');
+  }, [journalEntry]);
+
+  // For step 3: dayView.medications/appointments feed the cards below.
+  const medications = dayData?.dayView.medications ?? [];
+  const appointments = dayData?.dayView.appointments ?? [];
+  const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
+  const takenDoses = medications.reduce(
+    (sum, m) => sum + m.doses.filter((dose) => dose.taken).length,
+    0,
+  );
+  const takenPct = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
 
   function goToPreviousWeek() {
-    const next = addDays(selectedDate, -7);
-    setSelectedDate(next);
-    scrollToDate(next);
+    setSelectedDate(addDays(selectedDate, -7));
   }
 
   function goToNextWeek() {
-    const next = addDays(selectedDate, 7);
-    setSelectedDate(next);
-    scrollToDate(next);
+    setSelectedDate(addDays(selectedDate, 7));
   }
 
   function goToToday() {
     setSelectedDate(today);
-    scrollToDate(today);
   }
 
   function handleSaveEntry() {
-    // TODO (data wiring): call saveJournalEntry with
-    // { patientId, entryDate: toISODateString(selectedDate), overallFeeling: feeling, notes }
+    if (!feeling) return;
+    saveFeeling({
+      variables: {
+        input: {
+          patientId: patientId ?? '',
+          entryDate: toISODateString(selectedDate),
+          overallFeeling: feeling,
+          notes,
+        },
+      },
+    });
   }
 
   return (
@@ -127,31 +237,16 @@ export default function JournalScreen() {
           </View>
         </View>
 
-        <FlatList
-          ref={flatListRef}
-          data={days}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(date) => toISODateString(date)}
-          contentContainerStyle={styles.stripContent}
-          initialScrollIndex={STRIP_DAYS_BEFORE}
-          getItemLayout={(_, index) => ({
-            length: CELL_WIDTH + CELL_GAP,
-            offset: (CELL_WIDTH + CELL_GAP) * index,
-            index,
-          })}
-          onScrollToIndexFailed={({ index }) => {
-            setTimeout(() => {
-              flatListRef.current?.scrollToOffset({
-                offset: (CELL_WIDTH + CELL_GAP) * index,
-                animated: false,
-              });
-            }, 50);
-          }}
-          renderItem={({ item: date }) => {
+        <View style={styles.stripRow}>
+          {days.map((date) => {
             const isSelected = toISODateString(date) === toISODateString(selectedDate);
+            const feelingForDate = feelingByDate[toISODateString(date)];
             return (
-              <TouchableOpacity style={styles.dayCell} onPress={() => setSelectedDate(date)}>
+              <TouchableOpacity
+                key={toISODateString(date)}
+                style={styles.dayCell}
+                onPress={() => setSelectedDate(date)}
+              >
                 <View style={[styles.dayCellInner, isSelected && styles.dayCellInnerSelected]}>
                   <Text style={[styles.dayWeekday, isSelected && styles.dayTextSelected]}>
                     {date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
@@ -159,12 +254,18 @@ export default function JournalScreen() {
                   <Text style={[styles.dayNumber, isSelected && styles.dayTextSelected]}>
                     {date.getDate()}
                   </Text>
-                  <View style={[styles.dayDot, isSelected && styles.dayDotSelected]} />
+                  <View
+                    style={[
+                      styles.dayDot,
+                      feelingForDate && { backgroundColor: FEELING_COLORS[feelingForDate] },
+                      isSelected && styles.dayDotSelected,
+                    ]}
+                  />
                 </View>
               </TouchableOpacity>
             );
-          }}
-        />
+          })}
+        </View>
 
         <Text style={styles.selectedDateLabel}>
           {isToday ? `Today — ${dayLabel}` : dayLabel}
@@ -178,55 +279,41 @@ export default function JournalScreen() {
                   <Text style={styles.cardTitle}>Medications</Text>
                 </View>
                 <View style={styles.takenPill}>
-                  <Text style={styles.takenPillText}>4/7 taken</Text>
+                  <Text style={styles.takenPillText}>{takenDoses}/{totalDoses} taken</Text>
                 </View>
               </View>
               <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: '57%' }]} />
+                <View style={[styles.progressFill, { width: `${takenPct}%` }]} />
               </View>
 
-              <View style={styles.medRow}>
-                <View>
-                  <Text style={styles.medName}>Riluzole</Text>
-                  <Text style={styles.medDosage}>50 mg</Text>
-                </View>
-                <View style={styles.medStatusRow}>
-                  <Ionicons name="checkmark-circle" size={18} color="#2f7a5c" />
-                  <Ionicons name="alert-circle" size={18} color="#c0392b" />
-                </View>
-              </View>
-
-              <View style={styles.medRow}>
-                <View>
-                  <Text style={styles.medName}>Edaravone</Text>
-                  <Text style={styles.medDosage}>60 mg/day</Text>
-                </View>
-                <View style={styles.medStatusRow}>
-                  <Ionicons name="checkmark-circle" size={18} color="#2f7a5c" />
-                </View>
-              </View>
-
-              <View style={styles.medRow}>
-                <View>
-                  <Text style={styles.medName}>Baclofen</Text>
-                  <Text style={styles.medDosage}>10 mg</Text>
-                </View>
-                <View style={styles.medStatusRow}>
-                  <Ionicons name="checkmark-circle" size={18} color="#2f7a5c" />
-                  <Ionicons name="checkmark-circle" size={18} color="#2f7a5c" />
-                  <Ionicons name="alert-circle" size={18} color="#c0392b" />
-                </View>
-              </View>
-
-              <View style={[styles.medRow, { marginBottom: 0 }]}>
-                <View>
-                  <Text style={styles.medName}>Melatonin</Text>
-                  <Text style={styles.medDosage}>5 mg</Text>
-                </View>
-                <View style={styles.medStatusRow}>
-                  <Ionicons name="alert-circle" size={18} color="#c0392b" />
-                </View>
-              </View>
+              {medications.length === 0 ? (
+                <Text style={styles.emptyState}>No medications scheduled for this day.</Text>
+              ) : (
+                medications.map((item, index) => (
+                  <View
+                    key={item.medication.id}
+                    style={[
+                      styles.medRow,
+                      index === medications.length - 1 && { marginBottom: 0 },
+                    ]}
+                  >
+                    <View>
+                      <Text style={styles.medName}>{item.medication.name}</Text>
+                      <Text style={styles.medDosage}>{item.medication.dosage}</Text>
+                    </View>
+                    <View style={styles.medStatusRow}>
+                      {item.doses.map((dose) => (
+                        <Ionicons
+                          key={dose.scheduleTimeId}
+                          name={dose.taken ? 'checkmark-circle' : 'alert-circle'}
+                          size={18}
+                          color={dose.taken ? '#2f7a5c' : '#c0392b'}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ))
+              )}
             </View>
 
             <View style={styles.card}>
@@ -234,7 +321,21 @@ export default function JournalScreen() {
                 <Ionicons name="calendar-outline" size={16} color="#2f5865" />
                 <Text style={styles.cardTitle}>Appointments</Text>
               </View>
-              <Text style={styles.emptyState}>No appointments scheduled for this day.</Text>
+              {appointments.length === 0 ? (
+                <Text style={styles.emptyState}>No appointments scheduled for this day.</Text>
+              ) : (
+                appointments.map((appointment) => (
+                  <View key={appointment.id} style={styles.medRow}>
+                    <Text style={styles.medName}>{appointment.title}</Text>
+                    <Text style={styles.medDosage}>
+                      {new Date(appointment.scheduledAt).toLocaleTimeString('en-US', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                  </View>
+                ))
+              )}
             </View>
 
             <View style={styles.card}>
@@ -312,8 +413,8 @@ const styles = StyleSheet.create({
   monthLabel: { fontSize: 12, color: '#999', fontWeight: '600', letterSpacing: 0.5 },
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   todayLink: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
-  stripContent: { paddingHorizontal: 16 },
-  dayCell: { width: CELL_WIDTH, marginRight: CELL_GAP },
+  stripRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 },
+  dayCell: { flex: 1, alignItems: 'center' },
   dayCellInner: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   dayCellInnerSelected: { backgroundColor: '#2f5865' },
   dayWeekday: { fontSize: 10, color: '#999', fontWeight: '600' },

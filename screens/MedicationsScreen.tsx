@@ -3,7 +3,7 @@ import { graphql } from '../gql';
 import type { MedicationsScreenQuery } from '../gql/graphql';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
-import { formatDate } from '../utils/date';
+import { formatDate, toISODateString } from '../utils/date';
 
 const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
   query MedicationsScreen($patientId: ID!, $date: Date!) {
@@ -95,7 +95,7 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
 
 export default function MedicationsScreen() {
   const { patientId } = useSession();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toISODateString(new Date());
   const { data, loading, error } = useQuery(MEDICATIONS_SCREEN_QUERY, {
     variables: { patientId: patientId ?? '', date: today },
     skip: !patientId,
