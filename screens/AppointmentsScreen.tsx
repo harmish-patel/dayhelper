@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View, FlatList } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View, FlatList, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { graphql } from '../gql';
@@ -7,6 +8,8 @@ import { useQuery } from '@apollo/client/react';
 import { GetAppointmentsQuery } from '../gql/graphql';
 import { formatDateTime } from '../utils/date';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import LoadingView from '../components/LoadingView';
+import ErrorView from '../components/ErrorView';
 
 const GET_APPOINTMENTS_QUERY = graphql(`
   query GetAppointments($patientId: ID!) {
@@ -70,13 +73,32 @@ function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
 export default function AppointmentsScreen({ navigation }: NativeStackScreenProps<any>) {
 
   const { patientId } = useSession();
-  const { data, loading, error } = useQuery(GET_APPOINTMENTS_QUERY, {
+  const { data, loading, error, refetch } = useQuery(GET_APPOINTMENTS_QUERY, {
     variables: { patientId: patientId ?? '' },
     skip: !patientId,
   });
-  
-  if (loading || !patientId) return <Text>Loading...</Text>;
-  if (error) return <Text>Error: {error.message}</Text>;
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  if (loading || !patientId) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <LoadingView label="Loading appointments…" />
+      </SafeAreaView>
+    );
+  }
+  if (error) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <ErrorView message="Couldn't load appointments." onRetry={() => refetch()} />
+      </SafeAreaView>
+    );
+  }
 
   const appointments = data?.appointments;
 
@@ -87,6 +109,9 @@ export default function AppointmentsScreen({ navigation }: NativeStackScreenProp
         data={appointments}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <AppointmentCard appointment={item} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+        }
         ListHeaderComponent={
           <View style={styles.header}>
             <View>

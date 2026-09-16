@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { graphql } from '../gql';
 import { useMutation } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
@@ -86,7 +87,8 @@ export default function AddAppointmentScreen({ navigation }: NativeStackScreenPr
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+    <ScrollView style={styles.scrollArea} contentContainerStyle={styles.content}>
       <Text style={styles.label}>TITLE</Text>
       <TextInput
         style={styles.input}
@@ -171,11 +173,13 @@ export default function AddAppointmentScreen({ navigation }: NativeStackScreenPr
         )}
       </TouchableOpacity>
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f2ede4' },
+  scrollArea: { flex: 1 },
   content: { padding: 16 },
   label: {
     fontSize: 12,

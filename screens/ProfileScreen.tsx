@@ -1,8 +1,9 @@
-import { useCallback, useLayoutEffect } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import {
   Alert,
   Dimensions,
   Linking,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +20,8 @@ import { useSession } from '../context/SessionContext';
 import { graphql } from '../gql';
 import type { ProfileScreenQuery } from '../gql/graphql';
 import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
+import LoadingView from '../components/LoadingView';
+import ErrorView from '../components/ErrorView';
 
 const LOAD_PROFILE_QUERY = graphql(`
   query ProfileScreen($userId: ID!, $patientId: ID!) {
@@ -274,10 +277,17 @@ function drawContactCard(patient: Patient) {
 
 export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>) {
   const { user, patientId, logout } = useSession();
-  const { data, loading, error } = useQuery(LOAD_PROFILE_QUERY, {
+  const { data, loading, error, refetch } = useQuery(LOAD_PROFILE_QUERY, {
     variables: { userId: user?.id ?? '', patientId: patientId ?? '' },
     skip: !user?.id || !patientId,
   });
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
 
   const initials = getInitials(data?.patient?.name ?? '');
 
@@ -303,9 +313,27 @@ export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>)
     });
   }, [navigation, initials, confirmLogout]);
 
-  if (loading || !patientId) return <Text>Loading...</Text>;
-  if (error) return <Text>Error: {error.message}</Text>;
-  if (!data?.patient) return <Text>No profile found.</Text>;
+  if (loading || !patientId) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <LoadingView label="Loading profile…" />
+      </SafeAreaView>
+    );
+  }
+  if (error) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <ErrorView message="Couldn't load your profile." onRetry={() => refetch()} />
+      </SafeAreaView>
+    );
+  }
+  if (!data?.patient) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <ErrorView message="No profile found." />
+      </SafeAreaView>
+    );
+  }
 
   const { patient, functionalAssessments, appointments } = data;
   const latestAssessment = functionalAssessments[functionalAssessments.length - 1];
@@ -313,8 +341,13 @@ export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>)
   const nextVisitLabel = getNextVisitLabel(appointments);
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+        }
+      >
         {drawProfileCard(patient, initials, nextVisitLabel)}
         {functionalAssessments.length > 0 && drawChartCard(functionalAssessments, trendPerMonth)}
         {latestAssessment && drawFunctionCard(latestAssessment)}

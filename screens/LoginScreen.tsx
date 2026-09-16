@@ -1,5 +1,4 @@
 import {
-  View,
   Text,
   StyleSheet,
   TextInput,
@@ -7,6 +6,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '../context/SessionContext';
 
 export default function LoginScreen() {
@@ -29,7 +29,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen}>
       <Text style={styles.heading}>Welcome back</Text>
       <Text style={styles.subheading}>Sign in to your care dashboard</Text>
       <Text style={styles.label}>USERNAME</Text>
@@ -40,7 +40,7 @@ export default function LoginScreen() {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      L<Text style={styles.label}>PASSWORD</Text>
+      <Text style={styles.label}>PASSWORD</Text>
       <TextInput
         style={styles.input}
         value={password}
@@ -59,7 +59,7 @@ export default function LoginScreen() {
           <Text style={styles.buttonText}>Sign in</Text>
         )}
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
 
