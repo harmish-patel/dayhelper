@@ -5,8 +5,8 @@ React Native (TypeScript, Expo) mobile client for
 
 ## Status
 
-**Tier:** MVP 0.1 · **State:** Stage 7 of 8 — all screens built and wired to the live gateway;
-polish pass merged; Phase close-out pending · **Last verified:** 2026-09-15
+**Tier:** MVP 0.1 · **State:** Complete — Stage 9 close-out done, all 9 stages landed (all four
+screens, wired to the live gateway, on iOS and Android) · **Last verified:** 2026-09-17
 
 
 ## What's here
