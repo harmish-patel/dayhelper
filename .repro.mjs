@@ -1,4 +1,10 @@
-import { ApolloClient, InMemoryCache, HttpLink, ApolloLink, gql } from '@apollo/client';
+import {
+  ApolloClient,
+  InMemoryCache,
+  HttpLink,
+  ApolloLink,
+  gql,
+} from '@apollo/client';
 import { SetContextLink } from '@apollo/client/link/context';
 
 const TOKEN = process.env.REPRO_TOKEN;
@@ -6,7 +12,10 @@ const patientId = process.env.REPRO_PATIENT_ID;
 
 const httpLink = new HttpLink({ uri: 'http://127.0.0.1:4000/graphql', fetch });
 const authLink = new SetContextLink(async (prevContext) => ({
-  headers: { ...prevContext.headers, authorization: TOKEN ? `Bearer ${TOKEN}` : '' },
+  headers: {
+    ...prevContext.headers,
+    authorization: TOKEN ? `Bearer ${TOKEN}` : '',
+  },
 }));
 
 const client = new ApolloClient({
@@ -16,22 +25,45 @@ const client = new ApolloClient({
 
 const GET_APPOINTMENTS_QUERY = gql`
   query GetAppointments($patientId: ID!) {
-    appointments(patientId: $patientId) { id title providerName modality scheduledAt location notes actionRequired }
+    appointments(patientId: $patientId) {
+      id
+      title
+      providerName
+      modality
+      scheduledAt
+      location
+      notes
+      actionRequired
+    }
   }
 `;
 
 const CREATE_APPOINTMENT_MUTATION = gql`
   mutation CreateAppointment($input: CreateAppointmentInput!) {
-    createAppointment(input: $input) { id patientId title providerName modality scheduledAt location notes actionRequired createdAt updatedAt }
+    createAppointment(input: $input) {
+      id
+      patientId
+      title
+      providerName
+      modality
+      scheduledAt
+      location
+      notes
+      actionRequired
+      createdAt
+      updatedAt
+    }
   }
 `;
 
 console.log('TOKEN len', TOKEN?.length, 'patientId', patientId);
 
-client.watchQuery({ query: GET_APPOINTMENTS_QUERY, variables: { patientId } }).subscribe({
-  next: () => {},
-  error: (e) => console.error('watchQuery error', e.message),
-});
+client
+  .watchQuery({ query: GET_APPOINTMENTS_QUERY, variables: { patientId } })
+  .subscribe({
+    next: () => {},
+    error: (e) => console.error('watchQuery error', e.message),
+  });
 
 try {
   const result = await client.mutate({

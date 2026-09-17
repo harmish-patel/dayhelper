@@ -72,7 +72,8 @@ function computeTrendPerMonth(assessments: Assessment[]): number | null {
   const first = assessments[0];
   const last = assessments[assessments.length - 1];
   const msElapsed =
-    new Date(last.assessmentDate).getTime() - new Date(first.assessmentDate).getTime();
+    new Date(last.assessmentDate).getTime() -
+    new Date(first.assessmentDate).getTime();
   const monthsElapsed = msElapsed / (1000 * 60 * 60 * 24 * 30.44);
   if (monthsElapsed <= 0) return null;
   return (last.total - first.total) / monthsElapsed;
@@ -85,13 +86,23 @@ function getNextVisitLabel(appointments: Appointment[]): string | null {
   const now = Date.now();
   const upcoming = appointments
     .filter((a) => new Date(a.scheduledAt).getTime() > now)
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
+    .sort(
+      (a, b) =>
+        new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
+    );
   return upcoming[0] ? formatDate(upcoming[0].scheduledAt) : null;
 }
 
-function drawProfileCard(patient: Patient, initials: string, nextVisitLabel: string | null) {
+function drawProfileCard(
+  patient: Patient,
+  initials: string,
+  nextVisitLabel: string | null,
+) {
   const age = calculateAge(patient.dateOfBirth);
-  const diagnosedLabel = formatDate(patient.diagnosedDate, { month: 'long', year: 'numeric' });
+  const diagnosedLabel = formatDate(patient.diagnosedDate, {
+    month: 'long',
+    year: 'numeric',
+  });
 
   return (
     <View style={styles.card}>
@@ -127,13 +138,18 @@ function drawProfileCard(patient: Patient, initials: string, nextVisitLabel: str
 
       <View>
         <Text style={styles.infoLabel}>NEXT VISIT</Text>
-        <Text style={styles.infoValue}>{nextVisitLabel ?? 'None scheduled'}</Text>
+        <Text style={styles.infoValue}>
+          {nextVisitLabel ?? 'None scheduled'}
+        </Text>
       </View>
     </View>
   );
 }
 
-function drawChartCard(assessments: Assessment[], trendPerMonth: number | null) {
+function drawChartCard(
+  assessments: Assessment[],
+  trendPerMonth: number | null,
+) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 32;
 
@@ -150,7 +166,8 @@ function drawChartCard(assessments: Assessment[], trendPerMonth: number | null) 
   const rightLabelReserve = 24; // room for the last point's label so it doesn't overflow the card
   const spacing =
     scoreData.length > 1
-      ? (plotAreaWidth - initialSpacing - rightLabelReserve) / (scoreData.length - 1)
+      ? (plotAreaWidth - initialSpacing - rightLabelReserve) /
+        (scoreData.length - 1)
       : plotAreaWidth;
 
   return (
@@ -160,12 +177,19 @@ function drawChartCard(assessments: Assessment[], trendPerMonth: number | null) 
         {trendPerMonth !== null && (
           <View style={styles.trendPill}>
             <Ionicons
-              name={trendPerMonth < 0 ? 'trending-down-outline' : 'trending-up-outline'}
+              name={
+                trendPerMonth < 0
+                  ? 'trending-down-outline'
+                  : 'trending-up-outline'
+              }
               size={12}
               color={trendPerMonth < 0 ? '#c0392b' : '#2f7a5c'}
             />
             <Text
-              style={[styles.trendText, trendPerMonth >= 0 && { color: '#2f7a5c' }]}
+              style={[
+                styles.trendText,
+                trendPerMonth >= 0 && { color: '#2f7a5c' },
+              ]}
             >
               {trendPerMonth >= 0 ? '+' : ''}
               {trendPerMonth.toFixed(1)}/mo avg
@@ -209,7 +233,9 @@ function drawChartCard(assessments: Assessment[], trendPerMonth: number | null) 
         }}
       />
 
-      <Text style={styles.chartCaption}>Dashed line = moderate-severe threshold (24)</Text>
+      <Text style={styles.chartCaption}>
+        Dashed line = moderate-severe threshold (24)
+      </Text>
     </View>
   );
 }
@@ -229,7 +255,10 @@ function drawFunctionCard(latest: Assessment) {
       {domains.map((domain, index) => (
         <View
           key={domain.label}
-          style={[styles.domainRow, index === domains.length - 1 && { marginBottom: 0 }]}
+          style={[
+            styles.domainRow,
+            index === domains.length - 1 && { marginBottom: 0 },
+          ]}
         >
           <View style={styles.domainLabelRow}>
             <Text style={styles.domainLabel}>{domain.label}</Text>
@@ -239,7 +268,10 @@ function drawFunctionCard(latest: Assessment) {
             <View
               style={[
                 styles.progressFill,
-                { width: `${(domain.value / 12) * 100}%`, backgroundColor: domain.color },
+                {
+                  width: `${(domain.value / 12) * 100}%`,
+                  backgroundColor: domain.color,
+                },
               ]}
             />
           </View>
@@ -275,7 +307,9 @@ function drawContactCard(patient: Patient) {
   );
 }
 
-export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>) {
+export default function ProfileScreen({
+  navigation,
+}: BottomTabScreenProps<any>) {
   const { user, patientId, logout } = useSession();
   const { data, loading, error, refetch } = useQuery(LOAD_PROFILE_QUERY, {
     variables: { userId: user?.id ?? '', patientId: patientId ?? '' },
@@ -323,7 +357,10 @@ export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>)
   if (error) {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
-        <ErrorView message="Couldn't load your profile." onRetry={() => refetch()} />
+        <ErrorView
+          message="Couldn't load your profile."
+          onRetry={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
@@ -336,7 +373,8 @@ export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>)
   }
 
   const { patient, functionalAssessments, appointments } = data;
-  const latestAssessment = functionalAssessments[functionalAssessments.length - 1];
+  const latestAssessment =
+    functionalAssessments[functionalAssessments.length - 1];
   const trendPerMonth = computeTrendPerMonth(functionalAssessments);
   const nextVisitLabel = getNextVisitLabel(appointments);
 
@@ -345,11 +383,16 @@ export default function ProfileScreen({ navigation }: BottomTabScreenProps<any>)
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#2f5865"
+          />
         }
       >
         {drawProfileCard(patient, initials, nextVisitLabel)}
-        {functionalAssessments.length > 0 && drawChartCard(functionalAssessments, trendPerMonth)}
+        {functionalAssessments.length > 0 &&
+          drawChartCard(functionalAssessments, trendPerMonth)}
         {latestAssessment && drawFunctionCard(latestAssessment)}
         {drawContactCard(patient)}
       </ScrollView>
@@ -370,7 +413,12 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   avatarInitials: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatarLarge: {
     width: 56,
@@ -397,12 +445,26 @@ const styles = StyleSheet.create({
   conditionText: { fontSize: 12, color: '#2f5865', fontWeight: '600' },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
-  infoLabel: { fontSize: 10, color: '#999', fontWeight: '600', letterSpacing: 0.5 },
+  infoLabel: {
+    fontSize: 10,
+    color: '#999',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
   infoValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
 
   //chart card
-  chartHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  trendPill: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  chartHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  trendPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
   trendText: { fontSize: 12, fontWeight: '700', color: '#c0392b' },
   chartSubtitle: { fontSize: 13, color: '#666', marginBottom: 12 },
   chartSubtitleBold: { fontWeight: '700', color: '#333' },
@@ -412,10 +474,24 @@ const styles = StyleSheet.create({
   //function card
   cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 16 },
   domainRow: { marginBottom: 14 },
-  domainLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  domainLabel: { fontSize: 12, color: '#666', fontWeight: '600', letterSpacing: 0.5 },
+  domainLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  domainLabel: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
   domainValue: { fontSize: 13, fontWeight: '700' },
-  progressTrack: { height: 6, backgroundColor: '#ddd', borderRadius: 3, overflow: 'hidden' },
+  progressTrack: {
+    height: 6,
+    backgroundColor: '#ddd',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
   progressFill: { height: 6 },
 
   //physician card

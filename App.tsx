@@ -51,7 +51,11 @@ function TabNavigator() {
         <Tab.Navigator
           screenOptions={({ route }) => ({
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
+              <Ionicons
+                name={TAB_ICONS[route.name]}
+                size={size}
+                color={color}
+              />
             ),
           })}
         >

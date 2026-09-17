@@ -1,6 +1,10 @@
 export function formatDate(
   value: string,
-  options: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' },
+  options: Intl.DateTimeFormatOptions = {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  },
 ): string {
   return new Date(value).toLocaleDateString('en-US', options);
 }
