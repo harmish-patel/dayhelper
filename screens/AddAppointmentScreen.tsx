@@ -7,13 +7,16 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { graphql } from '../gql';
 import { useMutation } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
-import { formatDateTime } from '../utils/date';
+import { formatDateTime, toISODateString } from '../utils/date';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 const CREATE_APPOINTMENT_MUTATION = graphql(`
@@ -41,9 +44,13 @@ const MODALITY_OPTIONS = [
 
 type Modality = (typeof MODALITY_OPTIONS)[number]['value'];
 
-export default function AddAppointmentScreen({ navigation }: NativeStackScreenProps<any>) {
+export default function AddAppointmentScreen({
+  navigation,
+}: NativeStackScreenProps<any>) {
   const { patientId } = useSession();
-  const [createAppointment, { loading }] = useMutation(CREATE_APPOINTMENT_MUTATION);
+  const [createAppointment, { loading }] = useMutation(
+    CREATE_APPOINTMENT_MUTATION,
+  );
 
   const [title, setTitle] = useState('');
   const [providerName, setProviderName] = useState('');
@@ -72,6 +79,7 @@ export default function AddAppointmentScreen({ navigation }: NativeStackScreenPr
             providerName,
             modality,
             scheduledAt: scheduledAt.toISOString(),
+            scheduledDate: toISODateString(scheduledAt),
             location,
             notes: notes || undefined,
           },
@@ -86,93 +94,132 @@ export default function AddAppointmentScreen({ navigation }: NativeStackScreenPr
     }
   }
 
+  function openAndroidPicker() {
+    DateTimePickerAndroid.open({
+      value: scheduledAt ?? new Date(),
+      mode: 'date',
+      onValueChange: (_event, pickedDate) => {
+        DateTimePickerAndroid.open({
+          value: pickedDate,
+          mode: 'time',
+          onValueChange: (_event2, pickedDateTime) => {
+            setScheduledAt(pickedDateTime);
+          },
+        });
+      },
+    });
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-    <ScrollView style={styles.scrollArea} contentContainerStyle={styles.content}>
-      <Text style={styles.label}>TITLE</Text>
-      <TextInput
-        style={styles.input}
-        value={title}
-        onChangeText={setTitle}
-        placeholder="e.g. Neurology Follow-up"
-      />
-
-      <Text style={styles.label}>PROVIDER</Text>
-      <TextInput
-        style={styles.input}
-        value={providerName}
-        onChangeText={setProviderName}
-        placeholder="e.g. Dr. Alicia Smith"
-      />
-
-      <Text style={styles.label}>MODALITY</Text>
-      <View style={styles.modalityRow}>
-        {MODALITY_OPTIONS.map((option) => (
-          <TouchableOpacity
-            key={option.value}
-            style={[
-              styles.modalityOption,
-              modality === option.value && styles.modalityOptionSelected,
-            ]}
-            onPress={() => setModality(option.value)}
-          >
-            <Text
-              style={[
-                styles.modalityOptionText,
-                modality === option.value && styles.modalityOptionTextSelected,
-              ]}
-            >
-              {option.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Text style={styles.label}>DATE & TIME</Text>
-      <TouchableOpacity style={styles.input} onPress={() => setShowPicker(true)}>
-        <Text style={scheduledAt ? styles.dateValueText : styles.datePlaceholderText}>
-          {scheduledAt ? formatDateTime(scheduledAt.toISOString()) : 'Select date & time'}
-        </Text>
-      </TouchableOpacity>
-      {showPicker && (
-        <DateTimePicker
-          value={scheduledAt ?? new Date()}
-          mode="datetime"
-          display="inline"
-          onValueChange={(_event, date) => {
-            setShowPicker(false);
-            setScheduledAt(date);
-          }}
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={styles.content}
+      >
+        <Text style={styles.label}>TITLE</Text>
+        <TextInput
+          style={styles.input}
+          value={title}
+          onChangeText={setTitle}
+          placeholder="e.g. Neurology Follow-up"
         />
-      )}
 
-      <Text style={styles.label}>LOCATION</Text>
-      <TextInput
-        style={styles.input}
-        value={location}
-        onChangeText={setLocation}
-        placeholder="e.g. Stanford Health Care, Lane 4B"
-      />
+        <Text style={styles.label}>PROVIDER</Text>
+        <TextInput
+          style={styles.input}
+          value={providerName}
+          onChangeText={setProviderName}
+          placeholder="e.g. Dr. Alicia Smith"
+        />
 
-      <Text style={styles.label}>NOTES</Text>
-      <TextInput
-        style={[styles.input, styles.notesInput]}
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-        placeholder="Optional notes..."
-      />
+        <Text style={styles.label}>MODALITY</Text>
+        <View style={styles.modalityRow}>
+          {MODALITY_OPTIONS.map((option) => (
+            <TouchableOpacity
+              key={option.value}
+              style={[
+                styles.modalityOption,
+                modality === option.value && styles.modalityOptionSelected,
+              ]}
+              onPress={() => setModality(option.value)}
+            >
+              <Text
+                style={[
+                  styles.modalityOptionText,
+                  modality === option.value &&
+                    styles.modalityOptionTextSelected,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={loading}>
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.submitButtonText}>Save appointment</Text>
+        <Text style={styles.label}>DATE & TIME</Text>
+        <TouchableOpacity
+          style={styles.input}
+          onPress={() => {
+            if (Platform.OS === 'android') {
+              openAndroidPicker();
+            } else {
+              setShowPicker(true);
+            }
+          }}
+        >
+          <Text
+            style={
+              scheduledAt ? styles.dateValueText : styles.datePlaceholderText
+            }
+          >
+            {scheduledAt
+              ? formatDateTime(scheduledAt.toISOString())
+              : 'Select date & time'}
+          </Text>
+        </TouchableOpacity>
+        {showPicker && (
+          <DateTimePicker
+            value={scheduledAt ?? new Date()}
+            mode="datetime"
+            display="inline"
+            onValueChange={(_event, date) => {
+              setShowPicker(false);
+              setScheduledAt(date);
+            }}
+          />
         )}
-      </TouchableOpacity>
-    </ScrollView>
+
+        <Text style={styles.label}>LOCATION</Text>
+        <TextInput
+          style={styles.input}
+          value={location}
+          onChangeText={setLocation}
+          placeholder="e.g. Stanford Health Care, Lane 4B"
+        />
+
+        <Text style={styles.label}>NOTES</Text>
+        <TextInput
+          style={[styles.input, styles.notesInput]}
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          placeholder="Optional notes..."
+        />
+
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <TouchableOpacity
+          style={styles.submitButton}
+          onPress={handleSubmit}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitButtonText}>Save appointment</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -210,7 +257,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#fff',
   },
-  modalityOptionSelected: { backgroundColor: '#2f5865', borderColor: '#2f5865' },
+  modalityOptionSelected: {
+    backgroundColor: '#2f5865',
+    borderColor: '#2f5865',
+  },
   modalityOptionText: { fontSize: 14, fontWeight: '500' },
   modalityOptionTextSelected: { color: '#fff' },
   error: { color: '#b3261e', marginTop: 12 },
