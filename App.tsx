@@ -40,6 +40,11 @@ function AppointmentsStack() {
         component={AddAppointmentScreen}
         options={{ title: 'Add Appointment' }}
       />
+      <AppointmentsStackNav.Screen
+        name="EditAppointment"
+        component={AddAppointmentScreen}
+        options={{ title: 'Edit Appointment' }}
+      />
     </AppointmentsStackNav.Navigator>
   );
 }

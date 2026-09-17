@@ -35,9 +35,15 @@ const GET_APPOINTMENTS_QUERY = graphql(`
 
 type AppointmentItem = GetAppointmentsQuery['appointments'][number];
 
-function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
+function AppointmentCard({
+  appointment,
+  onPress,
+}: {
+  appointment: AppointmentItem;
+  onPress: () => void;
+}) {
   return (
-    <View style={styles.card}>
+    <TouchableOpacity style={styles.card} onPress={onPress}>
       <View style={styles.cardHeader}>
         <Text style={styles.title}>{appointment.title}</Text>
         <View style={styles.modalityPill}>
@@ -67,7 +73,7 @@ function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
       </View>
 
       <Text style={styles.notes}>{appointment.notes}</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -113,7 +119,14 @@ export default function AppointmentsScreen({
         contentContainerStyle={styles.listContent}
         data={appointments}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <AppointmentCard appointment={item} />}
+        renderItem={({ item }) => (
+          <AppointmentCard
+            appointment={item}
+            onPress={() =>
+              navigation.navigate('EditAppointment', { appointment: item })
+            }
+          />
+        )}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

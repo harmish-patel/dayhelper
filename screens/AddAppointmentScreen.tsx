@@ -37,6 +37,24 @@ const CREATE_APPOINTMENT_MUTATION = graphql(`
   }
 `);
 
+const UPDATE_APPOINTMENT_MUTATION = graphql(`
+  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {
+    updateAppointment(id: $id, input: $input) {
+      id
+      patientId
+      title
+      providerName
+      modality
+      scheduledAt
+      location
+      notes
+      actionRequired
+      createdAt
+      updatedAt
+    }
+  }
+`);
+
 const MODALITY_OPTIONS = [
   { value: 'IN_PERSON', label: 'In-person' },
   { value: 'TELEHEALTH', label: 'Telehealth' },
@@ -44,21 +62,50 @@ const MODALITY_OPTIONS = [
 
 type Modality = (typeof MODALITY_OPTIONS)[number]['value'];
 
+// Passed via route.params when navigating here to edit an existing appointment (from
+// AppointmentsScreen's card tap) — absent when navigating here to create a new one (from the "+
+// Add" button). The two routes share this one component/form rather than duplicating the
+// Android/iOS date-time-picker logic across two files.
+type EditableAppointment = {
+  id: string;
+  title: string;
+  providerName: string;
+  modality: Modality;
+  scheduledAt: string;
+  location: string;
+  notes?: string | null;
+};
+
 export default function AddAppointmentScreen({
   navigation,
+  route,
 }: NativeStackScreenProps<any>) {
   const { patientId } = useSession();
-  const [createAppointment, { loading }] = useMutation(
+  const editingAppointment = route.params?.appointment as
+    EditableAppointment | undefined;
+  const isEditing = Boolean(editingAppointment);
+
+  const [createAppointment, { loading: creating }] = useMutation(
     CREATE_APPOINTMENT_MUTATION,
   );
+  const [updateAppointment, { loading: updating }] = useMutation(
+    UPDATE_APPOINTMENT_MUTATION,
+  );
+  const loading = creating || updating;
 
-  const [title, setTitle] = useState('');
-  const [providerName, setProviderName] = useState('');
-  const [modality, setModality] = useState<Modality>('IN_PERSON');
-  const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
+  const [title, setTitle] = useState(editingAppointment?.title ?? '');
+  const [providerName, setProviderName] = useState(
+    editingAppointment?.providerName ?? '',
+  );
+  const [modality, setModality] = useState<Modality>(
+    editingAppointment?.modality ?? 'IN_PERSON',
+  );
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(
+    editingAppointment ? new Date(editingAppointment.scheduledAt) : null,
+  );
   const [showPicker, setShowPicker] = useState(false);
-  const [location, setLocation] = useState('');
-  const [notes, setNotes] = useState('');
+  const [location, setLocation] = useState(editingAppointment?.location ?? '');
+  const [notes, setNotes] = useState(editingAppointment?.notes ?? '');
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
@@ -71,22 +118,46 @@ export default function AddAppointmentScreen({
     }
 
     try {
-      await createAppointment({
-        variables: {
-          input: {
-            patientId,
-            title,
-            providerName,
-            modality,
-            scheduledAt: scheduledAt.toISOString(),
-            scheduledDate: toISODateString(scheduledAt),
-            location,
-            notes: notes || undefined,
+      if (editingAppointment) {
+        await updateAppointment({
+          variables: {
+            id: editingAppointment.id,
+            input: {
+              title,
+              providerName,
+              modality,
+              scheduledAt: scheduledAt.toISOString(),
+              scheduledDate: toISODateString(scheduledAt),
+              location,
+              notes: notes || undefined,
+            },
           },
-        },
-        refetchQueries: ['GetAppointments'],
-        awaitRefetchQueries: true,
-      });
+          // Belt-and-suspenders alongside Apollo's own by-id cache normalization (the mutation's
+          // selection set mirrors GetAppointments' exactly, so the normalized cache should patch
+          // every list instance on its own) — kept because this can't be visually verified against
+          // a real device/simulator from this environment, and matches the same defensive pattern
+          // createAppointment below already uses.
+          refetchQueries: ['GetAppointments'],
+          awaitRefetchQueries: true,
+        });
+      } else {
+        await createAppointment({
+          variables: {
+            input: {
+              patientId,
+              title,
+              providerName,
+              modality,
+              scheduledAt: scheduledAt.toISOString(),
+              scheduledDate: toISODateString(scheduledAt),
+              location,
+              notes: notes || undefined,
+            },
+          },
+          refetchQueries: ['GetAppointments'],
+          awaitRefetchQueries: true,
+        });
+      }
       navigation.goBack();
     } catch (err) {
       console.error(err);
@@ -216,7 +287,9 @@ export default function AddAppointmentScreen({
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitButtonText}>Save appointment</Text>
+            <Text style={styles.submitButtonText}>
+              {isEditing ? 'Save changes' : 'Save appointment'}
+            </Text>
           )}
         </TouchableOpacity>
       </ScrollView>
