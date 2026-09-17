@@ -14,12 +14,12 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": typeof types.LoginDocument,
     "\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n": typeof types.RestoreSessionDocument,
     "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n": typeof types.GetPatientDocument,
+    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": typeof types.LoginDocument,
     "\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n": typeof types.CreateAppointmentDocument,
     "\n  query GetAppointments($patientId: ID!) {\n    appointments(patientId: $patientId) {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n": typeof types.GetAppointmentsDocument,
-    "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n": typeof types.JournalScreen_CalendarStripDocument,
+    "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(\n      patientId: $patientId\n      from: $from\n      to: $to\n    ) {\n      entryDate\n      overallFeeling\n    }\n  }\n": typeof types.JournalScreen_CalendarStripDocument,
     "\n  query JournalScreen_DayView($patientId: ID!, $date: Date!) {\n    dayView: journalDayView(patientId: $patientId, date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n      }\n      medications {\n        medication {\n          id\n          name\n          dosage\n        }\n        doses {\n          scheduleTimeId\n          timeOfDay\n          taken\n          date\n        }\n      }\n      appointments {\n        id\n        title\n        scheduledAt\n      }\n    }\n  }\n": typeof types.JournalScreen_DayViewDocument,
     "\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n": typeof types.SaveJournalEntryDocument,
     "\n  query MedicationsScreen($patientId: ID!, $date: Date!) {\n    medicationsForDate(patientId: $patientId, date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n": typeof types.MedicationsScreenDocument,
@@ -27,12 +27,12 @@ type Documents = {
     "\n  query ProfileScreen($userId: ID!, $patientId: ID!) {\n    patient(userId: $userId) {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments(patientId: $patientId) {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    appointments(patientId: $patientId) {\n      title\n      scheduledAt\n    }\n  }\n": typeof types.ProfileScreenDocument,
 };
 const documents: Documents = {
-    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": types.LoginDocument,
     "\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n": types.RestoreSessionDocument,
     "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n": types.GetPatientDocument,
+    "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n": types.LoginDocument,
     "\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n": types.CreateAppointmentDocument,
     "\n  query GetAppointments($patientId: ID!) {\n    appointments(patientId: $patientId) {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n": types.GetAppointmentsDocument,
-    "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n": types.JournalScreen_CalendarStripDocument,
+    "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(\n      patientId: $patientId\n      from: $from\n      to: $to\n    ) {\n      entryDate\n      overallFeeling\n    }\n  }\n": types.JournalScreen_CalendarStripDocument,
     "\n  query JournalScreen_DayView($patientId: ID!, $date: Date!) {\n    dayView: journalDayView(patientId: $patientId, date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n      }\n      medications {\n        medication {\n          id\n          name\n          dosage\n        }\n        doses {\n          scheduleTimeId\n          timeOfDay\n          taken\n          date\n        }\n      }\n      appointments {\n        id\n        title\n        scheduledAt\n      }\n    }\n  }\n": types.JournalScreen_DayViewDocument,
     "\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n": types.SaveJournalEntryDocument,
     "\n  query MedicationsScreen($patientId: ID!, $date: Date!) {\n    medicationsForDate(patientId: $patientId, date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n": types.MedicationsScreenDocument,
@@ -57,15 +57,15 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
 export function graphql(source: "\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n"): (typeof documents)["\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n"): (typeof documents)["\n  query GetPatient($userId: ID!) {\n    patient(userId: $userId) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -77,7 +77,7 @@ export function graphql(source: "\n  query GetAppointments($patientId: ID!) {\n 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n"): (typeof documents)["\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n"];
+export function graphql(source: "\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(\n      patientId: $patientId\n      from: $from\n      to: $to\n    ) {\n      entryDate\n      overallFeeling\n    }\n  }\n"): (typeof documents)["\n  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(\n      patientId: $patientId\n      from: $from\n      to: $to\n    ) {\n      entryDate\n      overallFeeling\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

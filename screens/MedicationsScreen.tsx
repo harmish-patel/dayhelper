@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { graphql } from '../gql';
 import type { MedicationsScreenQuery } from '../gql/graphql';
@@ -53,7 +60,13 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 type MedicationItem = MedicationsScreenQuery['medicationsForDate'][number];
 
-function MedicationCard({ item, date }: { item: MedicationItem; date: string }) {
+function MedicationCard({
+  item,
+  date,
+}: {
+  item: MedicationItem;
+  date: string;
+}) {
   const { medication, doses } = item;
   const [setDoseTaken] = useMutation(SET_DOSE_TAKEN_MUTATION);
 
@@ -62,7 +75,9 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
       <View style={styles.cardHeader}>
         <Text style={styles.medName}>{medication.name}</Text>
         <View style={styles.categoryPill}>
-          <Text style={styles.categoryText}>{CATEGORY_LABELS[medication.category]}</Text>
+          <Text style={styles.categoryText}>
+            {CATEGORY_LABELS[medication.category]}
+          </Text>
         </View>
       </View>
       <Text style={styles.medSubtitle}>
@@ -73,25 +88,35 @@ function MedicationCard({ item, date }: { item: MedicationItem; date: string }) 
         <View key={dose.scheduleTimeId} style={styles.doseRow}>
           <Text style={styles.doseTime}>{dose.timeOfDay}</Text>
           <TouchableOpacity
-              style={dose.taken? styles.takenPill : styles.markTakenPill}
-              hitSlop={10}
-              onPress={()=>{
-                setDoseTaken({
-                  variables:{ scheduleTimeId: dose.scheduleTimeId, date, taken: !dose.taken }
-                })
-              }}
-            >
-              <Text style={dose.taken ? styles.takenText : styles.markTakenText}>{dose.taken ? 'Taken' : 'Mark Taken'}</Text>
-            </TouchableOpacity>
+            style={dose.taken ? styles.takenPill : styles.markTakenPill}
+            hitSlop={10}
+            onPress={() => {
+              setDoseTaken({
+                variables: {
+                  scheduleTimeId: dose.scheduleTimeId,
+                  date,
+                  taken: !dose.taken,
+                },
+              });
+            }}
+          >
+            <Text style={dose.taken ? styles.takenText : styles.markTakenText}>
+              {dose.taken ? 'Taken' : 'Mark Taken'}
+            </Text>
+          </TouchableOpacity>
         </View>
       ))}
 
       <View style={styles.cardFooter}>
         {medication.refillDate != null && (
-          <Text style={styles.footerText}>Refill: {formatDate(medication.refillDate)}</Text>
+          <Text style={styles.footerText}>
+            Refill: {formatDate(medication.refillDate)}
+          </Text>
         )}
         {medication.instructions && (
-          <Text style={styles.footerInstructions}>{medication.instructions}</Text>
+          <Text style={styles.footerInstructions}>
+            {medication.instructions}
+          </Text>
         )}
       </View>
     </View>
@@ -123,7 +148,10 @@ export default function MedicationsScreen() {
   if (error) {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
-        <ErrorView message="Couldn't load medications." onRetry={() => refetch()} />
+        <ErrorView
+          message="Couldn't load medications."
+          onRetry={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
@@ -143,7 +171,11 @@ export default function MedicationsScreen() {
         renderItem={({ item }) => <MedicationCard item={item} date={today} />}
         contentContainerStyle={styles.listContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#2f5865"
+          />
         }
         ListHeaderComponent={
           <View style={styles.header}>
@@ -160,7 +192,11 @@ export default function MedicationsScreen() {
               <View
                 style={[
                   styles.progressFill,
-                  { width: totalDoses ? `${(takenCount / totalDoses) * 100}%` : '0%' },
+                  {
+                    width: totalDoses
+                      ? `${(takenCount / totalDoses) * 100}%`
+                      : '0%',
+                  },
                 ]}
               />
             </View>
@@ -183,11 +219,30 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 24, fontWeight: '700' },
   takenLabel: { fontSize: 12, color: '#888', textAlign: 'right' },
-  takenCount: { fontSize: 20, fontWeight: '700', color: '#2f7a5c', textAlign: 'right' },
-  progressTrack: { height: 6, backgroundColor: '#ddd', borderRadius: 3, overflow: 'hidden' },
+  takenCount: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#2f7a5c',
+    textAlign: 'right',
+  },
+  progressTrack: {
+    height: 6,
+    backgroundColor: '#ddd',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
   progressFill: { height: 6, backgroundColor: '#2f7a5c' },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   medName: { fontSize: 17, fontWeight: '700' },
   categoryPill: {
     backgroundColor: '#e8f1ee',
@@ -230,5 +285,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   footerText: { fontSize: 12, color: '#888' },
-  footerInstructions: { fontSize: 12, color: '#888', fontStyle: 'italic', flexShrink: 1 },
+  footerInstructions: {
+    fontSize: 12,
+    color: '#888',
+    fontStyle: 'italic',
+    flexShrink: 1,
+  },
 });

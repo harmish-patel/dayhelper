@@ -41,12 +41,16 @@ import ErrorView from '../components/ErrorView';
 
 const GET_CALENDAR_STRIP = graphql(`
   query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {
-    calendarStrip: journalEntriesInRange(patientId: $patientId, from: $from, to: $to) {
+    calendarStrip: journalEntriesInRange(
+      patientId: $patientId
+      from: $from
+      to: $to
+    ) {
       entryDate
       overallFeeling
     }
   }
-`)
+`);
 
 const GET_DAY_VIEW = graphql(`
   query JournalScreen_DayView($patientId: ID!, $date: Date!) {
@@ -76,7 +80,7 @@ const GET_DAY_VIEW = graphql(`
       }
     }
   }
-`)
+`);
 
 const SAVE_DAY_FEELING = graphql(`
   mutation SaveJournalEntry($input: SaveJournalEntryInput!) {
@@ -89,20 +93,22 @@ const SAVE_DAY_FEELING = graphql(`
       updatedAt
     }
   }
-`)
+`);
 
-const FEELINGS: { value: 'GOOD' | 'MODERATE' | 'DIFFICULT'; label: string }[] = [
-  { value: 'GOOD', label: 'Good' },
-  { value: 'MODERATE', label: 'Moderate' },
-  { value: 'DIFFICULT', label: 'Difficult' },
-];
+const FEELINGS: { value: 'GOOD' | 'MODERATE' | 'DIFFICULT'; label: string }[] =
+  [
+    { value: 'GOOD', label: 'Good' },
+    { value: 'MODERATE', label: 'Moderate' },
+    { value: 'DIFFICULT', label: 'Difficult' },
+  ];
 
 // For step 2 above: map each OverallFeeling value to its strip-dot color.
-export const FEELING_COLORS: Record<'GOOD' | 'MODERATE' | 'DIFFICULT', string> = {
-  GOOD: '#2f7a5c',
-  MODERATE: '#e0925a',
-  DIFFICULT: '#c0392b',
-};
+export const FEELING_COLORS: Record<'GOOD' | 'MODERATE' | 'DIFFICULT', string> =
+  {
+    GOOD: '#2f7a5c',
+    MODERATE: '#e0925a',
+    DIFFICULT: '#c0392b',
+  };
 
 function addDays(base: Date, offset: number): Date {
   const result = new Date(base);
@@ -110,10 +116,13 @@ function addDays(base: Date, offset: number): Date {
   return result;
 }
 
-type JournalEntryLike = {
-  overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
-  notes: string | null;
-} | null | undefined;
+type JournalEntryLike =
+  | {
+      overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
+      notes: string | null;
+    }
+  | null
+  | undefined;
 
 // Rendered with `key={toISODateString(selectedDate)}` by the parent so React remounts (and
 // re-initializes state) whenever the selected day changes, instead of syncing local state from
@@ -127,9 +136,9 @@ function JournalEntryForm({
   journalEntry: JournalEntryLike;
   onSave: (feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT', notes: string) => void;
 }) {
-  const [feeling, setFeeling] = useState<'GOOD' | 'MODERATE' | 'DIFFICULT' | null>(
-    journalEntry?.overallFeeling ?? null,
-  );
+  const [feeling, setFeeling] = useState<
+    'GOOD' | 'MODERATE' | 'DIFFICULT' | null
+  >(journalEntry?.overallFeeling ?? null);
   const [notes, setNotes] = useState(journalEntry?.notes ?? '');
 
   return (
@@ -146,10 +155,18 @@ function JournalEntryForm({
           return (
             <TouchableOpacity
               key={option.value}
-              style={[styles.feelingButton, isSelected && styles.feelingButtonSelected]}
+              style={[
+                styles.feelingButton,
+                isSelected && styles.feelingButtonSelected,
+              ]}
               onPress={() => setFeeling(option.value)}
             >
-              <Text style={[styles.feelingText, isSelected && styles.feelingTextSelected]}>
+              <Text
+                style={[
+                  styles.feelingText,
+                  isSelected && styles.feelingTextSelected,
+                ]}
+              >
                 {option.label}
               </Text>
             </TouchableOpacity>
@@ -166,12 +183,20 @@ function JournalEntryForm({
       />
 
       <TouchableOpacity
-        style={[styles.saveButton, feeling === null && styles.saveButtonDisabled]}
+        style={[
+          styles.saveButton,
+          feeling === null && styles.saveButtonDisabled,
+        ]}
         disabled={feeling === null}
         onPress={() => feeling && onSave(feeling, notes)}
         hitSlop={8}
       >
-        <Text style={[styles.saveButtonText, feeling === null && styles.saveButtonTextDisabled]}>
+        <Text
+          style={[
+            styles.saveButtonText,
+            feeling === null && styles.saveButtonTextDisabled,
+          ]}
+        >
           Save entry
         </Text>
       </TouchableOpacity>
@@ -181,7 +206,7 @@ function JournalEntryForm({
 
 export default function JournalScreen() {
   const today = useMemo(() => new Date(), []);
-  const { patientId } = useSession();  
+  const { patientId } = useSession();
   const [selectedDate, setSelectedDate] = useState(today);
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
@@ -208,14 +233,15 @@ export default function JournalScreen() {
     variables: {
       patientId: patientId ?? '',
       from: toISODateString(weekStart),
-      to: toISODateString(addDays(weekStart,6)),
+      to: toISODateString(addDays(weekStart, 6)),
     },
-    skip: !patientId
+    skip: !patientId,
   });
 
   // For step 2: entryDate -> overallFeeling, so each day cell can look up its own dot color.
   const feelingByDate = useMemo(() => {
-    const lookup: Partial<Record<string, 'GOOD' | 'MODERATE' | 'DIFFICULT'>> = {};
+    const lookup: Partial<Record<string, 'GOOD' | 'MODERATE' | 'DIFFICULT'>> =
+      {};
     for (const entry of stripData?.calendarStrip ?? []) {
       lookup[entry.entryDate] = entry.overallFeeling;
     }
@@ -228,7 +254,10 @@ export default function JournalScreen() {
     error: dayError,
     refetch: refetchDay,
   } = useQuery(GET_DAY_VIEW, {
-    variables: { patientId: patientId ?? '', date: toISODateString(selectedDate) },
+    variables: {
+      patientId: patientId ?? '',
+      date: toISODateString(selectedDate),
+    },
     skip: !patientId,
   });
   const [refreshing, setRefreshing] = useState(false);
@@ -240,7 +269,7 @@ export default function JournalScreen() {
   }
 
   const [saveFeeling] = useMutation(SAVE_DAY_FEELING, {
-    onCompleted: () => {      
+    onCompleted: () => {
       refetchStrip();
       refetchDay();
       Toast.show({ type: 'success', text1: 'Entry saved' });
@@ -261,7 +290,8 @@ export default function JournalScreen() {
     (sum, m) => sum + m.doses.filter((dose) => dose.taken).length,
     0,
   );
-  const takenPct = totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
+  const takenPct =
+    totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
 
   function goToPreviousWeek() {
     setSelectedDate(addDays(selectedDate, -7));
@@ -275,7 +305,10 @@ export default function JournalScreen() {
     setSelectedDate(today);
   }
 
-  function handleSaveEntry(feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT', notes: string) {
+  function handleSaveEntry(
+    feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT',
+    notes: string,
+  ) {
     saveFeeling({
       variables: {
         input: {
@@ -301,73 +334,99 @@ export default function JournalScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#2f5865"
+          />
         }
       >
-      <View style={styles.stripCard}>
-        <View style={styles.monthHeaderRow}>
-          <Text style={styles.monthLabel}>{monthLabel}</Text>
-          <View style={styles.monthNav}>
-            <TouchableOpacity onPress={goToPreviousWeek} hitSlop={16}>
-              <Ionicons name="chevron-back" size={18} color="#2f5865" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={goToToday} hitSlop={16}>
-              <Text style={styles.todayLink}>Today</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={goToNextWeek} hitSlop={16}>
-              <Ionicons name="chevron-forward" size={18} color="#2f5865" />
-            </TouchableOpacity>
+        <View style={styles.stripCard}>
+          <View style={styles.monthHeaderRow}>
+            <Text style={styles.monthLabel}>{monthLabel}</Text>
+            <View style={styles.monthNav}>
+              <TouchableOpacity onPress={goToPreviousWeek} hitSlop={16}>
+                <Ionicons name="chevron-back" size={18} color="#2f5865" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={goToToday} hitSlop={16}>
+                <Text style={styles.todayLink}>Today</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={goToNextWeek} hitSlop={16}>
+                <Ionicons name="chevron-forward" size={18} color="#2f5865" />
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
 
-        <View style={styles.stripRow}>
-          {days.map((date) => {
-            const isSelected = toISODateString(date) === toISODateString(selectedDate);
-            const feelingForDate = feelingByDate[toISODateString(date)];
-            return (
-              <TouchableOpacity
-                key={toISODateString(date)}
-                style={styles.dayCell}
-                onPress={() => setSelectedDate(date)}
-              >
-                <View style={[styles.dayCellInner, isSelected && styles.dayCellInnerSelected]}>
-                  <Text style={[styles.dayWeekday, isSelected && styles.dayTextSelected]}>
-                    {date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}
-                  </Text>
-                  <Text style={[styles.dayNumber, isSelected && styles.dayTextSelected]}>
-                    {date.getDate()}
-                  </Text>
+          <View style={styles.stripRow}>
+            {days.map((date) => {
+              const isSelected =
+                toISODateString(date) === toISODateString(selectedDate);
+              const feelingForDate = feelingByDate[toISODateString(date)];
+              return (
+                <TouchableOpacity
+                  key={toISODateString(date)}
+                  style={styles.dayCell}
+                  onPress={() => setSelectedDate(date)}
+                >
                   <View
                     style={[
-                      styles.dayDot,
-                      feelingForDate && { backgroundColor: FEELING_COLORS[feelingForDate] },
-                      isSelected && styles.dayDotSelected,
+                      styles.dayCellInner,
+                      isSelected && styles.dayCellInnerSelected,
                     ]}
-                  />
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+                  >
+                    <Text
+                      style={[
+                        styles.dayWeekday,
+                        isSelected && styles.dayTextSelected,
+                      ]}
+                    >
+                      {date
+                        .toLocaleDateString('en-US', { weekday: 'short' })
+                        .toUpperCase()}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.dayNumber,
+                        isSelected && styles.dayTextSelected,
+                      ]}
+                    >
+                      {date.getDate()}
+                    </Text>
+                    <View
+                      style={[
+                        styles.dayDot,
+                        feelingForDate && {
+                          backgroundColor: FEELING_COLORS[feelingForDate],
+                        },
+                        isSelected && styles.dayDotSelected,
+                      ]}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <Text style={styles.selectedDateLabel}>
+            {isToday ? `Today — ${dayLabel}` : dayLabel}
+          </Text>
+          {stripError && (
+            <Text style={styles.stripErrorText}>
+              Could not load the calendar dots.
+            </Text>
+          )}
         </View>
 
-        <Text style={styles.selectedDateLabel}>
-          {isToday ? `Today — ${dayLabel}` : dayLabel}
-        </Text>
-        {stripError && (
-          <Text style={styles.stripErrorText}>Could not load the calendar dots.</Text>
-        )}
-      </View>
-
-      {dayLoading ? (
-        <LoadingView label="Loading this day…" fullScreen={false} />
-      ) : dayError ? (
-        <ErrorView
-          message="Couldn't load this day."
-          onRetry={() => refetchDay()}
-          fullScreen={false}
-        />
-      ) : (
-        <>
+        {dayLoading ? (
+          <LoadingView label="Loading this day…" fullScreen={false} />
+        ) : dayError ? (
+          <ErrorView
+            message="Couldn't load this day."
+            onRetry={() => refetchDay()}
+            fullScreen={false}
+          />
+        ) : (
+          <>
             <View style={styles.card}>
               <View style={styles.cardHeaderRow}>
                 <View style={styles.cardTitleRow}>
@@ -375,15 +434,21 @@ export default function JournalScreen() {
                   <Text style={styles.cardTitle}>Medications</Text>
                 </View>
                 <View style={styles.takenPill}>
-                  <Text style={styles.takenPillText}>{takenDoses}/{totalDoses} taken</Text>
+                  <Text style={styles.takenPillText}>
+                    {takenDoses}/{totalDoses} taken
+                  </Text>
                 </View>
               </View>
               <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${takenPct}%` }]} />
+                <View
+                  style={[styles.progressFill, { width: `${takenPct}%` }]}
+                />
               </View>
 
               {medications.length === 0 ? (
-                <Text style={styles.emptyState}>No medications scheduled for this day.</Text>
+                <Text style={styles.emptyState}>
+                  No medications scheduled for this day.
+                </Text>
               ) : (
                 medications.map((item, index) => (
                   <View
@@ -395,13 +460,17 @@ export default function JournalScreen() {
                   >
                     <View>
                       <Text style={styles.medName}>{item.medication.name}</Text>
-                      <Text style={styles.medDosage}>{item.medication.dosage}</Text>
+                      <Text style={styles.medDosage}>
+                        {item.medication.dosage}
+                      </Text>
                     </View>
                     <View style={styles.medStatusRow}>
                       {item.doses.map((dose) => (
                         <Ionicons
                           key={dose.scheduleTimeId}
-                          name={dose.taken ? 'checkmark-circle' : 'alert-circle'}
+                          name={
+                            dose.taken ? 'checkmark-circle' : 'alert-circle'
+                          }
                           size={18}
                           color={dose.taken ? '#2f7a5c' : '#c0392b'}
                         />
@@ -418,16 +487,21 @@ export default function JournalScreen() {
                 <Text style={styles.cardTitle}>Appointments</Text>
               </View>
               {appointments.length === 0 ? (
-                <Text style={styles.emptyState}>No appointments scheduled for this day.</Text>
+                <Text style={styles.emptyState}>
+                  No appointments scheduled for this day.
+                </Text>
               ) : (
                 appointments.map((appointment) => (
                   <View key={appointment.id} style={styles.medRow}>
                     <Text style={styles.medName}>{appointment.title}</Text>
                     <Text style={styles.medDosage}>
-                      {new Date(appointment.scheduledAt).toLocaleTimeString('en-US', {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
+                      {new Date(appointment.scheduledAt).toLocaleTimeString(
+                        'en-US',
+                        {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        },
+                      )}
                     </Text>
                   </View>
                 ))
@@ -439,8 +513,8 @@ export default function JournalScreen() {
               journalEntry={journalEntry}
               onSave={handleSaveEntry}
             />
-        </>
-      )}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -464,17 +538,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
   },
-  monthLabel: { fontSize: 12, color: '#999', fontWeight: '600', letterSpacing: 0.5 },
+  monthLabel: {
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   todayLink: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
-  stripRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 },
+  stripRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+  },
   dayCell: { flex: 1, alignItems: 'center' },
   dayCellInner: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   dayCellInnerSelected: { backgroundColor: '#2f5865' },
   dayWeekday: { fontSize: 10, color: '#999', fontWeight: '600' },
   dayNumber: { fontSize: 16, fontWeight: '700', marginTop: 2, color: '#222' },
   dayTextSelected: { color: '#fff' },
-  dayDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#ddd', marginTop: 4 },
+  dayDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#ddd',
+    marginTop: 4,
+  },
   dayDotSelected: { backgroundColor: '#fff' },
   selectedDateLabel: {
     fontSize: 14,
@@ -490,11 +579,25 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12 },
-  cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardTitle: { fontSize: 16, fontWeight: '700' },
-  takenPill: { backgroundColor: '#f5f2ec', borderRadius: 12, paddingVertical: 4, paddingHorizontal: 10 },
+  takenPill: {
+    backgroundColor: '#f5f2ec',
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
   takenPillText: { fontSize: 12, fontWeight: '600', color: '#666' },
   progressTrack: {
     height: 6,
@@ -514,7 +617,12 @@ const styles = StyleSheet.create({
   medName: { fontSize: 14, fontWeight: '700' },
   medDosage: { fontSize: 12, color: '#888', marginTop: 2 },
   medStatusRow: { flexDirection: 'row', gap: 6 },
-  emptyState: { fontSize: 13, color: '#888', fontStyle: 'italic', marginTop: 10 },
+  emptyState: {
+    fontSize: 13,
+    color: '#888',
+    fontStyle: 'italic',
+    marginTop: 10,
+  },
 
   journalHeaderRow: {
     flexDirection: 'row',
@@ -524,7 +632,13 @@ const styles = StyleSheet.create({
   },
   heading: { fontSize: 20, fontWeight: '600' },
   voiceNote: { fontSize: 13, color: '#888' },
-  label: { fontSize: 12, fontWeight: '600', color: '#888', letterSpacing: 0.5, marginBottom: 8 },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#888',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
   feelingRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   feelingButton: {
     flex: 1,

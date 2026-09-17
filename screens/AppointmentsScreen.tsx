@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, FlatList, RefreshControl } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  FlatList,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { graphql } from '../gql';
@@ -28,8 +35,6 @@ const GET_APPOINTMENTS_QUERY = graphql(`
 
 type AppointmentItem = GetAppointmentsQuery['appointments'][number];
 
-
-
 function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
   return (
     <View style={styles.card}>
@@ -51,7 +56,9 @@ function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
       <View style={styles.detailRow}>
         <View style={styles.detailBox}>
           <Text style={styles.detailLabel}>DATE & TIME</Text>
-          <Text style={styles.detailValue}>{formatDateTime(appointment.scheduledAt)}</Text>
+          <Text style={styles.detailValue}>
+            {formatDateTime(appointment.scheduledAt)}
+          </Text>
         </View>
         <View style={styles.detailBox}>
           <Text style={styles.detailLabel}>LOCATION</Text>
@@ -61,11 +68,12 @@ function AppointmentCard({ appointment }: { appointment: AppointmentItem }) {
 
       <Text style={styles.notes}>{appointment.notes}</Text>
     </View>
-  )
+  );
 }
 
-export default function AppointmentsScreen({ navigation }: NativeStackScreenProps<any>) {
-
+export default function AppointmentsScreen({
+  navigation,
+}: NativeStackScreenProps<any>) {
   const { patientId } = useSession();
   const { data, loading, error, refetch } = useQuery(GET_APPOINTMENTS_QUERY, {
     variables: { patientId: patientId ?? '' },
@@ -89,7 +97,10 @@ export default function AppointmentsScreen({ navigation }: NativeStackScreenProp
   if (error) {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
-        <ErrorView message="Couldn't load appointments." onRetry={() => refetch()} />
+        <ErrorView
+          message="Couldn't load appointments."
+          onRetry={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
@@ -104,7 +115,11 @@ export default function AppointmentsScreen({ navigation }: NativeStackScreenProp
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <AppointmentCard appointment={item} />}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#2f5865" />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#2f5865"
+          />
         }
         ListHeaderComponent={
           <View style={styles.header}>
@@ -149,8 +164,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   addButtonText: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
   title: { fontSize: 17, fontWeight: '700', flexShrink: 1 },
   modalityPill: {
     backgroundColor: '#e8f1ee',
@@ -176,7 +200,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
   },
-  detailLabel: { fontSize: 10, color: '#999', fontWeight: '600', letterSpacing: 0.5 },
+  detailLabel: {
+    fontSize: 10,
+    color: '#999',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
   detailValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
   notes: { fontSize: 13, color: '#666', fontStyle: 'italic', marginBottom: 12 },
 });

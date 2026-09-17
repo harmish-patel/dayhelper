@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 // of silently rendering nothing or a raw error string. Same `fullScreen` convention as
 // LoadingView — inline for a section that should stay visible while the rest of the screen works.
 export default function ErrorView({
-  message = "Something went wrong. Please try again.",
+  message = 'Something went wrong. Please try again.',
   onRetry,
   fullScreen = true,
 }: {
@@ -18,7 +18,11 @@ export default function ErrorView({
       <Ionicons name="alert-circle-outline" size={32} color="#c0392b" />
       <Text style={styles.message}>{message}</Text>
       {onRetry && (
-        <TouchableOpacity style={styles.retryButton} onPress={onRetry} hitSlop={12}>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={onRetry}
+          hitSlop={12}
+        >
           <Text style={styles.retryText}>Try again</Text>
         </TouchableOpacity>
       )}

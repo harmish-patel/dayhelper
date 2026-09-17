@@ -13,13 +13,13 @@ polish pass merged; Phase close-out pending · **Last verified:** 2026-09-15
 
 Five screens, all wired to the gateway via Apollo Client:
 
-| Screen | What it does |
-|---|---|
-| Login | `username`/password → JWT, stored in `expo-secure-store` |
-| Profile | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact |
-| Journal | Week calendar strip with per-day feeling dots, composed day view, "How was today?" entry form |
-| Medications | Per-day doses with mark-taken/untake |
-| Appointments | List + a nested stack screen for creating one |
+| Screen       | What it does                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Login        | `username`/password → JWT, stored in `expo-secure-store`                                      |
+| Profile      | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact              |
+| Journal      | Week calendar strip with per-day feeling dots, composed day view, "How was today?" entry form |
+| Medications  | Per-day doses with mark-taken/untake                                                          |
+| Appointments | List + a nested stack screen for creating one                                                 |
 
 Navigation is a 4-item bottom tab bar, with a native stack nested inside the Appointments tab.
 
@@ -81,12 +81,12 @@ npm run codegen
 
 ## Scripts
 
-| Script | Purpose |
-|---|---|
-| `npm start` / `ios` / `android` | Expo dev server |
-| `npm run lint` | ESLint |
-| `npm run format` / `format:check` | Prettier |
-| `npm run codegen` | Regenerate `gql/` (needs the gateway up) |
+| Script                            | Purpose                                  |
+| --------------------------------- | ---------------------------------------- |
+| `npm start` / `ios` / `android`   | Expo dev server                          |
+| `npm run lint`                    | ESLint                                   |
+| `npm run format` / `format:check` | Prettier                                 |
+| `npm run codegen`                 | Regenerate `gql/` (needs the gateway up) |
 
 ## Tooling: Expo managed, with CNG as the target
 
