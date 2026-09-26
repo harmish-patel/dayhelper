@@ -7,6 +7,7 @@ import {
 import { SetContextLink } from '@apollo/client/link/context';
 import { ErrorLink } from '@apollo/client/link/error';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 import { isUnauthenticatedError } from './utils/apolloErrors';
 
@@ -26,9 +27,12 @@ export function setAuthExpiredHandler(handler: (() => void) | null): void {
 }
 
 // 127.0.0.1, not `localhost` — RN's native fetch fails to resolve `localhost` on the iOS
-// Simulator even though Safari/`curl` reach it fine. Override via EXPO_PUBLIC_GRAPHQL_URL for a
-// physical device on the same wifi network, or a non-default gateway.
-const DEFAULT_GRAPHQL_URL = 'http://127.0.0.1:4000/graphql';
+// Simulator even though Safari/`curl` reach it fine. The Android emulator is different: its
+// 127.0.0.1 is the emulator itself, and the host machine is reachable at the 10.0.2.2 alias.
+// Override via EXPO_PUBLIC_GRAPHQL_URL for a physical device on the same wifi network, or a
+// non-default gateway.
+const DEFAULT_GRAPHQL_URL =
+  Platform.OS === 'android' ? 'http://10.0.2.2:4000/graphql' : 'http://127.0.0.1:4000/graphql';
 
 const httpLink = new HttpLink({
   uri: process.env.EXPO_PUBLIC_GRAPHQL_URL || DEFAULT_GRAPHQL_URL,
