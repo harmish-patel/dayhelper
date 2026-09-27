@@ -14,6 +14,9 @@ const config: CodegenConfig = {
       },
     },
   },
+  // Format every generated file so `npm run codegen` output matches `npm run format` —
+  // otherwise the two keep reformatting gql/ back and forth.
+  hooks: { afterAllFileWrite: ['prettier --write'] },
 };
 
 export default config;

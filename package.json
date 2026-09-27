@@ -49,7 +49,6 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "codegen": "graphql-codegen --config codegen.ts",
-    "codegen:format": "npm run codegen && prettier --write gql/graphql.ts",
     "test": "TZ=UTC jest"
   },
   "jest": {
