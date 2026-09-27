@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './context/SessionContext';
+import { usePrefs, type TabName } from './store/prefStore';
 import ErrorView from './components/ErrorView';
 import LoginScreen from './screens/LoginScreen';
 
@@ -17,7 +18,7 @@ import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
 import Toast from 'react-native-toast-message';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 const AppointmentsStackNav = createNativeStackNavigator();
 
 const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -50,10 +51,16 @@ function AppointmentsStack() {
 }
 
 function TabNavigator() {
+  const setLastTab = usePrefs((s) => s.setLastTab);
+
   return (
     <>
       <NavigationContainer>
         <Tab.Navigator
+          initialRouteName={usePrefs.getState().lastTab}
+          screenListeners={({ route }) => ({
+            focus: () => setLastTab(route.name),
+          })}
           screenOptions={({ route }) => ({
             tabBarIcon: ({ color, size }) => (
               <Ionicons
@@ -81,8 +88,9 @@ function TabNavigator() {
 
 function RootNavigator() {
   const { status, retry } = useSession();
+  const prefsHydrated = usePrefs((s) => s.hydrated);
 
-  if (status === 'checking') {
+  if (status === 'checking' || !prefsHydrated) {
     return (
       <View
         style={{

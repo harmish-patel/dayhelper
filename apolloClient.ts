@@ -32,7 +32,9 @@ export function setAuthExpiredHandler(handler: (() => void) | null): void {
 // Override via EXPO_PUBLIC_GRAPHQL_URL for a physical device on the same wifi network, or a
 // non-default gateway.
 const DEFAULT_GRAPHQL_URL =
-  Platform.OS === 'android' ? 'http://10.0.2.2:4000/graphql' : 'http://127.0.0.1:4000/graphql';
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:4000/graphql'
+    : 'http://127.0.0.1:4000/graphql';
 
 const httpLink = new HttpLink({
   uri: process.env.EXPO_PUBLIC_GRAPHQL_URL || DEFAULT_GRAPHQL_URL,
