@@ -19,8 +19,8 @@ import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
 const GET_APPOINTMENTS_QUERY = graphql(`
-  query GetAppointments($patientId: ID!) {
-    appointments(patientId: $patientId) {
+  query GetAppointments {
+    appointments {
       id
       title
       providerName
@@ -82,7 +82,6 @@ export default function AppointmentsScreen({
 }: NativeStackScreenProps<any>) {
   const { patientId } = useSession();
   const { data, loading, error, refetch } = useQuery(GET_APPOINTMENTS_QUERY, {
-    variables: { patientId: patientId ?? '' },
     skip: !patientId,
   });
   const [refreshing, setRefreshing] = useState(false);

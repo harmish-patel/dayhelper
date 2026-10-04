@@ -22,8 +22,8 @@ const ME_QUERY = graphql(`
 `);
 
 const PATIENT_QUERY = graphql(`
-  query GetPatient($userId: ID!) {
-    patient(userId: $userId) {
+  query GetPatient {
+    myPatient {
       id
     }
   }
@@ -48,8 +48,8 @@ describe('SessionContext restore', () => {
           result: { data: { me: { id: 'u1', username: 'pat' } } },
         },
         {
-          request: { query: PATIENT_QUERY, variables: { userId: 'u1' } },
-          result: { data: { patient: { id: 'p1' } } },
+          request: { query: PATIENT_QUERY },
+          result: { data: { myPatient: { id: 'p1' } } },
         },
       ]),
     });
@@ -124,7 +124,7 @@ describe('SessionContext restore', () => {
           result: { data: { me: { id: 'u1', username: 'pat' } } },
         },
         {
-          request: { query: PATIENT_QUERY, variables: { userId: 'u1' } },
+          request: { query: PATIENT_QUERY },
           error: new Error('Network request failed'),
         },
       ]),
@@ -146,8 +146,8 @@ describe('SessionContext restore', () => {
           result: { data: { me: { id: 'u1', username: 'pat' } } },
         },
         {
-          request: { query: PATIENT_QUERY, variables: { userId: 'u1' } },
-          result: { data: { patient: { id: 'p1' } } },
+          request: { query: PATIENT_QUERY },
+          result: { data: { myPatient: { id: 'p1' } } },
         },
       ]),
     });
@@ -195,7 +195,7 @@ describe('auth-expiry link (D2)', () => {
         return jsonResponse({ data: { me: { id: 'u1', username: 'pat' } } });
       }
       if (callCount === 2) {
-        return jsonResponse({ data: { patient: { id: 'p1' } } });
+        return jsonResponse({ data: { myPatient: { id: 'p1' } } });
       }
       return jsonResponse({
         errors: [
@@ -221,7 +221,6 @@ describe('auth-expiry link (D2)', () => {
       await apolloClient
         .query({
           query: PATIENT_QUERY,
-          variables: { userId: 'u1' },
           fetchPolicy: 'network-only',
         })
         .catch(() => {

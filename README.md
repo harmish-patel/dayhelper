@@ -9,6 +9,12 @@ React Native (TypeScript, Expo) mobile client for
 screens, wired to the live gateway, on iOS and Android); Stage 10 (criterion 7 client state layer —
 last-open tab) landed · **Last verified:** 2026-09-27
 
+**MVP 0.2 S03 (authorization), 2026-10-04:** operations no longer send `userId`/`patientId`. The
+gateway answers for the caller of the token, so `GetPatient` uses `myPatient` and every screen's
+query and input drops its id argument. `patientId` stays in the session only to gate screens until
+the profile has loaded. Codegen rerun against the sandbox gateway; unit tests pass. Not yet checked
+on a simulator or device.
+
 
 ## What's here
 

@@ -13,7 +13,6 @@ export type CreateAppointmentInput = {
   location: string;
   modality: Modality;
   notes?: string | null | undefined;
-  patientId: string | number;
   providerName: string;
   scheduledAt: string;
   /**
@@ -42,7 +41,6 @@ export type SaveJournalEntryInput = {
   entryDate: string;
   notes?: string | null | undefined;
   overallFeeling: OverallFeeling;
-  patientId: string | number;
 };
 
 export type UpdateAppointmentInput = {
@@ -66,11 +64,9 @@ export type RestoreSessionQuery = {
   me: { id: string; username: string } | null;
 };
 
-export type GetPatientQueryVariables = Exact<{
-  userId: string | number;
-}>;
+export type GetPatientQueryVariables = Exact<{ [key: string]: never }>;
 
-export type GetPatientQuery = { patient: { id: string } | null };
+export type GetPatientQuery = { myPatient: { id: string } | null };
 
 export type LoginMutationVariables = Exact<{
   input: LoginInput;
@@ -121,9 +117,7 @@ export type UpdateAppointmentMutation = {
   };
 };
 
-export type GetAppointmentsQueryVariables = Exact<{
-  patientId: string | number;
-}>;
+export type GetAppointmentsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type GetAppointmentsQuery = {
   appointments: Array<{
@@ -139,7 +133,6 @@ export type GetAppointmentsQuery = {
 };
 
 export type JournalScreen_CalendarStripQueryVariables = Exact<{
-  patientId: string | number;
   from: string;
   to: string;
 }>;
@@ -149,7 +142,6 @@ export type JournalScreen_CalendarStripQuery = {
 };
 
 export type JournalScreen_DayViewQueryVariables = Exact<{
-  patientId: string | number;
   date: string;
 }>;
 
@@ -189,7 +181,6 @@ export type SaveJournalEntryMutation = {
 };
 
 export type MedicationsScreenQueryVariables = Exact<{
-  patientId: string | number;
   date: string;
 }>;
 
@@ -230,10 +221,7 @@ export type SetDoseTakenMutation = {
   };
 };
 
-export type ProfileScreenQueryVariables = Exact<{
-  userId: string | number;
-  patientId: string | number;
-}>;
+export type ProfileScreenQueryVariables = Exact<{ [key: string]: never }>;
 
 export type ProfileScreenQuery = {
   patient: {
@@ -291,35 +279,12 @@ export const GetPatientDocument = {
       kind: 'OperationDefinition',
       operation: 'query',
       name: { kind: 'Name', value: 'GetPatient' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'userId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-      ],
       selectionSet: {
         kind: 'SelectionSet',
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'patient' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'userId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'userId' },
-                },
-              },
-            ],
+            name: { kind: 'Name', value: 'myPatient' },
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
@@ -560,35 +525,12 @@ export const GetAppointmentsDocument = {
       kind: 'OperationDefinition',
       operation: 'query',
       name: { kind: 'Name', value: 'GetAppointments' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'patientId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-      ],
       selectionSet: {
         kind: 'SelectionSet',
         selections: [
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'appointments' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
-            ],
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
@@ -627,17 +569,6 @@ export const JournalScreen_CalendarStripDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'patientId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'from' } },
           type: {
             kind: 'NonNullType',
@@ -661,14 +592,6 @@ export const JournalScreen_CalendarStripDocument = {
             alias: { kind: 'Name', value: 'calendarStrip' },
             name: { kind: 'Name', value: 'journalEntriesInRange' },
             arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'from' },
@@ -715,17 +638,6 @@ export const JournalScreen_DayViewDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'patientId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
           type: {
             kind: 'NonNullType',
@@ -741,14 +653,6 @@ export const JournalScreen_DayViewDocument = {
             alias: { kind: 'Name', value: 'dayView' },
             name: { kind: 'Name', value: 'journalDayView' },
             arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'date' },
@@ -929,17 +833,6 @@ export const MedicationsScreenDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'patientId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
           type: {
             kind: 'NonNullType',
@@ -954,14 +847,6 @@ export const MedicationsScreenDocument = {
             kind: 'Field',
             name: { kind: 'Name', value: 'medicationsForDate' },
             arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'date' },
@@ -1142,46 +1027,13 @@ export const ProfileScreenDocument = {
       kind: 'OperationDefinition',
       operation: 'query',
       name: { kind: 'Name', value: 'ProfileScreen' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'userId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'patientId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-      ],
       selectionSet: {
         kind: 'SelectionSet',
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'patient' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'userId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'userId' },
-                },
-              },
-            ],
+            alias: { kind: 'Name', value: 'patient' },
+            name: { kind: 'Name', value: 'myPatient' },
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
@@ -1212,16 +1064,6 @@ export const ProfileScreenDocument = {
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'functionalAssessments' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
-            ],
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
@@ -1240,16 +1082,6 @@ export const ProfileScreenDocument = {
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'appointments' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'patientId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'patientId' },
-                },
-              },
-            ],
             selectionSet: {
               kind: 'SelectionSet',
               selections: [

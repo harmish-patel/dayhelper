@@ -144,7 +144,6 @@ export default function AddAppointmentScreen({
         await createAppointment({
           variables: {
             input: {
-              patientId,
               title,
               providerName,
               modality,

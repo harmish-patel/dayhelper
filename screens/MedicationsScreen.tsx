@@ -17,8 +17,8 @@ import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
 const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
-  query MedicationsScreen($patientId: ID!, $date: Date!) {
-    medicationsForDate(patientId: $patientId, date: $date) {
+  query MedicationsScreen($date: Date!) {
+    medicationsForDate(date: $date) {
       medication {
         id
         name
@@ -127,7 +127,7 @@ export default function MedicationsScreen() {
   const { patientId } = useSession();
   const today = toISODateString(new Date());
   const { data, loading, error, refetch } = useQuery(MEDICATIONS_SCREEN_QUERY, {
-    variables: { patientId: patientId ?? '', date: today },
+    variables: { date: today },
     skip: !patientId,
   });
   const [refreshing, setRefreshing] = useState(false);
