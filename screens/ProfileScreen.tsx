@@ -24,8 +24,8 @@ import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
 const LOAD_PROFILE_QUERY = graphql(`
-  query ProfileScreen($userId: ID!, $patientId: ID!) {
-    patient(userId: $userId) {
+  query ProfileScreen {
+    patient: myPatient {
       id
       name
       avatarUrl
@@ -36,7 +36,7 @@ const LOAD_PROFILE_QUERY = graphql(`
       careCenterName
       physicianPhone
     }
-    functionalAssessments(patientId: $patientId) {
+    functionalAssessments {
       assessmentDate
       bulbar
       fineMotor
@@ -44,7 +44,7 @@ const LOAD_PROFILE_QUERY = graphql(`
       respiratory
       total
     }
-    appointments(patientId: $patientId) {
+    appointments {
       title
       scheduledAt
     }
@@ -310,10 +310,9 @@ function drawContactCard(patient: Patient) {
 export default function ProfileScreen({
   navigation,
 }: BottomTabScreenProps<any>) {
-  const { user, patientId, logout } = useSession();
+  const { patientId, logout } = useSession();
   const { data, loading, error, refetch } = useQuery(LOAD_PROFILE_QUERY, {
-    variables: { userId: user?.id ?? '', patientId: patientId ?? '' },
-    skip: !user?.id || !patientId,
+    skip: !patientId,
   });
   const [refreshing, setRefreshing] = useState(false);
 

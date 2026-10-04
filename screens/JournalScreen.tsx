@@ -40,12 +40,8 @@ import ErrorView from '../components/ErrorView';
 // ---------------------------------------------------------------------------
 
 const GET_CALENDAR_STRIP = graphql(`
-  query JournalScreen_CalendarStrip($patientId: ID!, $from: Date!, $to: Date!) {
-    calendarStrip: journalEntriesInRange(
-      patientId: $patientId
-      from: $from
-      to: $to
-    ) {
+  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {
+    calendarStrip: journalEntriesInRange(from: $from, to: $to) {
       entryDate
       overallFeeling
     }
@@ -53,8 +49,8 @@ const GET_CALENDAR_STRIP = graphql(`
 `);
 
 const GET_DAY_VIEW = graphql(`
-  query JournalScreen_DayView($patientId: ID!, $date: Date!) {
-    dayView: journalDayView(patientId: $patientId, date: $date) {
+  query JournalScreen_DayView($date: Date!) {
+    dayView: journalDayView(date: $date) {
       journalEntry {
         id
         overallFeeling
@@ -231,7 +227,6 @@ export default function JournalScreen() {
     refetch: refetchStrip,
   } = useQuery(GET_CALENDAR_STRIP, {
     variables: {
-      patientId: patientId ?? '',
       from: toISODateString(weekStart),
       to: toISODateString(addDays(weekStart, 6)),
     },
@@ -255,7 +250,6 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useQuery(GET_DAY_VIEW, {
     variables: {
-      patientId: patientId ?? '',
       date: toISODateString(selectedDate),
     },
     skip: !patientId,
@@ -312,7 +306,6 @@ export default function JournalScreen() {
     saveFeeling({
       variables: {
         input: {
-          patientId: patientId ?? '',
           entryDate: toISODateString(selectedDate),
           overallFeeling: feeling,
           notes,

@@ -35,9 +35,10 @@ const ME_QUERY = graphql(`
   }
 `);
 
+// No user id argument: the gateway answers for the caller of the token, so there is no way to ask for anyone else's patient.
 const PATIENT_QUERY = graphql(`
-  query GetPatient($userId: ID!) {
-    patient(userId: $userId) {
+  query GetPatient {
+    myPatient {
       id
     }
   }
@@ -79,10 +80,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUser(sessionUser);
       const result = await client.query({
         query: PATIENT_QUERY,
-        variables: { userId: sessionUser.id },
         fetchPolicy: 'network-only',
       });
-      setPatientId(result.data?.patient?.id ?? null);
+      setPatientId(result.data?.myPatient?.id ?? null);
       setStatus('authenticated');
     },
     [client],
