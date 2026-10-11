@@ -41,7 +41,7 @@ bounced to the login screen.
 From the project root (the directory containing all the `alsli-*` repos):
 
 ```bash
-./start-services.sh      # Postgres sandboxes + 5 domain services + gateway
+./start-services.sh      # dev mode: Postgres in Docker, 5 domain services + gateway on your machine
 ./stop-services.sh       # when you're done
 ```
 
