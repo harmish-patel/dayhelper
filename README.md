@@ -64,8 +64,8 @@ Seeded demo credentials: **`demo` / `demo1234`**
 ### Prerequisites
 
 - Node, plus Xcode (iOS Simulator) or Android Studio (emulator)
-- **A GitLab token in your global `~/.npmrc`.** This repo depends on `@alsli-lite/shared` from the
-  group's private npm registry, so `npm install` fails without one. No secrets are committed here.
+- No GitLab token needed: `@alsli-lite/shared` comes from `alsli-shared`'s package registry, which
+  is public. Whole-project setup: `alsli-lite-docs/DEVELOPER_GUIDE.md`.
 
 ## Codebase map
 
