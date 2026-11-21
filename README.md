@@ -32,9 +32,11 @@ Navigation is a 4-item bottom tab bar, with a native stack nested inside the App
 
 ## Running it
 
-**The app is useless without the backend running.** It talks to the gateway at
+**The app is useless without a backend.** `npm start` talks to the gateway on your machine at
 `http://127.0.0.1:4000/graphql`, and with nothing there you'll get an infinite spinner or get
-bounced to the login screen.
+bounced to the login screen. To use the AWS environment instead (MVP 0.2 S20), skip step 1 and run
+`npm run start:prod`, which points the app at `https://api.alsli-lite.harmishpatel.com/graphql`;
+the AWS environment must be up. Metro's log prints the URL in use (`GraphQL → …`).
 
 ### 1. Start the backend
 
@@ -56,10 +58,20 @@ npx expo start           # then press `i` for iOS Simulator, `a` for Android
 
 Seeded demo credentials: **`demo` / `demo1234`**
 
-> **Note:** the gateway URL defaults to `127.0.0.1:4000` (not `localhost`, which React Native's
-> fetch fails to resolve on the iOS Simulator). Copy `.env.example` to `.env` and set
-> `EXPO_PUBLIC_GRAPHQL_URL` to point at a different gateway — e.g. your machine's LAN IP, to run
-> against a physical device on the same wifi network.
+> **Which gateway?** The first of these that is set wins:
+>
+> 1. A variable set by the shell or an npm script (`npm run start:prod` sets the AWS URL).
+> 2. `EXPO_PUBLIC_GRAPHQL_URL` in your `.env` (copy `.env.example`), e.g. your machine's LAN IP to
+>    run a physical device against your local stack on the same wifi.
+> 3. The default: `127.0.0.1:4000` on iOS (not `localhost`, which React Native's fetch fails to
+>    resolve on the iOS Simulator), `10.0.2.2:4000` on Android. Both local modes serve the gateway
+>    there.
+>
+> Expo copies the value into the JS bundle, so after switching restart with `--clear`
+> (`start:prod` already does) **and press `r`** once the app is open: an app already running in
+> Expo Go keeps its old bundle, and pressing `i`/`a` only brings it to the front. The device log
+> (not Metro's terminal) prints the URL in use: `GraphQL → …`. Stopping the backend you're *not*
+> using is the surest check.
 
 ### Prerequisites
 

@@ -36,8 +36,16 @@ const DEFAULT_GRAPHQL_URL =
     ? 'http://10.0.2.2:4000/graphql'
     : 'http://127.0.0.1:4000/graphql';
 
+const GRAPHQL_URL = process.env.EXPO_PUBLIC_GRAPHQL_URL || DEFAULT_GRAPHQL_URL;
+
+// Development builds say which backend they're talking to: local and production look identical
+// in the app, and a cached bundle can quietly keep an old URL (see `npm run start:prod`).
+if (__DEV__) {
+  console.log(`GraphQL → ${GRAPHQL_URL}`);
+}
+
 const httpLink = new HttpLink({
-  uri: process.env.EXPO_PUBLIC_GRAPHQL_URL || DEFAULT_GRAPHQL_URL,
+  uri: GRAPHQL_URL,
 });
 
 const authLink = new SetContextLink(async (prevContext) => {
