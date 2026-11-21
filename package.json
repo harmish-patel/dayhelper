@@ -42,6 +42,7 @@
   },
   "scripts": {
     "start": "expo start",
+    "start:prod": "EXPO_PUBLIC_GRAPHQL_URL=https://api.alsli-lite.harmishpatel.com/graphql expo start --clear",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
