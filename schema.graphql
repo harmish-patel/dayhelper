@@ -1,0 +1,266 @@
+type Appointment {
+  actionRequired: Boolean!
+  createdAt: DateTime!
+  id: ID!
+  location: String!
+  modality: Modality!
+  notes: String
+  patientId: ID!
+  providerName: String!
+  scheduledAt: DateTime!
+
+  """
+  The calendar date (patient-local, client-supplied) this appointment is scheduled for — the
+  field appointmentsForDate filters on. Kept in sync with scheduledAt by the mutations (see
+  ARCHITECTURE.md / fix-appointment-date-bucketing); never derived from scheduledAt server-side,
+  since a timestamptz's UTC calendar day and the patient's intended local day can differ.
+  """
+  scheduledDate: Date!
+  title: String!
+  updatedAt: DateTime!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+input CreateAppointmentInput {
+  actionRequired: Boolean
+  location: String!
+  modality: Modality!
+  notes: String
+  providerName: String!
+  scheduledAt: DateTime!
+
+  """
+  The patient-local calendar date this appointment is for. Required — the server cannot
+  correctly derive this from scheduledAt (a UTC instant) without knowing the client's
+  timezone, which this system never tracks. Only the client, which knows what local day the
+  patient actually picked, can supply it.
+  """
+  scheduledDate: Date!
+  title: String!
+}
+
+input CreateFunctionalAssessmentInput {
+  assessmentDate: Date!
+  bulbar: Int!
+  fineMotor: Int!
+  grossMotor: Int!
+  respiratory: Int!
+}
+
+input CreateMedicationInput {
+  category: MedicationCategory!
+  dosage: String!
+  frequencyLabel: String!
+  instructions: String
+  name: String!
+  refillDate: Date
+  scheduleTimes: [String!]!
+}
+
+input CreatePatientInput {
+  avatarUrl: String
+  careCenterName: String!
+  condition: String!
+  dateOfBirth: Date!
+  diagnosedDate: Date!
+  name: String!
+  physicianName: String!
+  physicianPhone: String!
+}
+
+"""
+Calendar date string in YYYY-MM-DD format (no time component)
+"""
+scalar Date
+
+"""
+ISO 8601 date-time string, e.g. 2026-07-05T14:30:00.000Z
+"""
+scalar DateTime
+
+type FunctionalAssessment {
+  assessmentDate: Date!
+  bulbar: Int!
+  createdAt: DateTime!
+  fineMotor: Int!
+  grossMotor: Int!
+  id: ID!
+  patientId: ID!
+  respiratory: Int!
+  total: Int!
+}
+
+type IntakeStatus {
+  date: Date!
+  scheduleTimeId: ID!
+  taken: Boolean!
+  takenAt: DateTime
+  timeOfDay: String!
+}
+
+type JournalDayView {
+  appointments: [Appointment!]!
+  date: Date!
+  journalEntry: JournalEntry
+  medications: [MedicationForDate!]!
+}
+
+type JournalEntry {
+  createdAt: DateTime!
+  entryDate: Date!
+  id: ID!
+  notes: String
+  overallFeeling: OverallFeeling!
+  patientId: ID!
+  updatedAt: DateTime!
+}
+
+input LoginInput {
+  password: String!
+  username: String!
+}
+
+type Medication {
+  active: Boolean!
+  category: MedicationCategory!
+  createdAt: DateTime!
+  dosage: String!
+  frequencyLabel: String!
+  id: ID!
+  instructions: String
+  name: String!
+  patientId: ID!
+  refillDate: Date
+  scheduleTimes: [ScheduleTime!]!
+  updatedAt: DateTime!
+}
+
+enum MedicationCategory {
+  DISEASE_MODIFYING
+  OTHER
+  SLEEP
+  SYMPTOM_MANAGEMENT
+}
+
+type MedicationForDate {
+  doses: [IntakeStatus!]!
+  medication: Medication!
+}
+
+enum Modality {
+  IN_PERSON
+  TELEHEALTH
+}
+
+type Mutation {
+  createAppointment(input: CreateAppointmentInput!): Appointment!
+  createFunctionalAssessment(
+    input: CreateFunctionalAssessmentInput!
+  ): FunctionalAssessment!
+  createMedication(input: CreateMedicationInput!): Medication!
+  createPatient(input: CreatePatientInput!): Patient!
+  deleteAppointment(id: ID!): Boolean!
+  deleteFunctionalAssessment(id: ID!): Boolean!
+  deleteMedication(id: ID!): Boolean!
+  login(input: LoginInput!): AuthPayload!
+  saveJournalEntry(input: SaveJournalEntryInput!): JournalEntry!
+  setDoseTaken(date: Date!, scheduleTimeId: ID!, taken: Boolean!): IntakeStatus!
+  updateAppointment(id: ID!, input: UpdateAppointmentInput!): Appointment!
+  updateMedication(id: ID!, input: UpdateMedicationInput!): Medication!
+  updatePatient(input: UpdatePatientInput!): Patient!
+}
+
+enum OverallFeeling {
+  DIFFICULT
+  GOOD
+  MODERATE
+}
+
+type Patient {
+  avatarUrl: String
+  careCenterName: String!
+  condition: String!
+  createdAt: DateTime!
+  dateOfBirth: Date!
+  diagnosedDate: Date!
+  id: ID!
+  name: String!
+  physicianName: String!
+  physicianPhone: String!
+  updatedAt: DateTime!
+  userId: ID!
+}
+
+type Query {
+  appointments: [Appointment!]!
+  appointmentsForDate(date: Date!): [Appointment!]!
+  functionalAssessments: [FunctionalAssessment!]!
+  health: String!
+  journalDayView(date: Date!): JournalDayView!
+  journalEntriesInRange(from: Date!, to: Date!): [JournalEntry!]!
+  journalEntry(date: Date!): JournalEntry
+  me: User
+  medications: [Medication!]!
+  medicationsForDate(date: Date!): [MedicationForDate!]!
+  myPatient: Patient
+}
+
+input SaveJournalEntryInput {
+  entryDate: Date!
+  notes: String
+  overallFeeling: OverallFeeling!
+}
+
+type ScheduleTime {
+  id: ID!
+  medicationId: ID!
+  timeOfDay: String!
+}
+
+input UpdateAppointmentInput {
+  actionRequired: Boolean
+  location: String
+  modality: Modality
+  notes: String
+  providerName: String
+  scheduledAt: DateTime
+
+  """
+  Must be provided together with scheduledAt, and only with scheduledAt — never one without
+  the other. Both represent one appointment's timing and must not drift apart silently.
+  """
+  scheduledDate: Date
+  title: String
+}
+
+input UpdateMedicationInput {
+  active: Boolean
+  category: MedicationCategory
+  dosage: String
+  frequencyLabel: String
+  instructions: String
+  name: String
+  refillDate: Date
+}
+
+input UpdatePatientInput {
+  avatarUrl: String
+  careCenterName: String
+  condition: String
+  dateOfBirth: Date
+  diagnosedDate: Date
+  name: String
+  physicianName: String
+  physicianPhone: String
+}
+
+type User {
+  createdAt: DateTime!
+  id: ID!
+  updatedAt: DateTime!
+  username: String!
+}
