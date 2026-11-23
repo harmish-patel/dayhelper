@@ -71,7 +71,7 @@ Seeded demo credentials: **`demo` / `demo1234`**
 > (`start:prod` already does) **and press `r`** once the app is open: an app already running in
 > Expo Go keeps its old bundle, and pressing `i`/`a` only brings it to the front. Metro's terminal
 > prints the URL in use (`LOG  GraphQL → …`) each time the app loads a bundle; no such line means
-> the app is still on an older one. Stopping the backend you're *not* using is the surest check.
+> the app is still on an older one. Stopping the backend you're _not_ using is the surest check.
 
 ### Prerequisites
 
