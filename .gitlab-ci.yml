@@ -5,8 +5,17 @@ test:
   stage: test
   image: node:22-alpine
   script:
+    - apk add --no-cache git
     - npm ci
     - npm run lint
+    - npm run codegen
+    - |
+      if [ -n "$(git status --porcelain gql/)" ]; then
+        echo "gql/ is out of date. Run 'npm run codegen' and commit the result."
+        git status --short gql/
+        git diff gql/
+        exit 1
+      fi
     - npm run format:check
     - npm run typecheck
     - npm test
