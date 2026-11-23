@@ -44,8 +44,34 @@ if (__DEV__) {
   console.log(`GraphQL → ${GRAPHQL_URL}`);
 }
 
+// RN's fetch has no default timeout, so an unreachable host (wrong URL, firewall, stale
+// bundle pointing at the wrong backend) can hang forever, leaving the session on its
+// 'checking' spinner. Aborting turns that into a network error, which SessionContext
+// routes to the retryable error screen.
+const REQUEST_TIMEOUT_MS = 10_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  // Apollo passes its own signal to cancel in-flight requests (e.g. a screen unmounting
+  // mid-query). Forward it rather than replacing it, so both cancellation paths still work.
+  const upstream = init?.signal;
+  const onUpstreamAbort = () => controller.abort();
+  if (upstream) {
+    if (upstream.aborted) controller.abort();
+    else upstream.addEventListener('abort', onUpstreamAbort);
+  }
+
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+    upstream?.removeEventListener('abort', onUpstreamAbort);
+  });
+};
+
 const httpLink = new HttpLink({
   uri: GRAPHQL_URL,
+  fetch: fetchWithTimeout,
 });
 
 const authLink = new SetContextLink(async (prevContext) => {
