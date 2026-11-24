@@ -11,6 +11,7 @@
     "@react-navigation/native": "^7.3.18",
     "@react-navigation/native-stack": "^7.18.10",
     "expo": "~57.0.22",
+    "expo-constants": "~57.0.25",
     "expo-dev-client": "~57.0.21",
     "expo-linear-gradient": "~57.0.2",
     "expo-secure-store": "~57.0.4",
@@ -43,8 +44,12 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "start:prod": "EXPO_PUBLIC_GRAPHQL_URL=https://api.alsli-lite.harmishpatel.com/graphql expo start --clear",
+    "start": "expo start --dev-client",
+    "start:preview": "APP_VARIANT=preview expo start --dev-client --clear",
+    "start:production": "APP_VARIANT=production expo start --dev-client --clear",
+    "prebuild:dev": "APP_VARIANT=dev expo prebuild --clean --platform android",
+    "prebuild:preview": "APP_VARIANT=preview expo prebuild --clean --platform android",
+    "prebuild:production": "APP_VARIANT=production expo prebuild --clean --platform android",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",

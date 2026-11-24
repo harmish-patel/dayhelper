@@ -32,11 +32,25 @@ Navigation is a 4-item bottom tab bar, with a native stack nested inside the App
 
 ## Running it
 
-**The app is useless without a backend.** `npm start` talks to the gateway on your machine at
-`http://127.0.0.1:4000/graphql`, and with nothing there you'll get an infinite spinner or get
-bounced to the login screen. To use the AWS environment instead (MVP 0.2 S20), skip step 1 and run
-`npm run start:prod`, which points the app at `https://api.alsli-lite.harmishpatel.com/graphql`;
-the AWS environment must be up. Metro's log prints the URL in use (`GraphQL → …`).
+**The app is useless without a backend.** The dev flavor talks to the gateway on your machine
+(`10.0.2.2:4000` on the Android emulator, `127.0.0.1:4000` on iOS), and with nothing there you'll
+get an infinite spinner or get bounced to the login screen. The preview and production flavors
+point at `https://api.alsli-lite.harmishpatel.com/graphql`, so the AWS environment must be up for
+them. Metro's log prints the URL in use (`GraphQL → …`).
+
+The app runs as a **development build** (a dev client of your own app), not in Expo Go, and comes in
+three **flavors** chosen by `APP_VARIANT` in `app.config.js`:
+
+| Flavor       | App name                 | Android package / iOS bundle ID          | Backend     |
+| ------------ | ------------------------ | ---------------------------------------- | ----------- |
+| `dev`        | ALSLI-Lite MVP (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
+| `preview`    | ALSLI-Lite MVP (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
+| `production` | ALSLI-Lite MVP           | `com.harmishpatel.alslilite.mvp`         | AWS         |
+
+`APP_VARIANT` unset means `dev`; an unknown value fails with an error listing the valid ones. The
+flavors install side by side. They share one Expo slug, so they also share the dev client's link
+scheme `exp+alsli-lite-mvp`: with two flavors installed, a dev-server link can open the wrong one
+(known, accepted).
 
 ### 1. Start the backend
 
@@ -49,33 +63,53 @@ From the project root (the directory containing all the `alsli-*` repos):
 
 ### 2. Start the app
 
+First time, or whenever native things change (a native dependency, a config plugin, the app
+name or ID, or the flavor), generate the native project and build the dev client. Needs JDK 17 and
+the Android SDK; `android/` and `ios/` are generated output and git-ignored:
+
 ```bash
 npm install
-npx expo start           # then press `i` for iOS Simulator, `a` for Android
+npm run prebuild:dev     # expo prebuild --clean --platform android, with APP_VARIANT=dev
+npm run android          # build, install on the running emulator, start Metro
 ```
+
+Day to day, with the dev client already installed, only Metro is needed:
+
+```bash
+npm start                # expo start --dev-client; save a file and Fast Refresh updates the app
+```
+
+Press `r` in the Metro terminal to reload. Pointing the dev client at AWS needs no build, only
+`npm run start:preview`. That changes the backend URL but not the installed app: its name and ID
+are fixed when it is built. To install the preview flavor itself, run `npm run prebuild:preview`
+and then `APP_VARIANT=preview npx expo run:android`. One `android/` folder reflects one flavor at a
+time, so switching flavors means prebuilding again.
 
 ### 3. Log in
 
 Seeded demo credentials: **`demo` / `demo1234`**
 
-> **Which gateway?** The first of these that is set wins:
+> **Which gateway?** The build flavor decides (`extra.gatewayURL` in `app.config.js`, set for
+> preview and production). In a dev-client session the first of these that is set wins:
 >
-> 1. A variable set by the shell or an npm script (`npm run start:prod` sets the AWS URL).
-> 2. `EXPO_PUBLIC_GRAPHQL_URL` in your `.env` (copy `.env.example`), e.g. your machine's LAN IP to
->    run a physical device against your local stack on the same wifi.
+> 1. `EXPO_PUBLIC_GRAPHQL_URL` from the shell or your `.env` (copy `.env.example`), e.g. your
+>    machine's LAN IP to run a physical device against your local stack on the same wifi.
+> 2. The flavor's URL (preview and production).
 > 3. The default: `127.0.0.1:4000` on iOS (not `localhost`, which React Native's fetch fails to
 >    resolve on the iOS Simulator), `10.0.2.2:4000` on Android. Both local modes serve the gateway
 >    there.
 >
-> Expo copies the value into the JS bundle, so after switching restart with `--clear`
-> (`start:prod` already does) **and press `r`** once the app is open: an app already running in
-> Expo Go keeps its old bundle, and pressing `i`/`a` only brings it to the front. Metro's terminal
-> prints the URL in use (`LOG  GraphQL → …`) each time the app loads a bundle; no such line means
-> the app is still on an older one. Stopping the backend you're _not_ using is the surest check.
+> Release builds ignore `EXPO_PUBLIC_GRAPHQL_URL` and use only the flavor's URL, so a stray `.env`
+> can't redirect them. Expo copies the variable into the JS bundle, so after changing it restart
+> with `--clear` **and press `r`** once the app is open: an app that is already running keeps its
+> old bundle. Metro's terminal prints the URL in use (`LOG  GraphQL → …`) each time the app loads a
+> bundle; no such line means the app is still on an older one. Stopping the backend you're _not_
+> using is the surest check.
 
 ### Prerequisites
 
-- Node, plus Xcode (iOS Simulator) or Android Studio (emulator)
+- Node, plus Android Studio with JDK 17 (emulator and Gradle builds), or Xcode (iOS Simulator;
+  Android is the first-class target for now)
 - No GitLab token needed: `@alsli-lite/shared` comes from `alsli-shared`'s package registry, which
   is public. Whole-project setup: `alsli-lite-docs/DEVELOPER_GUIDE.md`.
 
@@ -104,7 +138,7 @@ codegen and commit both. This is the only step that needs the backend up (dev mo
 root: `./start-services.sh`; stop it with `./stop-services.sh`):
 
 ```bash
-npm run codegen-schema
+npm run codegen:schema
 npm run codegen
 ```
 
@@ -114,25 +148,30 @@ file fresh is a manual step.
 
 ## Scripts
 
-| Script                            | Purpose                                         |
-| --------------------------------- | ----------------------------------------------- |
-| `npm start` / `ios` / `android`   | Expo dev server                                 |
-| `npm run lint`                    | ESLint                                          |
-| `npm run format` / `format:check` | Prettier                                        |
-| `npm run typecheck`               | TypeScript check (`tsc --noEmit`)               |
-| `npm test`                        | Jest                                            |
-| `npm run codegen`                 | Regenerate `gql/` from `schema.graphql`         |
-| `npm run codegen-schema`          | Refresh `schema.graphql` (needs the gateway up) |
+| Script                                              | Purpose                                           |
+| --------------------------------------------------- | ------------------------------------------------- |
+| `npm start`                                         | Metro for the dev client (`--dev-client`)         |
+| `npm run start:preview`                             | Same, flavor `preview` (AWS backend), `--clear`   |
+| `npm run start:production`                          | Same, flavor `production`, `--clear`              |
+| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/` for that flavor (`--clean`) |
+| `npm run android` / `ios`                           | Build and install the dev client (`expo run:*`)   |
+| `npm run lint`                                      | ESLint                                            |
+| `npm run format` / `format:check`                   | Prettier                                          |
+| `npm run typecheck`                                 | TypeScript check (`tsc --noEmit`)                 |
+| `npm test`                                          | Jest                                              |
+| `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`           |
+| `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)   |
 
-## Tooling: Expo managed, with CNG as the target
+## Tooling: Expo managed, with CNG
 
-Built on the **Expo managed workflow** rather than bare React Native CLI: no native modules here
-fall outside Expo Go's bundled set, so nothing has required a custom native build during
-development, and the device path is far faster.
+The app is on the **Expo managed workflow** rather than bare React Native CLI, using **CNG**
+(Continuous Native Generation). Since MVP 1.0 S06 it runs as a development build of its own app
+(`expo-dev-client`) instead of Expo Go, and since S07 it has three flavors (see "Running it").
+Cloud builds with EAS Build and signing come in S08.
 
-The project has since decided to adopt **CNG** (`expo prebuild` + a development build + EAS Build)
-when the store path opens — which is blocked on the backend having a public HTTPS origin (MVP 0.2).
 Worth being precise about the terminology, since an earlier version of this file got it wrong:
 **CNG is not "ejecting."** The old one-way `expo eject` handed you `ios/`/`android/` to own and
-hand-edit forever. Under CNG those directories are disposable build output regenerated from
-`app.json` plus config plugins — which is why `.gitignore` already excludes them.
+hand-edit forever. Under CNG those directories are disposable build output that
+`expo prebuild` regenerates from `app.config.js` plus config plugins — which is why `.gitignore`
+excludes them. `app.config.js` replaced `app.json` so the flavor can set the app's name, ID and
+backend.
