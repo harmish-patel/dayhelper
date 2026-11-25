@@ -4,15 +4,24 @@ const BASE_ID = 'com.harmishpatel.alslilite.mvp';
 const EAS_PROJECT_ID = '4551ac9f-836a-4f00-a4fb-c5e049c11bb2';
 
 const VARIANTS = {
-  dev: { name: 'ALSLI-Lite MVP (Dev)', suffix: '.dev' },
+  dev: {
+    name: 'ALSLI-Lite MVP (Dev)',
+    suffix: '.dev',
+    icon: './assets/icon.dev.png',
+    androidForeground: './assets/android-icon-foreground.dev.png',
+  },
   preview: {
     name: 'ALSLI-Lite MVP (Preview)',
     suffix: '.preview',
+    icon: './assets/icon.preview.png',
+    androidForeground: './assets/android-icon-foreground.preview.png',
     gatewayURL: 'https://api.alsli-lite.harmishpatel.com/graphql',
   },
   production: {
     name: 'ALSLI-Lite MVP',
     suffix: '',
+    icon: './assets/icon.png',
+    androidForeground: './assets/android-icon-foreground.png',
     gatewayURL: 'https://api.alsli-lite.harmishpatel.com/graphql',
   },
 };
@@ -23,7 +32,7 @@ if (!Object.prototype.hasOwnProperty.call(VARIANTS, variant)) {
   );
 }
 
-const { name, suffix, gatewayURL } = VARIANTS[variant];
+const { name, suffix, gatewayURL, icon, androidForeground } = VARIANTS[variant];
 const id = `${BASE_ID}${suffix}`;
 
 // Only the dev flavor may talk plain HTTP (the local stack). Release builds block cleartext
@@ -34,7 +43,19 @@ if (variant !== 'dev' && !String(gatewayURL).startsWith('https://')) {
   );
 }
 
-const plugins = ['expo-secure-store', '@react-native-community/datetimepicker'];
+const plugins = [
+  'expo-secure-store',
+  '@react-native-community/datetimepicker',
+  [
+    'expo-splash-screen',
+    {
+      image: './assets/splash-icon.png',
+      backgroundColor: '#f4f1ec',
+      imageWidth: 200,
+      resizeMode: 'contain',
+    },
+  ],
+];
 
 // Only the production flavor's release build is signed with our own keystore (see the plugin).
 if (variant === 'production') {
@@ -46,7 +67,7 @@ module.exports = {
   slug: 'alsli-lite-mvp',
   version: '1.0.0',
   orientation: 'portrait',
-  icon: './assets/icon.png',
+  icon,
   userInterfaceStyle: 'light',
   ios: {
     supportsTablet: true,
@@ -54,9 +75,8 @@ module.exports = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
-      foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
+      backgroundColor: '#2d5a6b',
+      foregroundImage: androidForeground,
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
