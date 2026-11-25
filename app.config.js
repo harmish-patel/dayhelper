@@ -58,7 +58,9 @@ const plugins = [
 ];
 
 // Only the production flavor's release build is signed with our own keystore (see the plugin).
-if (variant === 'production') {
+// EAS_BUILD is set to true by EAS Build; there the plugin is skipped, because the builders have
+// no ~/.gradle/gradle.properties and EAS signs with the keystore uploaded to it (the same key).
+if (variant === 'production' && !process.env.EAS_BUILD) {
   plugins.push('./plugins/withReleaseSigning');
 }
 
