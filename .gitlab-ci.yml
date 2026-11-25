@@ -21,11 +21,12 @@ test:
     - npm run typecheck
     - npm test
 
-# Starts an EAS cloud build of the preview flavor. Manual (a button in the pipeline) because the
+# Shared by the EAS build jobs below. Each one is manual (a button in the pipeline) because the
 # free Expo plan allows only ~15 Android builds a month, and only on the default branch: EXPO_TOKEN
 # is a protected variable, so other branches have no token. --no-wait starts the build and returns
-# at once; follow it on expo.dev. Build numbers come from EAS (appVersionSource: remote).
-build-preview:
+# at once; follow it on expo.dev. Build numbers come from EAS (appVersionSource: remote, with
+# autoIncrement in the profile). Each job sets EAS_PROFILE.
+.eas-build:
   stage: build
   image: node:22-alpine
   rules:
@@ -35,4 +36,16 @@ build-preview:
   script:
     - apk add --no-cache git
     - npm ci
-    - npx eas-cli@27.11.0 build --platform android --profile preview --non-interactive --no-wait
+    - npx eas-cli@27.11.0 build --platform android --profile "$EAS_PROFILE" --non-interactive --no-wait
+
+build-preview:
+  extends: .eas-build
+  variables:
+    EAS_PROFILE: preview
+
+# Production is signed by EAS with the keystore uploaded to it (the signing plugin is skipped
+# there, see app.config.js).
+build-production:
+  extends: .eas-build
+  variables:
+    EAS_PROFILE: production
