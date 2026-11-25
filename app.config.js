@@ -25,6 +25,21 @@ if (!Object.prototype.hasOwnProperty.call(VARIANTS, variant)) {
 const { name, suffix, gatewayURL } = VARIANTS[variant];
 const id = `${BASE_ID}${suffix}`;
 
+// Only the dev flavor may talk plain HTTP (the local stack). Release builds block cleartext
+// traffic anyway, but failing here catches a bad URL at config time, not on a device.
+if (variant !== 'dev' && !String(gatewayURL).startsWith('https://')) {
+  throw new Error(
+    `APP_VARIANT "${variant}" needs an https:// gatewayURL, got "${gatewayURL}"`,
+  );
+}
+
+const plugins = ['expo-secure-store', '@react-native-community/datetimepicker'];
+
+// Only the production flavor's release build is signed with our own keystore (see the plugin).
+if (variant === 'production') {
+  plugins.push('./plugins/withReleaseSigning');
+}
+
 module.exports = {
   name,
   slug: 'alsli-lite-mvp',
@@ -52,5 +67,5 @@ module.exports = {
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-secure-store', '@react-native-community/datetimepicker'],
+  plugins,
 };
