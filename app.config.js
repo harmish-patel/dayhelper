@@ -1,6 +1,7 @@
 const variant = process.env.APP_VARIANT || 'dev';
 
 const BASE_ID = 'com.harmishpatel.alslilite.mvp';
+const EAS_PROJECT_ID = '4551ac9f-836a-4f00-a4fb-c5e049c11bb2';
 
 const VARIANTS = {
   dev: { name: 'ALSLI-Lite MVP (Dev)', suffix: '.dev' },
@@ -63,6 +64,7 @@ module.exports = {
   },
   extra: {
     gatewayURL,
+    eas: { projectId: EAS_PROJECT_ID },
   },
   web: {
     favicon: './assets/favicon.png',
