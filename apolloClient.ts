@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 import { isUnauthenticatedError } from './utils/apolloErrors';
+import { reportError } from './utils/reportError';
 
 export const AUTH_TOKEN_KEY = 'alsli_auth_token';
 
@@ -102,9 +103,14 @@ const authLink = new SetContextLink(async (prevContext) => {
 // token showing up mid-session is a real, expected path. When the gateway responds with a
 // GraphQL error carrying `extensions.code === 'UNAUTHENTICATED'` (see alsli-gateway/src/auth.ts),
 // this clears the stale token from SecureStore and signals the session to log out — graceful
-// expiry, not silent renewal, since there's no refresh token to renew with.
-const authExpiredLink = new ErrorLink(({ error }) => {
-  if (!isUnauthenticatedError(error)) return;
+// expiry, not silent renewal, since there's no refresh token to renew with. Every other failure
+// is only logged via reportError — after the early return, so expected logouts aren't logged
+// as faults.
+const authExpiredLink = new ErrorLink(({ error, operation }) => {
+  if (!isUnauthenticatedError(error)) {
+    reportError(error, `apollo:${operation.operationName}`);
+    return;
+  }
 
   SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => {
     // Best-effort: if SecureStore itself is unavailable there's nothing more to do here, and
