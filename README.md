@@ -162,6 +162,16 @@ file fresh is a manual step.
 | `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`           |
 | `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)   |
 
+## Error reporting
+
+There is **no crash-reporting service, by decision**: data must not leave the phone. A root
+`ErrorBoundary`, a global JS error handler and Apollo link failures all call `reportError`
+(`utils/reportError.ts`), which only logs `[ALSLI] <context>: <message>` plus the stack. A service
+could later be plugged in inside that one function.
+
+- JS errors: `adb logcat | grep ALSLI`
+- Native crashes (not catchable from JS): `adb logcat -b crash`
+
 ## Tooling: Expo managed, with CNG
 
 The app is on the **Expo managed workflow** rather than bare React Native CLI, using **CNG**

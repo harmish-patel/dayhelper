@@ -17,6 +17,7 @@ import ProfileScreen from './screens/ProfileScreen';
 import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
 import Toast from 'react-native-toast-message';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 const AppointmentsStackNav = createNativeStackNavigator();
@@ -119,12 +120,15 @@ function RootNavigator() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ApolloProvider client={apolloClient}>
-        <SessionProvider>
-          <RootNavigator />
-        </SessionProvider>
-      </ApolloProvider>
-    </SafeAreaProvider>
+    // Outermost, so a crash inside a provider is caught too.
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ApolloProvider client={apolloClient}>
+          <SessionProvider>
+            <RootNavigator />
+          </SessionProvider>
+        </ApolloProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
