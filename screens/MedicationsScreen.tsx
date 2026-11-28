@@ -8,48 +8,16 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { graphql } from '../gql';
+import {
+  MEDICATIONS_SCREEN_QUERY,
+  SET_DOSE_TAKEN_MUTATION,
+} from './MedicationsScreen.queries';
 import type { MedicationsScreenQuery } from '../gql/graphql';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from '../context/SessionContext';
 import { formatDate, toISODateString } from '../utils/date';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
-
-const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
-  query MedicationsScreen($date: Date!) {
-    medicationsForDate(date: $date) {
-      medication {
-        id
-        name
-        dosage
-        frequencyLabel
-        category
-        instructions
-        refillDate
-      }
-      doses {
-        scheduleTimeId
-        timeOfDay
-        date
-        taken
-        takenAt
-      }
-    }
-  }
-`);
-
-const SET_DOSE_TAKEN_MUTATION = graphql(`
-  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {
-    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {
-      scheduleTimeId
-      timeOfDay
-      date
-      taken
-      takenAt
-    }
-  }
-`);
 
 const CATEGORY_LABELS: Record<string, string> = {
   DISEASE_MODIFYING: 'Disease-modifying',

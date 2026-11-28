@@ -1,0 +1,377 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
+<RNCSafeAreaView
+  edges={
+    {
+      "bottom": "off",
+      "left": "off",
+      "right": "off",
+      "top": "additive",
+    }
+  }
+  style={
+    {
+      "backgroundColor": "#f2ede4",
+      "flex": 1,
+    }
+  }
+>
+  <RCTScrollView
+    ListHeaderComponent="[React element]"
+    contentContainerStyle={
+      {
+        "padding": 16,
+      }
+    }
+    data={
+      [
+        {
+          "actionRequired": true,
+          "id": "a1",
+          "location": "City Clinic, Room 4",
+          "modality": "IN_PERSON",
+          "notes": "Bring the symptom log",
+          "providerName": "Dr. Rivera",
+          "scheduledAt": "2026-12-03T14:30:00.000Z",
+          "title": "Neurology follow-up",
+        },
+      ]
+    }
+    getItem={[Function]}
+    getItemCount={[Function]}
+    keyExtractor={[Function]}
+    onContentSizeChange={[Function]}
+    onLayout={[Function]}
+    onMomentumScrollBegin={[Function]}
+    onMomentumScrollEnd={[Function]}
+    onScroll={[Function]}
+    onScrollBeginDrag={[Function]}
+    onScrollEndDrag={[Function]}
+    refreshControl="[React element]"
+    removeClippedSubviews={false}
+    renderItem={[Function]}
+    scrollEventThrottle={0.0001}
+    stickyHeaderIndices={[]}
+    viewabilityConfigCallbackPairs={[]}
+  >
+    <RCTRefreshControl />
+    <View>
+      <View
+        collapsable={false}
+        onLayout={[Function]}
+      >
+        <View
+          style={
+            {
+              "alignItems": "flex-start",
+              "flexDirection": "row",
+              "justifyContent": "space-between",
+              "marginBottom": 16,
+            }
+          }
+        >
+          <View>
+            <Text
+              style={
+                {
+                  "fontSize": 24,
+                  "fontWeight": "700",
+                }
+              }
+            >
+              Appointments
+            </Text>
+            <Text
+              style={
+                {
+                  "color": "#888",
+                  "fontSize": 13,
+                  "marginTop": 2,
+                }
+              }
+            >
+              Upcoming care visits
+            </Text>
+          </View>
+          <View
+            accessibilityState={
+              {
+                "busy": undefined,
+                "checked": undefined,
+                "disabled": undefined,
+                "expanded": undefined,
+                "selected": undefined,
+              }
+            }
+            accessibilityValue={
+              {
+                "max": undefined,
+                "min": undefined,
+                "now": undefined,
+                "text": undefined,
+              }
+            }
+            accessible={true}
+            collapsable={false}
+            focusable={true}
+            onClick={[Function]}
+            onResponderGrant={[Function]}
+            onResponderMove={[Function]}
+            onResponderRelease={[Function]}
+            onResponderTerminate={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#fff",
+                "borderColor": "#ddd",
+                "borderRadius": 8,
+                "borderWidth": 1,
+                "flexDirection": "row",
+                "gap": 4,
+                "opacity": 1,
+                "paddingHorizontal": 12,
+                "paddingVertical": 6,
+              }
+            }
+          >
+            <Ionicons
+              color="#2f5865"
+              name="add"
+              size={16}
+            />
+            <Text
+              style={
+                {
+                  "color": "#2f5865",
+                  "fontSize": 13,
+                  "fontWeight": "600",
+                }
+              }
+            >
+              Add
+            </Text>
+          </View>
+        </View>
+      </View>
+      <View
+        onFocusCapture={[Function]}
+        onLayout={[Function]}
+        style={null}
+      >
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          onClick={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={
+            {
+              "backgroundColor": "#fff",
+              "borderRadius": 12,
+              "marginBottom": 12,
+              "opacity": 1,
+              "padding": 16,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignItems": "flex-start",
+                "flexDirection": "row",
+                "justifyContent": "space-between",
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "flexShrink": 1,
+                  "fontSize": 17,
+                  "fontWeight": "700",
+                }
+              }
+            >
+              Neurology follow-up
+            </Text>
+            <View
+              style={
+                {
+                  "backgroundColor": "#e8f1ee",
+                  "borderRadius": 12,
+                  "paddingHorizontal": 10,
+                  "paddingVertical": 4,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#2f7a5c",
+                    "fontSize": 12,
+                    "fontWeight": "600",
+                  }
+                }
+              >
+                IN_PERSON
+              </Text>
+            </View>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+                "backgroundColor": "#fbe9e7",
+                "borderRadius": 12,
+                "marginTop": 8,
+                "paddingHorizontal": 10,
+                "paddingVertical": 4,
+              }
+            }
+          >
+            <Text
+              style={
+                {
+                  "color": "#c0392b",
+                  "fontSize": 12,
+                  "fontWeight": "600",
+                }
+              }
+            >
+              Action Required
+            </Text>
+          </View>
+          <Text
+            style={
+              {
+                "color": "#666",
+                "fontSize": 13,
+                "marginBottom": 12,
+                "marginTop": 6,
+              }
+            }
+          >
+            Dr. Rivera
+          </Text>
+          <View
+            style={
+              {
+                "flexDirection": "row",
+                "gap": 8,
+                "marginBottom": 12,
+              }
+            }
+          >
+            <View
+              style={
+                {
+                  "backgroundColor": "#f5f2ec",
+                  "borderRadius": 8,
+                  "flex": 1,
+                  "padding": 10,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#999",
+                    "fontSize": 10,
+                    "fontWeight": "600",
+                    "letterSpacing": 0.5,
+                  }
+                }
+              >
+                DATE & TIME
+              </Text>
+              <Text
+                style={
+                  {
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "marginTop": 2,
+                  }
+                }
+              >
+                Thursday, December 3, 2026
+2:30 PM
+              </Text>
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "#f5f2ec",
+                  "borderRadius": 8,
+                  "flex": 1,
+                  "padding": 10,
+                }
+              }
+            >
+              <Text
+                style={
+                  {
+                    "color": "#999",
+                    "fontSize": 10,
+                    "fontWeight": "600",
+                    "letterSpacing": 0.5,
+                  }
+                }
+              >
+                LOCATION
+              </Text>
+              <Text
+                style={
+                  {
+                    "fontSize": 14,
+                    "fontWeight": "600",
+                    "marginTop": 2,
+                  }
+                }
+              >
+                City Clinic, Room 4
+              </Text>
+            </View>
+          </View>
+          <Text
+            style={
+              {
+                "color": "#666",
+                "fontSize": 13,
+                "fontStyle": "italic",
+                "marginBottom": 12,
+              }
+            }
+          >
+            Bring the symptom log
+          </Text>
+        </View>
+      </View>
+    </View>
+  </RCTScrollView>
+</RNCSafeAreaView>
+`;

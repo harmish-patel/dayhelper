@@ -1,0 +1,9 @@
+// Runs before every test file (see "setupFilesAfterEnv" in package.json).
+//
+// @expo/vector-icons loads fonts through expo-font, which needs expo-asset, and Jest cannot
+// resolve that (it only exists nested under `expo/node_modules`). Tests have no use for real
+// glyphs, so every icon becomes a plain element: snapshots then show `<Ionicons name="add" />`
+// instead of a font-dependent render.
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: 'Ionicons',
+}));
