@@ -39,6 +39,7 @@ export default function LoginScreen() {
         onChangeText={setUsername}
         autoCapitalize="none"
         autoCorrect={false}
+        accessibilityLabel="Username"
       />
       <Text style={styles.label}>PASSWORD</Text>
       <TextInput
@@ -46,6 +47,7 @@ export default function LoginScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        accessibilityLabel="Password"
       />
       {error && <Text style={styles.error}>{error}</Text>}
       <TouchableOpacity

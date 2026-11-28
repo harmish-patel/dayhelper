@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { graphql } from '../gql';
+import { GET_APPOINTMENTS_QUERY } from './AppointmentsScreen.queries';
 import { useSession } from '../context/SessionContext';
 import { useQuery } from '@apollo/client/react';
 import { GetAppointmentsQuery } from '../gql/graphql';
@@ -17,21 +17,6 @@ import { formatDateTime } from '../utils/date';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
-
-const GET_APPOINTMENTS_QUERY = graphql(`
-  query GetAppointments {
-    appointments {
-      id
-      title
-      providerName
-      modality
-      scheduledAt
-      location
-      notes
-      actionRequired
-    }
-  }
-`);
 
 type AppointmentItem = GetAppointmentsQuery['appointments'][number];
 
