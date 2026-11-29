@@ -1,0 +1,14 @@
+# Smoke flow: a fresh start shows the login screen.
+# APP_ID defaults to the dev flavor's Android package (.mvp.dev, see app.config.js). Another
+# build is tested by passing its package: maestro test -e APP_ID=<package> e2e/login.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+---
+# A subflow does not see this flow's variables unless they are passed in.
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- assertVisible: 'Welcome back'
+- assertVisible: 'Sign in'

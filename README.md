@@ -162,6 +162,44 @@ file fresh is a manual step.
 | `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`           |
 | `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)   |
 
+## End-to-end tests (Maestro)
+
+The flows in `e2e/` drive the real app on the Android emulator with
+[Maestro](https://maestro.mobile.dev) (installed 2.13.0:
+`curl -fsSL "https://get.maestro.mobile.dev" | bash`; needs Java 17+). They run locally; there is no
+CI job for them, because the free runners have no emulator.
+
+**Needs:** the local stack up (`./start-services.sh` in the project root), Metro serving the dev
+client (`npm start`), the dev build installed on the emulator, and the seeded demo user (`demo` /
+`demo1234`, see above).
+
+**Run:**
+
+```sh
+maestro test --no-reinstall-driver e2e/login.yaml
+maestro test --no-reinstall-driver e2e/signin.yaml
+```
+
+`login.yaml` checks that a clean start shows the login screen; `signin.yaml` signs in as the demo
+user and checks the Journal appears.
+
+**Parameters:** `-e APP_ID=<android package>` (default is the dev flavor
+`com.harmishpatel.alslilite.mvp.dev`), `-e USERNAME=...`, `-e PASSWORD=...`.
+
+`e2e/subflows/start.yaml` starts the app from a clean state (`clearState`). Only if the dev client's
+launcher appears does it open the Metro link
+(`exp+alsli-lite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081`) and dismiss the
+dev client's welcome sheet and developer menu, so the flow bodies do not depend on how the build was
+made.
+
+**Known flakiness:** Maestro's on-device driver sometimes dies ("device offline" / "Device server
+died"), at a different step each time; in testing a clean pass happened in roughly 4 of 11 runs of
+`signin.yaml`. Suspected cause, not proven: memory pressure (the emulator has 2 GB RAM and was
+swapping; the Mac was under pressure). Raising the AVD to 4 GB, cold booting it and closing other
+apps is the first thing to try. `--no-reinstall-driver` and the retry around `launchApp` in
+`start.yaml` reduce it. Don't use `hideKeyboard` on Android here: it presses back and closes the app
+when no keyboard is showing.
+
 ## Error reporting
 
 There is **no crash-reporting service, by decision**: data must not leave the phone. A root
