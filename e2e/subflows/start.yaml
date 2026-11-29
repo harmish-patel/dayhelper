@@ -1,0 +1,38 @@
+# Starts the app from a clean slate and leaves it on the login screen. Every flow runs this first,
+# so the flows themselves never mention how the build was made.
+appId: ${APP_ID}
+---
+# clearState wipes the app's storage, so a session saved by an earlier run (the SecureStore
+# token) cannot skip the login screen. This is the first call to the device, and it can hit a
+# Maestro driver that has just died ("device offline"), so it is retried.
+- retry:
+    maxRetries: 3
+    commands:
+      - launchApp:
+          clearState: true
+
+# Wait for whichever screen comes first: the dev client's launcher, or the app itself
+# (a build with the JavaScript baked in has no launcher).
+- extendedWaitUntil:
+    visible: '(?i).*(development servers|welcome back).*'
+    timeout: 60000
+
+# Dev client only. The wipe also forgot which Metro server to load, so point it at Metro:
+# 10.0.2.2 is the host machine as seen from the Android emulator, and the scheme (exp+<slug>)
+# comes from the slug in app.config.js. Once the JavaScript has loaded, a fresh dev client shows
+# a "developer menu" sheet over the app, which hides the login screen until it is dismissed.
+- runFlow:
+    when:
+      visible: '(?i).*development servers.*'
+    commands:
+      - openLink: 'exp+alsli-lite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
+      - extendedWaitUntil:
+          visible: 'Continue'
+          timeout: 60000
+      - tapOn: 'Continue'
+      # Continue opens the real developer menu, which also covers the app. Close it with the
+      # Android back key (its close button has no text to tap).
+      - extendedWaitUntil:
+          visible: 'Fast Refresh'
+          timeout: 15000
+      - back
