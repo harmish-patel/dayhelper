@@ -192,13 +192,19 @@ launcher appears does it open the Metro link
 dev client's welcome sheet and developer menu, so the flow bodies do not depend on how the build was
 made.
 
-**Known flakiness:** Maestro's on-device driver sometimes dies ("device offline" / "Device server
-died"), at a different step each time; in testing a clean pass happened in roughly 4 of 11 runs of
-`signin.yaml`. Suspected cause, not proven: memory pressure (the emulator has 2 GB RAM and was
-swapping; the Mac was under pressure). Raising the AVD to 4 GB, cold booting it and closing other
-apps is the first thing to try. `--no-reinstall-driver` and the retry around `launchApp` in
-`start.yaml` reduce it. Don't use `hideKeyboard` on Android here: it presses back and closes the app
-when no keyboard is showing.
+**Emulator setup (verified 2026-11-29):** the `Pixel_7` AVD with **4 GB RAM** (`hw.ramSize=4096`,
+`vm.heapSize=512` in `~/.android/avd/Pixel_7.avd/config.ini`), cold booted after the change.
+`signin.yaml` then passed 10 of 10 runs. On the 2 GB default it passed 6 of 10: Maestro's
+on-device driver died ("device offline" / "Device server died") or the emulator dropped off `adb`
+entirely, at a different step each time, with about 400 MB free. With 4 GB, about 1.7 GB stays free
+and the driver did not die once in 20 runs. `--no-reinstall-driver` and the retry around `launchApp`
+in `start.yaml` stay as a safety net.
+
+**On-screen keyboard:** whether Android shows one depends on the device. An emulator using the
+Mac's keyboard shows none; a cold-booted emulator or a phone does, and it covers the **Sign in**
+button. `signin.yaml` therefore calls `hideKeyboard` only when **Sign in** is not visible: on
+Android `hideKeyboard` presses back, which closes the app when no keyboard is showing. New flows
+that type into a field should do the same before tapping something below it.
 
 ## Error reporting
 
