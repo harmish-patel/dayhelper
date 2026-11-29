@@ -17,8 +17,15 @@ env:
 - inputText: ${USERNAME}
 - tapOn: 'Password'
 - inputText: ${PASSWORD}
-# No hideKeyboard here: on Android it presses the back key, which closes the app when no
-# keyboard is showing (the emulator uses the hardware keyboard).
+# Whether an on-screen keyboard shows depends on the device: an emulator using the host's
+# keyboard shows none, a phone or a cold-booted emulator does, and it covers the button.
+# hideKeyboard only when the button is hidden: on Android it presses the back key, which
+# closes the app when no keyboard is showing.
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
 - tapOn: 'Sign in'
 
 # The Journal is the default tab after a clean start. Its heading shows once the day's data
