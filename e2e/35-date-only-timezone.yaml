@@ -1,0 +1,30 @@
+# Story alsli-lite-docs#35: a date with no time shows the calendar day it was saved as, in any timezone.
+# Smoke part only: sign in, see Riluzole's refill date on the Medications tab and the Born date on
+# Profile. Run it with the emulator set to a zone west of UTC (America/Chicago) right after ./reseed.sh;
+# the seed has Riluzole's refill on 2026-12-17 and Margaret Chen born 1958-03-14.
+#
+#   maestro test e2e/35-date-only-timezone.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- tapOn: '.*, Medications'
+- extendedWaitUntil:
+    visible: 'Riluzole'
+    timeout: 10000
+- assertVisible: 'Refill: December 17, 2026'
+
+- tapOn: 'Profile'
+- extendedWaitUntil:
+    visible: 'Margaret Chen'
+    timeout: 10000
+- assertVisible: 'Born March 14, 1958 · 68 years old'
