@@ -1,0 +1,57 @@
+# Story alsli-lite-docs#4: appointments are visits on days.
+# Smoke part only: sign in, see the seeded upcoming list (today's visit first, Physical Therapy once,
+# no "Action Required", no past visit), add a one-off for next Tuesday at 10:00 AM and see it listed
+# on that day, then see it on that Tuesday in the Journal.
+#
+# Run it right after ./reseed.sh (the seed dates are measured from the day it runs):
+#   maestro test e2e/4-appointments-visits.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+- runScript: subflows/appointment-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Nutrition & Swallowing Check-in, .*11:30 AM'
+    timeout: 15000
+- assertVisible: 'Physical Therapy, .*2:00 PM'
+- assertNotVisible: '(?i).*action required.*'
+- assertNotVisible: 'Lab Work.*'
+- takeScreenshot: 4-list-seed
+
+- runFlow:
+    file: subflows/add-appointment.yaml
+    env:
+      APP_ID: ${APP_ID}
+      TITLE: 'QA one-off'
+      CELL: ${output.tueCell}
+      MONTHS: ${output.tueMonths}
+      HOUR: '10'
+      MIN: '00'
+      AMPM: 'AM'
+- scrollUntilVisible:
+    element: 'QA one-off, ${output.tueLong}, 10:00 AM'
+- takeScreenshot: 4-list-one-off
+
+- tapOn: '.*, Journal'
+- extendedWaitUntil:
+    visible: 'How was today?'
+    timeout: 15000
+- runFlow:
+    when:
+      true: ${output.tueWeeks == '1'}
+    commands:
+      - tapOn: 'Next week'
+- tapOn: ${output.tueStrip}
+- assertVisible: 'QA one-off'
+- assertVisible: '10:00 AM'
+- takeScreenshot: 4-journal-one-off

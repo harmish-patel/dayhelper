@@ -1,0 +1,41 @@
+# From the Appointments tab: Add, fill TITLE, provider "Dr. Test", location "Test Clinic", the day
+# (CELL, MONTHS after today's month) and the time (HOUR, MIN, AMPM), and Save.
+appId: ${APP_ID}
+---
+- tapOn: 'Add'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'e.g. Neurology Follow-up'
+- inputText: ${TITLE}
+- tapOn: 'e.g. Dr. Alicia Smith'
+- inputText: 'Dr. Test'
+- tapOn: 'e.g. Stanford Health Care, Lane 4B'
+- inputText: 'Test Clinic'
+- tapOn: 'Select date & time'
+- runFlow:
+    when:
+      true: ${MONTHS == '1'}
+    commands:
+      - tapOn: 'Next month'
+- runFlow:
+    when:
+      true: ${MONTHS == '-1'}
+    commands:
+      - tapOn: 'Previous month'
+- tapOn: ${CELL}
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: ${HOUR}
+      MIN: ${MIN}
+      AMPM: ${AMPM}
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
