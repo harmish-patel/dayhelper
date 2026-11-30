@@ -103,6 +103,12 @@ export default function AppointmentSheet({
     }
   }
 
+  // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
+  function handleClose() {
+    if (saving) return;
+    onClose();
+  }
+
   function openAndroidPicker() {
     DateTimePickerAndroid.open({
       value: scheduledAt ?? new Date(),
@@ -122,19 +128,21 @@ export default function AppointmentSheet({
   return (
     <BottomSheet
       visible={visible}
-      onClose={onClose}
+      onClose={handleClose}
       eyebrow="CARE CALENDAR"
       title={isEditing ? 'Edit appointment' : 'New appointment'}
       footer={
         <>
-          <SheetButton label="Cancel" onPress={onClose} />
+          <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
             label={isEditing ? 'Save changes' : 'Save appointment'}
             variant="primary"
             onPress={handleSubmit}
             disabled={saving}
           >
-            {saving ? <ActivityIndicator color="#fff" /> : undefined}
+            {saving ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : undefined}
           </SheetButton>
         </>
       }
@@ -242,11 +250,15 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 16,
   },
-  dateValueText: { fontFamily: fonts.sans, fontSize: 16, color: '#000' },
+  dateValueText: {
+    fontFamily: fonts.sans,
+    fontSize: 16,
+    color: colors.foreground,
+  },
   datePlaceholderText: {
     fontFamily: fonts.sans,
     fontSize: 16,
-    color: '#999',
+    color: colors.mutedForeground,
   },
   notesInput: { minHeight: 80, textAlignVertical: 'top' },
   modalityRow: { flexDirection: 'row', gap: 8 },

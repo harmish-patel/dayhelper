@@ -119,4 +119,45 @@ describe('AppointmentSheet', () => {
     await fireEvent.press(screen.getByText('Cancel'));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+  it('ignores close while a save runs and shows the failure on the open sheet', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const onClose = await renderSheet([
+      {
+        request: {
+          query: CREATE_APPOINTMENT_MUTATION,
+          variables: {
+            input: {
+              title: '',
+              providerName: '',
+              modality: 'IN_PERSON',
+              scheduledAt: '2026-12-08T10:00:00.000Z',
+              scheduledDate: '2026-12-08',
+              location: '',
+            },
+          },
+        },
+        result: { errors: [{ message: 'boom' }] },
+        delay: 300,
+      },
+    ]);
+
+    await fireEvent.press(screen.getByText('Select date & time'));
+    await fireEvent.press(screen.getByText('Pick date'));
+    void fireEvent.press(screen.getByText('Save appointment'));
+    await waitFor(() =>
+      expect(screen.queryByText('Save appointment')).not.toBeOnTheScreen(),
+    );
+    // Pressing is not awaited: an awaited press would wait for the save to settle first.
+    void fireEvent.press(screen.getByLabelText('Close'));
+    void fireEvent.press(screen.getByTestId('sheet-backdrop'));
+    void fireEvent.press(screen.getByText('Cancel'));
+    expect(onClose).not.toHaveBeenCalled();
+
+    expect(
+      await screen.findByText(
+        'Could not save this appointment. Please try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
