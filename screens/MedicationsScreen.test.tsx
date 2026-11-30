@@ -8,10 +8,8 @@ import { MockedProvider } from '@apollo/client/testing/react';
 
 import { snapshotTree } from '../test-utils/snapshotTree';
 import MedicationsScreen from './MedicationsScreen';
-import {
-  MEDICATIONS_SCREEN_QUERY,
-  SET_DOSE_TAKEN_MUTATION,
-} from './MedicationsScreen.queries';
+import { MEDICATIONS_SCREEN_QUERY } from './MedicationsScreen.queries';
+import { SET_DOSE_TAKEN_MUTATION } from '../hooks/medications/setDoseTaken';
 
 // Component-level test: the screen is real, the session and the GraphQL server are fake.
 jest.mock('../context/SessionContext', () => ({
@@ -151,8 +149,14 @@ describe('MedicationsScreen', () => {
         request: {
           query: SET_DOSE_TAKEN_MUTATION,
           // Only the evening dose, being switched to taken, should match.
-          variables: (v: { scheduleTimeId: string; taken: boolean }) =>
-            v.scheduleTimeId === 'st2' && v.taken === true,
+          variables: (v: {
+            scheduleTimeId: string;
+            taken: boolean;
+            today: string;
+          }) =>
+            v.scheduleTimeId === 'st2' &&
+            v.taken === true &&
+            /^\d{4}-\d{2}-\d{2}$/.test(v.today),
         },
         result: mutationResult,
       },

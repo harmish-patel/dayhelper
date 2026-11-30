@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,84 +11,22 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { formatDate, startOfWeek, toISODateString } from '../utils/date';
-import { graphql } from '../gql';
+import {
+  formatDate,
+  formatTimeOfDay,
+  startOfWeek,
+  toISODateString,
+} from '../utils/date';
 import { useSession } from '../context/SessionContext';
-import { useQuery, useMutation } from '@apollo/client/react';
-import Toast from 'react-native-toast-message';
+import {
+  useJournalDay,
+  useJournalWeekStrip,
+  useSaveJournalEntry,
+} from '../hooks/journal/useJournal';
+import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
+import DoseChip, { type DoseChipState } from '../components/DoseChip';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
-
-// ---------------------------------------------------------------------------
-// TODO (data wiring — intentionally left to you):
-// 1. Add two separate `graphql()`-tagged queries (per `Journal Screen - Load.bru`'s
-//    `calendarStrip`/`dayView` fields, split into their own operations) and wire each
-//    with its own `useQuery`: `calendarStrip` keyed on the locked week's bounds
-//    (`weekStart` / `addDays(weekStart, 6)`), refetching whenever `weekStart` changes;
-//    `dayView` keyed on `selectedDate`, refetching whenever the selected day changes
-//    within the same week. Changing weeks changes both `weekStart` and `selectedDate`
-//    together, so both queries refetch — same as the initial load.
-// 2. Replace each day cell's placeholder gray dot with a color derived from
-//    `calendarStrip`'s `overallFeeling` for that day (see FEELING_COLORS below).
-// 3. Replace the Medications/Appointments cards' hardcoded placeholder content with
-//    `dayView.medications`/`dayView.appointments`.
-// 4. When `dayView.journalEntry` exists for the selected day, prefill `feeling`/`notes`
-//    state from it instead of leaving them blank.
-// 5. Wire `handleSaveEntry` below to the `saveJournalEntry` mutation, then make sure
-//    both this day's `dayView` and its `calendarStrip` dot reflect the save afterward.
-// ---------------------------------------------------------------------------
-
-const GET_CALENDAR_STRIP = graphql(`
-  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {
-    calendarStrip: journalEntriesInRange(from: $from, to: $to) {
-      entryDate
-      overallFeeling
-    }
-  }
-`);
-
-const GET_DAY_VIEW = graphql(`
-  query JournalScreen_DayView($date: Date!) {
-    dayView: journalDayView(date: $date) {
-      journalEntry {
-        id
-        overallFeeling
-        notes
-      }
-      medications {
-        medication {
-          id
-          name
-          dosage
-        }
-        doses {
-          scheduleTimeId
-          timeOfDay
-          taken
-          date
-        }
-      }
-      appointments {
-        id
-        title
-        scheduledAt
-      }
-    }
-  }
-`);
-
-const SAVE_DAY_FEELING = graphql(`
-  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {
-    saveJournalEntry(input: $input) {
-      id
-      entryDate
-      overallFeeling
-      notes
-      createdAt
-      updatedAt
-    }
-  }
-`);
 
 const FEELINGS: { value: 'GOOD' | 'MODERATE' | 'DIFFICULT'; label: string }[] =
   [
@@ -221,39 +158,38 @@ export default function JournalScreen() {
     year: 'numeric',
   });
 
+  const selectedISO = toISODateString(selectedDate);
+  const todayISO = toISODateString(today);
+  // "YYYY-MM-DD" strings compare in date order.
+  const isFuture = selectedISO > todayISO;
+  const isPast = selectedISO < todayISO;
+
   const {
-    data: stripData,
+    entries: stripEntries,
     error: stripError,
     refetch: refetchStrip,
-  } = useQuery(GET_CALENDAR_STRIP, {
-    variables: {
-      from: toISODateString(weekStart),
-      to: toISODateString(addDays(weekStart, 6)),
-    },
-    skip: !patientId,
-  });
+  } = useJournalWeekStrip(
+    toISODateString(weekStart),
+    toISODateString(addDays(weekStart, 6)),
+    !patientId,
+  );
 
-  // For step 2: entryDate -> overallFeeling, so each day cell can look up its own dot color.
+  // entryDate -> overallFeeling, so each day cell can look up its own dot color.
   const feelingByDate = useMemo(() => {
     const lookup: Partial<Record<string, 'GOOD' | 'MODERATE' | 'DIFFICULT'>> =
       {};
-    for (const entry of stripData?.calendarStrip ?? []) {
+    for (const entry of stripEntries) {
       lookup[entry.entryDate] = entry.overallFeeling;
     }
     return lookup;
-  }, [stripData]);
+  }, [stripEntries]);
 
   const {
-    data: dayData,
+    day,
     loading: dayLoading,
     error: dayError,
     refetch: refetchDay,
-  } = useQuery(GET_DAY_VIEW, {
-    variables: {
-      date: toISODateString(selectedDate),
-    },
-    skip: !patientId,
-  });
+  } = useJournalDay(selectedISO, !patientId);
   const [refreshing, setRefreshing] = useState(false);
 
   async function handleRefresh() {
@@ -262,23 +198,12 @@ export default function JournalScreen() {
     setRefreshing(false);
   }
 
-  const [saveFeeling] = useMutation(SAVE_DAY_FEELING, {
-    onCompleted: () => {
-      refetchStrip();
-      refetchDay();
-      Toast.show({ type: 'success', text1: 'Entry saved' });
-    },
-    onError: (err) => {
-      Alert.alert('Could not save entry', 'Please try again.');
-    },
-  });
+  const { saveEntry } = useSaveJournalEntry();
+  const { setDoseTaken } = useSetDoseTaken();
 
-  // For step 4: this day's existing entry, if any — passed to JournalEntryForm below.
-  const journalEntry = dayData?.dayView.journalEntry;
-
-  // For step 3: dayView.medications/appointments feed the cards below.
-  const medications = dayData?.dayView.medications ?? [];
-  const appointments = dayData?.dayView.appointments ?? [];
+  const journalEntry = day?.journalEntry;
+  const medications = day?.medications ?? [];
+  const appointments = day?.appointments ?? [];
   const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
   const takenDoses = medications.reduce(
     (sum, m) => sum + m.doses.filter((dose) => dose.taken).length,
@@ -286,6 +211,12 @@ export default function JournalScreen() {
   );
   const takenPct =
     totalDoses > 0 ? Math.round((takenDoses / totalDoses) * 100) : 0;
+
+  function doseState(taken: boolean): DoseChipState {
+    if (isFuture) return 'future';
+    if (taken) return 'taken';
+    return isPast ? 'missed' : 'pending';
+  }
 
   function goToPreviousWeek() {
     setSelectedDate(addDays(selectedDate, -7));
@@ -303,15 +234,7 @@ export default function JournalScreen() {
     feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT',
     notes: string,
   ) {
-    saveFeeling({
-      variables: {
-        input: {
-          entryDate: toISODateString(selectedDate),
-          overallFeeling: feeling,
-          notes,
-        },
-      },
-    });
+    saveEntry(selectedISO, feeling, notes);
   }
 
   if (!patientId) {
@@ -338,13 +261,21 @@ export default function JournalScreen() {
           <View style={styles.monthHeaderRow}>
             <Text style={styles.monthLabel}>{monthLabel}</Text>
             <View style={styles.monthNav}>
-              <TouchableOpacity onPress={goToPreviousWeek} hitSlop={16}>
+              <TouchableOpacity
+                onPress={goToPreviousWeek}
+                hitSlop={16}
+                accessibilityLabel="Previous week"
+              >
                 <Ionicons name="chevron-back" size={18} color="#2f5865" />
               </TouchableOpacity>
               <TouchableOpacity onPress={goToToday} hitSlop={16}>
                 <Text style={styles.todayLink}>Today</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={goToNextWeek} hitSlop={16}>
+              <TouchableOpacity
+                onPress={goToNextWeek}
+                hitSlop={16}
+                accessibilityLabel="Next week"
+              >
                 <Ionicons name="chevron-forward" size={18} color="#2f5865" />
               </TouchableOpacity>
             </View>
@@ -400,9 +331,16 @@ export default function JournalScreen() {
             })}
           </View>
 
-          <Text style={styles.selectedDateLabel}>
-            {isToday ? `Today — ${dayLabel}` : dayLabel}
-          </Text>
+          <View style={styles.selectedDateRow}>
+            <Text style={styles.selectedDateLabel}>
+              {isToday ? `Today — ${dayLabel}` : dayLabel}
+            </Text>
+            {isFuture && (
+              <View style={styles.futureTag}>
+                <Text style={styles.futureTagText}>Future</Text>
+              </View>
+            )}
+          </View>
           {stripError && (
             <Text style={styles.stripErrorText}>
               Could not load the calendar dots.
@@ -428,49 +366,78 @@ export default function JournalScreen() {
                 </View>
                 <View style={styles.takenPill}>
                   <Text style={styles.takenPillText}>
-                    {takenDoses}/{totalDoses} taken
+                    {isFuture
+                      ? `${totalDoses} scheduled`
+                      : `${takenDoses}/${totalDoses} taken`}
                   </Text>
                 </View>
               </View>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[styles.progressFill, { width: `${takenPct}%` }]}
-                />
-              </View>
+              {!isFuture && totalDoses > 0 && (
+                <View style={styles.progressTrack}>
+                  <View
+                    testID="journal-progress-fill"
+                    style={[styles.progressFill, { width: `${takenPct}%` }]}
+                  />
+                </View>
+              )}
 
               {medications.length === 0 ? (
                 <Text style={styles.emptyState}>
                   No medications scheduled for this day.
                 </Text>
               ) : (
-                medications.map((item, index) => (
-                  <View
-                    key={item.medication.id}
-                    style={[
-                      styles.medRow,
-                      index === medications.length - 1 && { marginBottom: 0 },
-                    ]}
-                  >
-                    <View>
-                      <Text style={styles.medName}>{item.medication.name}</Text>
-                      <Text style={styles.medDosage}>
-                        {item.medication.dosage}
-                      </Text>
+                medications.map((item, index) => {
+                  const missedCount = isPast
+                    ? item.doses.filter((dose) => !dose.taken).length
+                    : 0;
+                  return (
+                    <View
+                      key={item.medication.id}
+                      style={[
+                        styles.medRow,
+                        index === medications.length - 1 && {
+                          marginBottom: 0,
+                        },
+                      ]}
+                    >
+                      <View style={styles.medNameRow}>
+                        <Text style={styles.medName}>
+                          {item.medication.name}
+                        </Text>
+                        <Text style={styles.medDosage}>
+                          {item.medication.dosage}
+                        </Text>
+                        {missedCount > 0 && (
+                          <View style={styles.missedTag}>
+                            <Text style={styles.missedTagText}>
+                              {missedCount === item.doses.length
+                                ? 'Missed'
+                                : `${missedCount} missed`}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={styles.doseChips}>
+                        {item.doses.map((dose) => (
+                          <DoseChip
+                            key={dose.scheduleTimeId}
+                            label={formatTimeOfDay(dose.timeOfDay)}
+                            state={doseState(dose.taken)}
+                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
+                            onPress={() =>
+                              setDoseTaken({
+                                scheduleTimeId: dose.scheduleTimeId,
+                                timeOfDay: dose.timeOfDay,
+                                date: dose.date,
+                                taken: !dose.taken,
+                              })
+                            }
+                          />
+                        ))}
+                      </View>
                     </View>
-                    <View style={styles.medStatusRow}>
-                      {item.doses.map((dose) => (
-                        <Ionicons
-                          key={dose.scheduleTimeId}
-                          name={
-                            dose.taken ? 'checkmark-circle' : 'alert-circle'
-                          }
-                          size={18}
-                          color={dose.taken ? '#2f7a5c' : '#c0392b'}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                ))
+                  );
+                })
               )}
             </View>
 
@@ -558,13 +525,26 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   dayDotSelected: { backgroundColor: '#fff' },
+  selectedDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    marginTop: 12,
+  },
   selectedDateLabel: {
     fontSize: 14,
     fontWeight: '600',
     color: '#444',
-    paddingHorizontal: 16,
-    marginTop: 12,
+    flexShrink: 1,
   },
+  futureTag: {
+    backgroundColor: '#f5f2ec',
+    borderRadius: 10,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+  },
+  futureTagText: { fontSize: 11, fontWeight: '600', color: '#666' },
   stripErrorText: {
     fontSize: 12,
     color: '#c0392b',
@@ -601,15 +581,24 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   progressFill: { height: 6, backgroundColor: '#2f7a5c' },
-  medRow: {
+  medRow: { marginBottom: 14 },
+  medNameRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
   },
   medName: { fontSize: 14, fontWeight: '700' },
-  medDosage: { fontSize: 12, color: '#888', marginTop: 2 },
-  medStatusRow: { flexDirection: 'row', gap: 6 },
+  medDosage: { fontSize: 12, color: '#888' },
+  missedTag: {
+    backgroundColor: '#fbeceb',
+    borderRadius: 10,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+  },
+  missedTagText: { fontSize: 10, fontWeight: '600', color: '#c0392b' },
+  doseChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emptyState: {
     fontSize: 13,
     color: '#888',

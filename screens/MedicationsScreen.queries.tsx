@@ -25,15 +25,3 @@ export const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
     }
   }
 `);
-
-export const SET_DOSE_TAKEN_MUTATION = graphql(`
-  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {
-    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {
-      scheduleTimeId
-      timeOfDay
-      date
-      taken
-      takenAt
-    }
-  }
-`);

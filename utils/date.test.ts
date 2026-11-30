@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatShortMonthYear,
+  formatTimeOfDay,
   startOfWeek,
   toISODateString,
 } from './date';
@@ -100,5 +101,20 @@ describe('startOfWeek', () => {
     const sunday = new Date(2026, 8, 13);
     const result = startOfWeek(sunday);
     expect(result.getDate()).toBe(13);
+  });
+});
+
+describe('formatTimeOfDay', () => {
+  it('formats morning, noon, afternoon and midnight times', () => {
+    expect(formatTimeOfDay('07:00')).toBe('7:00 AM');
+    expect(formatTimeOfDay('12:00')).toBe('12:00 PM');
+    expect(formatTimeOfDay('13:00')).toBe('1:00 PM');
+    expect(formatTimeOfDay('21:30')).toBe('9:30 PM');
+    expect(formatTimeOfDay('00:30')).toBe('12:30 AM');
+  });
+
+  it('accepts seconds and leaves other strings alone', () => {
+    expect(formatTimeOfDay('08:00:00')).toBe('8:00 AM');
+    expect(formatTimeOfDay('7:00 AM')).toBe('7:00 AM');
   });
 });

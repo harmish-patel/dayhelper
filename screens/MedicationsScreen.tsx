@@ -8,12 +8,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  MEDICATIONS_SCREEN_QUERY,
-  SET_DOSE_TAKEN_MUTATION,
-} from './MedicationsScreen.queries';
 import type { MedicationsScreenQuery } from '../gql/graphql';
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useMedicationsForDay } from '../hooks/medications/useMedicationsForDay';
+import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import { useSession } from '../context/SessionContext';
 import { formatDate, toISODateString } from '../utils/date';
 import LoadingView from '../components/LoadingView';
@@ -36,7 +33,7 @@ function MedicationCard({
   date: string;
 }) {
   const { medication, doses } = item;
-  const [setDoseTaken] = useMutation(SET_DOSE_TAKEN_MUTATION);
+  const { setDoseTaken } = useSetDoseTaken();
 
   return (
     <View style={styles.card}>
@@ -60,11 +57,10 @@ function MedicationCard({
             hitSlop={10}
             onPress={() => {
               setDoseTaken({
-                variables: {
-                  scheduleTimeId: dose.scheduleTimeId,
-                  date,
-                  taken: !dose.taken,
-                },
+                scheduleTimeId: dose.scheduleTimeId,
+                timeOfDay: dose.timeOfDay,
+                date,
+                taken: !dose.taken,
               });
             }}
           >
@@ -94,10 +90,10 @@ function MedicationCard({
 export default function MedicationsScreen() {
   const { patientId } = useSession();
   const today = toISODateString(new Date());
-  const { data, loading, error, refetch } = useQuery(MEDICATIONS_SCREEN_QUERY, {
-    variables: { date: today },
-    skip: !patientId,
-  });
+  const { medications, loading, error, refetch } = useMedicationsForDay(
+    today,
+    !patientId,
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   async function handleRefresh() {
@@ -124,7 +120,6 @@ export default function MedicationsScreen() {
     );
   }
 
-  const medications = data?.medicationsForDate ?? [];
   const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
   const takenCount = medications.reduce(
     (sum, m) => sum + m.doses.filter((d) => d.taken).length,

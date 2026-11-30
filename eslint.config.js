@@ -4,4 +4,16 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-module.exports = defineConfig([expoConfig]);
+module.exports = defineConfig([
+  expoConfig,
+  {
+    // Maestro helper scripts run in Maestro's GraalJS engine, not in the app: they use `var`
+    // and the engine's global `output`. Only these files get the exceptions.
+    files: ['e2e/subflows/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { output: 'writable' },
+    },
+    rules: { 'no-var': 'off' },
+  },
+]);

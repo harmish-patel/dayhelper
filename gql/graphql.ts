@@ -76,6 +76,71 @@ export type LoginMutation = {
   login: { token: string; user: { id: string; username: string } };
 };
 
+export type JournalScreen_CalendarStripQueryVariables = Exact<{
+  from: string;
+  to: string;
+}>;
+
+export type JournalScreen_CalendarStripQuery = {
+  calendarStrip: Array<{ entryDate: string; overallFeeling: OverallFeeling }>;
+};
+
+export type JournalScreen_DayViewQueryVariables = Exact<{
+  date: string;
+}>;
+
+export type JournalScreen_DayViewQuery = {
+  dayView: {
+    journalEntry: {
+      id: string;
+      overallFeeling: OverallFeeling;
+      notes: string | null;
+    } | null;
+    medications: Array<{
+      medication: { id: string; name: string; dosage: string };
+      doses: Array<{
+        scheduleTimeId: string;
+        timeOfDay: string;
+        taken: boolean;
+        date: string;
+      }>;
+    }>;
+    appointments: Array<{ id: string; title: string; scheduledAt: string }>;
+  };
+};
+
+export type SaveJournalEntryMutationVariables = Exact<{
+  input: SaveJournalEntryInput;
+}>;
+
+export type SaveJournalEntryMutation = {
+  saveJournalEntry: {
+    id: string;
+    entryDate: string;
+    overallFeeling: OverallFeeling;
+    notes: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+};
+
+export type SetDoseTakenMutationVariables = Exact<{
+  scheduleTimeId: string | number;
+  date: string;
+  today: string;
+  taken: boolean;
+}>;
+
+export type SetDoseTakenMutation = {
+  setDoseTaken: {
+    scheduleTimeId: string;
+    timeOfDay: string;
+    date: string;
+    taken: boolean;
+    takenAt: string | null;
+  };
+};
+
 export type CreateAppointmentMutationVariables = Exact<{
   input: CreateAppointmentInput;
 }>;
@@ -132,54 +197,6 @@ export type GetAppointmentsQuery = {
   }>;
 };
 
-export type JournalScreen_CalendarStripQueryVariables = Exact<{
-  from: string;
-  to: string;
-}>;
-
-export type JournalScreen_CalendarStripQuery = {
-  calendarStrip: Array<{ entryDate: string; overallFeeling: OverallFeeling }>;
-};
-
-export type JournalScreen_DayViewQueryVariables = Exact<{
-  date: string;
-}>;
-
-export type JournalScreen_DayViewQuery = {
-  dayView: {
-    journalEntry: {
-      id: string;
-      overallFeeling: OverallFeeling;
-      notes: string | null;
-    } | null;
-    medications: Array<{
-      medication: { id: string; name: string; dosage: string };
-      doses: Array<{
-        scheduleTimeId: string;
-        timeOfDay: string;
-        taken: boolean;
-        date: string;
-      }>;
-    }>;
-    appointments: Array<{ id: string; title: string; scheduledAt: string }>;
-  };
-};
-
-export type SaveJournalEntryMutationVariables = Exact<{
-  input: SaveJournalEntryInput;
-}>;
-
-export type SaveJournalEntryMutation = {
-  saveJournalEntry: {
-    id: string;
-    entryDate: string;
-    overallFeeling: OverallFeeling;
-    notes: string | null;
-    createdAt: string;
-    updatedAt: string;
-  };
-};
-
 export type MedicationsScreenQueryVariables = Exact<{
   date: string;
 }>;
@@ -203,22 +220,6 @@ export type MedicationsScreenQuery = {
       takenAt: string | null;
     }>;
   }>;
-};
-
-export type SetDoseTakenMutationVariables = Exact<{
-  scheduleTimeId: string | number;
-  date: string;
-  taken: boolean;
-}>;
-
-export type SetDoseTakenMutation = {
-  setDoseTaken: {
-    scheduleTimeId: string;
-    timeOfDay: string;
-    date: string;
-    taken: boolean;
-    takenAt: string | null;
-  };
 };
 
 export type ProfileScreenQueryVariables = Exact<{ [key: string]: never }>;
@@ -362,203 +363,6 @@ export const LoginDocument = {
     },
   ],
 } as unknown as DocumentNode<LoginMutation, LoginMutationVariables>;
-export const CreateAppointmentDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'CreateAppointment' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'input' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'CreateAppointmentInput' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'createAppointment' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'input' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'patientId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'providerName' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'actionRequired' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  CreateAppointmentMutation,
-  CreateAppointmentMutationVariables
->;
-export const UpdateAppointmentDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'UpdateAppointment' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'input' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'UpdateAppointmentInput' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'updateAppointment' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'id' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'id' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'input' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'patientId' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'providerName' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'actionRequired' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  UpdateAppointmentMutation,
-  UpdateAppointmentMutationVariables
->;
-export const GetAppointmentsDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'GetAppointments' },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'appointments' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'providerName' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'actionRequired' },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  GetAppointmentsQuery,
-  GetAppointmentsQueryVariables
->;
 export const JournalScreen_CalendarStripDocument = {
   kind: 'Document',
   definitions: [
@@ -823,6 +627,318 @@ export const SaveJournalEntryDocument = {
   SaveJournalEntryMutation,
   SaveJournalEntryMutationVariables
 >;
+export const SetDoseTakenDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SetDoseTaken' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'scheduleTimeId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'taken' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'Boolean' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'setDoseTaken' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'scheduleTimeId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'scheduleTimeId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'date' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'taken' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'taken' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'scheduleTimeId' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'taken' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'takenAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SetDoseTakenMutation,
+  SetDoseTakenMutationVariables
+>;
+export const CreateAppointmentDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateAppointment' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'CreateAppointmentInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createAppointment' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'patientId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'actionRequired' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CreateAppointmentMutation,
+  CreateAppointmentMutationVariables
+>;
+export const UpdateAppointmentDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateAppointment' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'UpdateAppointmentInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateAppointment' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'patientId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'actionRequired' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateAppointmentMutation,
+  UpdateAppointmentMutationVariables
+>;
+export const GetAppointmentsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetAppointments' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'appointments' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduledAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'actionRequired' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GetAppointmentsQuery,
+  GetAppointmentsQueryVariables
+>;
 export const MedicationsScreenDocument = {
   kind: 'Document',
   definitions: [
@@ -923,102 +1039,6 @@ export const MedicationsScreenDocument = {
 } as unknown as DocumentNode<
   MedicationsScreenQuery,
   MedicationsScreenQueryVariables
->;
-export const SetDoseTakenDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'SetDoseTaken' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'scheduleTimeId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'taken' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'Boolean' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'setDoseTaken' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'scheduleTimeId' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'scheduleTimeId' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'date' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'date' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'taken' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'taken' },
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'scheduleTimeId' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'taken' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'takenAt' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  SetDoseTakenMutation,
-  SetDoseTakenMutationVariables
 >;
 export const ProfileScreenDocument = {
   kind: 'Document',

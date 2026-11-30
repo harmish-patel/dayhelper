@@ -168,7 +168,12 @@ type Mutation {
   deleteMedication(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!): JournalEntry!
-  setDoseTaken(date: Date!, scheduleTimeId: ID!, taken: Boolean!): IntakeStatus!
+  setDoseTaken(
+    date: Date!
+    scheduleTimeId: ID!
+    taken: Boolean!
+    today: Date!
+  ): IntakeStatus!
   updateAppointment(id: ID!, input: UpdateAppointmentInput!): Appointment!
   updateMedication(id: ID!, input: UpdateMedicationInput!): Medication!
   updatePatient(input: UpdatePatientInput!): Patient!

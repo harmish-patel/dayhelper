@@ -17,14 +17,14 @@ type Documents = {
   '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n': typeof types.RestoreSessionDocument;
   '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n': typeof types.GetPatientDocument;
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n': typeof types.LoginDocument;
-  '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.CreateAppointmentDocument;
-  '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.UpdateAppointmentDocument;
-  '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n': typeof types.GetAppointmentsDocument;
   '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n': typeof types.JournalScreen_CalendarStripDocument;
   '\n  query JournalScreen_DayView($date: Date!) {\n    dayView: journalDayView(date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n      }\n      medications {\n        medication {\n          id\n          name\n          dosage\n        }\n        doses {\n          scheduleTimeId\n          timeOfDay\n          taken\n          date\n        }\n      }\n      appointments {\n        id\n        title\n        scheduledAt\n      }\n    }\n  }\n': typeof types.JournalScreen_DayViewDocument;
   '\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.SaveJournalEntryDocument;
+  '\n  mutation SetDoseTaken(\n    $scheduleTimeId: ID!\n    $date: Date!\n    $today: Date!\n    $taken: Boolean!\n  ) {\n    setDoseTaken(\n      scheduleTimeId: $scheduleTimeId\n      date: $date\n      today: $today\n      taken: $taken\n    ) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n': typeof types.SetDoseTakenDocument;
+  '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.CreateAppointmentDocument;
+  '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.UpdateAppointmentDocument;
+  '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n': typeof types.GetAppointmentsDocument;
   '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n': typeof types.MedicationsScreenDocument;
-  '\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n': typeof types.SetDoseTakenDocument;
   '\n  query ProfileScreen {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    appointments {\n      title\n      scheduledAt\n    }\n  }\n': typeof types.ProfileScreenDocument;
 };
 const documents: Documents = {
@@ -34,22 +34,22 @@ const documents: Documents = {
     types.GetPatientDocument,
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n':
     types.LoginDocument,
-  '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n':
-    types.CreateAppointmentDocument,
-  '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n':
-    types.UpdateAppointmentDocument,
-  '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n':
-    types.GetAppointmentsDocument,
   '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n':
     types.JournalScreen_CalendarStripDocument,
   '\n  query JournalScreen_DayView($date: Date!) {\n    dayView: journalDayView(date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n      }\n      medications {\n        medication {\n          id\n          name\n          dosage\n        }\n        doses {\n          scheduleTimeId\n          timeOfDay\n          taken\n          date\n        }\n      }\n      appointments {\n        id\n        title\n        scheduledAt\n      }\n    }\n  }\n':
     types.JournalScreen_DayViewDocument,
   '\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n':
     types.SaveJournalEntryDocument,
+  '\n  mutation SetDoseTaken(\n    $scheduleTimeId: ID!\n    $date: Date!\n    $today: Date!\n    $taken: Boolean!\n  ) {\n    setDoseTaken(\n      scheduleTimeId: $scheduleTimeId\n      date: $date\n      today: $today\n      taken: $taken\n    ) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n':
+    types.SetDoseTakenDocument,
+  '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n':
+    types.CreateAppointmentDocument,
+  '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n':
+    types.UpdateAppointmentDocument,
+  '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n':
+    types.GetAppointmentsDocument,
   '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n':
     types.MedicationsScreenDocument,
-  '\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n':
-    types.SetDoseTakenDocument,
   '\n  query ProfileScreen {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    appointments {\n      title\n      scheduledAt\n    }\n  }\n':
     types.ProfileScreenDocument,
 };
@@ -90,24 +90,6 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n',
-): (typeof documents)['\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n',
-): (typeof documents)['\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n',
-): (typeof documents)['\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
   source: '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n',
 ): (typeof documents)['\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n'];
 /**
@@ -126,14 +108,32 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n',
-): (typeof documents)['\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n'];
+  source: '\n  mutation SetDoseTaken(\n    $scheduleTimeId: ID!\n    $date: Date!\n    $today: Date!\n    $taken: Boolean!\n  ) {\n    setDoseTaken(\n      scheduleTimeId: $scheduleTimeId\n      date: $date\n      today: $today\n      taken: $taken\n    ) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n',
+): (typeof documents)['\n  mutation SetDoseTaken(\n    $scheduleTimeId: ID!\n    $date: Date!\n    $today: Date!\n    $taken: Boolean!\n  ) {\n    setDoseTaken(\n      scheduleTimeId: $scheduleTimeId\n      date: $date\n      today: $today\n      taken: $taken\n    ) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n',
-): (typeof documents)['\n  mutation SetDoseTaken($scheduleTimeId: ID!, $date: Date!, $taken: Boolean!) {\n    setDoseTaken(scheduleTimeId: $scheduleTimeId, date: $date, taken: $taken) {\n      scheduleTimeId\n      timeOfDay\n      date\n      taken\n      takenAt\n    }\n  }\n'];
+  source: '\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n',
+): (typeof documents)['\n  mutation CreateAppointment($input: CreateAppointmentInput!) {\n    createAppointment(input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n',
+): (typeof documents)['\n  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {\n    updateAppointment(id: $id, input: $input) {\n      id\n      patientId\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n      createdAt\n      updatedAt\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n',
+): (typeof documents)['\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n',
+): (typeof documents)['\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        scheduleTimeId\n        timeOfDay\n        date\n        taken\n        takenAt\n      }\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
