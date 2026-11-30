@@ -1,0 +1,29 @@
+# Story alsli-lite-docs#3: the Journal's medications come from stored dose rows. Smoke part only:
+# sign in, open today, tick the 1:00 PM Baclofen chip, see the count go up by one, untick it.
+#
+# Run it right after ./reseed.sh (nothing ticked today, 7 doses a day):
+#   maestro test e2e/3-medication-doses-by-day.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: 'Today — .*'
+- assertVisible: '0/7 taken'
+- tapOn: '1:00 PM'
+- extendedWaitUntil:
+    visible: '1/7 taken'
+    timeout: 10000
+# Tap again: back to nothing ticked.
+- tapOn: '1:00 PM'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 10000
