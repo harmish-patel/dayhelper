@@ -107,8 +107,11 @@ export function formatTimeOfDay(value: string): string {
 // visit at 2:00 PM stays at 2:00 PM; this only joins them for the picker.
 export function combineDateAndTime(date: string, timeOfDay: string): Date {
   const result = parseDate(date);
-  const match = /^(\d{1,2}):(\d{2})/.exec(timeOfDay);
-  if (match) result.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(timeOfDay);
+  // A time that is not "HH:MM" gives an invalid Date, as parseDate does for a bad day, so a save
+  // never stores a time nobody chose.
+  if (!match) return new Date(NaN);
+  result.setHours(Number(match[1]), Number(match[2]), 0, 0);
   return result;
 }
 

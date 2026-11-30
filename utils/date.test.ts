@@ -174,6 +174,18 @@ describe('a visit day and time of day', () => {
     expect(toTimeOfDay(new Date(2026, 0, 1, 9, 0))).toBe('09:00');
   });
 
+  it('combineDateAndTime: a time that is not "HH:MM", or an impossible day, gives an invalid Date, not noon', () => {
+    expect(Number.isNaN(combineDateAndTime('2026-12-08', '').getTime())).toBe(
+      true,
+    );
+    expect(
+      Number.isNaN(combineDateAndTime('2026-12-08', 'noon').getTime()),
+    ).toBe(true);
+    expect(
+      Number.isNaN(combineDateAndTime('2026-02-30', '10:00').getTime()),
+    ).toBe(true);
+  });
+
   it('formatVisitDateTime: the day and the local time on two lines, never shifted by the zone', () => {
     const [day, time] = formatVisitDateTime('2026-12-11', '14:00')
       .replace(/\u202f/g, ' ')

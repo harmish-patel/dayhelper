@@ -20,7 +20,9 @@ import ErrorView from '../components/ErrorView';
 
 type Visit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
 
-// The visit as the sheet edits it: the appointment's own id, and whether it is a series.
+// The visit as the sheet edits it: the appointment's own id, and whether it is a series. Provider,
+// location and modality come from the visit: only a one-off is editable, and a one-off's single
+// visit never differs from its appointment.
 function toEditable(visit: Visit): EditableAppointment {
   return {
     id: visit.appointment.id,
@@ -45,7 +47,15 @@ function AppointmentCard({
   // The visit's own prep note, or the appointment's default one when it has none.
   const notes = visit.prepNotes ?? visit.appointment.notes;
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${visit.appointment.title}, ${formatVisitDateTime(
+        visit.date,
+        visit.timeOfDay,
+      ).replace('\n', ', ')}`}
+    >
       <View style={styles.cardHeader}>
         <Text style={styles.title}>{visit.appointment.title}</Text>
         <View style={styles.modalityPill}>

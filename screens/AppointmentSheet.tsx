@@ -75,11 +75,12 @@ export default function AppointmentSheet({
   const [modality, setModality] = useState<Modality>(
     appointment?.modality ?? 'IN_PERSON',
   );
-  const [scheduledAt, setScheduledAt] = useState<Date | null>(
-    appointment
-      ? combineDateAndTime(appointment.date, appointment.timeOfDay)
-      : null,
-  );
+  // A stored day or time that cannot be read leaves the field unset: the user picks one.
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(() => {
+    if (!appointment) return null;
+    const stored = combineDateAndTime(appointment.date, appointment.timeOfDay);
+    return Number.isNaN(stored.getTime()) ? null : stored;
+  });
   const [showPicker, setShowPicker] = useState(false);
   const [location, setLocation] = useState(appointment?.location ?? '');
   const [notes, setNotes] = useState(appointment?.notes ?? '');
@@ -158,6 +159,7 @@ export default function AppointmentSheet({
         value={title}
         onChangeText={setTitle}
         editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Neurology Follow-up"
       />
 
@@ -167,6 +169,7 @@ export default function AppointmentSheet({
         value={providerName}
         onChangeText={setProviderName}
         editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Dr. Alicia Smith"
       />
 
@@ -181,6 +184,10 @@ export default function AppointmentSheet({
             ]}
             onPress={() => setModality(option.value)}
             disabled={readOnly}
+            accessibilityState={{
+              disabled: readOnly,
+              selected: modality === option.value,
+            }}
           >
             <Text
               style={[
@@ -198,6 +205,7 @@ export default function AppointmentSheet({
       <TouchableOpacity
         style={styles.input}
         disabled={readOnly}
+        accessibilityState={{ disabled: readOnly }}
         onPress={() => {
           if (Platform.OS === 'android') {
             openAndroidPicker();
@@ -234,6 +242,7 @@ export default function AppointmentSheet({
         value={location}
         onChangeText={setLocation}
         editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Stanford Health Care, Lane 4B"
       />
 
@@ -243,6 +252,7 @@ export default function AppointmentSheet({
         value={notes}
         onChangeText={setNotes}
         editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         multiline
         placeholder="Optional notes..."
       />

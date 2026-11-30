@@ -178,6 +178,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
           style={null}
         >
           <View
+            accessibilityLabel="Neurology follow-up, Thursday, December 3, 2026, 2:30 PM"
+            accessibilityRole="button"
             accessibilityState={
               {
                 "busy": undefined,

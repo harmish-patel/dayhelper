@@ -21,7 +21,7 @@ export type AppointmentForm = {
 // Creates a one-off appointment, or updates one when `id` (the appointment's id, not a visit's)
 // is given. Only one-offs are saved from the app until the Repeat field exists (G30), so the
 // input always says `repeat: null` and anchors the visit on the form's date. The visits' lists
-// are refetched before the promise resolves, so the caller can close the form and find the
+// (and every other query on screen) are refetched before the promise resolves, so the caller can close the form and find the
 // change in the list. Throws if the save fails.
 export function useSaveAppointment() {
   const [create, { loading: creating }] = useMutation(
@@ -45,11 +45,14 @@ export function useSaveAppointment() {
     const today = toISODateString(new Date());
     const options = {
       // Days of the Journal that were visited earlier are not in an active query, so the cache
-      // drops them and each is read again when opened. The list and the Profile are refetched.
+      // drops them and each is read again when opened.
       update: (cache: { evict: (o: { fieldName: string }) => unknown }) => {
         cache.evict({ fieldName: 'journalDayView' });
       },
-      refetchQueries: ['UpcomingAppointments', 'ProfileScreen'],
+      // Every query on screen is read again (the list, Profile's NEXT VISIT, the open Journal
+      // day); naming them would warn about one that was never opened, and a mistyped name fails
+      // silently.
+      refetchQueries: 'active' as const,
       awaitRefetchQueries: true,
     };
     if (id) {

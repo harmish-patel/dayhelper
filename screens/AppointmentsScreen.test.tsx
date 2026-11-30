@@ -1,9 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
+import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { snapshotTree } from '../test-utils/snapshotTree';
-import { UPDATE_APPOINTMENT_MUTATION } from '../hooks/appointments/appointmentOperations';
+import { GET_DAY_VIEW } from '../hooks/journal/journalQueries';
+import {
+  CREATE_APPOINTMENT_MUTATION,
+  UPDATE_APPOINTMENT_MUTATION,
+} from '../hooks/appointments/appointmentOperations';
 import { UPCOMING_APPOINTMENTS_QUERY } from '../hooks/appointments/appointmentQueries';
 import { toISODateString } from '../utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
@@ -12,6 +22,26 @@ import AppointmentsScreen from './AppointmentsScreen';
 jest.mock('../context/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
 }));
+
+// The native picker cannot run in Jest: this stand-in "picks" 8 Dec 2026, 10:00 when pressed.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { Pressable, Text } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({
+      onValueChange,
+    }: {
+      onValueChange: (e: unknown, d: Date) => void;
+    }) => (
+      <Pressable
+        onPress={() => onValueChange({}, new Date(2026, 11, 8, 10, 0))}
+      >
+        <Text>Pick date</Text>
+      </Pressable>
+    ),
+    DateTimePickerAndroid: { open: jest.fn() },
+  };
+});
 
 const TODAY = toISODateString(new Date());
 
@@ -173,5 +203,106 @@ describe('AppointmentsScreen', () => {
     expect(screen.queryByText('Save changes')).not.toBeOnTheScreen();
     expect(screen.queryByText('Save appointment')).not.toBeOnTheScreen();
     expect(updated).not.toHaveBeenCalled();
+  });
+
+  it('a card is a button named by its title, day and time', async () => {
+    await renderScreen([upcoming([PHYSICAL_THERAPY])]);
+
+    expect(
+      await screen.findByRole('button', {
+        name: /^Physical Therapy, Friday, December 11, 2026, 2:00\sPM$/,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('after a save the list is read again before the sheet closes, and the cached Journal days are dropped (criteria 5-7)', async () => {
+    const cache = new InMemoryCache();
+    cache.writeQuery({
+      query: GET_DAY_VIEW,
+      variables: { date: '2026-12-08' },
+      data: {
+        dayView: {
+          __typename: 'JournalDayView',
+          journalEntry: null,
+          medications: [],
+          appointments: [],
+        },
+      } as never,
+    });
+    expect(JSON.stringify(cache.extract())).toContain('journalDayView');
+
+    const QA = {
+      ...NEUROLOGY,
+      id: 'v9',
+      date: '2026-12-08',
+      timeOfDay: '10:00',
+      appointment: { ...NEUROLOGY.appointment, id: 'a9', title: 'QA one-off' },
+    };
+    const created = jest.fn(() => ({
+      data: {
+        createAppointment: {
+          __typename: 'Appointment',
+          id: 'a9',
+          title: 'QA one-off',
+          notes: null,
+          scheduleFrom: '2026-12-08',
+          timeOfDay: '10:00',
+          providerName: '',
+          location: '',
+          modality: 'IN_PERSON',
+        },
+      },
+    }));
+    await render(
+      <MockedProvider
+        cache={cache}
+        mocks={
+          [
+            upcoming([]),
+            {
+              request: {
+                query: CREATE_APPOINTMENT_MUTATION,
+                variables: {
+                  today: TODAY,
+                  input: {
+                    title: 'QA one-off',
+                    providerName: '',
+                    modality: 'IN_PERSON',
+                    scheduleFrom: '2026-12-08',
+                    timeOfDay: '10:00',
+                    location: '',
+                    notes: null,
+                    repeat: null,
+                  },
+                },
+              },
+              result: created,
+            },
+            upcoming([QA]),
+          ] as never
+        }
+      >
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <AppointmentsScreen />
+        </SafeAreaProvider>
+      </MockedProvider>,
+    );
+
+    await fireEvent.press(await screen.findByText('Add'));
+    await fireEvent.changeText(
+      screen.getByPlaceholderText('e.g. Neurology Follow-up'),
+      'QA one-off',
+    );
+    await fireEvent.press(screen.getByText('Select date & time'));
+    await fireEvent.press(screen.getByText('Pick date'));
+    await fireEvent.press(screen.getByText('Save appointment'));
+
+    // The moment the sheet is gone, the list already shows the new visit.
+    await waitFor(() =>
+      expect(screen.queryByText('New appointment')).not.toBeOnTheScreen(),
+    );
+    expect(created).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('QA one-off')).toBeOnTheScreen();
+    expect(JSON.stringify(cache.extract())).not.toContain('journalDayView');
   });
 });

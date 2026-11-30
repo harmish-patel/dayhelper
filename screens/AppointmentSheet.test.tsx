@@ -221,6 +221,26 @@ describe('AppointmentSheet', () => {
     expect(updated).toHaveBeenCalledTimes(1);
   });
 
+  it('a stored day that cannot be read opens as unset instead of crashing, and a save asks for a date', async () => {
+    const onClose = await renderSheet([], jest.fn(), {
+      id: 'a1',
+      title: 'Odd one',
+      providerName: '',
+      modality: 'IN_PERSON',
+      date: '2026-02-30',
+      timeOfDay: '10:00',
+      location: '',
+      notes: null,
+    });
+
+    expect(screen.getByText('Select date & time')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Save changes'));
+    expect(
+      await screen.findByText('Please select a date and time.'),
+    ).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('criterion J3: a repeating appointment opens read-only, with no Save button and no update sent', async () => {
     const updated = jest.fn(() => ({ data: {} }));
     await renderSheet(
@@ -252,6 +272,9 @@ describe('AppointmentSheet', () => {
     expect(screen.getByDisplayValue('Physical Therapy').props.editable).toBe(
       false,
     );
+    expect(
+      screen.getByDisplayValue('Physical Therapy').props.accessibilityState,
+    ).toEqual({ disabled: true });
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(updated).not.toHaveBeenCalled();
   });
