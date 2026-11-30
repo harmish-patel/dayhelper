@@ -7,69 +7,78 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { MedicationsScreenQuery } from '../gql/graphql';
+import type { MedicationsTab_ListQuery } from '../gql/graphql';
+import { useMedications } from '../hooks/medications/useMedications';
 import { useMedicationsForDay } from '../hooks/medications/useMedicationsForDay';
-import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import { useSession } from '../context/SessionContext';
-import { formatDate, toISODateString } from '../utils/date';
-import { colors, fonts } from '../ui';
+import { useJournalRequests } from '../store/journalStore';
+import { formatDate, formatTimeOfDay, toISODateString } from '../utils/date';
+import { colors, fonts, labelText, radii } from '../ui';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  DISEASE_MODIFYING: 'Disease-modifying',
-  SYMPTOM_MANAGEMENT: 'Symptom management',
-  SLEEP: 'Sleep',
-  OTHER: 'Other',
+type Medication = MedicationsTab_ListQuery['medications'][number];
+
+// The category colours of the design (make-v2 MedicationsView).
+const CATEGORY_COLORS: Record<Medication['category'], string> = {
+  DISEASE_MODIFYING: '#2D5A6B',
+  SYMPTOM_MANAGEMENT: '#4A9B8A',
+  SLEEP: '#7EB8A8',
+  OTHER: colors.mutedForeground,
 };
 
-type MedicationItem = MedicationsScreenQuery['medicationsForDate'][number];
-
-function MedicationCard({ item }: { item: MedicationItem }) {
-  const { medication, doses } = item;
-  const { setDoseTaken } = useSetDoseTaken();
+function MedicationCard({ medication }: { medication: Medication }) {
+  const color = CATEGORY_COLORS[medication.category];
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <Text style={styles.medName}>{medication.name}</Text>
-        <View style={styles.categoryPill}>
-          <Text style={styles.categoryText}>
-            {CATEGORY_LABELS[medication.category]}
+        <View style={[styles.pillIcon, { backgroundColor: `${color}18` }]}>
+          <MaterialCommunityIcons name="pill" size={18} color={color} />
+        </View>
+        <View style={styles.cardTitleBlock}>
+          <Text style={styles.medName}>{medication.name}</Text>
+          <Text style={styles.medSubtitle}>
+            {medication.dosage} · {medication.frequencyLabel}
           </Text>
         </View>
       </View>
-      <Text style={styles.medSubtitle}>
-        {medication.dosage} · {medication.frequencyLabel}
-      </Text>
 
-      {doses.map((dose) => (
-        <View key={dose.id} style={styles.doseRow}>
-          <Text style={styles.doseTime}>{dose.timeOfDay}</Text>
-          <TouchableOpacity
-            style={dose.taken ? styles.takenPill : styles.markTakenPill}
-            hitSlop={10}
-            onPress={() => {
-              setDoseTaken({ dose, taken: !dose.taken });
-            }}
-          >
-            <Text style={dose.taken ? styles.takenText : styles.markTakenText}>
-              {dose.taken ? 'Taken' : 'Mark Taken'}
-            </Text>
-          </TouchableOpacity>
+      <Text style={styles.sectionLabel}>Scheduled times</Text>
+      <View style={styles.chips}>
+        {medication.scheduleTimes.map((time) => (
+          <View key={time} style={styles.timeChip}>
+            <Ionicons name="time-outline" size={14} color={colors.primary} />
+            <Text style={styles.timeChipText}>{formatTimeOfDay(time)}</Text>
+          </View>
+        ))}
+      </View>
+
+      {medication.instructions ? (
+        <View testID="instructions-box" style={styles.instructionsBox}>
+          <Text style={styles.instructionsText}>{medication.instructions}</Text>
         </View>
-      ))}
+      ) : null}
 
       <View style={styles.cardFooter}>
         {medication.refillDate != null && (
           <Text style={styles.footerText}>
-            Refill: {formatDate(medication.refillDate)}
+            {/* A date-only value is UTC midnight: format it in UTC so it never shifts a day. */}
+            Refill:{' '}
+            {formatDate(medication.refillDate, {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+              timeZone: 'UTC',
+            })}
           </Text>
         )}
-        {medication.instructions && (
-          <Text style={styles.footerInstructions}>
-            {medication.instructions}
+        {medication.prescriber != null && (
+          <Text style={styles.footerText}>
+            Prescriber: {medication.prescriber}
           </Text>
         )}
       </View>
@@ -77,10 +86,55 @@ function MedicationCard({ item }: { item: MedicationItem }) {
   );
 }
 
+function JournalBanner({
+  counts,
+  onOpenJournal,
+}: {
+  counts: { taken: number; total: number } | undefined;
+  onOpenJournal: () => void;
+}) {
+  return (
+    <View style={styles.banner}>
+      <View style={styles.bannerTop}>
+        <View style={styles.bannerIcon}>
+          <Ionicons name="book-outline" size={18} color={colors.primary} />
+        </View>
+        <View style={styles.bannerText}>
+          <Text style={styles.bannerTitle}>
+            Daily dose tracking & adherence live in Journal
+          </Text>
+          {counts ? (
+            <View style={styles.bannerTag}>
+              <Text style={styles.bannerTagText}>
+                {counts.taken}/{counts.total} logged today
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.bannerBody}>
+            Log doses taken, missed doses, or side-effect notes for today or any
+            past date from your daily timeline.
+          </Text>
+        </View>
+      </View>
+      <TouchableOpacity
+        style={styles.openJournal}
+        accessibilityRole="button"
+        onPress={onOpenJournal}
+      >
+        <Text style={styles.openJournalText}>Open Journal →</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function MedicationsScreen() {
   const { patientId } = useSession();
+  const navigation = useNavigation();
+  const showJournalToday = useJournalRequests((s) => s.showToday);
+  // The same local date the Journal opens on, so the banner and the Journal read one cache entry.
   const today = toISODateString(new Date());
-  const { medications, loading, error, refetch } = useMedicationsForDay(
+  const { medications, loading, error, refetch } = useMedications(!patientId);
+  const { counts, refetch: refetchDoses } = useMedicationsForDay(
     today,
     !patientId,
   );
@@ -88,8 +142,13 @@ export default function MedicationsScreen() {
 
   async function handleRefresh() {
     setRefreshing(true);
-    await refetch();
+    await Promise.all([refetch(), refetchDoses()]);
     setRefreshing(false);
+  }
+
+  function openJournal() {
+    showJournalToday();
+    navigation.navigate('Journal' as never);
   }
 
   if (loading || !patientId) {
@@ -110,49 +169,27 @@ export default function MedicationsScreen() {
     );
   }
 
-  const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
-  const takenCount = medications.reduce(
-    (sum, m) => sum + m.doses.filter((d) => d.taken).length,
-    0,
-  );
-
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <FlatList
         data={medications}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MedicationCard item={item} />}
+        renderItem={({ item }) => <MedicationCard medication={item} />}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#2f5865"
+            tintColor={colors.primary}
           />
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <Text style={styles.title}>Medications</Text>
-              <View>
-                <Text style={styles.takenLabel}>Taken today</Text>
-                <Text style={styles.takenCount}>
-                  {takenCount}/{totalDoses}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  {
-                    width: totalDoses
-                      ? `${(takenCount / totalDoses) * 100}%`
-                      : '0%',
-                  },
-                ]}
-              />
-            </View>
+            <Text style={styles.title}>Medications</Text>
+            <Text style={styles.subtitle}>
+              Manage active prescriptions, dosing schedules, and refills
+            </Text>
+            <JournalBanner counts={counts} onOpenJournal={openJournal} />
           </View>
         }
       />
@@ -163,85 +200,147 @@ export default function MedicationsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: 16 },
-  header: { marginBottom: 16 },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 8,
-  },
-  title: { fontFamily: fonts.serif, fontSize: 24 },
-  takenLabel: { fontSize: 12, color: '#888', textAlign: 'right' },
-  takenCount: {
+  header: { marginBottom: 4 },
+  title: {
+    fontFamily: fonts.serif,
     fontSize: 20,
-    fontWeight: '700',
-    color: '#2f7a5c',
-    textAlign: 'right',
+    color: colors.foreground,
   },
-  progressTrack: {
-    height: 6,
-    backgroundColor: '#ddd',
-    borderRadius: 3,
-    overflow: 'hidden',
+  subtitle: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
+    marginTop: 2,
+    marginBottom: 16,
   },
-  progressFill: { height: 6, backgroundColor: '#2f7a5c' },
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
+  banner: {
+    backgroundColor: `${colors.primary}0D`,
+    borderColor: `${colors.primary}33`,
+    borderWidth: 1,
+    borderRadius: radii.xl,
     padding: 16,
     marginBottom: 12,
+    gap: 12,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  bannerTop: { flexDirection: 'row', gap: 14 },
+  bannerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: `${colors.primary}1A`,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  medName: { fontSize: 17, fontWeight: '700' },
-  categoryPill: {
-    backgroundColor: '#e8f1ee',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+  bannerText: { flex: 1, gap: 6 },
+  bannerTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.foreground,
   },
-  categoryText: { fontSize: 11, color: '#2f7a5c', fontWeight: '600' },
-  medSubtitle: { fontSize: 13, color: '#666', marginTop: 4, marginBottom: 12 },
-  doseRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  bannerTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: `${colors.primary}1A`,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  bannerTagText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.primary,
+  },
+  bannerBody: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.mutedForeground,
+  },
+  openJournal: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.card,
+    borderColor: `${colors.primary}40`,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
   },
-  doseTime: { fontSize: 15, fontWeight: '600' },
-  takenPill: {
-    backgroundColor: '#e8f1ee',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+  openJournalText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
   },
-  takenText: { color: '#2f7a5c', fontSize: 12, fontWeight: '600' },
-  markTakenPill: {
-    backgroundColor: '#f0f0f0',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+  card: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.xl,
+    padding: 16,
+    marginBottom: 12,
+    gap: 12,
   },
-  markTakenText: { color: '#888', fontSize: 12, fontWeight: '600' },
+  cardHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  pillIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitleBlock: { flex: 1 },
+  medName: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
+    color: colors.foreground,
+  },
+  medSubtitle: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
+  },
+  sectionLabel: { ...labelText, marginBottom: -6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  timeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: `${colors.muted}73`,
+    borderColor: `${colors.border}`,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  timeChipText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.foreground,
+  },
+  instructionsBox: {
+    backgroundColor: `${colors.muted}4D`,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  instructionsText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
   cardFooter: {
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    marginTop: 4,
-    paddingTop: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
   },
-  footerText: { fontSize: 12, color: '#888' },
-  footerInstructions: {
+  footerText: {
+    fontFamily: fonts.mono,
     fontSize: 12,
-    color: '#888',
-    fontStyle: 'italic',
-    flexShrink: 1,
+    color: colors.mutedForeground,
   },
 });
