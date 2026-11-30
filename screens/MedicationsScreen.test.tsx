@@ -21,6 +21,7 @@ jest.mock('../context/SessionContext', () => ({
 const anyVariables = () => true;
 
 const MEDICATION_ITEM = {
+  id: 'm1:2026-11-28',
   medication: {
     id: 'm1',
     name: 'Riluzole',
@@ -32,16 +33,18 @@ const MEDICATION_ITEM = {
   },
   doses: [
     {
-      scheduleTimeId: 'st1',
-      timeOfDay: '08:00',
+      id: 'dose-am',
       date: '2026-11-28',
+      timeOfDay: '08:00',
+      dosage: '50 mg',
       taken: true,
       takenAt: '2026-11-28T08:05:00.000Z',
     },
     {
-      scheduleTimeId: 'st2',
-      timeOfDay: '20:00',
+      id: 'dose-pm',
       date: '2026-11-28',
+      timeOfDay: '20:00',
+      dosage: '50 mg',
       taken: false,
       takenAt: null,
     },
@@ -123,14 +126,15 @@ describe('MedicationsScreen', () => {
     expect(screen.getByText('Try again')).toBeOnTheScreen();
   });
 
-  it('sends the setDoseTaken mutation when "Mark Taken" is pressed', async () => {
+  it('sends the setDoseTaken mutation for that dose row when "Mark Taken" is pressed', async () => {
     // A function as `result` lets the test see that the server was actually called.
     const mutationResult = jest.fn(() => ({
       data: {
         setDoseTaken: {
-          scheduleTimeId: 'st2',
-          timeOfDay: '20:00',
+          id: 'dose-pm',
           date: '2026-11-28',
+          timeOfDay: '20:00',
+          dosage: '50 mg',
           taken: true,
           takenAt: '2026-11-28T20:01:00.000Z',
         },
@@ -149,12 +153,8 @@ describe('MedicationsScreen', () => {
         request: {
           query: SET_DOSE_TAKEN_MUTATION,
           // Only the evening dose, being switched to taken, should match.
-          variables: (v: {
-            scheduleTimeId: string;
-            taken: boolean;
-            today: string;
-          }) =>
-            v.scheduleTimeId === 'st2' &&
+          variables: (v: { doseId: string; taken: boolean; today: string }) =>
+            v.doseId === 'dose-pm' &&
             v.taken === true &&
             /^\d{4}-\d{2}-\d{2}$/.test(v.today),
         },

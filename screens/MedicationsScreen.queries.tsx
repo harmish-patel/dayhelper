@@ -6,6 +6,7 @@ import { graphql } from '../gql';
 export const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
   query MedicationsScreen($date: Date!) {
     medicationsForDate(date: $date) {
+      id
       medication {
         id
         name
@@ -16,9 +17,10 @@ export const MEDICATIONS_SCREEN_QUERY = graphql(/* GraphQL */ `
         refillDate
       }
       doses {
-        scheduleTimeId
-        timeOfDay
+        id
         date
+        timeOfDay
+        dosage
         taken
         takenAt
       }

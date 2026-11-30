@@ -138,12 +138,15 @@ export type JournalScreen_DayViewQuery = {
       notes: string | null;
     } | null;
     medications: Array<{
-      medication: { id: string; name: string; dosage: string };
+      id: string;
+      medication: { id: string; name: string };
       doses: Array<{
-        scheduleTimeId: string;
-        timeOfDay: string;
-        taken: boolean;
+        id: string;
         date: string;
+        timeOfDay: string;
+        dosage: string;
+        taken: boolean;
+        takenAt: string | null;
       }>;
     }>;
     appointments: Array<{ id: string; title: string; scheduledAt: string }>;
@@ -166,17 +169,17 @@ export type SaveJournalEntryMutation = {
 };
 
 export type SetDoseTakenMutationVariables = Exact<{
-  scheduleTimeId: string | number;
-  date: string;
+  doseId: string | number;
   today: string;
   taken: boolean;
 }>;
 
 export type SetDoseTakenMutation = {
   setDoseTaken: {
-    scheduleTimeId: string;
-    timeOfDay: string;
+    id: string;
     date: string;
+    timeOfDay: string;
+    dosage: string;
     taken: boolean;
     takenAt: string | null;
   };
@@ -234,6 +237,7 @@ export type MedicationsScreenQueryVariables = Exact<{
 
 export type MedicationsScreenQuery = {
   medicationsForDate: Array<{
+    id: string;
     medication: {
       id: string;
       name: string;
@@ -244,9 +248,10 @@ export type MedicationsScreenQuery = {
       refillDate: string | null;
     };
     doses: Array<{
-      scheduleTimeId: string;
-      timeOfDay: string;
+      id: string;
       date: string;
+      timeOfDay: string;
+      dosage: string;
       taken: boolean;
       takenAt: string | null;
     }>;
@@ -652,6 +657,7 @@ export const JournalScreen_DayViewDocument = {
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'medication' },
@@ -666,10 +672,6 @@ export const JournalScreen_DayViewDocument = {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'name' },
                             },
-                            {
-                              kind: 'Field',
-                              name: { kind: 'Name', value: 'dosage' },
-                            },
                           ],
                         },
                       },
@@ -681,7 +683,11 @@ export const JournalScreen_DayViewDocument = {
                           selections: [
                             {
                               kind: 'Field',
-                              name: { kind: 'Name', value: 'scheduleTimeId' },
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'date' },
                             },
                             {
                               kind: 'Field',
@@ -689,11 +695,15 @@ export const JournalScreen_DayViewDocument = {
                             },
                             {
                               kind: 'Field',
+                              name: { kind: 'Name', value: 'dosage' },
+                            },
+                            {
+                              kind: 'Field',
                               name: { kind: 'Name', value: 'taken' },
                             },
                             {
                               kind: 'Field',
-                              name: { kind: 'Name', value: 'date' },
+                              name: { kind: 'Name', value: 'takenAt' },
                             },
                           ],
                         },
@@ -801,19 +811,11 @@ export const SetDoseTakenDocument = {
           kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
-            name: { kind: 'Name', value: 'scheduleTimeId' },
+            name: { kind: 'Name', value: 'doseId' },
           },
           type: {
             kind: 'NonNullType',
             type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
           },
         },
         {
@@ -851,18 +853,10 @@ export const SetDoseTakenDocument = {
             arguments: [
               {
                 kind: 'Argument',
-                name: { kind: 'Name', value: 'scheduleTimeId' },
+                name: { kind: 'Name', value: 'doseId' },
                 value: {
                   kind: 'Variable',
-                  name: { kind: 'Name', value: 'scheduleTimeId' },
-                },
-              },
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'date' },
-                value: {
-                  kind: 'Variable',
-                  name: { kind: 'Name', value: 'date' },
+                  name: { kind: 'Name', value: 'doseId' },
                 },
               },
               {
@@ -885,12 +879,10 @@ export const SetDoseTakenDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'scheduleTimeId' },
-                },
-                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'dosage' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'taken' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'takenAt' } },
               ],
@@ -1082,6 +1074,7 @@ export const MedicationsScreenDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'medication' },
@@ -1119,15 +1112,16 @@ export const MedicationsScreenDocument = {
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'scheduleTimeId' },
-                      },
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'timeOfDay' },
                       },
-                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'dosage' },
+                      },
                       { kind: 'Field', name: { kind: 'Name', value: 'taken' } },
                       {
                         kind: 'Field',

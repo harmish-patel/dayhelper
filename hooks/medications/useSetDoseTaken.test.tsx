@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import type { ReactNode } from 'react';
 import Toast from 'react-native-toast-message';
 
+import { GET_DAY_VIEW } from '../journal/journalQueries';
+import { MEDICATIONS_SCREEN_QUERY } from '../../screens/MedicationsScreen.queries';
 import { SET_DOSE_TAKEN_MUTATION } from './setDoseTaken';
 import { useSetDoseTaken } from './useSetDoseTaken';
 
@@ -12,15 +15,19 @@ jest.mock('react-native-toast-message', () => ({
 }));
 
 const DOSE = {
-  scheduleTimeId: 'st1',
-  timeOfDay: '07:00',
+  id: 'dose-1',
   date: '2026-11-27',
-  taken: true,
+  timeOfDay: '07:00',
+  dosage: '5 mg',
 };
 
-function wrapperFor(mocks: readonly unknown[]) {
+function wrapperFor(mocks: readonly unknown[], cache?: InMemoryCache) {
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <MockedProvider mocks={mocks as never}>{children}</MockedProvider>;
+    return (
+      <MockedProvider mocks={mocks as never} cache={cache}>
+        {children}
+      </MockedProvider>
+    );
   };
 }
 
@@ -34,12 +41,13 @@ describe('useSetDoseTaken', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it("sends the phone's local date as `today` with the dose and returns true", async () => {
+  it("sends the dose's id and the phone's local date as `today`, and returns true", async () => {
     const result = jest.fn(() => ({
       data: {
         setDoseTaken: {
-          __typename: 'IntakeStatus',
+          __typename: 'MedicationDose',
           ...DOSE,
+          taken: true,
           takenAt: '2026-11-28T23:50:00.000Z',
         },
       },
@@ -50,8 +58,7 @@ describe('useSetDoseTaken', () => {
           request: {
             query: SET_DOSE_TAKEN_MUTATION,
             variables: {
-              scheduleTimeId: 'st1',
-              date: '2026-11-27',
+              doseId: 'dose-1',
               today: '2026-11-28',
               taken: true,
             },
@@ -63,7 +70,7 @@ describe('useSetDoseTaken', () => {
 
     let ok: boolean | undefined;
     await act(async () => {
-      ok = await hook.current.setDoseTaken(DOSE);
+      ok = await hook.current.setDoseTaken({ dose: DOSE, taken: true });
     });
 
     expect(ok).toBe(true);
@@ -83,7 +90,7 @@ describe('useSetDoseTaken', () => {
 
     let ok: boolean | undefined;
     await act(async () => {
-      ok = await hook.current.setDoseTaken(DOSE);
+      ok = await hook.current.setDoseTaken({ dose: DOSE, taken: true });
     });
 
     expect(ok).toBe(false);
@@ -91,5 +98,103 @@ describe('useSetDoseTaken', () => {
       type: 'error',
       text1: 'Could not save this dose. Try again.',
     });
+  });
+
+  it('updates the one cached row the Journal and the Medications tab both show for today', async () => {
+    // The app's cache has no type policies: the row is normalised by __typename and id.
+    const cache = new InMemoryCache();
+    const row = {
+      __typename: 'MedicationDose' as const,
+      id: 'dose-1',
+      date: '2026-11-28',
+      timeOfDay: '07:00',
+      dosage: '10 mg',
+      taken: false,
+      takenAt: null,
+    };
+    const medication = {
+      __typename: 'Medication' as const,
+      id: 'm-bac',
+      name: 'Baclofen',
+    };
+    cache.writeQuery({
+      query: GET_DAY_VIEW,
+      variables: { date: '2026-11-28' },
+      // Generated result types leave out __typename, which the cache needs to normalise.
+      data: {
+        dayView: {
+          __typename: 'JournalDayView',
+          journalEntry: null,
+          appointments: [],
+          medications: [
+            {
+              __typename: 'MedicationForDate',
+              id: 'm-bac:2026-11-28',
+              medication,
+              doses: [row],
+            },
+          ],
+        },
+      } as never,
+    });
+    cache.writeQuery({
+      query: MEDICATIONS_SCREEN_QUERY,
+      variables: { date: '2026-11-28' },
+      data: {
+        medicationsForDate: [
+          {
+            __typename: 'MedicationForDate',
+            id: 'm-bac:2026-11-28',
+            medication: {
+              ...medication,
+              dosage: '10 mg',
+              frequencyLabel: 'Three times daily',
+              category: 'SYMPTOM_MANAGEMENT',
+              instructions: null,
+              refillDate: null,
+            },
+            doses: [row],
+          },
+        ],
+      } as never,
+    });
+
+    const { result: hook } = await renderHook(() => useSetDoseTaken(), {
+      wrapper: wrapperFor(
+        [
+          {
+            request: {
+              query: SET_DOSE_TAKEN_MUTATION,
+              variables: { doseId: 'dose-1', today: '2026-11-28', taken: true },
+            },
+            result: {
+              data: {
+                setDoseTaken: {
+                  ...row,
+                  taken: true,
+                  takenAt: '2026-11-28T23:50:00.000Z',
+                },
+              },
+            },
+          },
+        ],
+        cache,
+      ),
+    });
+
+    await act(async () => {
+      await hook.current.setDoseTaken({ dose: row, taken: true });
+    });
+
+    const day = cache.readQuery({
+      query: GET_DAY_VIEW,
+      variables: { date: '2026-11-28' },
+    });
+    const tab = cache.readQuery({
+      query: MEDICATIONS_SCREEN_QUERY,
+      variables: { date: '2026-11-28' },
+    });
+    expect(day?.dayView.medications[0].doses[0].taken).toBe(true);
+    expect(tab?.medicationsForDate[0].doses[0].taken).toBe(true);
   });
 });
