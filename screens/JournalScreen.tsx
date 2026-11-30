@@ -25,6 +25,7 @@ import {
 } from '../hooks/journal/useJournal';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
+import { colors, fonts } from '../ui';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -239,14 +240,14 @@ export default function JournalScreen() {
 
   if (!patientId) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading journal…" />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -481,7 +482,7 @@ export default function JournalScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f2ede4' },
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
 
   stripCard: {
@@ -564,7 +565,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cardTitle: { fontSize: 16, fontWeight: '700' },
+  cardTitle: { fontFamily: fonts.serif, fontSize: 16 },
   takenPill: {
     backgroundColor: '#f5f2ec',
     borderRadius: 12,

@@ -1,0 +1,230 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors, fonts, labelText, radii } from './theme';
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  // Small monospace label above the title, e.g. "CARE CALENDAR".
+  eyebrow: string;
+  title: string;
+  // The form body; scrolls when it is taller than the sheet.
+  children: ReactNode;
+  // Pinned below the body, e.g. Cancel and Save buttons.
+  footer?: ReactNode;
+};
+
+const SLIDE_MS = 250;
+
+// A form sheet that slides up from the bottom over a dimmed backdrop. Tapping the backdrop, the
+// X button or the Android back button calls onClose; the caller decides what closing means.
+export default function BottomSheet({
+  visible,
+  onClose,
+  eyebrow,
+  title,
+  children,
+  footer,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [progress] = useState(() => new Animated.Value(0));
+  // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
+  const [mounted, setMounted] = useState(visible);
+  // Opening: mount in the same render (the documented way to adjust state to a prop), then the
+  // effect below runs the slide-in.
+  if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (visible) {
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: SLIDE_MS,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: SLIDE_MS,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) setMounted(false);
+      });
+    }
+  }, [visible, progress]);
+
+  return (
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={styles.root}>
+        <Animated.View style={[styles.backdrop, { opacity: progress }]}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityLabel="Close sheet"
+            testID="sheet-backdrop"
+          />
+        </Animated.View>
+        <KeyboardAvoidingView behavior="padding" style={styles.sheetWrap}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                maxHeight: height * 0.92,
+                paddingBottom: insets.bottom,
+                transform: [
+                  {
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [height, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <View style={styles.header}>
+              <View style={styles.headerText}>
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+                <Text style={styles.title}>{title}</Text>
+              </View>
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={10}
+              >
+                <Ionicons
+                  name="close"
+                  size={24}
+                  color={colors.mutedForeground}
+                />
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={styles.bodyContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
+  );
+}
+
+// Sheet-sized buttons for the footer, so every form sheet looks the same.
+export function SheetButton({
+  label,
+  onPress,
+  variant = 'secondary',
+  disabled,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+  children?: ReactNode;
+}) {
+  const primary = variant === 'primary';
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={[
+        styles.button,
+        primary ? styles.buttonPrimary : styles.buttonSecondary,
+        disabled && styles.buttonDisabled,
+      ]}
+    >
+      {children ?? (
+        <Text style={[styles.buttonText, primary && styles.buttonTextPrimary]}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.backdrop,
+  },
+  sheetWrap: { justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  headerText: { flexShrink: 1 },
+  eyebrow: { ...labelText, color: colors.accent },
+  title: {
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    color: colors.foreground,
+    marginTop: 2,
+  },
+  body: { flexGrow: 0 },
+  bodyContent: { padding: 20 },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  button: {
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonPrimary: { backgroundColor: colors.primary, flexGrow: 1 },
+  buttonSecondary: { backgroundColor: 'transparent' },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.foreground,
+  },
+  buttonTextPrimary: { color: colors.primaryForeground },
+});
