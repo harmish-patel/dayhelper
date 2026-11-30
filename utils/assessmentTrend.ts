@@ -10,10 +10,14 @@ export function computeTrendPerMonth(
   if (assessments.length < 2) return null;
   const first = assessments[0];
   const last = assessments[assessments.length - 1];
-  const msElapsed =
-    parseDate(last.assessmentDate).getTime() -
-    parseDate(first.assessmentDate).getTime();
-  const monthsElapsed = msElapsed / (1000 * 60 * 60 * 24 * 30.44);
+  // Local midnights across a daylight-saving change are 23 or 25 hours apart, so count whole
+  // calendar days (rounding absorbs that hour) rather than raw milliseconds.
+  const daysElapsed = Math.round(
+    (parseDate(last.assessmentDate).getTime() -
+      parseDate(first.assessmentDate).getTime()) /
+      (1000 * 60 * 60 * 24),
+  );
+  const monthsElapsed = daysElapsed / 30.44;
   if (monthsElapsed <= 0) return null;
   return (last.total - first.total) / monthsElapsed;
 }

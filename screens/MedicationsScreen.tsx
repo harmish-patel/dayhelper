@@ -74,13 +74,11 @@ function MedicationCard({ medication }: { medication: Medication }) {
       <View style={styles.cardFooter}>
         {medication.refillDate != null && (
           <Text style={styles.footerText}>
-            {/* A date-only value is UTC midnight: format it in UTC so it never shifts a day. */}
             Refill:{' '}
             {formatDate(medication.refillDate, {
               month: 'long',
               day: 'numeric',
               year: 'numeric',
-              timeZone: 'UTC',
             })}
           </Text>
         )}
