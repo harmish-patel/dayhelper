@@ -1,5 +1,4 @@
 type Appointment {
-  actionRequired: Boolean!
   createdAt: DateTime!
   id: ID!
   location: String!
@@ -7,40 +6,41 @@ type Appointment {
   notes: String
   patientId: ID!
   providerName: String!
-  scheduledAt: DateTime!
-
-  """
-  The calendar date (patient-local, client-supplied) this appointment is scheduled for — the
-  field appointmentsForDate filters on. Kept in sync with scheduledAt by the mutations (see
-  ARCHITECTURE.md / fix-appointment-date-bucketing); never derived from scheduledAt server-side,
-  since a timestamptz's UTC calendar day and the patient's intended local day can differ.
-  """
-  scheduledDate: Date!
+  repeat: RepeatRule
+  scheduleFrom: Date!
+  startDate: Date!
+  timeOfDay: String!
   title: String!
   updatedAt: DateTime!
+}
+
+input AppointmentInput {
+  location: String!
+  modality: Modality!
+  notes: String
+  providerName: String!
+  repeat: RepeatRuleInput
+  scheduleFrom: Date!
+  timeOfDay: String!
+  title: String!
+}
+
+type AppointmentOccurrence {
+  appointment: Appointment!
+  date: Date!
+  id: ID!
+  location: String!
+  modality: Modality!
+  outcome: VisitOutcome
+  prepNotes: String
+  providerName: String!
+  timeOfDay: String!
+  visitSummary: String
 }
 
 type AuthPayload {
   token: String!
   user: User!
-}
-
-input CreateAppointmentInput {
-  actionRequired: Boolean
-  location: String!
-  modality: Modality!
-  notes: String
-  providerName: String!
-  scheduledAt: DateTime!
-
-  """
-  The patient-local calendar date this appointment is for. Required — the server cannot
-  correctly derive this from scheduledAt (a UTC instant) without knowing the client's
-  timezone, which this system never tracks. Only the client, which knows what local day the
-  patient actually picked, can supply it.
-  """
-  scheduledDate: Date!
-  title: String!
 }
 
 input CreateFunctionalAssessmentInput {
@@ -85,7 +85,7 @@ type FunctionalAssessment {
 }
 
 type JournalDayView {
-  appointments: [Appointment!]!
+  appointments: [AppointmentOccurrence!]!
   date: Date!
   journalEntry: JournalEntry
   medications: [MedicationForDate!]!
@@ -154,7 +154,7 @@ enum Modality {
 }
 
 type Mutation {
-  createAppointment(input: CreateAppointmentInput!): Appointment!
+  createAppointment(input: AppointmentInput!, today: Date!): Appointment!
   createFunctionalAssessment(
     input: CreateFunctionalAssessmentInput!
   ): FunctionalAssessment!
@@ -165,7 +165,11 @@ type Mutation {
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!): JournalEntry!
   setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
-  updateAppointment(id: ID!, input: UpdateAppointmentInput!): Appointment!
+  updateAppointment(
+    id: ID!
+    input: AppointmentInput!
+    today: Date!
+  ): Appointment!
   updatePatient(input: UpdatePatientInput!): Patient!
 }
 
@@ -192,7 +196,7 @@ type Patient {
 
 type Query {
   appointments: [Appointment!]!
-  appointmentsForDate(date: Date!): [Appointment!]!
+  appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
   functionalAssessments: [FunctionalAssessment!]!
   health: String!
   journalDayView(date: Date!): JournalDayView!
@@ -202,28 +206,36 @@ type Query {
   medications: [Medication!]!
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
+  upcomingAppointments(today: Date!): [AppointmentOccurrence!]!
+}
+
+enum RepeatFrequency {
+  DAILY
+  MONTHLY
+  WEEKLY
+  YEARLY
+}
+
+type RepeatRule {
+  endsOn: Date
+  frequency: RepeatFrequency!
+  interval: Int!
+  occurrenceCount: Int
+  weekdays: [Weekday!]!
+}
+
+input RepeatRuleInput {
+  endsOn: Date
+  frequency: RepeatFrequency!
+  interval: Int!
+  occurrenceCount: Int
+  weekdays: [Weekday!]
 }
 
 input SaveJournalEntryInput {
   entryDate: Date!
   notes: String
   overallFeeling: OverallFeeling!
-}
-
-input UpdateAppointmentInput {
-  actionRequired: Boolean
-  location: String
-  modality: Modality
-  notes: String
-  providerName: String
-  scheduledAt: DateTime
-
-  """
-  Must be provided together with scheduledAt, and only with scheduledAt — never one without
-  the other. Both represent one appointment's timing and must not drift apart silently.
-  """
-  scheduledDate: Date
-  title: String
 }
 
 input UpdatePatientInput {
@@ -242,4 +254,20 @@ type User {
   id: ID!
   updatedAt: DateTime!
   username: String!
+}
+
+enum VisitOutcome {
+  ATTENDED
+  CANCELLED
+  MISSED
+}
+
+enum Weekday {
+  FRIDAY
+  MONDAY
+  SATURDAY
+  SUNDAY
+  THURSDAY
+  TUESDAY
+  WEDNESDAY
 }

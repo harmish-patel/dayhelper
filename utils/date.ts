@@ -101,3 +101,32 @@ export function formatTimeOfDay(value: string): string {
   const suffix = hour >= 12 ? 'PM' : 'AM';
   return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${suffix}`;
 }
+
+// A visit's day and local time of day from the server ("2026-12-08", "14:00") -> the Date the
+// form's picker holds, in the phone's zone. The two parts stay apart on the server so that a
+// visit at 2:00 PM stays at 2:00 PM; this only joins them for the picker.
+export function combineDateAndTime(date: string, timeOfDay: string): Date {
+  const result = parseDate(date);
+  const match = /^(\d{1,2}):(\d{2})/.exec(timeOfDay);
+  if (match) result.setHours(Number(match[1]), Number(match[2]), 0, 0);
+  return result;
+}
+
+// The picker's Date -> the "HH:MM" (24 h) the API stores, from the local fields.
+export function toTimeOfDay(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+// A visit's day and time for a card: "Friday, December 11, 2026\n2:00 PM". Built from the two
+// stored parts, so the time never moves with the phone's zone.
+export function formatVisitDateTime(date: string, timeOfDay: string): string {
+  const datePart = formatDate(date, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  return `${datePart}\n${formatTimeOfDay(timeOfDay)}`;
+}

@@ -10,54 +10,65 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useSession } from '../context/SessionContext';
-import { useAppointments } from '../hooks/appointments/useAppointments';
-import { GetAppointmentsQuery } from '../gql/graphql';
-import { formatDateTime } from '../utils/date';
+import { useUpcomingAppointments } from '../hooks/appointments/useUpcomingAppointments';
+import { UpcomingAppointmentsQuery } from '../gql/graphql';
+import { formatVisitDateTime } from '../utils/date';
 import { colors, fonts, labelText } from '../ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
-type AppointmentItem = GetAppointmentsQuery['appointments'][number];
+type Visit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
+
+// The visit as the sheet edits it: the appointment's own id, and whether it is a series.
+function toEditable(visit: Visit): EditableAppointment {
+  return {
+    id: visit.appointment.id,
+    title: visit.appointment.title,
+    providerName: visit.providerName,
+    modality: visit.modality,
+    date: visit.date,
+    timeOfDay: visit.timeOfDay,
+    location: visit.location,
+    notes: visit.appointment.notes,
+    isSeries: visit.appointment.repeat != null,
+  };
+}
 
 function AppointmentCard({
-  appointment,
+  visit,
   onPress,
 }: {
-  appointment: AppointmentItem;
+  visit: Visit;
   onPress: () => void;
 }) {
+  // The visit's own prep note, or the appointment's default one when it has none.
+  const notes = visit.prepNotes ?? visit.appointment.notes;
   return (
     <TouchableOpacity style={styles.card} onPress={onPress}>
       <View style={styles.cardHeader}>
-        <Text style={styles.title}>{appointment.title}</Text>
+        <Text style={styles.title}>{visit.appointment.title}</Text>
         <View style={styles.modalityPill}>
-          <Text style={styles.modalityText}>{appointment.modality}</Text>
+          <Text style={styles.modalityText}>{visit.modality}</Text>
         </View>
       </View>
 
-      {appointment.actionRequired ? (
-        <View style={styles.actionRequiredPill}>
-          <Text style={styles.actionRequiredText}>Action Required</Text>
-        </View>
-      ) : null}
-
-      <Text style={styles.provider}>{appointment.providerName}</Text>
+      <Text style={styles.provider}>{visit.providerName}</Text>
 
       <View style={styles.detailRow}>
         <View style={styles.detailBox}>
           <Text style={styles.detailLabel}>DATE & TIME</Text>
           <Text style={styles.detailValue}>
-            {formatDateTime(appointment.scheduledAt)}
+            {formatVisitDateTime(visit.date, visit.timeOfDay)}
           </Text>
         </View>
         <View style={styles.detailBox}>
           <Text style={styles.detailLabel}>LOCATION</Text>
-          <Text style={styles.detailValue}>{appointment.location}</Text>
+          <Text style={styles.detailValue}>{visit.location}</Text>
         </View>
       </View>
 
-      <Text style={styles.notes}>{appointment.notes}</Text>
+      {notes ? <Text style={styles.notes}>{notes}</Text> : null}
     </TouchableOpacity>
   );
 }
@@ -72,7 +83,8 @@ type SheetState = {
 
 export default function AppointmentsScreen() {
   const { patientId } = useSession();
-  const { appointments, loading, error, refetch } = useAppointments(!patientId);
+  const { appointments, loading, error, refetch } =
+    useUpcomingAppointments(!patientId);
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -117,7 +129,10 @@ export default function AppointmentsScreen() {
         data={appointments}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <AppointmentCard appointment={item} onPress={() => openSheet(item)} />
+          <AppointmentCard
+            visit={item}
+            onPress={() => openSheet(toEditable(item))}
+          />
         )}
         refreshControl={
           <RefreshControl
@@ -196,15 +211,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   modalityText: { fontSize: 12, color: '#2f7a5c', fontWeight: '600' },
-  actionRequiredPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#fbe9e7',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    marginTop: 8,
-  },
-  actionRequiredText: { fontSize: 12, color: '#c0392b', fontWeight: '600' },
   provider: { fontSize: 13, color: '#666', marginTop: 6, marginBottom: 12 },
   detailRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   detailBox: {

@@ -548,3 +548,41 @@ describe('JournalScreen "Open Journal" request (issue #5)', () => {
     ).toBeOnTheScreen();
   });
 });
+
+describe('JournalScreen appointments card (issue #4)', () => {
+  it('criterion 5: a visit shows on its day with its title and its local time of day', async () => {
+    const day = dayView(TODAY, [true, false], [true, false, false]);
+    await renderScreen([
+      {
+        request: { query: GET_DAY_VIEW, variables: { date: TODAY } },
+        result: {
+          data: {
+            ...day,
+            dayView: {
+              ...day.dayView,
+              appointments: [
+                {
+                  __typename: 'AppointmentOccurrence',
+                  id: 'v1',
+                  timeOfDay: '10:00',
+                  appointment: {
+                    __typename: 'Appointment',
+                    id: 'a1',
+                    title: 'QA one-off',
+                  },
+                },
+              ],
+            },
+          },
+        },
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      },
+    ]);
+
+    expect(await screen.findByText('QA one-off')).toBeOnTheScreen();
+    expect(screen.getByText('10:00 AM')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('No appointments scheduled for this day.'),
+    ).not.toBeOnTheScreen();
+  });
+});

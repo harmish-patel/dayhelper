@@ -38,14 +38,19 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
       data={
         [
           {
-            "actionRequired": true,
-            "id": "a1",
+            "appointment": {
+              "id": "a1",
+              "notes": "Bring the symptom log",
+              "repeat": null,
+              "title": "Neurology follow-up",
+            },
+            "date": "2026-12-03",
+            "id": "v1",
             "location": "City Clinic, Room 4",
             "modality": "IN_PERSON",
-            "notes": "Bring the symptom log",
+            "prepNotes": null,
             "providerName": "Dr. Rivera",
-            "scheduledAt": "2026-12-03T14:30:00.000Z",
-            "title": "Neurology follow-up",
+            "timeOfDay": "14:30",
           },
         ]
       }
@@ -252,30 +257,6 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                   IN_PERSON
                 </Text>
               </View>
-            </View>
-            <View
-              style={
-                {
-                  "alignSelf": "flex-start",
-                  "backgroundColor": "#fbe9e7",
-                  "borderRadius": 12,
-                  "marginTop": 8,
-                  "paddingHorizontal": 10,
-                  "paddingVertical": 4,
-                }
-              }
-            >
-              <Text
-                style={
-                  {
-                    "color": "#c0392b",
-                    "fontSize": 12,
-                    "fontWeight": "600",
-                  }
-                }
-              >
-                Action Required
-              </Text>
             </View>
             <Text
               style={

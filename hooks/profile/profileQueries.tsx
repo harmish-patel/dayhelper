@@ -2,7 +2,7 @@
 import { graphql } from '../../gql';
 
 export const LOAD_PROFILE_QUERY = graphql(`
-  query ProfileScreen {
+  query ProfileScreen($today: Date!) {
     patient: myPatient {
       id
       name
@@ -22,9 +22,9 @@ export const LOAD_PROFILE_QUERY = graphql(`
       respiratory
       total
     }
-    appointments {
-      title
-      scheduledAt
+    upcomingAppointments(today: $today) {
+      id
+      date
     }
   }
 `);

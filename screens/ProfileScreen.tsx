@@ -25,20 +25,12 @@ import ErrorView from '../components/ErrorView';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
-type Appointment = ProfileScreenQuery['appointments'][number];
+type UpcomingVisit = ProfileScreenQuery['upcomingAppointments'][number];
 
-// The earliest still-upcoming appointment, per the `.bru` collection's documented rule:
-// "there's no dedicated 'next appointment' field — it's always derived client-side from the
-// full appointments list."
-function getNextVisitLabel(appointments: Appointment[]): string | null {
-  const now = Date.now();
-  const upcoming = appointments
-    .filter((a) => new Date(a.scheduledAt).getTime() > now)
-    .sort(
-      (a, b) =>
-        new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
-    );
-  return upcoming[0] ? formatDate(upcoming[0].scheduledAt) : null;
+// The next visit is the first of the upcoming visits: the server picks and orders them, the
+// same call that fills the Appointments list.
+function getNextVisitLabel(visits: UpcomingVisit[]): string | null {
+  return visits[0] ? formatDate(visits[0].date) : null;
 }
 
 function drawProfileCard(
@@ -293,11 +285,11 @@ export default function ProfileScreen() {
     );
   }
 
-  const { patient, functionalAssessments, appointments } = data;
+  const { patient, functionalAssessments, upcomingAppointments } = data;
   const latestAssessment =
     functionalAssessments[functionalAssessments.length - 1];
   const trendPerMonth = computeTrendPerMonth(functionalAssessments);
-  const nextVisitLabel = getNextVisitLabel(appointments);
+  const nextVisitLabel = getNextVisitLabel(upcomingAppointments);
 
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
