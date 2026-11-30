@@ -61,3 +61,14 @@ export function startOfWeek(date: Date): Date {
   result.setDate(result.getDate() - result.getDay());
   return result;
 }
+
+// A schedule time from the server -> the label shown on a dose chip:
+// "07:00" -> "7:00 AM", "13:00" -> "1:00 PM", "00:30" -> "12:30 AM". Anything that is not
+// "HH:MM" (or "HH:MM:SS") is returned unchanged.
+export function formatTimeOfDay(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value);
+  if (!match) return value;
+  const hour = Number(match[1]);
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${suffix}`;
+}
