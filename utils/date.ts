@@ -1,3 +1,33 @@
+// A value with no time ("2026-03-14", what the API sends for refill, birth and assessment
+// dates) names a calendar day, not an instant. `new Date("2026-03-14")` reads it as midnight
+// UTC, which west of UTC is still the day before, so a date-only value is built as local
+// midnight instead. Values with a time are left to `new Date`, which converts them to the
+// phone's zone as intended.
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// Built at local NOON, not midnight: on the Android emulator (Hermes) a 1958 date built at
+// midnight in America/Chicago formatted as the day before (the engine's local-time offset for
+// that old date is off by an hour or so, which at midnight crosses the day boundary). Noon keeps
+// the calendar day safe with up to 11 hours of error either way.
+// An impossible day such as "2026-02-30" gives an invalid date rather than rolling over to
+// 2 March. setFullYear keeps years 0000-0099 as written (the Date constructor maps them to 19xx).
+export function parseDate(value: string): Date {
+  const match = DATE_ONLY.exec(value);
+  if (!match) return new Date(value);
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+  const date = new Date(2000, 0, 1, 12);
+  date.setFullYear(year, month - 1, day);
+  const valid =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+  return valid ? date : new Date(NaN);
+}
+
 export function formatDate(
   value: string,
   options: Intl.DateTimeFormatOptions = {
@@ -6,7 +36,7 @@ export function formatDate(
     year: 'numeric',
   },
 ): string {
-  return new Date(value).toLocaleDateString('en-US', options);
+  return parseDate(value).toLocaleDateString('en-US', options);
 }
 
 export function formatDateTime(value: string): string {
@@ -16,7 +46,7 @@ export function formatDateTime(value: string): string {
     day: 'numeric',
     year: 'numeric',
   });
-  const timePart = new Date(value).toLocaleTimeString('en-US', {
+  const timePart = parseDate(value).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -24,7 +54,7 @@ export function formatDateTime(value: string): string {
 }
 
 export function calculateAge(dateOfBirth: string): number {
-  const dob = new Date(dateOfBirth);
+  const dob = parseDate(dateOfBirth);
   const today = new Date();
   let age = today.getFullYear() - dob.getFullYear();
   const hasHadBirthdayThisYear =
@@ -37,17 +67,16 @@ export function calculateAge(dateOfBirth: string): number {
 // e.g. "2025-03-14" -> "Mar '25" (Intl gives "Mar 25"; inserting the apostrophe matches
 // the mock's trend-chart axis labels).
 export function formatShortMonthYear(value: string): string {
-  return new Date(value)
+  return parseDate(value)
     .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
     .replace(' ', " '");
 }
 
 // Local calendar date -> "YYYY-MM-DD", reading local getFullYear/getMonth/getDate rather than
 // Date#toISOString() (which converts to UTC first and can silently shift the date by a day
-// near local midnight, depending on timezone). When matching this against a server-provided
-// date-only string (e.g. `entryDate`), remember `new Date("2026-07-05")` parses that string as
-// UTC midnight — converting it to a local calendar date needs the same care, not a plain
-// `new Date(value)` followed by this function.
+// near local midnight, depending on timezone). To turn a server date-only string (e.g.
+// `entryDate`) into a local Date first, use `parseDate`, not `new Date(value)`, which reads
+// it as UTC midnight.
 export function toISODateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

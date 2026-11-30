@@ -16,11 +16,24 @@ const APPOINTMENT = {
   title: 'Neurology follow-up',
   providerName: 'Dr. Rivera',
   modality: 'IN_PERSON',
-  scheduledAt: '2026-12-03T14:30:00.000Z',
+  // Built from local fields: an appointment has a time, which shows in the phone's zone, so
+  // this reads 2:30 PM on 3 December in every zone and the snapshot is the same everywhere.
+  scheduledAt: new Date(2026, 11, 3, 14, 30).toISOString(),
   location: 'City Clinic, Room 4',
   notes: 'Bring the symptom log',
   actionRequired: true,
 };
+
+// The query result in the snapshot carries `scheduledAt` as an ISO string, which differs by zone
+// because the appointment is built from local fields (see above). Swap it for the fixed value.
+function withFixedInstant(node: unknown): unknown {
+  if (node === APPOINTMENT.scheduledAt) return '2026-12-03T14:30:00.000Z';
+  if (Array.isArray(node)) return node.map(withFixedInstant);
+  if (node === null || typeof node !== 'object') return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([k, v]) => [k, withFixedInstant(v)]),
+  );
+}
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -73,8 +86,7 @@ describe('AppointmentsScreen', () => {
     ]);
     await screen.findByText('Neurology follow-up');
 
-    // `npm test` pins TZ=UTC, so the formatted date and time are the same on every machine.
-    expect(snapshotTree(view.toJSON())).toMatchSnapshot();
+    expect(withFixedInstant(snapshotTree(view.toJSON()))).toMatchSnapshot();
   });
 
   it('shows an error with a retry button when the query fails', async () => {
