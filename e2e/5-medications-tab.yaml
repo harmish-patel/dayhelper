@@ -1,0 +1,36 @@
+# Story alsli-lite-docs#5: the Medications tab lists the prescriptions; doses are ticked in the Journal.
+# Smoke part only: sign in, tick today's 8:00 AM dose in the Journal, see "1/7 logged today" on the
+# Medications tab, tap "Open Journal →" and land on today again.
+#
+# Run it right after ./reseed.sh (nothing ticked today, 7 doses a day):
+#   maestro test e2e/5-medications-tab.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: '0/7 taken'
+- tapOn: '8:00 AM'
+- extendedWaitUntil:
+    visible: '1/7 taken'
+    timeout: 10000
+- tapOn: '.*, Medications'
+- assertVisible: 'Medications'
+- extendedWaitUntil:
+    visible: '1/7 logged today'
+    timeout: 10000
+- assertVisible: 'Riluzole'
+- assertNotVisible: 'Mark Taken'
+- tapOn: 'Open Journal →'
+- extendedWaitUntil:
+    visible: 'Today — .*'
+    timeout: 10000
+- assertVisible: '1/7 taken'
