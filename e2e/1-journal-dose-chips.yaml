@@ -109,15 +109,15 @@ env:
 # 8 (continued). Log out, sign in again, open yesterday: Riluzole 8:00 PM still taken, Melatonin missed.
 # The dev client's floating Tools button sits on top of the profile avatar: switch it off first.
 - tapOn: 'Today'
-- tapOn:
-    point: 12%,95%
+- tapOn: '.*, Profile'
 - tapOn: 'Tools'
 - scrollUntilVisible:
     element: 'Tools button'
 - tapOn: 'Tools button'
 - back
-- tapOn: 'MC'
-- tapOn: 'LOG OUT'
+# The header's sign-out icon asks "Log out?"; its confirm button is "Log out".
+- tapOn: 'Sign out'
+- tapOn: 'Log out'
 - extendedWaitUntil:
     visible: 'Sign in'
     timeout: 15000
@@ -132,10 +132,9 @@ env:
       - hideKeyboard
 - tapOn: 'Sign in'
 - extendedWaitUntil:
-    visible: 'Profile'
+    visible: 'Sign out'
     timeout: 30000
-- tapOn:
-    point: 37%,95%
+- tapOn: '.*, Journal'
 - extendedWaitUntil:
     visible: '0/7 taken'
     timeout: 30000
@@ -153,25 +152,21 @@ env:
 # makes it taken in the Journal; unticking it in the Journal brings "Mark Taken" back.
 - tapOn: 'Today'
 - assertVisible: '0/7 taken'
-- tapOn:
-    point: 62%,95%
+- tapOn: '.*, Medications'
 - tapOn:
     text: 'Mark Taken'
     index: 0
 - extendedWaitUntil:
     visible: '1/7'
     timeout: 10000
-- tapOn:
-    point: 37%,95%
+- tapOn: '.*, Journal'
 - assertVisible: '1/7 taken'
 - tapOn: '8:00 AM'
 - assertVisible: '0/7 taken'
-- tapOn:
-    point: 62%,95%
+- tapOn: '.*, Medications'
 - assertVisible: 'Mark Taken'
 - assertVisible: '0/7'
-- tapOn:
-    point: 37%,95%
+- tapOn: '.*, Journal'
 
 # 12. Airplane mode: the chip goes back and the message shows; online again, the tap saves.
 - setAirplaneMode: enabled
