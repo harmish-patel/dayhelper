@@ -43,14 +43,26 @@ describe('formatDateTime', () => {
 });
 
 describe('formatDateTime with a date-only value', () => {
-  it('reads the date and the time from the same local midnight', () => {
+  it('reads the date and the time from the same local noon', () => {
     expect(formatDateTime('2026-03-14').replace(/\u202f/g, ' ')).toBe(
-      'Saturday, March 14, 2026\n12:00 AM',
+      'Saturday, March 14, 2026\n12:00 PM',
     );
   });
 });
 
 describe('parseDate', () => {
+  it('criterion 6: a date-only value is local noon, so an hour of engine offset error (seen on the device for a 1958 birth date) cannot change the day', () => {
+    const date = parseDate('1958-03-14');
+    expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([
+      1958, 2, 14,
+    ]);
+    expect(date.getHours()).toBe(12);
+    // Same instant moved back two hours: still March 14.
+    const early = new Date(date.getTime() - 2 * 60 * 60 * 1000);
+    expect(early.getDate()).toBe(14);
+    expect(formatDate('1958-03-14')).toBe('March 14, 1958');
+  });
+
   it('gives an invalid date for a day that does not exist', () => {
     expect(Number.isNaN(parseDate('2026-02-30').getTime())).toBe(true);
     expect(Number.isNaN(parseDate('2026-13-01').getTime())).toBe(true);

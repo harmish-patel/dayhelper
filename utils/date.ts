@@ -5,6 +5,10 @@
 // phone's zone as intended.
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+// Built at local NOON, not midnight: on the Android emulator (Hermes) a 1958 date built at
+// midnight in America/Chicago formatted as the day before (the engine's local-time offset for
+// that old date is off by an hour or so, which at midnight crosses the day boundary). Noon keeps
+// the calendar day safe with up to 11 hours of error either way.
 // An impossible day such as "2026-02-30" gives an invalid date rather than rolling over to
 // 2 March. setFullYear keeps years 0000-0099 as written (the Date constructor maps them to 19xx).
 export function parseDate(value: string): Date {
@@ -15,7 +19,7 @@ export function parseDate(value: string): Date {
     Number(match[2]),
     Number(match[3]),
   ];
-  const date = new Date(2000, 0, 1);
+  const date = new Date(2000, 0, 1, 12);
   date.setFullYear(year, month - 1, day);
   const valid =
     date.getFullYear() === year &&
