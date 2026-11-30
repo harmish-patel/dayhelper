@@ -19,16 +19,18 @@ export const GET_DAY_VIEW = graphql(`
         notes
       }
       medications {
+        id
         medication {
           id
           name
-          dosage
         }
         doses {
-          scheduleTimeId
-          timeOfDay
-          taken
+          id
           date
+          timeOfDay
+          dosage
+          taken
+          takenAt
         }
       }
       appointments {

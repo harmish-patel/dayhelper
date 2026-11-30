@@ -50,6 +50,13 @@ function addDays(base: Date, offset: number): Date {
   return result;
 }
 
+// The dose that applied on the day, from that day's stored rows (a past day shows the dose it had
+// then, not the medication's current one). A dose change starts on a new day, so every row of a
+// day carries the same dosage; a medication is listed only when it has at least one row.
+function dosageOnDay(doses: readonly { dosage: string }[]): string {
+  return doses[0]?.dosage ?? '';
+}
+
 type JournalEntryLike =
   | {
       overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
@@ -393,7 +400,7 @@ export default function JournalScreen() {
                     : 0;
                   return (
                     <View
-                      key={item.medication.id}
+                      key={item.id}
                       style={[
                         styles.medRow,
                         index === medications.length - 1 && {
@@ -406,7 +413,7 @@ export default function JournalScreen() {
                           {item.medication.name}
                         </Text>
                         <Text style={styles.medDosage}>
-                          {item.medication.dosage}
+                          {dosageOnDay(item.doses)}
                         </Text>
                         {missedCount > 0 && (
                           <View style={styles.missedTag}>
@@ -421,17 +428,12 @@ export default function JournalScreen() {
                       <View style={styles.doseChips}>
                         {item.doses.map((dose) => (
                           <DoseChip
-                            key={dose.scheduleTimeId}
+                            key={dose.id}
                             label={formatTimeOfDay(dose.timeOfDay)}
                             state={doseState(dose.taken)}
                             accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
                             onPress={() =>
-                              setDoseTaken({
-                                scheduleTimeId: dose.scheduleTimeId,
-                                timeOfDay: dose.timeOfDay,
-                                date: dose.date,
-                                taken: !dose.taken,
-                              })
+                              setDoseTaken({ dose, taken: !dose.taken })
                             }
                           />
                         ))}

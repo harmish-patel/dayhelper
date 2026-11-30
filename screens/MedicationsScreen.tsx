@@ -26,13 +26,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 type MedicationItem = MedicationsScreenQuery['medicationsForDate'][number];
 
-function MedicationCard({
-  item,
-  date,
-}: {
-  item: MedicationItem;
-  date: string;
-}) {
+function MedicationCard({ item }: { item: MedicationItem }) {
   const { medication, doses } = item;
   const { setDoseTaken } = useSetDoseTaken();
 
@@ -51,18 +45,13 @@ function MedicationCard({
       </Text>
 
       {doses.map((dose) => (
-        <View key={dose.scheduleTimeId} style={styles.doseRow}>
+        <View key={dose.id} style={styles.doseRow}>
           <Text style={styles.doseTime}>{dose.timeOfDay}</Text>
           <TouchableOpacity
             style={dose.taken ? styles.takenPill : styles.markTakenPill}
             hitSlop={10}
             onPress={() => {
-              setDoseTaken({
-                scheduleTimeId: dose.scheduleTimeId,
-                timeOfDay: dose.timeOfDay,
-                date,
-                taken: !dose.taken,
-              });
+              setDoseTaken({ dose, taken: !dose.taken });
             }}
           >
             <Text style={dose.taken ? styles.takenText : styles.markTakenText}>
@@ -131,8 +120,8 @@ export default function MedicationsScreen() {
     <SafeAreaView style={styles.screen} edges={[]}>
       <FlatList
         data={medications}
-        keyExtractor={(item) => item.medication.id}
-        renderItem={({ item }) => <MedicationCard item={item} date={today} />}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <MedicationCard item={item} />}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl

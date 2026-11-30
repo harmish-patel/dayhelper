@@ -54,45 +54,67 @@ beforeEach(() => jest.clearAllMocks());
 
 type Taken = boolean[];
 
-// Riluzole 8:00 AM / 8:00 PM and Baclofen 7:00 AM / 1:00 PM / 7:00 PM: five doses.
-function dayView(date: string, riluzole: Taken, baclofen: Taken) {
-  const dose = (id: string, timeOfDay: string, taken: boolean) => ({
-    __typename: 'IntakeStatus',
-    scheduleTimeId: id,
-    timeOfDay,
-    taken,
+// Each dose row's id is "<slot>:<date>", as unique per day as the server's row ids.
+function doseId(slot: string, date: string) {
+  return `${slot}:${date}`;
+}
+
+function doseRow(
+  slot: string,
+  date: string,
+  timeOfDay: string,
+  dosage: string,
+  taken: boolean,
+) {
+  return {
+    __typename: 'MedicationDose',
+    id: doseId(slot, date),
     date,
-  });
+    timeOfDay,
+    dosage,
+    taken,
+    takenAt: taken ? `${date}T12:00:00.000Z` : null,
+  };
+}
+
+// Riluzole 8:00 AM / 8:00 PM and Baclofen 7:00 AM / 1:00 PM / 7:00 PM: five doses. Baclofen's
+// rows carry `baclofenDosage`, the dose that applied that day.
+function dayView(
+  date: string,
+  riluzole: Taken,
+  baclofen: Taken,
+  baclofenDosage = '10 mg',
+) {
   return {
     dayView: {
       __typename: 'JournalDayView',
       journalEntry: null,
       medications: [
         {
-          __typename: 'MedicationDay',
+          __typename: 'MedicationForDate',
+          id: `m-ril:${date}`,
           medication: {
             __typename: 'Medication',
             id: 'm-ril',
             name: 'Riluzole',
-            dosage: '50 mg',
           },
           doses: [
-            dose('ril-am', '08:00', riluzole[0]),
-            dose('ril-pm', '20:00', riluzole[1]),
+            doseRow('ril-am', date, '08:00', '50 mg', riluzole[0]),
+            doseRow('ril-pm', date, '20:00', '50 mg', riluzole[1]),
           ],
         },
         {
-          __typename: 'MedicationDay',
+          __typename: 'MedicationForDate',
+          id: `m-bac:${date}`,
           medication: {
             __typename: 'Medication',
             id: 'm-bac',
             name: 'Baclofen',
-            dosage: '10 mg',
           },
           doses: [
-            dose('bac-am', '07:00', baclofen[0]),
-            dose('bac-noon', '13:00', baclofen[1]),
-            dose('bac-pm', '19:00', baclofen[2]),
+            doseRow('bac-am', date, '07:00', baclofenDosage, baclofen[0]),
+            doseRow('bac-noon', date, '13:00', baclofenDosage, baclofen[1]),
+            doseRow('bac-pm', date, '19:00', baclofenDosage, baclofen[2]),
           ],
         },
       ],
@@ -107,10 +129,15 @@ const STRIP_MOCK = {
   maxUsageCount: Number.POSITIVE_INFINITY,
 };
 
-function dayMock(date: string, riluzole: Taken, baclofen: Taken) {
+function dayMock(
+  date: string,
+  riluzole: Taken,
+  baclofen: Taken,
+  baclofenDosage?: string,
+) {
   return {
     request: { query: GET_DAY_VIEW, variables: { date } },
-    result: { data: dayView(date, riluzole, baclofen) },
+    result: { data: dayView(date, riluzole, baclofen, baclofenDosage) },
     maxUsageCount: Number.POSITIVE_INFINITY,
   };
 }
@@ -119,13 +146,8 @@ function renderScreen(mocks: readonly unknown[]) {
   return render(
     <MockedProvider
       mocks={[STRIP_MOCK, ...mocks] as never}
-      cache={
-        new InMemoryCache({
-          typePolicies: {
-            IntakeStatus: { keyFields: ['scheduleTimeId', 'date'] },
-          },
-        })
-      }
+      // The app's cache has no type policies: dose rows are normalised by their id.
+      cache={new InMemoryCache()}
     >
       <JournalScreen />
     </MockedProvider>,
@@ -161,7 +183,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('Try again')).toBeOnTheScreen();
   });
 
-  it('today: one chip per dose with its time, a count and a progress bar (criterion 1)', async () => {
+  it('today: one chip per dose with its time, a count and a progress bar (story #1 criterion 1)', async () => {
     await renderScreen([dayMock(TODAY, [true, false], [true, false, false])]);
 
     expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
@@ -189,17 +211,10 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByText('Future')).toBeNull();
   });
 
-  it('today: tapping an unticked chip ticks it, sending today and the day (criterion 2)', async () => {
+  it("today: tapping an unticked chip ticks it, sending the dose's id and today (story #1 criterion 2)", async () => {
     const saved = jest.fn(() => ({
       data: {
-        setDoseTaken: {
-          __typename: 'IntakeStatus',
-          scheduleTimeId: 'bac-noon',
-          timeOfDay: '13:00',
-          date: TODAY,
-          taken: true,
-          takenAt: '2026-11-28T12:00:00.000Z',
-        },
+        setDoseTaken: doseRow('bac-noon', TODAY, '13:00', '10 mg', true),
       },
     }));
     await renderScreen([
@@ -208,8 +223,7 @@ describe('JournalScreen medications card', () => {
         request: {
           query: SET_DOSE_TAKEN_MUTATION,
           variables: {
-            scheduleTimeId: 'bac-noon',
-            date: TODAY,
+            doseId: doseId('bac-noon', TODAY),
             today: TODAY,
             taken: true,
           },
@@ -233,29 +247,21 @@ describe('JournalScreen medications card', () => {
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
   });
 
-  it('today: tapping a ticked chip unticks it (criterion 3)', async () => {
+  it('today: tapping a ticked chip unticks it (story #1 criterion 3)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, false], [true, true, false]),
       {
         request: {
           query: SET_DOSE_TAKEN_MUTATION,
           variables: {
-            scheduleTimeId: 'bac-noon',
-            date: TODAY,
+            doseId: doseId('bac-noon', TODAY),
             today: TODAY,
             taken: false,
           },
         },
         result: {
           data: {
-            setDoseTaken: {
-              __typename: 'IntakeStatus',
-              scheduleTimeId: 'bac-noon',
-              timeOfDay: '13:00',
-              date: TODAY,
-              taken: false,
-              takenAt: null,
-            },
+            setDoseTaken: doseRow('bac-noon', TODAY, '13:00', '10 mg', false),
           },
         },
       },
@@ -270,7 +276,7 @@ describe('JournalScreen medications card', () => {
     );
   });
 
-  it('a past day: unticked doses are missed, with "n missed" / "Missed" tags (criteria 4 and 5)', async () => {
+  it('a past day: unticked doses are missed, with "n missed" / "Missed" tags (story #1 criteria 4 and 5)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, true, true]),
@@ -287,7 +293,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('4/5 taken')).toBeOnTheScreen();
   });
 
-  it('a past day: "Missed" replaces the number when every dose of a medication is untaken (criterion 5)', async () => {
+  it('a past day: "Missed" replaces the number when every dose of a medication is untaken (story #1 criterion 5)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, false, false]),
@@ -300,7 +306,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByText(/\d missed/)).toBeNull();
   });
 
-  it('a past day: tapping a missed chip ticks it and clears the tag (criterion 4)', async () => {
+  it('a past day: tapping a missed chip ticks it and clears the tag (story #1 criterion 4)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, true, true]),
@@ -308,22 +314,14 @@ describe('JournalScreen medications card', () => {
         request: {
           query: SET_DOSE_TAKEN_MUTATION,
           variables: {
-            scheduleTimeId: 'bac-am',
-            date: YESTERDAY,
+            doseId: doseId('bac-am', YESTERDAY),
             today: TODAY,
             taken: true,
           },
         },
         result: {
           data: {
-            setDoseTaken: {
-              __typename: 'IntakeStatus',
-              scheduleTimeId: 'bac-am',
-              timeOfDay: '07:00',
-              date: YESTERDAY,
-              taken: true,
-              takenAt: '2026-11-28T12:00:00.000Z',
-            },
+            setDoseTaken: doseRow('bac-am', YESTERDAY, '07:00', '10 mg', true),
           },
         },
       },
@@ -339,7 +337,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
   });
 
-  it('a future day: Future tag, clock icons, "n scheduled", no bar, taps do nothing (criterion 9)', async () => {
+  it('a future day: Future tag, clock icons, "n scheduled", no bar, taps do nothing (story #1 criterion 9)', async () => {
     const sent = jest.fn(() => ({ data: {} }));
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
@@ -371,7 +369,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('5 scheduled')).toBeOnTheScreen();
   });
 
-  it('when the save fails the chip goes back and a message says so (criterion 12)', async () => {
+  it('when the save fails the chip goes back and a message says so (story #1 criterion 12)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
       {
@@ -393,5 +391,125 @@ describe('JournalScreen medications card', () => {
     expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
       'ellipse-outline',
     );
+  });
+});
+
+// Issue #3: each day lists its own stored dose rows; ticking is by the row's id.
+const THREE_WEEKS_AGO = '2026-11-07';
+
+function setDoseMock(
+  slot: string,
+  date: string,
+  timeOfDay: string,
+  dosage: string,
+  taken: boolean,
+) {
+  const result = jest.fn(() => ({
+    data: { setDoseTaken: doseRow(slot, date, timeOfDay, dosage, taken) },
+  }));
+  return {
+    result,
+    mock: {
+      request: {
+        query: SET_DOSE_TAKEN_MUTATION,
+        variables: { doseId: doseId(slot, date), today: TODAY, taken },
+      },
+      result,
+    },
+  };
+}
+
+// Steps back a week at a time, waiting for each week before the next tap (each tap reads the
+// selected day of the last render).
+async function goBackThreeWeeks() {
+  for (const label of [
+    'Saturday, November 21, 2026',
+    'Saturday, November 14, 2026',
+    'Saturday, November 7, 2026',
+  ]) {
+    fireEvent.press(screen.getByLabelText('Previous week'));
+    await screen.findByText(label);
+  }
+}
+
+describe('JournalScreen medications card, dose rows (issue #3)', () => {
+  it('criterion 5: on today, tapping an unticked dose ticks it and the count goes up by one; tapping again unticks it', async () => {
+    const tick = setDoseMock('bac-noon', TODAY, '13:00', '10 mg', true);
+    const untick = setDoseMock('bac-noon', TODAY, '13:00', '10 mg', false);
+    await renderScreen([
+      dayMock(TODAY, [true, false], [true, false, false]),
+      tick.mock,
+      untick.mock,
+    ]);
+    await screen.findByText('2/5 taken');
+
+    fireEvent.press(doseChip('Baclofen', '1:00 PM', false));
+
+    expect(await screen.findByText('3/5 taken')).toBeOnTheScreen();
+    expect(iconName(doseChip('Baclofen', '1:00 PM', true))).toBe(
+      'checkmark-circle-outline',
+    );
+    await waitFor(() => expect(tick.result).toHaveBeenCalledTimes(1));
+
+    fireEvent.press(doseChip('Baclofen', '1:00 PM', true));
+
+    expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
+    expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
+      'ellipse-outline',
+    );
+    await waitFor(() => expect(untick.result).toHaveBeenCalledTimes(1));
+  });
+
+  it('dose rows: a past day shows the dose that applied that day, from its own rows (criteria 1 and 2 on the device)', async () => {
+    await renderScreen([
+      dayMock(TODAY, [true, true], [true, true, true]),
+      dayMock('2026-11-21', [true, true], [true, true, true], '10 mg'),
+      dayMock('2026-11-14', [true, true], [true, true, true], '5 mg'),
+      dayMock(THREE_WEEKS_AGO, [true, true], [true, true, true], '5 mg'),
+    ]);
+    await screen.findByText('5/5 taken');
+    expect(screen.getByText('10 mg')).toBeOnTheScreen();
+
+    await goBackThreeWeeks();
+
+    expect(
+      await screen.findByText('Saturday, November 7, 2026'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('5 mg')).toBeOnTheScreen();
+    expect(screen.queryByText('10 mg')).toBeNull();
+    expect(screen.getByText('50 mg')).toBeOnTheScreen();
+  });
+
+  it("dose rows: ticking a past dose keeps that day's dosage, also after leaving the day and coming back (criterion 4 on the device)", async () => {
+    const tick = setDoseMock('bac-am', THREE_WEEKS_AGO, '07:00', '5 mg', true);
+    await renderScreen([
+      dayMock(TODAY, [true, true], [true, true, true]),
+      dayMock('2026-11-21', [true, true], [true, true, true], '10 mg'),
+      dayMock('2026-11-14', [true, true], [true, true, true], '5 mg'),
+      dayMock(THREE_WEEKS_AGO, [true, true], [false, true, true], '5 mg'),
+      tick.mock,
+    ]);
+    await screen.findByText('5/5 taken');
+    await goBackThreeWeeks();
+    await screen.findByText('4/5 taken');
+
+    fireEvent.press(doseChip('Baclofen', '7:00 AM', false));
+
+    expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
+    expect(screen.getByText('5 mg')).toBeOnTheScreen();
+    await waitFor(() => expect(tick.result).toHaveBeenCalledTimes(1));
+
+    fireEvent.press(screen.getByLabelText('Next week'));
+    await screen.findByText('Saturday, November 14, 2026');
+    fireEvent.press(screen.getByLabelText('Previous week'));
+
+    expect(
+      await screen.findByText('Saturday, November 7, 2026'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
+    expect(iconName(doseChip('Baclofen', '7:00 AM', true))).toBe(
+      'checkmark-circle-outline',
+    );
+    expect(screen.getByText('5 mg')).toBeOnTheScreen();
   });
 });

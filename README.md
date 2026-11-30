@@ -117,7 +117,7 @@ Seeded demo credentials: **`demo` / `demo1234`**
 
 ```
 App.tsx              navigation tree + provider stack (SafeArea > Apollo > Session > navigators)
-apolloClient.ts      Apollo Client, auth link, cache typePolicies
+apolloClient.ts      Apollo Client, auth link, cache (normalised by id, no type policies)
 context/             SessionContext — login, logout, session restore, patientId resolution
 screens/             one file per screen
 components/          shared LoadingView / ErrorView

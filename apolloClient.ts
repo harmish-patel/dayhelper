@@ -121,11 +121,7 @@ const authExpiredLink = new ErrorLink(({ error, operation }) => {
 
 export const apolloClient = new ApolloClient({
   link: ApolloLink.from([authExpiredLink, authLink, httpLink]),
-  cache: new InMemoryCache({
-    typePolicies: {
-      IntakeStatus: {
-        keyFields: ['scheduleTimeId', 'date'],
-      },
-    },
-  }),
+  // No type policies: every cached type has an `id`. A MedicationDose is one stored row, so the
+  // Journal on today and the Medications tab share it, and ticking it updates both.
+  cache: new InMemoryCache(),
 });

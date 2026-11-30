@@ -30,19 +30,22 @@ exports[`MedicationsScreen matches the snapshot with one medication 1`] = `
           "doses": [
             {
               "date": "2026-11-28",
-              "scheduleTimeId": "st1",
+              "dosage": "50 mg",
+              "id": "dose-am",
               "taken": true,
               "takenAt": "2026-11-28T08:05:00.000Z",
               "timeOfDay": "08:00",
             },
             {
               "date": "2026-11-28",
-              "scheduleTimeId": "st2",
+              "dosage": "50 mg",
+              "id": "dose-pm",
               "taken": false,
               "takenAt": null,
               "timeOfDay": "20:00",
             },
           ],
+          "id": "m1:2026-11-28",
           "medication": {
             "category": "DISEASE_MODIFYING",
             "dosage": "50 mg",

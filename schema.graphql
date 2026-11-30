@@ -51,16 +51,6 @@ input CreateFunctionalAssessmentInput {
   respiratory: Int!
 }
 
-input CreateMedicationInput {
-  category: MedicationCategory!
-  dosage: String!
-  frequencyLabel: String!
-  instructions: String
-  name: String!
-  refillDate: Date
-  scheduleTimes: [String!]!
-}
-
 input CreatePatientInput {
   avatarUrl: String
   careCenterName: String!
@@ -94,14 +84,6 @@ type FunctionalAssessment {
   total: Int!
 }
 
-type IntakeStatus {
-  date: Date!
-  scheduleTimeId: ID!
-  taken: Boolean!
-  takenAt: DateTime
-  timeOfDay: String!
-}
-
 type JournalDayView {
   appointments: [Appointment!]!
   date: Date!
@@ -125,17 +107,19 @@ input LoginInput {
 }
 
 type Medication {
-  active: Boolean!
   category: MedicationCategory!
   createdAt: DateTime!
   dosage: String!
+  endDate: Date
   frequencyLabel: String!
   id: ID!
   instructions: String
   name: String!
   patientId: ID!
+  prescriber: String
   refillDate: Date
-  scheduleTimes: [ScheduleTime!]!
+  scheduleTimes: [String!]!
+  startDate: Date!
   updatedAt: DateTime!
 }
 
@@ -146,8 +130,21 @@ enum MedicationCategory {
   SYMPTOM_MANAGEMENT
 }
 
+type MedicationDose {
+  date: Date!
+  dosage: String!
+  id: ID!
+  instructions: String
+  medicationId: ID!
+  taken: Boolean!
+  takenAt: DateTime
+  timeOfDay: String!
+}
+
 type MedicationForDate {
-  doses: [IntakeStatus!]!
+  date: Date!
+  doses: [MedicationDose!]!
+  id: ID!
   medication: Medication!
 }
 
@@ -161,21 +158,14 @@ type Mutation {
   createFunctionalAssessment(
     input: CreateFunctionalAssessmentInput!
   ): FunctionalAssessment!
-  createMedication(input: CreateMedicationInput!): Medication!
   createPatient(input: CreatePatientInput!): Patient!
   deleteAppointment(id: ID!): Boolean!
   deleteFunctionalAssessment(id: ID!): Boolean!
   deleteMedication(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!): JournalEntry!
-  setDoseTaken(
-    date: Date!
-    scheduleTimeId: ID!
-    taken: Boolean!
-    today: Date!
-  ): IntakeStatus!
+  setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
   updateAppointment(id: ID!, input: UpdateAppointmentInput!): Appointment!
-  updateMedication(id: ID!, input: UpdateMedicationInput!): Medication!
   updatePatient(input: UpdatePatientInput!): Patient!
 }
 
@@ -220,12 +210,6 @@ input SaveJournalEntryInput {
   overallFeeling: OverallFeeling!
 }
 
-type ScheduleTime {
-  id: ID!
-  medicationId: ID!
-  timeOfDay: String!
-}
-
 input UpdateAppointmentInput {
   actionRequired: Boolean
   location: String
@@ -240,16 +224,6 @@ input UpdateAppointmentInput {
   """
   scheduledDate: Date
   title: String
-}
-
-input UpdateMedicationInput {
-  active: Boolean
-  category: MedicationCategory
-  dosage: String
-  frequencyLabel: String
-  instructions: String
-  name: String
-  refillDate: Date
 }
 
 input UpdatePatientInput {
