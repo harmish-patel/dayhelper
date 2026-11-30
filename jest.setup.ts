@@ -6,4 +6,5 @@
 // instead of a font-dependent render.
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Ionicons',
+  MaterialCommunityIcons: 'MaterialCommunityIcons',
 }));

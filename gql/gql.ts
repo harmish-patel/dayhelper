@@ -22,11 +22,12 @@ type Documents = {
   '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n': typeof types.JournalScreen_CalendarStripDocument;
   '\n  query JournalScreen_DayView($date: Date!) {\n    dayView: journalDayView(date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n      }\n      medications {\n        id\n        medication {\n          id\n          name\n        }\n        doses {\n          id\n          date\n          timeOfDay\n          dosage\n          taken\n          takenAt\n        }\n      }\n      appointments {\n        id\n        title\n        scheduledAt\n      }\n    }\n  }\n': typeof types.JournalScreen_DayViewDocument;
   '\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.SaveJournalEntryDocument;
+  '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n': typeof types.MedicationsTab_ListDocument;
+  '\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n': typeof types.MedicationsTab_DosesForDayDocument;
   '\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n': typeof types.SetDoseTakenDocument;
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n': typeof types.HeaderPatientDocument;
   '\n  query ProfileScreen {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    appointments {\n      title\n      scheduledAt\n    }\n  }\n': typeof types.ProfileScreenDocument;
   '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n': typeof types.GetAppointmentsDocument;
-  '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        id\n        date\n        timeOfDay\n        dosage\n        taken\n        takenAt\n      }\n    }\n  }\n': typeof types.MedicationsScreenDocument;
 };
 const documents: Documents = {
   '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n':
@@ -45,6 +46,10 @@ const documents: Documents = {
     types.JournalScreen_DayViewDocument,
   '\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {\n    saveJournalEntry(input: $input) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      createdAt\n      updatedAt\n    }\n  }\n':
     types.SaveJournalEntryDocument,
+  '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n':
+    types.MedicationsTab_ListDocument,
+  '\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n':
+    types.MedicationsTab_DosesForDayDocument,
   '\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n':
     types.SetDoseTakenDocument,
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n':
@@ -53,8 +58,6 @@ const documents: Documents = {
     types.ProfileScreenDocument,
   '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n':
     types.GetAppointmentsDocument,
-  '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        id\n        date\n        timeOfDay\n        dosage\n        taken\n        takenAt\n      }\n    }\n  }\n':
-    types.MedicationsScreenDocument,
 };
 
 /**
@@ -123,6 +126,18 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
+  source: '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n',
+): (typeof documents)['\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n',
+): (typeof documents)['\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
   source: '\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n',
 ): (typeof documents)['\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n'];
 /**
@@ -143,12 +158,6 @@ export function graphql(
 export function graphql(
   source: '\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n',
 ): (typeof documents)['\n  query GetAppointments {\n    appointments {\n      id\n      title\n      providerName\n      modality\n      scheduledAt\n      location\n      notes\n      actionRequired\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        id\n        date\n        timeOfDay\n        dosage\n        taken\n        takenAt\n      }\n    }\n  }\n',
-): (typeof documents)['\n  query MedicationsScreen($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      medication {\n        id\n        name\n        dosage\n        frequencyLabel\n        category\n        instructions\n        refillDate\n      }\n      doses {\n        id\n        date\n        timeOfDay\n        dosage\n        taken\n        takenAt\n      }\n    }\n  }\n'];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

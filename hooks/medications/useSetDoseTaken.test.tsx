@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import Toast from 'react-native-toast-message';
 
 import { GET_DAY_VIEW } from '../journal/journalQueries';
-import { MEDICATIONS_SCREEN_QUERY } from '../../screens/MedicationsScreen.queries';
+import { MEDICATION_DOSES_FOR_DAY_QUERY } from './medicationQueries';
 import { SET_DOSE_TAKEN_MUTATION } from './setDoseTaken';
 import { useSetDoseTaken } from './useSetDoseTaken';
 
@@ -138,22 +138,14 @@ describe('useSetDoseTaken', () => {
       } as never,
     });
     cache.writeQuery({
-      query: MEDICATIONS_SCREEN_QUERY,
+      query: MEDICATION_DOSES_FOR_DAY_QUERY,
       variables: { date: '2026-11-28' },
       data: {
         medicationsForDate: [
           {
             __typename: 'MedicationForDate',
             id: 'm-bac:2026-11-28',
-            medication: {
-              ...medication,
-              dosage: '10 mg',
-              frequencyLabel: 'Three times daily',
-              category: 'SYMPTOM_MANAGEMENT',
-              instructions: null,
-              refillDate: null,
-            },
-            doses: [row],
+            doses: [{ __typename: 'MedicationDose', id: row.id, taken: false }],
           },
         ],
       } as never,
@@ -191,7 +183,7 @@ describe('useSetDoseTaken', () => {
       variables: { date: '2026-11-28' },
     });
     const tab = cache.readQuery({
-      query: MEDICATIONS_SCREEN_QUERY,
+      query: MEDICATION_DOSES_FOR_DAY_QUERY,
       variables: { date: '2026-11-28' },
     });
     expect(day?.dayView.medications[0].doses[0].taken).toBe(true);

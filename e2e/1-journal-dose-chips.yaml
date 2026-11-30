@@ -148,24 +148,24 @@ env:
 - assertVisible: '1 missed'
 - assertVisible: 'Missed'
 
-# 10. Journal <-> Medications tab. Today's Riluzole 08:00 is unticked: "Mark Taken" on the tab
-# makes it taken in the Journal; unticking it in the Journal brings "Mark Taken" back.
+# 10. Journal <-> Medications tab. Doses are ticked only in the Journal (story #5 removed "Mark Taken"
+# from the tab): a tick in the Journal shows in the tab's banner, unticking it brings the count back.
 - tapOn: 'Today'
 - assertVisible: '0/7 taken'
-- tapOn: '.*, Medications'
-- tapOn:
-    text: 'Mark Taken'
-    index: 0
-- extendedWaitUntil:
-    visible: '1/7'
-    timeout: 10000
-- tapOn: '.*, Journal'
+- tapOn: '8:00 AM'
 - assertVisible: '1/7 taken'
+- tapOn: '.*, Medications'
+- extendedWaitUntil:
+    visible: '1/7 logged today'
+    timeout: 10000
+- assertNotVisible: 'Mark Taken'
+- tapOn: '.*, Journal'
 - tapOn: '8:00 AM'
 - assertVisible: '0/7 taken'
 - tapOn: '.*, Medications'
-- assertVisible: 'Mark Taken'
-- assertVisible: '0/7'
+- extendedWaitUntil:
+    visible: '0/7 logged today'
+    timeout: 10000
 - tapOn: '.*, Journal'
 
 # 12. Airplane mode: the chip goes back and the message shows; online again, the tap saves.

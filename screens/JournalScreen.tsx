@@ -18,6 +18,7 @@ import {
   toISODateString,
 } from '../utils/date';
 import { useSession } from '../context/SessionContext';
+import { useJournalRequests } from '../store/journalStore';
 import {
   useJournalDay,
   useJournalWeekStrip,
@@ -146,9 +147,21 @@ function JournalEntryForm({
 }
 
 export default function JournalScreen() {
-  const today = useMemo(() => new Date(), []);
+  const [today, setToday] = useState(() => new Date());
   const { patientId } = useSession();
   const [selectedDate, setSelectedDate] = useState(today);
+
+  // "Open Journal" on the Medications tab asks for today; this tab keeps the day it was left on.
+  // Adjusting state while rendering (not in an effect) when the request number changes.
+  const todayRequest = useJournalRequests((s) => s.todayRequest);
+  const [seenRequest, setSeenRequest] = useState(todayRequest);
+  if (todayRequest !== seenRequest) {
+    setSeenRequest(todayRequest);
+    // `today` moves with the selection, so after midnight the new day is not read as the future.
+    const now = new Date();
+    setToday(now);
+    setSelectedDate(now);
+  }
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
   const days = useMemo(

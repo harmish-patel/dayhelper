@@ -1,17 +1,21 @@
 import { useQuery } from '@apollo/client/react';
 
-import { MEDICATIONS_SCREEN_QUERY } from '../../screens/MedicationsScreen.queries';
+import { MEDICATION_DOSES_FOR_DAY_QUERY } from './medicationQueries';
 
-// The medications and their doses for one day ("YYYY-MM-DD"). `skip` holds the query back until
-// the session is ready.
+// How many doses of one day ("YYYY-MM-DD") are logged. `total` is the number of dose rows the
+// server returned for the day, not the sum of the medications' schedule times: on the day of an
+// edit the two can differ. `counts` is undefined until the doses have loaded (or if they failed).
 export function useMedicationsForDay(date: string, skip: boolean) {
-  const { data, loading, error, refetch } = useQuery(MEDICATIONS_SCREEN_QUERY, {
+  const { data, error, refetch } = useQuery(MEDICATION_DOSES_FOR_DAY_QUERY, {
     variables: { date },
     skip,
   });
+  const doses = data?.medicationsForDate.flatMap((m) => m.doses);
   return {
-    medications: data?.medicationsForDate ?? [],
-    loading,
+    counts: doses && {
+      taken: doses.filter((d) => d.taken).length,
+      total: doses.length,
+    },
     error,
     refetch: async () => {
       await refetch();
