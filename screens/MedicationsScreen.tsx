@@ -13,6 +13,7 @@ import { useMedicationsForDay } from '../hooks/medications/useMedicationsForDay'
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import { useSession } from '../context/SessionContext';
 import { formatDate, toISODateString } from '../utils/date';
+import { colors, fonts } from '../ui';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -104,14 +105,14 @@ export default function MedicationsScreen() {
 
   if (loading || !patientId) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading medications…" />
       </SafeAreaView>
     );
   }
   if (error) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <ErrorView
           message="Couldn't load medications."
           onRetry={() => refetch()}
@@ -127,7 +128,7 @@ export default function MedicationsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <FlatList
         data={medications}
         keyExtractor={(item) => item.medication.id}
@@ -171,7 +172,7 @@ export default function MedicationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f2ede4' },
+  screen: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: 16 },
   header: { marginBottom: 16 },
   headerRow: {
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 8,
   },
-  title: { fontSize: 24, fontWeight: '700' },
+  title: { fontFamily: fonts.serif, fontSize: 24 },
   takenLabel: { fontSize: 12, color: '#888', textAlign: 'right' },
   takenCount: {
     fontSize: 20,

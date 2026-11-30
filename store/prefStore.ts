@@ -6,6 +6,7 @@ export const TAB_NAMES = [
   'Profile',
   'Journal',
   'Medications',
+  'Tasks',
   'Appointments',
 ] as const;
 export type TabName = (typeof TAB_NAMES)[number];

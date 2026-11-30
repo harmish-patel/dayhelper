@@ -1,6 +1,5 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  Alert,
   Dimensions,
   Linking,
   RefreshControl,
@@ -12,56 +11,20 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LineChart } from 'react-native-gifted-charts';
-import { useQuery } from '@apollo/client/react';
 
 import { useSession } from '../context/SessionContext';
-import { graphql } from '../gql';
+import { useProfile } from '../hooks/profile/useProfile';
+import { getInitials } from '../utils/initials';
+import { colors, fonts, labelText } from '../ui';
 import type { ProfileScreenQuery } from '../gql/graphql';
 import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
-const LOAD_PROFILE_QUERY = graphql(`
-  query ProfileScreen {
-    patient: myPatient {
-      id
-      name
-      avatarUrl
-      dateOfBirth
-      condition
-      diagnosedDate
-      physicianName
-      careCenterName
-      physicianPhone
-    }
-    functionalAssessments {
-      assessmentDate
-      bulbar
-      fineMotor
-      grossMotor
-      respiratory
-      total
-    }
-    appointments {
-      title
-      scheduledAt
-    }
-  }
-`);
-
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
 type Appointment = ProfileScreenQuery['appointments'][number];
-
-// "Margaret Chen" -> "MC"; single-word names fall back to its first two letters.
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 // Average points/month between the earliest and latest assessment. `functionalAssessments`
 // is guaranteed ordered by assessmentDate ASC by profile-service's own query (see
@@ -307,13 +270,9 @@ function drawContactCard(patient: Patient) {
   );
 }
 
-export default function ProfileScreen({
-  navigation,
-}: BottomTabScreenProps<any>) {
-  const { patientId, logout } = useSession();
-  const { data, loading, error, refetch } = useQuery(LOAD_PROFILE_QUERY, {
-    skip: !patientId,
-  });
+export default function ProfileScreen() {
+  const { patientId } = useSession();
+  const { data, loading, error, refetch } = useProfile(!patientId);
   const [refreshing, setRefreshing] = useState(false);
 
   async function handleRefresh() {
@@ -324,38 +283,16 @@ export default function ProfileScreen({
 
   const initials = getInitials(data?.patient?.name ?? '');
 
-  const confirmLogout = useCallback(() => {
-    Alert.alert('Log out?', 'You will need to sign in again to continue.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout() },
-    ]);
-  }, [logout]);
-
-  // `initials` is in the dependency array (not just `navigation`) deliberately: `data` starts
-  // undefined while the query is loading, so the header must re-render once the real name
-  // arrives, not just once at mount with a stale empty closure. `confirmLogout` is stabilized
-  // via useCallback above so it can honestly sit in this array too, without re-registering
-  // the header on every render.
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity onPress={confirmLogout} style={styles.avatarButton}>
-          <Text style={styles.avatarInitials}>{initials}</Text>
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, initials, confirmLogout]);
-
   if (loading || !patientId) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading profile…" />
       </SafeAreaView>
     );
   }
   if (error) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <ErrorView
           message="Couldn't load your profile."
           onRetry={() => refetch()}
@@ -365,7 +302,7 @@ export default function ProfileScreen({
   }
   if (!data?.patient) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <ErrorView message="No profile found." />
       </SafeAreaView>
     );
@@ -378,7 +315,7 @@ export default function ProfileScreen({
   const nextVisitLabel = getNextVisitLabel(appointments);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -400,17 +337,8 @@ export default function ProfileScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f2ede4' },
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
-  avatarButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#2f5865',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
   avatarInitials: { color: '#fff', fontWeight: '700', fontSize: 13 },
   card: {
     backgroundColor: '#fff',
@@ -428,7 +356,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   identityText: { flex: 1 },
-  name: { fontSize: 20, fontWeight: '700' },
+  name: { fontFamily: fonts.serif, fontSize: 20 },
   meta: { fontSize: 13, color: '#666', marginTop: 2 },
   conditionPill: {
     flexDirection: 'row',
@@ -444,12 +372,7 @@ const styles = StyleSheet.create({
   conditionText: { fontSize: 12, color: '#2f5865', fontWeight: '600' },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
-  infoLabel: {
-    fontSize: 10,
-    color: '#999',
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
+  infoLabel: { ...labelText, fontSize: 10 },
   infoValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
 
   //chart card
@@ -471,7 +394,7 @@ const styles = StyleSheet.create({
   axisText: { fontSize: 10, color: '#999' },
 
   //function card
-  cardTitle: { fontSize: 17, fontWeight: '700', marginBottom: 16 },
+  cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',

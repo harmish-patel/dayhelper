@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { GET_APPOINTMENTS_QUERY } from './AppointmentsScreen.queries';
 import { useSession } from '../context/SessionContext';
-import { useQuery } from '@apollo/client/react';
+import { useAppointments } from '../hooks/appointments/useAppointments';
 import { GetAppointmentsQuery } from '../gql/graphql';
 import { formatDateTime } from '../utils/date';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { colors, fonts, labelText } from '../ui';
+import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -62,14 +62,29 @@ function AppointmentCard({
   );
 }
 
-export default function AppointmentsScreen({
-  navigation,
-}: NativeStackScreenProps<any>) {
+// `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
+// slides away, so the form keeps its content until it is gone.
+type SheetState = {
+  key: number;
+  open: boolean;
+  appointment?: EditableAppointment;
+};
+
+export default function AppointmentsScreen() {
   const { patientId } = useSession();
-  const { data, loading, error, refetch } = useQuery(GET_APPOINTMENTS_QUERY, {
-    skip: !patientId,
-  });
+  const { appointments, loading, error, refetch } = useAppointments(!patientId);
   const [refreshing, setRefreshing] = useState(false);
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+
+  function openSheet(appointment?: EditableAppointment) {
+    setSheet((prev) => ({
+      key: (prev?.key ?? 0) + 1,
+      open: true,
+      appointment,
+    }));
+  }
+  const closeSheet = () =>
+    setSheet((prev) => (prev ? { ...prev, open: false } : prev));
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -79,14 +94,14 @@ export default function AppointmentsScreen({
 
   if (loading || !patientId) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading appointments…" />
       </SafeAreaView>
     );
   }
   if (error) {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
+      <SafeAreaView style={styles.screen} edges={[]}>
         <ErrorView
           message="Couldn't load appointments."
           onRetry={() => refetch()}
@@ -95,21 +110,14 @@ export default function AppointmentsScreen({
     );
   }
 
-  const appointments = data?.appointments;
-
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <FlatList
         contentContainerStyle={styles.listContent}
         data={appointments}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <AppointmentCard
-            appointment={item}
-            onPress={() =>
-              navigation.navigate('EditAppointment', { appointment: item })
-            }
-          />
+          <AppointmentCard appointment={item} onPress={() => openSheet(item)} />
         )}
         refreshControl={
           <RefreshControl
@@ -126,7 +134,7 @@ export default function AppointmentsScreen({
             </View>
             <TouchableOpacity
               style={styles.addButton}
-              onPress={() => navigation.navigate('AddAppointment')}
+              onPress={() => openSheet()}
             >
               <Ionicons name="add" size={16} color="#2f5865" />
               <Text style={styles.addButtonText}>Add</Text>
@@ -134,12 +142,20 @@ export default function AppointmentsScreen({
           </View>
         }
       />
+      {sheet ? (
+        <AppointmentSheet
+          key={sheet.key}
+          visible={sheet.open}
+          appointment={sheet.appointment}
+          onClose={closeSheet}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f2ede4' },
+  screen: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: 16 },
   header: {
     flexDirection: 'row',
@@ -147,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 16,
   },
-  headerTitle: { fontSize: 24, fontWeight: '700' },
+  headerTitle: { fontFamily: fonts.serif, fontSize: 24 },
   headerSubtitle: { fontSize: 13, color: '#888', marginTop: 2 },
   addButton: {
     flexDirection: 'row',
@@ -172,7 +188,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  title: { fontSize: 17, fontWeight: '700', flexShrink: 1 },
+  title: { fontFamily: fonts.serif, fontSize: 17, flexShrink: 1 },
   modalityPill: {
     backgroundColor: '#e8f1ee',
     borderRadius: 12,
@@ -197,12 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
   },
-  detailLabel: {
-    fontSize: 10,
-    color: '#999',
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
+  detailLabel: { ...labelText, fontSize: 10 },
   detailValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
   notes: { fontSize: 13, color: '#666', fontStyle: 'italic', marginBottom: 12 },
 });

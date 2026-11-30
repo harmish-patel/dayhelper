@@ -1,13 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { MockedProvider } from '@apollo/client/testing/react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { snapshotTree } from '../test-utils/snapshotTree';
 import AppointmentsScreen from './AppointmentsScreen';
 import { GET_APPOINTMENTS_QUERY } from './AppointmentsScreen.queries';
 
 // Component-level test: the screen is real, the session and the GraphQL server are fake.
-const mockNavigate = jest.fn();
-
 jest.mock('../context/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
 }));
@@ -23,22 +22,22 @@ const APPOINTMENT = {
   actionRequired: true,
 };
 
+const METRICS = {
+  frame: { x: 0, y: 0, width: 360, height: 640 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
 function renderScreen(mocks: readonly unknown[]) {
   return render(
     <MockedProvider mocks={mocks as never}>
-      <AppointmentsScreen
-        navigation={{ navigate: mockNavigate } as never}
-        route={{} as never}
-      />
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <AppointmentsScreen />
+      </SafeAreaProvider>
     </MockedProvider>,
   );
 }
 
 describe('AppointmentsScreen', () => {
-  beforeEach(() => {
-    mockNavigate.mockReset();
-  });
-
   it('shows a loading message while the query is in flight', async () => {
     await renderScreen([
       {
@@ -92,7 +91,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Try again')).toBeOnTheScreen();
   });
 
-  it('opens the edit form with the tapped appointment', async () => {
+  it('opens the edit sheet, filled in, from an appointment card', async () => {
     await renderScreen([
       {
         request: { query: GET_APPOINTMENTS_QUERY },
@@ -102,15 +101,14 @@ describe('AppointmentsScreen', () => {
 
     await fireEvent.press(await screen.findByText('Neurology follow-up'));
 
-    expect(mockNavigate).toHaveBeenCalledWith(
-      'EditAppointment',
-      expect.objectContaining({
-        appointment: expect.objectContaining({ id: 'a1' }),
-      }),
-    );
+    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Neurology follow-up')).toBeOnTheScreen();
+    expect(screen.getByText('Cancel')).toBeOnTheScreen();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
   });
 
-  it('opens the add form from the Add button', async () => {
+  it('opens the add sheet from the Add button', async () => {
     await renderScreen([
       {
         request: { query: GET_APPOINTMENTS_QUERY },
@@ -120,6 +118,8 @@ describe('AppointmentsScreen', () => {
 
     await fireEvent.press(await screen.findByText('Add'));
 
-    expect(mockNavigate).toHaveBeenCalledWith('AddAppointment');
+    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('New appointment')).toBeOnTheScreen();
+    expect(screen.getByText('Save appointment')).toBeOnTheScreen();
   });
 });

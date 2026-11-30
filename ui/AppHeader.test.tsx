@@ -1,0 +1,35 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import AppHeader from './AppHeader';
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 360, height: 640 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+async function renderHeader(onSignOut = jest.fn()) {
+  await render(
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <AppHeader initials="MC" onSignOut={onSignOut} />
+    </SafeAreaProvider>,
+  );
+  return onSignOut;
+}
+
+describe('AppHeader', () => {
+  it('shows the brand, the sign-out icon and the initials', async () => {
+    await renderHeader();
+    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sign out')).toBeOnTheScreen();
+    expect(screen.getByText('MC')).toBeOnTheScreen();
+  });
+
+  it('signs out only through the icon, not the badge', async () => {
+    const onSignOut = await renderHeader();
+    await fireEvent.press(screen.getByText('MC'));
+    expect(onSignOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Sign out'));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+});
