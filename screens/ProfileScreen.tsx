@@ -19,28 +19,13 @@ import { getInitials } from '../utils/initials';
 import { colors, fonts, labelText } from '../ui';
 import type { ProfileScreenQuery } from '../gql/graphql';
 import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
+import { computeTrendPerMonth } from '../utils/assessmentTrend';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
 type Appointment = ProfileScreenQuery['appointments'][number];
-
-// Average points/month between the earliest and latest assessment. `functionalAssessments`
-// is guaranteed ordered by assessmentDate ASC by profile-service's own query (see
-// `listFunctionalAssessments`'s `ORDER BY assessment_date ASC`), so first/last here really are
-// the oldest/newest. Returns null with fewer than 2 points — there's no rate of change yet.
-function computeTrendPerMonth(assessments: Assessment[]): number | null {
-  if (assessments.length < 2) return null;
-  const first = assessments[0];
-  const last = assessments[assessments.length - 1];
-  const msElapsed =
-    new Date(last.assessmentDate).getTime() -
-    new Date(first.assessmentDate).getTime();
-  const monthsElapsed = msElapsed / (1000 * 60 * 60 * 24 * 30.44);
-  if (monthsElapsed <= 0) return null;
-  return (last.total - first.total) / monthsElapsed;
-}
 
 // The earliest still-upcoming appointment, per the `.bru` collection's documented rule:
 // "there's no dedicated 'next appointment' field — it's always derived client-side from the

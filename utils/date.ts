@@ -5,10 +5,23 @@
 // phone's zone as intended.
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function parseDate(value: string): Date {
+// An impossible day such as "2026-02-30" gives an invalid date rather than rolling over to
+// 2 March. setFullYear keeps years 0000-0099 as written (the Date constructor maps them to 19xx).
+export function parseDate(value: string): Date {
   const match = DATE_ONLY.exec(value);
   if (!match) return new Date(value);
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(year, month - 1, day);
+  const valid =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+  return valid ? date : new Date(NaN);
 }
 
 export function formatDate(
@@ -29,7 +42,7 @@ export function formatDateTime(value: string): string {
     day: 'numeric',
     year: 'numeric',
   });
-  const timePart = new Date(value).toLocaleTimeString('en-US', {
+  const timePart = parseDate(value).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -57,10 +70,9 @@ export function formatShortMonthYear(value: string): string {
 
 // Local calendar date -> "YYYY-MM-DD", reading local getFullYear/getMonth/getDate rather than
 // Date#toISOString() (which converts to UTC first and can silently shift the date by a day
-// near local midnight, depending on timezone). When matching this against a server-provided
-// date-only string (e.g. `entryDate`), remember `new Date("2026-07-05")` parses that string as
-// UTC midnight — converting it to a local calendar date needs the same care, not a plain
-// `new Date(value)` followed by this function.
+// near local midnight, depending on timezone). To turn a server date-only string (e.g.
+// `entryDate`) into a local Date first, use `parseDate`, not `new Date(value)`, which reads
+// it as UTC midnight.
 export function toISODateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

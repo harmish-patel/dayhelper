@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatShortMonthYear,
   formatTimeOfDay,
+  parseDate,
   startOfWeek,
   toISODateString,
 } from './date';
@@ -30,12 +31,38 @@ describe('formatDateTime', () => {
     const [datePart, timePart] = formatDateTime('2026-03-14T14:30:00.000Z')
       .replace(/\u202f/g, ' ')
       .split('\n');
-    const zone = expected[ZONE] ? ZONE : 'UTC';
     if (expected[ZONE]) {
-      expect([datePart, timePart]).toEqual(expected[zone]);
+      expect([datePart, timePart]).toEqual(expected[ZONE]);
+    } else if (process.env.TZ) {
+      // CI sets TZ explicitly; an unlisted zone name must not run the weak check silently.
+      throw new Error(`Add ${ZONE} to the expected zones of this test`);
     } else {
       expect(timePart).toMatch(/^\d{1,2}:\d{2} (AM|PM)$/);
     }
+  });
+});
+
+describe('formatDateTime with a date-only value', () => {
+  it('reads the date and the time from the same local midnight', () => {
+    expect(formatDateTime('2026-03-14').replace(/\u202f/g, ' ')).toBe(
+      'Saturday, March 14, 2026\n12:00 AM',
+    );
+  });
+});
+
+describe('parseDate', () => {
+  it('gives an invalid date for a day that does not exist', () => {
+    expect(Number.isNaN(parseDate('2026-02-30').getTime())).toBe(true);
+    expect(Number.isNaN(parseDate('2026-13-01').getTime())).toBe(true);
+    expect(formatDate('2026-02-30')).toBe('Invalid Date');
+  });
+
+  it('keeps a year below 100 as written', () => {
+    expect(parseDate('0050-06-15').getFullYear()).toBe(50);
+  });
+
+  it('accepts 29 February in a leap year', () => {
+    expect(formatDate('2024-02-29')).toBe('February 29, 2024');
   });
 });
 
@@ -52,6 +79,13 @@ describe('calculateAge', () => {
   it('criterion 3: the age is 26 on the birthday itself and 25 the day before it', () => {
     expect(calculateAge('2000-03-14')).toBe(26);
     expect(calculateAge('2000-03-15')).toBe(25);
+  });
+
+  it('handles a 29 February birth date on 28 February and 1 March', () => {
+    jest.setSystemTime(new Date(2026, 1, 28, 12, 0, 0));
+    expect(calculateAge('2000-02-29')).toBe(25);
+    jest.setSystemTime(new Date(2026, 2, 1, 12, 0, 0));
+    expect(calculateAge('2000-02-29')).toBe(26);
   });
 
   it('returns a full year age when the birthday already happened this year', () => {
