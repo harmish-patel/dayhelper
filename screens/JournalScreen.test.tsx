@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -11,6 +12,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import Toast from 'react-native-toast-message';
 
 import JournalScreen from './JournalScreen';
+import { useJournalRequests } from '../store/journalStore';
 import {
   GET_CALENDAR_STRIP,
   GET_DAY_VIEW,
@@ -511,5 +513,38 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
       'checkmark-circle-outline',
     );
     expect(screen.getByText('5 mg')).toBeOnTheScreen();
+  });
+});
+
+describe('JournalScreen "Open Journal" request (issue #5)', () => {
+  it('shows today again when another tab asks for it, and keeps its day otherwise', async () => {
+    await renderScreen([
+      dayMock(TODAY, [true, true], [true, true, true]),
+      dayMock(YESTERDAY, [true, true], [true, true, true]),
+    ]);
+    await screen.findByText('5/5 taken');
+    await fireEvent.press(screen.getByText('27'));
+    expect(
+      await screen.findByText('Friday, November 27, 2026'),
+    ).toBeOnTheScreen();
+
+    // Rendering again without a request keeps the day.
+    await act(async () => {});
+    expect(screen.getByText('Friday, November 27, 2026')).toBeOnTheScreen();
+
+    await act(async () => {
+      useJournalRequests.getState().showToday();
+    });
+
+    expect(
+      await screen.findByText('Today — Saturday, November 28, 2026'),
+    ).toBeOnTheScreen();
+
+    // The request is spent: picking another day afterwards sticks.
+    await act(async () => {});
+    await fireEvent.press(screen.getByText('27'));
+    expect(
+      await screen.findByText('Friday, November 27, 2026'),
+    ).toBeOnTheScreen();
   });
 });

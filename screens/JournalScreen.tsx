@@ -147,7 +147,7 @@ function JournalEntryForm({
 }
 
 export default function JournalScreen() {
-  const today = useMemo(() => new Date(), []);
+  const [today, setToday] = useState(() => new Date());
   const { patientId } = useSession();
   const [selectedDate, setSelectedDate] = useState(today);
 
@@ -157,7 +157,10 @@ export default function JournalScreen() {
   const [seenRequest, setSeenRequest] = useState(todayRequest);
   if (todayRequest !== seenRequest) {
     setSeenRequest(todayRequest);
-    setSelectedDate(new Date());
+    // `today` moves with the selection, so after midnight the new day is not read as the future.
+    const now = new Date();
+    setToday(now);
+    setSelectedDate(now);
   }
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);

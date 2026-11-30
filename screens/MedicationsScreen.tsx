@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationsTab_ListQuery } from '../gql/graphql';
@@ -15,6 +16,7 @@ import { useMedications } from '../hooks/medications/useMedications';
 import { useMedicationsForDay } from '../hooks/medications/useMedicationsForDay';
 import { useSession } from '../context/SessionContext';
 import { useJournalRequests } from '../store/journalStore';
+import type { TabName } from '../store/prefStore';
 import { formatDate, formatTimeOfDay, toISODateString } from '../utils/date';
 import { colors, fonts, labelText, radii } from '../ui';
 import LoadingView from '../components/LoadingView';
@@ -31,13 +33,19 @@ const CATEGORY_COLORS: Record<Medication['category'], string> = {
 };
 
 function MedicationCard({ medication }: { medication: Medication }) {
-  const color = CATEGORY_COLORS[medication.category];
+  // A category this app version does not know falls back to the OTHER colour.
+  const color = CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER;
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <View style={[styles.pillIcon, { backgroundColor: `${color}18` }]}>
-          <MaterialCommunityIcons name="pill" size={18} color={color} />
+          <MaterialCommunityIcons
+            testID="medication-pill-icon"
+            name="pill"
+            size={18}
+            color={color}
+          />
         </View>
         <View style={styles.cardTitleBlock}>
           <Text style={styles.medName}>{medication.name}</Text>
@@ -103,7 +111,7 @@ function JournalBanner({
           <Text style={styles.bannerTitle}>
             Daily dose tracking & adherence live in Journal
           </Text>
-          {counts ? (
+          {counts && counts.total > 0 ? (
             <View style={styles.bannerTag}>
               <Text style={styles.bannerTagText}>
                 {counts.taken}/{counts.total} logged today
@@ -129,7 +137,8 @@ function JournalBanner({
 
 export default function MedicationsScreen() {
   const { patientId } = useSession();
-  const navigation = useNavigation();
+  const navigation =
+    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   const showJournalToday = useJournalRequests((s) => s.showToday);
   // The same local date the Journal opens on, so the banner and the Journal read one cache entry.
   const today = toISODateString(new Date());
@@ -142,13 +151,17 @@ export default function MedicationsScreen() {
 
   async function handleRefresh() {
     setRefreshing(true);
-    await Promise.all([refetch(), refetchDoses()]);
-    setRefreshing(false);
+    try {
+      // allSettled: a failed request must not leave the spinner running.
+      await Promise.allSettled([refetch(), refetchDoses()]);
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   function openJournal() {
     showJournalToday();
-    navigation.navigate('Journal' as never);
+    navigation.navigate('Journal');
   }
 
   if (loading || !patientId) {
@@ -172,6 +185,7 @@ export default function MedicationsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <FlatList
+        testID="medications-list"
         data={medications}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <MedicationCard medication={item} />}

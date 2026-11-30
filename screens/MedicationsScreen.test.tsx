@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 
@@ -8,6 +8,7 @@ import {
   MEDICATIONS_LIST_QUERY,
 } from '../hooks/medications/medicationQueries';
 import { useJournalRequests } from '../store/journalStore';
+import { colors } from '../ui';
 
 // Component-level test: the screen is real, the session, navigation and GraphQL server are fake.
 jest.mock('../context/SessionContext', () => ({
@@ -208,5 +209,54 @@ describe('MedicationsScreen', () => {
       .getAllByText(/^(Baclofen|Melatonin)$/)
       .map((n) => n.props.children);
     expect(names).toEqual(['Baclofen', 'Melatonin']);
+  });
+
+  it('pull-to-refresh: when a refetch fails the spinner stops', async () => {
+    await renderScreen([
+      listMock([BACLOFEN]),
+      dosesMock(todayDoses(1)),
+      // On refresh the list loads again and the doses request fails.
+      listMock([BACLOFEN]),
+      {
+        request: {
+          query: MEDICATION_DOSES_FOR_DAY_QUERY,
+          variables: anyVariables,
+        },
+        error: new Error('x'),
+      },
+    ]);
+    await screen.findByText('Baclofen');
+    const refresh = () =>
+      screen.getByTestId('medications-list').props.refreshControl.props;
+
+    await act(async () => {
+      await refresh().onRefresh();
+    });
+
+    expect(refresh().refreshing).toBe(false);
+  });
+
+  it('shows no logged-today tag when today has no dose rows', async () => {
+    await renderScreen([listMock([BACLOFEN]), dosesMock([])]);
+
+    expect(
+      await screen.findByText(
+        'Daily dose tracking & adherence live in Journal',
+      ),
+    ).toBeOnTheScreen();
+    await screen.findByText('Baclofen');
+    expect(screen.queryByText(/logged today/)).toBeNull();
+  });
+
+  it('an unknown category falls back to the OTHER colour', async () => {
+    await renderScreen([
+      listMock([{ ...BACLOFEN, category: 'FUTURE_CATEGORY' }]),
+      dosesMock([]),
+    ]);
+
+    await screen.findByText('Baclofen');
+    expect(screen.getByTestId('medication-pill-icon').props.color).toBe(
+      colors.mutedForeground,
+    );
   });
 });
