@@ -1,3 +1,16 @@
+// A value with no time ("2026-03-14", what the API sends for refill, birth and assessment
+// dates) names a calendar day, not an instant. `new Date("2026-03-14")` reads it as midnight
+// UTC, which west of UTC is still the day before, so a date-only value is built as local
+// midnight instead. Values with a time are left to `new Date`, which converts them to the
+// phone's zone as intended.
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function parseDate(value: string): Date {
+  const match = DATE_ONLY.exec(value);
+  if (!match) return new Date(value);
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
 export function formatDate(
   value: string,
   options: Intl.DateTimeFormatOptions = {
@@ -6,7 +19,7 @@ export function formatDate(
     year: 'numeric',
   },
 ): string {
-  return new Date(value).toLocaleDateString('en-US', options);
+  return parseDate(value).toLocaleDateString('en-US', options);
 }
 
 export function formatDateTime(value: string): string {
@@ -24,7 +37,7 @@ export function formatDateTime(value: string): string {
 }
 
 export function calculateAge(dateOfBirth: string): number {
-  const dob = new Date(dateOfBirth);
+  const dob = parseDate(dateOfBirth);
   const today = new Date();
   let age = today.getFullYear() - dob.getFullYear();
   const hasHadBirthdayThisYear =
@@ -37,7 +50,7 @@ export function calculateAge(dateOfBirth: string): number {
 // e.g. "2025-03-14" -> "Mar '25" (Intl gives "Mar 25"; inserting the apostrophe matches
 // the mock's trend-chart axis labels).
 export function formatShortMonthYear(value: string): string {
-  return new Date(value)
+  return parseDate(value)
     .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
     .replace(' ', " '");
 }

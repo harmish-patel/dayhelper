@@ -8,12 +8,12 @@ import {
   toISODateString,
 } from './date';
 
-describe('formatDate', () => {
-  it('formats a date string with the default long month/day/year options', () => {
-    expect(formatDate('2026-03-14')).toBe('March 14, 2026');
-  });
+// The suite runs in whatever zone the machine (or `TZ=...`) says; these tests must hold in all.
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  it('honors custom Intl.DateTimeFormatOptions', () => {
+describe('formatDate', () => {
+  it('criterion 1: a date with no time reads as that calendar day, default and short formats', () => {
+    expect(formatDate('2026-03-14')).toBe('March 14, 2026');
     expect(formatDate('2026-03-14', { month: 'short', day: 'numeric' })).toBe(
       'Mar 14',
     );
@@ -21,53 +21,51 @@ describe('formatDate', () => {
 });
 
 describe('formatDateTime', () => {
-  it('combines a long weekday date with a short time, separated by a newline', () => {
-    // 14:30 UTC on a date-only-safe ISO datetime string.
-    const result = formatDateTime('2026-03-14T14:30:00.000Z');
-    const [datePart, timePart] = result.split('\n');
-    expect(datePart).toMatch(/^\w+day, March 14, 2026$/);
-    expect(timePart).toMatch(/^\d{1,2}:\d{2}\s?(AM|PM)$/);
+  it('criterion 4: a date with a time still converts to the phone zone', () => {
+    const expected: Record<string, [string, string]> = {
+      'America/Chicago': ['Saturday, March 14, 2026', '9:30 AM'],
+      'Pacific/Auckland': ['Sunday, March 15, 2026', '3:30 AM'],
+      UTC: ['Saturday, March 14, 2026', '2:30 PM'],
+    };
+    const [datePart, timePart] = formatDateTime('2026-03-14T14:30:00.000Z')
+      .replace(/\u202f/g, ' ')
+      .split('\n');
+    const zone = expected[ZONE] ? ZONE : 'UTC';
+    if (expected[ZONE]) {
+      expect([datePart, timePart]).toEqual(expected[zone]);
+    } else {
+      expect(timePart).toMatch(/^\d{1,2}:\d{2} (AM|PM)$/);
+    }
   });
 });
 
 describe('calculateAge', () => {
-  const RealDate = Date;
-
-  function mockToday(isoDate: string) {
-    class MockDate extends RealDate {
-      constructor(...args: unknown[]) {
-        if (args.length === 0) {
-          super(isoDate);
-        } else {
-          // @ts-expect-error - forwarding arbitrary constructor args to the real Date
-          super(...args);
-        }
-      }
-    }
-    // @ts-expect-error - stubbing the global Date constructor for this test
-    globalThis.Date = MockDate;
-  }
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 2, 14, 12, 0, 0)); // 14 March 2026, local noon
+  });
 
   afterEach(() => {
-    globalThis.Date = RealDate;
+    jest.useRealTimers();
+  });
+
+  it('criterion 3: the age is 26 on the birthday itself and 25 the day before it', () => {
+    expect(calculateAge('2000-03-14')).toBe(26);
+    expect(calculateAge('2000-03-15')).toBe(25);
   });
 
   it('returns a full year age when the birthday already happened this year', () => {
-    mockToday('2026-06-15T00:00:00.000Z');
-    expect(calculateAge('2000-06-15')).toBe(26);
     expect(calculateAge('2000-01-01')).toBe(26);
   });
 
   it('subtracts one year when the birthday has not happened yet this year', () => {
-    mockToday('2026-06-15T00:00:00.000Z');
     expect(calculateAge('2000-12-25')).toBe(25);
-    expect(calculateAge('2000-07-01')).toBe(25);
   });
 });
 
 describe('formatShortMonthYear', () => {
-  it('formats as abbreviated month + apostrophe + 2-digit year', () => {
-    expect(formatShortMonthYear('2025-03-14')).toBe("Mar '25");
+  it('criterion 2: the first of a month stays in that month ("Mar \'25")', () => {
+    expect(formatShortMonthYear('2025-03-01')).toBe("Mar '25");
   });
 });
 

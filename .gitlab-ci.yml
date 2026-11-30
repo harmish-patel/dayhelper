@@ -6,7 +6,7 @@ test:
   stage: test
   image: node:22-alpine
   script:
-    - apk add --no-cache git
+    - apk add --no-cache git tzdata
     - npm ci
     - npm run lint
     - npm run codegen
@@ -19,7 +19,11 @@ test:
       fi
     - npm run format:check
     - npm run typecheck
-    - npm test
+    # Dates without a time must not shift with the phone's zone (#35). The default run is UTC,
+    # where that fault cannot show, so the suite also runs west of UTC and east of UTC.
+    - echo "TZ=UTC" && TZ=UTC npm test
+    - echo "TZ=America/Chicago" && TZ=America/Chicago npm test
+    - echo "TZ=Pacific/Auckland" && TZ=Pacific/Auckland npm test
 
 # Shared by the EAS build jobs below. Each one is manual (a button in the pipeline) because the
 # free Expo plan allows only ~15 Android builds a month, and only on the default branch: EXPO_TOKEN
