@@ -19,6 +19,9 @@ export type AppointmentInput = {
   title: string;
 };
 
+export type CarePartnerRelation =
+  'CARE_PROFESSIONAL' | 'FAMILY_MEMBER' | 'FRIEND_ADVOCATE' | 'SPOUSE_PARTNER';
+
 export type CareRoutineCategory =
   'BREATHING' | 'MOBILITY' | 'SELF_CARE' | 'SPEECH';
 
@@ -73,6 +76,18 @@ export type OccurrenceChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
 
 export type OverallFeeling = 'DIFFICULT' | 'GOOD' | 'MODERATE';
+
+export type PatientProfileInput = {
+  careCenterName?: string | null | undefined;
+  carePartnerName?: string | null | undefined;
+  carePartnerRelation?: CarePartnerRelation | null | undefined;
+  dateOfBirth?: string | null | undefined;
+  diagnosisYearMonth?: string | null | undefined;
+  name: string;
+  physicianName?: string | null | undefined;
+  physicianPhone?: string | null | undefined;
+  underEvaluation: boolean;
+};
 
 export type RepeatFrequency = 'DAILY' | 'MONTHLY' | 'WEEKLY' | 'YEARLY';
 
@@ -580,7 +595,7 @@ export type MedicationsTab_PhysicianQueryVariables = Exact<{
 }>;
 
 export type MedicationsTab_PhysicianQuery = {
-  myPatient: { id: string; physicianName: string } | null;
+  myPatient: { id: string; physicianName: string | null } | null;
 };
 
 export type UpdateMedicationMutationVariables = Exact<{
@@ -692,12 +707,15 @@ export type ProfileScreenQuery = {
     id: string;
     name: string;
     avatarUrl: string | null;
-    dateOfBirth: string;
+    dateOfBirth: string | null;
     condition: string;
-    diagnosedDate: string;
-    physicianName: string;
-    careCenterName: string;
-    physicianPhone: string;
+    diagnosisYearMonth: string | null;
+    underEvaluation: boolean;
+    physicianName: string | null;
+    careCenterName: string | null;
+    physicianPhone: string | null;
+    carePartnerName: string | null;
+    carePartnerRelation: CarePartnerRelation | null;
   } | null;
   functionalAssessments: Array<{
     id: string;
@@ -713,6 +731,27 @@ export type ProfileScreenQuery = {
     notes: string | null;
   }>;
   upcomingAppointments: Array<{ id: string; date: string }>;
+};
+
+export type UpdatePatientProfileMutationVariables = Exact<{
+  input: PatientProfileInput;
+}>;
+
+export type UpdatePatientProfileMutation = {
+  updatePatientProfile: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    dateOfBirth: string | null;
+    condition: string;
+    diagnosisYearMonth: string | null;
+    underEvaluation: boolean;
+    physicianName: string | null;
+    careCenterName: string | null;
+    physicianPhone: string | null;
+    carePartnerName: string | null;
+    carePartnerRelation: CarePartnerRelation | null;
+  };
 };
 
 export const RestoreSessionDocument = {
@@ -3820,7 +3859,11 @@ export const ProfileScreenDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'condition' } },
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'diagnosedDate' },
+                  name: { kind: 'Name', value: 'diagnosisYearMonth' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'underEvaluation' },
                 },
                 {
                   kind: 'Field',
@@ -3833,6 +3876,14 @@ export const ProfileScreenDocument = {
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'physicianPhone' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'carePartnerName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'carePartnerRelation' },
                 },
               ],
             },
@@ -3892,3 +3943,89 @@ export const ProfileScreenDocument = {
     },
   ],
 } as unknown as DocumentNode<ProfileScreenQuery, ProfileScreenQueryVariables>;
+export const UpdatePatientProfileDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdatePatientProfile' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'PatientProfileInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updatePatientProfile' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'avatarUrl' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'dateOfBirth' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'condition' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'diagnosisYearMonth' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'underEvaluation' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'physicianName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'careCenterName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'physicianPhone' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'carePartnerName' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'carePartnerRelation' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdatePatientProfileMutation,
+  UpdatePatientProfileMutationVariables
+>;

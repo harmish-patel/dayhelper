@@ -9,10 +9,13 @@ export const LOAD_PROFILE_QUERY = graphql(`
       avatarUrl
       dateOfBirth
       condition
-      diagnosedDate
+      diagnosisYearMonth
+      underEvaluation
       physicianName
       careCenterName
       physicianPhone
+      carePartnerName
+      carePartnerRelation
     }
     functionalAssessments {
       id
@@ -30,6 +33,27 @@ export const LOAD_PROFILE_QUERY = graphql(`
     upcomingAppointments(today: $today) {
       id
       date
+    }
+  }
+`);
+
+// Replaces every profile field from the edit sheet; the reply carries what the Profile screen
+// reads, so the card updates from the cache.
+export const UPDATE_PATIENT_PROFILE_MUTATION = graphql(`
+  mutation UpdatePatientProfile($input: PatientProfileInput!) {
+    updatePatientProfile(input: $input) {
+      id
+      name
+      avatarUrl
+      dateOfBirth
+      condition
+      diagnosisYearMonth
+      underEvaluation
+      physicianName
+      careCenterName
+      physicianPhone
+      carePartnerName
+      carePartnerRelation
     }
   }
 `);
