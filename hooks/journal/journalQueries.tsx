@@ -40,6 +40,9 @@ export const GET_DAY_VIEW = graphql(`
       appointments {
         id
         timeOfDay
+        outcome
+        visitSummary
+        logged
         appointment {
           id
           title
@@ -58,6 +61,11 @@ export const GET_DAY_VIEW = graphql(`
           category
         }
       }
+    }
+    appointmentSummary: appointmentDaySummary(date: $date) {
+      date
+      scheduled
+      logged
     }
   }
 `);

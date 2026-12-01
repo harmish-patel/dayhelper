@@ -16,6 +16,29 @@ export const CREATE_APPOINTMENT_MUTATION = graphql(`
   }
 `);
 
+// Replaces both logged fields of one visit. Returns the visit with the fields every read of it
+// carries, so the cache updates the card wherever it is shown.
+export const LOG_APPOINTMENT_OUTCOME_MUTATION = graphql(`
+  mutation LogAppointmentOutcome(
+    $occurrenceId: ID!
+    $today: Date!
+    $outcome: VisitOutcome
+    $visitSummary: String
+  ) {
+    logAppointmentOutcome(
+      occurrenceId: $occurrenceId
+      today: $today
+      outcome: $outcome
+      visitSummary: $visitSummary
+    ) {
+      id
+      outcome
+      visitSummary
+      logged
+    }
+  }
+`);
+
 export const UPDATE_APPOINTMENT_MUTATION = graphql(`
   mutation UpdateAppointment(
     $id: ID!

@@ -13,6 +13,7 @@ export const UPCOMING_APPOINTMENTS_QUERY = graphql(`
       location
       modality
       prepNotes
+      logged
       appointment {
         id
         title
@@ -43,6 +44,7 @@ export const PAST_APPOINTMENTS_QUERY = graphql(`
       outcome
       visitSummary
       prepNotes
+      logged
       needsOutcome(today: $today)
       appointment {
         id

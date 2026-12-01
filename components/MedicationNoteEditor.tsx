@@ -23,6 +23,9 @@ export type NoteEditorCopy = {
   maxLength: number;
   saveError: string;
   refusedError: string;
+  // The buttons' wording; "Clear note" and "Save note" when left out.
+  clearLabel?: string;
+  saveLabel?: string;
 };
 
 const MEDICATION_COPY: NoteEditorCopy = {
@@ -97,7 +100,7 @@ export default function MedicationNoteEditor({
             hitSlop={8}
             accessibilityRole="button"
           >
-            <Text style={styles.clear}>Clear note</Text>
+            <Text style={styles.clear}>{copy.clearLabel ?? 'Clear note'}</Text>
           </TouchableOpacity>
         ) : (
           <View />
@@ -117,7 +120,7 @@ export default function MedicationNoteEditor({
             disabled={saving}
             accessibilityRole="button"
           >
-            <Text style={styles.saveText}>Save note</Text>
+            <Text style={styles.saveText}>{copy.saveLabel ?? 'Save note'}</Text>
           </TouchableOpacity>
         </View>
       </View>

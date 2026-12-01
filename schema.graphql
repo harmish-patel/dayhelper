@@ -14,6 +14,12 @@ type Appointment {
   updatedAt: DateTime!
 }
 
+type AppointmentDaySummary {
+  date: Date!
+  logged: Int!
+  scheduled: Int!
+}
+
 input AppointmentInput {
   location: String!
   modality: Modality!
@@ -30,6 +36,7 @@ type AppointmentOccurrence {
   date: Date!
   id: ID!
   location: String!
+  logged: Boolean!
   modality: Modality!
   needsOutcome(today: Date!): Boolean!
   outcome: VisitOutcome
@@ -42,13 +49,6 @@ type AppointmentOccurrence {
 type AuthPayload {
   token: String!
   user: User!
-}
-
-enum CareRoutineCategory {
-  BREATHING
-  MOBILITY
-  SELF_CARE
-  SPEECH
 }
 
 type CareRoutine {
@@ -65,6 +65,13 @@ type CareRoutine {
   timeOfDay: String!
   title: String!
   updatedAt: DateTime!
+}
+
+enum CareRoutineCategory {
+  BREATHING
+  MOBILITY
+  SELF_CARE
+  SPEECH
 }
 
 type CareRoutineChangePreview {
@@ -256,6 +263,12 @@ type Mutation {
   deleteMedication(id: ID!): Boolean!
   endCareRoutine(id: ID!, today: Date!): CareRoutine!
   endMedication(id: ID!, today: Date!): Medication!
+  logAppointmentOutcome(
+    occurrenceId: ID!
+    outcome: VisitOutcome
+    today: Date!
+    visitSummary: String
+  ): AppointmentOccurrence!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
   setCareRoutineDone(
@@ -333,6 +346,7 @@ type PlannedOccurrence {
 }
 
 type Query {
+  appointmentDaySummary(date: Date!): AppointmentDaySummary!
   appointments: [Appointment!]!
   appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
   careRoutineDaySummary(date: Date!): CareRoutineDaySummary!

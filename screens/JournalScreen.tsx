@@ -28,6 +28,7 @@ import {
   useJournalWeekStrip,
   useSaveJournalEntry,
 } from '../hooks/journal/useJournal';
+import { useLogVisitOutcome } from '../hooks/appointments/useLogVisitOutcome';
 import { useSetCareRoutineDone } from '../hooks/careRoutines/useSetCareRoutineDone';
 import { useSetCareRoutineNote } from '../hooks/careRoutines/useSetCareRoutineNote';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
@@ -38,6 +39,7 @@ import JournalReflection, {
 import FutureDayCard from '../components/FutureDayCard';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
 import CareTasksCard from '../components/CareTasksCard';
+import JournalAppointmentsCard from '../components/JournalAppointmentsCard';
 import MedicationNoteEditor from '../components/MedicationNoteEditor';
 import { colors, fonts, radii } from '../ui';
 import LoadingView from '../components/LoadingView';
@@ -128,6 +130,7 @@ export default function JournalScreen() {
 
   const {
     day,
+    appointmentSummary,
     loading: dayLoading,
     error: dayError,
     refetch: refetchDay,
@@ -143,6 +146,7 @@ export default function JournalScreen() {
   const { saveEntry } = useSaveJournalEntry();
   const { setDoseTaken } = useSetDoseTaken();
   const { setMedicationNote } = useSetMedicationNote();
+  const { logVisitOutcome } = useLogVisitOutcome();
   const { setCareRoutineDone } = useSetCareRoutineDone();
   const { setCareRoutineNote } = useSetCareRoutineNote();
   // The medication whose note editor is open, and the day it was opened on: switching day closes it.
@@ -441,28 +445,14 @@ export default function JournalScreen() {
               )}
             </View>
 
-            <View style={styles.card}>
-              <View style={styles.cardTitleRow}>
-                <Ionicons name="calendar-outline" size={16} color="#2f5865" />
-                <Text style={styles.cardTitle}>Appointments</Text>
-              </View>
-              {appointments.length === 0 ? (
-                <Text style={styles.emptyState}>
-                  No appointments scheduled for this day.
-                </Text>
-              ) : (
-                appointments.map((appointment) => (
-                  <View key={appointment.id} style={styles.medRow}>
-                    <Text style={styles.medName}>
-                      {appointment.appointment.title}
-                    </Text>
-                    <Text style={styles.medDosage}>
-                      {formatTimeOfDay(appointment.timeOfDay)}
-                    </Text>
-                  </View>
-                ))
-              )}
-            </View>
+            <JournalAppointmentsCard
+              key={`appointments-${selectedISO}`}
+              visits={appointments}
+              summary={appointmentSummary}
+              isFuture={isFuture}
+              isToday={isToday}
+              onLog={(args) => logVisitOutcome(args, 'journal')}
+            />
 
             <CareTasksCard
               key={`care-${selectedISO}`}

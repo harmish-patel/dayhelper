@@ -48,6 +48,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
             "date": "2026-12-03",
             "id": "v1",
             "location": "City Clinic, Room 4",
+            "logged": false,
             "modality": "IN_PERSON",
             "prepNotes": null,
             "providerName": "Dr. Rivera",

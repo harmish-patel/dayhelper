@@ -100,6 +100,12 @@ function dayMock(date: string, sessions: readonly unknown[]) {
     request: { query: GET_DAY_VIEW, variables: { date } },
     result: {
       data: {
+        appointmentSummary: {
+          __typename: 'AppointmentDaySummary',
+          date,
+          scheduled: 0,
+          logged: 0,
+        },
         dayView: {
           __typename: 'JournalDayView',
           journalEntry: null,

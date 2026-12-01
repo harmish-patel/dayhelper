@@ -128,6 +128,22 @@ export type CreateAppointmentMutation = {
   };
 };
 
+export type LogAppointmentOutcomeMutationVariables = Exact<{
+  occurrenceId: string | number;
+  today: string;
+  outcome?: VisitOutcome | null | undefined;
+  visitSummary?: string | null | undefined;
+}>;
+
+export type LogAppointmentOutcomeMutation = {
+  logAppointmentOutcome: {
+    id: string;
+    outcome: VisitOutcome | null;
+    visitSummary: string | null;
+    logged: boolean;
+  };
+};
+
 export type UpdateAppointmentMutationVariables = Exact<{
   id: string | number;
   today: string;
@@ -160,6 +176,7 @@ export type UpcomingAppointmentsQuery = {
     location: string;
     modality: Modality;
     prepNotes: string | null;
+    logged: boolean;
     appointment: {
       id: string;
       title: string;
@@ -190,6 +207,7 @@ export type PastAppointmentsQuery = {
     outcome: VisitOutcome | null;
     visitSummary: string | null;
     prepNotes: string | null;
+    logged: boolean;
     needsOutcome: boolean;
     appointment: {
       id: string;
@@ -387,6 +405,9 @@ export type JournalScreen_DayViewQuery = {
     appointments: Array<{
       id: string;
       timeOfDay: string;
+      outcome: VisitOutcome | null;
+      visitSummary: string | null;
+      logged: boolean;
       appointment: { id: string; title: string };
     }>;
     careRoutines: Array<{
@@ -399,6 +420,7 @@ export type JournalScreen_DayViewQuery = {
       routine: { id: string; title: string; category: CareRoutineCategory };
     }>;
   };
+  appointmentSummary: { date: string; scheduled: number; logged: number };
 };
 
 export type SaveJournalEntryMutationVariables = Exact<{
@@ -796,6 +818,117 @@ export const CreateAppointmentDocument = {
   CreateAppointmentMutation,
   CreateAppointmentMutationVariables
 >;
+export const LogAppointmentOutcomeDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'LogAppointmentOutcome' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'occurrenceId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'outcome' },
+          },
+          type: {
+            kind: 'NamedType',
+            name: { kind: 'Name', value: 'VisitOutcome' },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'visitSummary' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'logAppointmentOutcome' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'occurrenceId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'occurrenceId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'outcome' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'outcome' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'visitSummary' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'visitSummary' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'outcome' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'visitSummary' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'logged' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  LogAppointmentOutcomeMutation,
+  LogAppointmentOutcomeMutationVariables
+>;
 export const UpdateAppointmentDocument = {
   kind: 'Document',
   definitions: [
@@ -947,6 +1080,7 @@ export const UpcomingAppointmentsDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'location' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'prepNotes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'logged' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'appointment' },
@@ -1053,6 +1187,7 @@ export const PastAppointmentsDocument = {
                   name: { kind: 'Name', value: 'visitSummary' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'prepNotes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'logged' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'needsOutcome' },
@@ -2170,6 +2305,18 @@ export const JournalScreen_DayViewDocument = {
                       },
                       {
                         kind: 'Field',
+                        name: { kind: 'Name', value: 'outcome' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'visitSummary' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'logged' },
+                      },
+                      {
+                        kind: 'Field',
                         name: { kind: 'Name', value: 'appointment' },
                         selectionSet: {
                           kind: 'SelectionSet',
@@ -2230,6 +2377,29 @@ export const JournalScreen_DayViewDocument = {
                     ],
                   },
                 },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'appointmentSummary' },
+            name: { kind: 'Name', value: 'appointmentDaySummary' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'date' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduled' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'logged' } },
               ],
             },
           },
