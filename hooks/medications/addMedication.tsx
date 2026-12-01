@@ -67,3 +67,20 @@ export const UPDATE_MEDICATION_MUTATION = graphql(`
     }
   }
 `);
+
+// "Discontinue": the service ends the medication yesterday and drops today's untaken doses.
+export const END_MEDICATION_MUTATION = graphql(`
+  mutation EndMedication($id: ID!, $today: Date!) {
+    endMedication(id: $id, today: $today) {
+      id
+      endDate
+    }
+  }
+`);
+
+// "Remove": deletes a medication that has no past days.
+export const DELETE_MEDICATION_MUTATION = graphql(`
+  mutation DeleteMedication($id: ID!) {
+    deleteMedication(id: $id)
+  }
+`);

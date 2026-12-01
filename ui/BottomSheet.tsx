@@ -144,11 +144,12 @@ export function SheetButton({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   children?: ReactNode;
 }) {
   const primary = variant === 'primary';
+  const danger = variant === 'danger';
   return (
     <Pressable
       onPress={onPress}
@@ -161,9 +162,24 @@ export function SheetButton({
       ]}
     >
       {children ?? (
-        <Text style={[styles.buttonText, primary && styles.buttonTextPrimary]}>
-          {label}
-        </Text>
+        <View style={styles.buttonRow}>
+          {danger ? (
+            <Ionicons
+              name="trash-outline"
+              size={16}
+              color={colors.destructive}
+            />
+          ) : null}
+          <Text
+            style={[
+              styles.buttonText,
+              primary && styles.buttonTextPrimary,
+              danger && styles.buttonTextDanger,
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -227,4 +243,6 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   buttonTextPrimary: { color: colors.primaryForeground },
+  buttonTextDanger: { color: colors.destructive },
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

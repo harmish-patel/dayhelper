@@ -192,6 +192,7 @@ type Mutation {
   deleteAppointment(id: ID!): Boolean!
   deleteFunctionalAssessment(id: ID!): Boolean!
   deleteMedication(id: ID!): Boolean!
+  endMedication(id: ID!, today: Date!): Medication!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
   setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
@@ -241,7 +242,7 @@ type Query {
   journalEntriesInRange(from: Date!, to: Date!): [JournalEntry!]!
   journalEntry(date: Date!): JournalEntry
   me: User
-  medications: [Medication!]!
+  medications(activeOn: Date): [Medication!]!
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
   previewMedicationChange(
