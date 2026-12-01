@@ -13,6 +13,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { useSession } from '../context/SessionContext';
 import { useAppointments } from '../hooks/appointments/useAppointments';
+import { shownPrepNotes } from '../hooks/appointments/useSetAppointmentPrepNotes';
 import type {
   PastAppointmentsQuery,
   UpcomingAppointmentsQuery,
@@ -56,11 +57,6 @@ function toEditable(visit: UpcomingVisit): EditableAppointment {
     notes: visit.appointment.notes,
     isSeries: visit.appointment.repeat != null,
   };
-}
-
-// The visit's own prep note, or the appointment's default one when it has none.
-function prepNotesOf(visit: UpcomingVisit | PastVisit) {
-  return visit.prepNotes ?? visit.appointment.notes;
 }
 
 function Chip({
@@ -154,7 +150,7 @@ function UpcomingCard({
   onLogOutcome: () => void;
   onEdit: () => void;
 }) {
-  const notes = prepNotesOf(visit);
+  const notes = shownPrepNotes(visit);
   const repeat = visit.appointment.repeat;
   return (
     <View style={[styles.card, isToday && styles.cardToday]}>
@@ -252,7 +248,7 @@ function PastCard({
   onViewJournal: () => void;
   onLogOutcome: () => void;
 }) {
-  const notes = prepNotesOf(visit);
+  const notes = shownPrepNotes(visit);
   const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
   const isSeries = visit.appointment.repeat != null;
   const closedWithoutVisit = isClosedWithoutVisit(visit.outcome);

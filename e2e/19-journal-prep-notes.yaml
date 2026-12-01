@@ -1,0 +1,96 @@
+# Story alsli-lite-docs#19: prep notes for one coming visit, from the Journal.
+# Smoke part only: sign in, add "QA prep" for next Wednesday with no notes, open that day in the
+# Journal, tap "Add prep", type a note, save, and see "PREP: ..." with the button now "Edit prep".
+#
+# Run it right after ./reseed.sh (the seed dates are measured from the day it runs):
+#   maestro test e2e/19-journal-prep-notes.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- runScript: subflows/appointment-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'e.g. Neurology Follow-up'
+- inputText: 'QA prep'
+- tapOn: 'e.g. Dr. Alicia Smith'
+- inputText: 'Dr. Test'
+- tapOn: 'e.g. Stanford Health Care, Lane 4B'
+- inputText: 'Test Clinic'
+- tapOn: 'Select date & time'
+- runFlow:
+    when:
+      true: ${output.wedMonths == '1'}
+    commands:
+      - tapOn: 'Next month'
+- tapOn: ${output.wedCell}
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '10'
+      MIN: '00'
+      AMPM: 'AM'
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+
+- tapOn: '.*, Journal'
+- extendedWaitUntil:
+    visible: 'Today — .*'
+    timeout: 15000
+- runFlow:
+    when:
+      true: ${output.wedWeeks == '1'}
+    commands:
+      - tapOn: 'Next week'
+- tapOn: ${output.wedStrip}
+- scrollUntilVisible:
+    element: 'Add prep'
+- assertVisible: 'QA prep'
+- assertNotVisible: 'PREP:.*'
+- takeScreenshot: 19-journal-add-prep
+- tapOn: 'Add prep'
+- scrollUntilVisible:
+    element: 'Save prep notes'
+- assertVisible: 'PRE-VISIT PREP NOTES & QUESTIONS'
+- tapOn: 'Questions for your clinician.*'
+- inputText: 'Ask about feeding tube timing'
+- takeScreenshot: 19-prep-editor
+- tapOn: 'Save prep notes'
+- extendedWaitUntil:
+    visible: 'PREP: Ask about feeding tube timing'
+    timeout: 15000
+- assertVisible: 'Edit prep'
+- takeScreenshot: 19-prep-saved

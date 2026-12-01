@@ -144,6 +144,15 @@ export type LogAppointmentOutcomeMutation = {
   };
 };
 
+export type SetAppointmentPrepNotesMutationVariables = Exact<{
+  occurrenceId: string | number;
+  prepNotes?: string | null | undefined;
+}>;
+
+export type SetAppointmentPrepNotesMutation = {
+  setAppointmentPrepNotes: { id: string; prepNotes: string | null };
+};
+
 export type UpdateAppointmentMutationVariables = Exact<{
   id: string | number;
   today: string;
@@ -408,7 +417,8 @@ export type JournalScreen_DayViewQuery = {
       outcome: VisitOutcome | null;
       visitSummary: string | null;
       logged: boolean;
-      appointment: { id: string; title: string };
+      prepNotes: string | null;
+      appointment: { id: string; title: string; notes: string | null };
     }>;
     careRoutines: Array<{
       id: string;
@@ -928,6 +938,74 @@ export const LogAppointmentOutcomeDocument = {
 } as unknown as DocumentNode<
   LogAppointmentOutcomeMutation,
   LogAppointmentOutcomeMutationVariables
+>;
+export const SetAppointmentPrepNotesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SetAppointmentPrepNotes' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'occurrenceId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'prepNotes' },
+          },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'setAppointmentPrepNotes' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'occurrenceId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'occurrenceId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'prepNotes' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'prepNotes' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'prepNotes' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SetAppointmentPrepNotesMutation,
+  SetAppointmentPrepNotesMutationVariables
 >;
 export const UpdateAppointmentDocument = {
   kind: 'Document',
@@ -2317,6 +2395,10 @@ export const JournalScreen_DayViewDocument = {
                       },
                       {
                         kind: 'Field',
+                        name: { kind: 'Name', value: 'prepNotes' },
+                      },
+                      {
+                        kind: 'Field',
                         name: { kind: 'Name', value: 'appointment' },
                         selectionSet: {
                           kind: 'SelectionSet',
@@ -2328,6 +2410,10 @@ export const JournalScreen_DayViewDocument = {
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'title' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'notes' },
                             },
                           ],
                         },
