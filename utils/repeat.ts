@@ -33,3 +33,25 @@ export function formatRepeatSummary(rule: RepeatRule): string {
       : '';
   return `${every}${days}${ending}`;
 }
+
+const WEEKDAY_SHORT = (day: string) =>
+  day.charAt(0) + day.slice(1, 3).toLowerCase();
+
+// A care routine's repeat -> its card line: "Every day", "Every Mon, Wed, Fri", "Every 2 weeks on
+// Mon", "Every month". Formatting only.
+export function formatRoutineRepeat(rule: {
+  frequency: RepeatRule['frequency'];
+  interval: number;
+  weekdays: readonly string[];
+}): string {
+  const unit = UNITS[rule.frequency][1];
+  if (rule.frequency === 'WEEKLY' && rule.weekdays.length > 0) {
+    const days = rule.weekdays.map(WEEKDAY_SHORT).join(', ');
+    return rule.interval > 1
+      ? `Every ${rule.interval} weeks on ${days}`
+      : `Every ${days}`;
+  }
+  return rule.interval > 1
+    ? `Every ${rule.interval} ${unit}s`
+    : `Every ${unit}`;
+}
