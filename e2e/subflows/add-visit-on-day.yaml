@@ -1,0 +1,39 @@
+# From the Appointments tab: add a visit titled TITLE on the day CELL (the date picker's cell label,
+# "08 December 2026"; MONTHS after today's month) at 10:00 AM, and save.
+appId: ${APP_ID}
+---
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'Appointment title'
+- inputText: ${TITLE}
+- hideKeyboard
+- tapOn: '[A-Z][a-z]{2} [0-9]+, [0-9]{4}'
+- runFlow:
+    when:
+      true: ${MONTHS >= 1}
+    commands:
+      - tapOn: 'Next month'
+- runFlow:
+    when:
+      true: ${MONTHS < 0}
+    commands:
+      - tapOn: 'Previous month'
+- tapOn: ${CELL}
+- tapOn: 'OK'
+- tapOn: '9:00 AM'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '10'
+      MIN: '00'
+      AMPM: 'AM'
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
