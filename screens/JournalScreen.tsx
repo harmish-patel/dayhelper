@@ -180,7 +180,9 @@ export default function JournalScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView
+        testID="journal-scroll"
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

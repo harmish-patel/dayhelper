@@ -1230,6 +1230,17 @@ describe('JournalScreen medication day note (issue #9)', () => {
     expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
   });
 
+  it('criterion 3: the Journal scroll view lets a tap on "Save note" through while the keyboard is open', async () => {
+    await openToday();
+    await press(riluzoleButton('Add note'));
+
+    // A real keyboard cannot be opened in a unit test. With the default ('never') the first tap only
+    // dismisses the keyboard, so this prop is what the device behaviour depends on.
+    expect(
+      screen.getByTestId('journal-scroll').props.keyboardShouldPersistTaps,
+    ).toBe('handled');
+  });
+
   it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {
     const saved = jest.fn();
     await openToday({ riluzole: NOTE }, [
