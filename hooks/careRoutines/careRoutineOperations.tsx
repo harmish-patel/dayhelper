@@ -57,3 +57,40 @@ export const SET_CARE_ROUTINE_NOTE_MUTATION = graphql(`
     }
   }
 `);
+
+// The dry run behind the add sheet's live line: the same planner as the save, nothing written.
+// Only adds are asked about from the app until editing exists (G26), so `id` is not sent.
+export const PREVIEW_CARE_ROUTINE_CHANGE_QUERY = graphql(`
+  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {
+    previewCareRoutineChange(today: $today, input: $input) {
+      firstChangedDate
+      backfillFrom
+      nextOccurrence
+      today {
+        date
+        timeOfDay
+        logged
+        change
+      }
+    }
+  }
+`);
+
+// Selects the fields the Tasks tab's cards read, so the new card needs no extra request.
+export const CREATE_CARE_ROUTINE_MUTATION = graphql(`
+  mutation CreateCareRoutine($today: Date!, $input: CareRoutineInput!) {
+    createCareRoutine(today: $today, input: $input) {
+      id
+      title
+      category
+      timeOfDay
+      durationMinutes
+      instructions
+      repeat {
+        frequency
+        interval
+        weekdays
+      }
+    }
+  }
+`);
