@@ -200,6 +200,7 @@ type Mutation {
     input: AppointmentInput!
     today: Date!
   ): Appointment!
+  updateMedication(id: ID!, input: MedicationInput!, today: Date!): Medication!
   updatePatient(input: UpdatePatientInput!): Patient!
 }
 
@@ -244,6 +245,7 @@ type Query {
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
   previewMedicationChange(
+    id: ID
     input: MedicationInput!
     today: Date!
   ): MedicationChangePreview!

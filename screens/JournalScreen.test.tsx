@@ -279,6 +279,33 @@ describe('JournalScreen medications card', () => {
     );
   });
 
+  it('criterion 9: a uniform day shows the dose beside the name, times only on the chips', async () => {
+    await renderScreen([dayMock(TODAY, [true, false], [true, false, false])]);
+    await screen.findByText('2/5 taken');
+
+    expect(screen.getByText('10 mg')).toBeOnTheScreen();
+    expect(screen.getByText('7:00 AM')).toBeOnTheScreen();
+    expect(screen.queryByText('7:00 AM · 10 mg')).toBeNull();
+  });
+
+  it('criteria 4 and 9: a day with two doses shows each time with its own dose', async () => {
+    const mixed = dayMock(TODAY, [true, false], [true, false, false]);
+    const baclofen = mixed.result.data.dayView.medications[1];
+    baclofen.doses[1] = doseRow('bac-noon', TODAY, '13:00', '20 mg', false);
+    baclofen.doses[2] = doseRow('bac-pm', TODAY, '19:00', '20 mg', false);
+    await renderScreen([mixed]);
+    await screen.findByText('2/5 taken');
+
+    expect(screen.getByText('7:00 AM · 10 mg')).toBeOnTheScreen();
+    expect(screen.getByText('1:00 PM · 20 mg')).toBeOnTheScreen();
+    expect(screen.getByText('7:00 PM · 20 mg')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Mark Baclofen 1:00 PM 20 mg dose taken'),
+    ).toBeOnTheScreen();
+    // Riluzole's day is uniform: its times stay bare.
+    expect(screen.getByText('8:00 AM')).toBeOnTheScreen();
+  });
+
   it('a past day: unticked doses are missed, with "n missed" / "Missed" tags (story #1 criteria 4 and 5)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),

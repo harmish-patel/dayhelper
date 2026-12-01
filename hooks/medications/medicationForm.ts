@@ -1,5 +1,5 @@
 import type { MedicationCategory, MedicationInput } from '../../gql/graphql';
-import { parseDoseTimes } from '../../utils/date';
+import { formatTimeOfDay, parseDoseTimes } from '../../utils/date';
 
 export const CATEGORY_OPTIONS: {
   value: MedicationCategory;
@@ -47,5 +47,31 @@ export function toMedicationInput(
     instructions: form.instructions.trim() || null,
     scheduleTimes: times,
     startDate: form.startDate,
+  };
+}
+
+// A stored medication, as the edit sheet's form starts: dose times read like "7:00 AM, 1:00 PM",
+// a refill date or prescriber the medication has none of as ''.
+export function formFromMedication(medication: {
+  name: string;
+  dosage: string;
+  category: MedicationCategory;
+  frequencyLabel: string;
+  startDate: string;
+  scheduleTimes: readonly string[];
+  refillDate?: string | null;
+  prescriber?: string | null;
+  instructions?: string | null;
+}): MedicationForm {
+  return {
+    name: medication.name,
+    dosage: medication.dosage,
+    category: medication.category,
+    schedule: medication.frequencyLabel,
+    startDate: medication.startDate,
+    times: medication.scheduleTimes.map(formatTimeOfDay).join(', '),
+    refillDate: medication.refillDate ?? '',
+    prescriber: medication.prescriber ?? '',
+    instructions: medication.instructions ?? '',
   };
 }

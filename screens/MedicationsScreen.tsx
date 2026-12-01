@@ -36,9 +36,11 @@ const CATEGORY_COLORS: Record<Medication['category'], string> = {
 function MedicationCard({
   medication,
   today,
+  onEdit,
 }: {
   medication: Medication;
   today: string;
+  onEdit: () => void;
 }) {
   // A category this app version does not know falls back to the OTHER colour.
   const color = CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER;
@@ -73,6 +75,15 @@ function MedicationCard({
             {medication.dosage} · {medication.frequencyLabel}
           </Text>
         </View>
+        <TouchableOpacity
+          style={styles.editButton}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${medication.name}`}
+          onPress={onEdit}
+        >
+          <Ionicons name="create-outline" size={14} color={colors.primary} />
+          <Text style={styles.editButtonText}>Edit</Text>
+        </TouchableOpacity>
       </View>
 
       <Text style={styles.sectionLabel}>Scheduled times</Text>
@@ -168,9 +179,11 @@ export default function MedicationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
   // slides out, and it stays mounted until the next open.
-  const [sheet, setSheet] = useState<{ key: number; open: boolean } | null>(
-    null,
-  );
+  const [sheet, setSheet] = useState<{
+    key: number;
+    open: boolean;
+    medication?: Medication;
+  } | null>(null);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -182,8 +195,9 @@ export default function MedicationsScreen() {
     }
   }
 
-  function openSheet() {
-    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true }));
+  // Without a medication the sheet adds one; with one it edits it.
+  function openSheet(medication?: Medication) {
+    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true, medication }));
   }
   const closeSheet = () =>
     setSheet((prev) => (prev ? { ...prev, open: false } : prev));
@@ -218,7 +232,11 @@ export default function MedicationsScreen() {
         data={medications}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <MedicationCard medication={item} today={today} />
+          <MedicationCard
+            medication={item}
+            today={today}
+            onEdit={() => openSheet(item)}
+          />
         )}
         contentContainerStyle={styles.listContent}
         refreshControl={
@@ -237,7 +255,7 @@ export default function MedicationsScreen() {
             <TouchableOpacity
               style={styles.addButton}
               accessibilityRole="button"
-              onPress={openSheet}
+              onPress={() => openSheet()}
             >
               <Ionicons name="add" size={16} color={colors.primary} />
               <Text style={styles.addButtonText}>Add medication</Text>
@@ -250,6 +268,7 @@ export default function MedicationsScreen() {
         <MedicationSheet
           key={sheet.key}
           visible={sheet.open}
+          medication={sheet.medication}
           onClose={closeSheet}
         />
       ) : null}
@@ -258,6 +277,22 @@ export default function MedicationsScreen() {
 }
 
 const styles = StyleSheet.create({
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  editButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
+  },
   screen: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: 16 },
   header: { marginBottom: 4 },

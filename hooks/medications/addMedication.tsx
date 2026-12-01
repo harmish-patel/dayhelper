@@ -1,10 +1,15 @@
 // The add-medication documents, in a .tsx file because codegen.ts only scans `**/*.tsx`.
 import { graphql } from '../../gql';
 
-// The dry run behind the sheet's live line: the same planner as the save, nothing written.
+// The dry run behind the sheet's live line: the same planner as the save, nothing written. With
+// `id` it is a dry run of editing that medication; without, of adding one.
 export const PREVIEW_MEDICATION_CHANGE_QUERY = graphql(`
-  query PreviewMedicationChange($today: Date!, $input: MedicationInput!) {
-    previewMedicationChange(today: $today, input: $input) {
+  query PreviewMedicationChange(
+    $today: Date!
+    $id: ID
+    $input: MedicationInput!
+  ) {
+    previewMedicationChange(today: $today, id: $id, input: $input) {
       firstChangedDate
       backfillFrom
       today {
@@ -41,6 +46,24 @@ export const PHYSICIAN_QUERY = graphql(`
     myPatient {
       id
       physicianName
+    }
+  }
+`);
+
+// The save of the edit sheet: the stored medication comes back with the fields the list reads.
+export const UPDATE_MEDICATION_MUTATION = graphql(`
+  mutation UpdateMedication($id: ID!, $today: Date!, $input: MedicationInput!) {
+    updateMedication(id: $id, today: $today, input: $input) {
+      id
+      name
+      category
+      dosage
+      frequencyLabel
+      scheduleTimes
+      startDate
+      instructions
+      refillDate
+      prescriber
     }
   }
 `);

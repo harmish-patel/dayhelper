@@ -43,10 +43,12 @@ function addDays(base: Date, offset: number): Date {
 }
 
 // The dose that applied on the day, from that day's stored rows (a past day shows the dose it had
-// then, not the medication's current one). A dose change starts on a new day, so every row of a
-// day carries the same dosage; a medication is listed only when it has at least one row.
-function dosageOnDay(doses: readonly { dosage: string }[]): string {
-  return doses[0]?.dosage ?? '';
+// then, not the medication's current one). Usually every row of a day carries the same dosage,
+// shown beside the name; on the day of a dose change the rows differ, and then each time shows its
+// own dose (null here). A medication is listed only when it has at least one row.
+function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
+  const first = doses[0]?.dosage ?? '';
+  return doses.every((dose) => dose.dosage === first) ? first : null;
 }
 
 export default function JournalScreen() {
@@ -321,7 +323,7 @@ export default function JournalScreen() {
                           {item.medication.name}
                         </Text>
                         <Text style={styles.medDosage}>
-                          {dosageOnDay(item.doses)}
+                          {dosageOnDay(item.doses) ?? ''}
                         </Text>
                         {missedCount > 0 && (
                           <View style={styles.missedTag}>
@@ -337,9 +339,13 @@ export default function JournalScreen() {
                         {item.doses.map((dose) => (
                           <DoseChip
                             key={dose.id}
-                            label={formatTimeOfDay(dose.timeOfDay)}
+                            label={
+                              dosageOnDay(item.doses) === null
+                                ? `${formatTimeOfDay(dose.timeOfDay)} · ${dose.dosage}`
+                                : formatTimeOfDay(dose.timeOfDay)
+                            }
                             state={doseState(dose.taken)}
-                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
+                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)}${dosageOnDay(item.doses) === null ? ` ${dose.dosage}` : ''} dose ${dose.taken ? 'not taken' : 'taken'}`}
                             onPress={() =>
                               setDoseTaken({ dose, taken: !dose.taken })
                             }

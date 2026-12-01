@@ -12,20 +12,27 @@ import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
-import type { PreviewMedicationChangeQuery } from '../gql/graphql';
+import type { MedicationsTab_ListQuery } from '../gql/graphql';
+import {
+  editLine,
+  NO_CHANGE_YET,
+  startLine,
+} from '../hooks/medications/medicationEditLine';
 import {
   CATEGORY_OPTIONS,
+  formFromMedication,
   toMedicationInput,
   type MedicationForm,
 } from '../hooks/medications/medicationForm';
 import { useCreateMedication } from '../hooks/medications/useCreateMedication';
+import { useUpdateMedication } from '../hooks/medications/useUpdateMedication';
 import { usePhysicianName } from '../hooks/medications/usePhysicianName';
 import { usePreviewMedicationChange } from '../hooks/medications/usePreviewMedicationChange';
 import { badUserInputMessage } from '../utils/apolloErrors';
 import {
   formatDate,
-  formatTimeOfDay,
   parseDate,
   parseDoseTimes,
   toISODateString,
@@ -40,84 +47,92 @@ import {
 } from '../ui';
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
+export const EDIT_SAVE_ERROR = 'Could not save these changes. Try again.';
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 
-type Preview = PreviewMedicationChangeQuery['previewMedicationChange'];
-
-const WEEKDAY_DATE = {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-} as const;
-const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
-
-// The live line above the name: what saving now would do, from the server's dry run of the same
-// rule the save uses. Null until the dry run has answered.
-export function startLine(
-  startDate: string,
-  today: string,
-  preview: Preview | undefined,
-): string | null {
-  if (!preview) return null;
-  if (startDate === today) {
-    const first = preview.today[0];
-    return first
-      ? `Starts today: the ${formatTimeOfDay(first.timeOfDay)} dose is the first one.`
-      : 'Starts today.';
-  }
-  const start = `Starts ${formatDate(startDate, WEEKDAY_DATE)}.`;
-  if (startDate > today) return `${start} Nothing changes before then.`;
-  if (preview.backfillFrom) {
-    return `${start} Doses from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as not taken until you tick them.`;
-  }
-  return start;
-}
+export type EditableMedication =
+  MedicationsTab_ListQuery['medications'][number];
 
 type Props = {
   visible: boolean;
   onClose: () => void;
+  // The medication to edit; without it the sheet adds one.
+  medication?: EditableMedication;
 };
 
 type DateField = 'startDate' | 'refillDate';
 
-// The add-medication form, shown as a bottom sheet. The caller gives it a fresh `key` each time
-// it opens, so the fields start from the defaults every time.
-export default function MedicationSheet({ visible, onClose }: Props) {
+// The add and edit form, shown as a bottom sheet. The caller gives it a fresh `key` each time it
+// opens, so the fields start from the defaults (or the medication) every time.
+export default function MedicationSheet({
+  visible,
+  onClose,
+  medication,
+}: Props) {
   const today = toISODateString(new Date());
-  const physicianName = usePhysicianName(!visible);
-  const { createMedication, saving } = useCreateMedication();
+  const editing = medication !== undefined;
+  const physicianName = usePhysicianName(!visible || editing);
+  const { createMedication, saving: creating } = useCreateMedication();
+  const { updateMedication, saving: updating } = useUpdateMedication();
+  const saving = creating || updating;
 
-  const [form, setForm] = useState<MedicationForm>({
-    name: '',
-    dosage: '',
-    category: 'SYMPTOM_MANAGEMENT',
-    schedule: 'Once daily',
-    startDate: today,
-    times: '8:00 AM',
-    refillDate: '',
-    prescriber: '',
-    instructions: '',
-  });
-  // The prescriber starts as the profile's physician; once the user types, their text wins (an
-  // empty field stays empty and is saved as "Care team").
-  const [prescriberEdited, setPrescriberEdited] = useState(false);
+  const [form, setForm] = useState<MedicationForm>(() =>
+    medication
+      ? formFromMedication(medication)
+      : {
+          name: '',
+          dosage: '',
+          category: 'SYMPTOM_MANAGEMENT',
+          schedule: 'Once daily',
+          startDate: today,
+          times: '8:00 AM',
+          refillDate: '',
+          prescriber: '',
+          instructions: '',
+        },
+  );
+  // The prescriber of a new medication starts as the profile's physician; once the user types,
+  // their text wins (an empty field stays empty and is saved as "Care team"). An edit starts from
+  // the medication's own.
+  const [prescriberEdited, setPrescriberEdited] = useState(editing);
   const prescriber = prescriberEdited ? form.prescriber : physicianName;
   const [pickerFor, setPickerFor] = useState<DateField | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const timesError = parseDoseTimes(form.times).error;
   const input = toMedicationInput({ ...form, prescriber });
+  // An edit of a medication with past days keeps its start date, shown as "From today".
+  const fromToday = medication
+    ? hasHistory(medication.startDate, today)
+    : false;
+  const original = medication
+    ? toMedicationInput(formFromMedication(medication))
+    : null;
+  // Nothing differs from the stored medication: nothing to ask the server.
+  const unchanged =
+    original !== null &&
+    input !== null &&
+    JSON.stringify(input) === JSON.stringify(original);
   const {
     preview,
     error: previewError,
     pending,
-  } = usePreviewMedicationChange(input, !visible);
+  } = usePreviewMedicationChange(input, !visible || unchanged, medication?.id);
 
-  const line = previewError
-    ? (badUserInputMessage(previewError) ?? PREVIEW_ERROR)
-    : startLine(form.startDate, today, preview);
-  const canSave = form.name.trim() !== '' && !timesError && !saving && !pending;
+  const line = unchanged
+    ? NO_CHANGE_YET
+    : previewError
+      ? (badUserInputMessage(previewError) ?? PREVIEW_ERROR)
+      : original && input
+        ? editLine(input, original, today, preview)
+        : startLine(form.startDate, today, preview);
+  const canSave =
+    form.name.trim() !== '' &&
+    !timesError &&
+    !saving &&
+    !pending &&
+    !(editing && unchanged);
 
   function update(changes: Partial<MedicationForm>) {
     setError(null);
@@ -128,11 +143,14 @@ export default function MedicationSheet({ visible, onClose }: Props) {
     if (!input || !canSave) return;
     setError(null);
     try {
-      await createMedication(input);
+      if (medication) await updateMedication(medication.id, input);
+      else await createMedication(input);
       onClose();
     } catch (err) {
       console.error(err);
-      setError(badUserInputMessage(err) ?? SAVE_ERROR);
+      setError(
+        badUserInputMessage(err) ?? (editing ? EDIT_SAVE_ERROR : SAVE_ERROR),
+      );
     }
   }
 
@@ -167,12 +185,12 @@ export default function MedicationSheet({ visible, onClose }: Props) {
       visible={visible}
       onClose={handleClose}
       eyebrow="PRESCRIPTION REGIMEN"
-      title="Add medication"
+      title={editing ? 'Edit prescription' : 'Add medication'}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
-            label="Save medication"
+            label={editing ? 'Save changes' : 'Save medication'}
             variant="primary"
             onPress={handleSubmit}
             disabled={!canSave}
@@ -242,17 +260,28 @@ export default function MedicationSheet({ visible, onClose }: Props) {
         placeholder="e.g. Twice daily"
       />
 
-      <Text style={styles.label}>STARTS</Text>
-      <TouchableOpacity
-        style={styles.input}
-        accessibilityRole="button"
-        accessibilityLabel="Start date"
-        onPress={() => openPicker('startDate')}
-      >
-        <Text style={styles.valueText}>
-          {formatDate(form.startDate, FIELD_DATE)}
-        </Text>
-      </TouchableOpacity>
+      {fromToday ? (
+        <>
+          <Text style={styles.label}>EFFECTIVE FROM</Text>
+          <View style={styles.input}>
+            <Text style={styles.valueText}>From today</Text>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>STARTS</Text>
+          <TouchableOpacity
+            style={styles.input}
+            accessibilityRole="button"
+            accessibilityLabel="Start date"
+            onPress={() => openPicker('startDate')}
+          >
+            <Text style={styles.valueText}>
+              {formatDate(form.startDate, FIELD_DATE)}
+            </Text>
+          </TouchableOpacity>
+        </>
+      )}
 
       <Text style={styles.label}>DOSE TIMES · COMMA SEPARATED</Text>
       <TextInput
