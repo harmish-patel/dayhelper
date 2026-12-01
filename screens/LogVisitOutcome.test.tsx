@@ -219,13 +219,22 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.getByText('Original pre-visit prep notes')).toBeOnTheScreen();
     expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Attended', selected: true }),
+      screen.getByRole('button', {
+        name: 'Visit outcome: Attended',
+        selected: true,
+      }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Cancelled', selected: false }),
+      screen.getByRole('button', {
+        name: 'Visit outcome: Cancelled',
+        selected: false,
+      }),
     ).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Missed', selected: false }),
+      screen.getByRole('button', {
+        name: 'Visit outcome: Missed',
+        selected: false,
+      }),
     ).toBeOnTheScreen();
     expect(
       screen.getByText('POST-VISIT SUMMARY & TAKEAWAYS'),
@@ -249,16 +258,22 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       'Note why the visit did not occur and whether it needs to be rebooked...';
     expect(screen.getByPlaceholderText(attendedPlaceholder)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancelled' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Visit outcome: Cancelled' }),
+    );
     expect(screen.getByPlaceholderText(notHeldPlaceholder)).toBeOnTheScreen();
     expect(
       screen.queryByPlaceholderText(attendedPlaceholder),
     ).not.toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Attended' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Visit outcome: Attended' }),
+    );
     expect(screen.getByPlaceholderText(attendedPlaceholder)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Missed' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Visit outcome: Missed' }),
+    );
     expect(screen.getByPlaceholderText(notHeldPlaceholder)).toBeOnTheScreen();
   });
 
@@ -324,6 +339,33 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.getByText('Liver enzymes normal.')).toBeOnTheScreen();
   });
 
+  it('criterion 6: editing the summary of a visit that has no outcome keeps the outcome empty', async () => {
+    const calls: Saved[] = [];
+    await renderScreen(
+      server({
+        upcoming: [],
+        stored: { outcome: null, visitSummary: 'Only a note.' },
+        calls,
+      }),
+    );
+    await fireEvent.press(await screen.findByText('Past appointments'));
+    await fireEvent.press(screen.getByText('Edit visit log'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Visit summary'),
+      'A longer note.',
+    );
+
+    await fireEvent.press(screen.getByText('Save visit summary'));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toEqual(
+      expect.objectContaining({
+        outcome: null,
+        visitSummary: 'A longer note.',
+      }),
+    );
+  });
+
   it('criterion 5: a past visit with nothing logged says "Log outcome & summary", and Missed shows a Missed chip, drops "Needs outcome log" and reads "Edit visit log"', async () => {
     const calls: Saved[] = [];
     await renderScreen(
@@ -337,7 +379,9 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.getByText('Needs outcome log')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByText('Log outcome & summary'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Missed' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Visit outcome: Missed' }),
+    );
     await fireEvent.press(screen.getByText('Save visit summary'));
 
     expect(await screen.findByText('Missed')).toBeOnTheScreen();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -67,21 +67,30 @@ type Props = {
 // entered.
 export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
   const { logVisitOutcome, saving } = useLogVisitOutcome();
-  const [outcome, setOutcome] = useState<VisitOutcome>(
-    visit.outcome ?? 'ATTENDED',
+  // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
+  // user picks one, so editing its summary never sets one.
+  const [outcome, setOutcome] = useState<VisitOutcome | null>(
+    visit.outcome ?? (visit.visitSummary?.trim() ? null : 'ATTENDED'),
   );
+  const savingRef = useRef(false);
   const [summary, setSummary] = useState(visit.visitSummary ?? '');
   const [error, setError] = useState<string | null>(null);
   const notHeld = isClosedWithoutVisit(outcome);
   const prepNotes = visit.prepNotes ?? visit.appointment.notes;
 
   async function handleSave() {
-    if (saving) return;
+    if (savingRef.current) return;
+    savingRef.current = true;
     setError(null);
-    const saved = await logVisitOutcome(
-      { occurrenceId: visit.id, outcome, visitSummary: summary },
-      'appointments',
-    );
+    let saved = false;
+    try {
+      saved = await logVisitOutcome(
+        { occurrenceId: visit.id, outcome, visitSummary: summary },
+        'appointments',
+      );
+    } finally {
+      savingRef.current = false;
+    }
     if (saved) onClose();
     else setError(VISIT_SAVE_ERROR);
   }
@@ -163,7 +172,9 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
               outcome === value && styles.outcomeOptionSelected,
             ]}
             onPress={() => setOutcome(value)}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
+            accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
             accessibilityState={{ selected: outcome === value }}
           >
             <Text
@@ -205,7 +216,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
 
 const styles = StyleSheet.create({
   locked: {
-    backgroundColor: 'rgba(230, 226, 218, 0.35)',
+    backgroundColor: colors.mutedTint,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.xl,
@@ -264,12 +275,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 10,
+    minHeight: 48,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   outcomeOptionSelected: {
     borderColor: colors.primary,
-    backgroundColor: 'rgba(45, 90, 107, 0.1)',
+    backgroundColor: colors.primaryTint,
   },
   outcomeText: {
     fontFamily: fonts.sansMedium,

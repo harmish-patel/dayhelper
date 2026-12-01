@@ -24,7 +24,7 @@ export const VISIT_OUTCOME_CHIP_COLORS: Record<
   VisitOutcome,
   { background: string; color: string }
 > = {
-  ATTENDED: { background: 'rgba(74, 155, 138, 0.1)', color: colors.accent },
+  ATTENDED: { background: colors.accentTint, color: colors.accent },
   CANCELLED: { background: colors.muted, color: colors.mutedForeground },
-  MISSED: { background: 'rgba(192, 57, 43, 0.1)', color: colors.destructive },
+  MISSED: { background: colors.destructiveTint, color: colors.destructive },
 };

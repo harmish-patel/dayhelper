@@ -15,6 +15,14 @@ export const colors = {
   border: 'rgba(26, 31, 46, 0.12)',
   inputBackground: '#EEEAE3',
   backdrop: 'rgba(26, 31, 46, 0.45)',
+  // Orange for "needs attention" chips, and soft tints of the colours above for chip and
+  // selected-option backgrounds.
+  warning: '#9A582C',
+  warningTint: 'rgba(232, 168, 124, 0.2)',
+  primaryTint: 'rgba(45, 90, 107, 0.1)',
+  accentTint: 'rgba(74, 155, 138, 0.1)',
+  destructiveTint: 'rgba(192, 57, 43, 0.1)',
+  mutedTint: 'rgba(230, 226, 218, 0.35)',
 } as const;
 
 // Loaded by useAppFonts (ui/fonts.ts); the keys are the registered font family names.

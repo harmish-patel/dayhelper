@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -22,9 +22,6 @@ import { colors, fonts, labelText, radii } from '../ui';
 
 export type JournalVisit =
   JournalScreen_DayViewQuery['dayView']['appointments'][number];
-
-const ORANGE_TEXT = '#9A582C';
-const ORANGE_BACKGROUND = 'rgba(232, 168, 124, 0.2)';
 
 // The summary editor's wording: takeaways after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {
@@ -68,8 +65,8 @@ export default function JournalAppointmentsCard({
   const pill = isFuture
     ? { background: colors.muted, color: colors.mutedForeground }
     : allLogged
-      ? { background: 'rgba(74, 155, 138, 0.15)', color: colors.accent }
-      : { background: ORANGE_BACKGROUND, color: ORANGE_TEXT };
+      ? { background: colors.accentTint, color: colors.accent }
+      : { background: colors.warningTint, color: colors.warning };
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
@@ -125,6 +122,11 @@ function VisitRow({
   );
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // One save at a time per visit: each save sends the other field's current value, so two saves
+  // in flight could write one field back to its old value. A ref, so a double tap in the same
+  // render is caught too.
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
   const outcome = pending ? pending.value : visit.outcome;
@@ -134,17 +136,30 @@ function VisitRow({
   const notHeld = isClosedWithoutVisit(outcome);
 
   async function pressOutcome(value: VisitOutcome) {
-    if (pending) return;
+    if (busyRef.current) return;
     const next = outcome === value ? null : value;
     setError(null);
     setPending({ value: next });
-    const saved = await onLog({
-      occurrenceId: visit.id,
-      outcome: next,
-      visitSummary: visit.visitSummary ?? null,
-    });
+    const saved = await locked(() =>
+      onLog({
+        occurrenceId: visit.id,
+        outcome: next,
+        visitSummary: visit.visitSummary ?? null,
+      }),
+    );
     setPending(null);
     if (!saved) setError(VISIT_SAVE_ERROR);
+  }
+
+  async function locked(save: () => Promise<boolean>): Promise<boolean> {
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      return await save();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
 
   return (
@@ -175,9 +190,9 @@ function VisitRow({
             ) : null}
             {!isFuture && !logged ? (
               <View
-                style={[styles.chip, { backgroundColor: ORANGE_BACKGROUND }]}
+                style={[styles.chip, { backgroundColor: colors.warningTint }]}
               >
-                <Text style={[styles.chipText, { color: ORANGE_TEXT }]}>
+                <Text style={[styles.chipText, { color: colors.warning }]}>
                   {isToday ? 'Today · Log outcome' : 'Outcome unlogged'}
                 </Text>
               </View>
@@ -204,8 +219,11 @@ function VisitRow({
                     },
                   ]}
                   onPress={() => pressOutcome(value)}
+                  disabled={busy}
+                  hitSlop={{ top: 4, bottom: 4 }}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
+                  accessibilityState={{ selected: active, disabled: busy }}
                 >
                   <Text
                     style={[
@@ -223,7 +241,7 @@ function VisitRow({
             <TouchableOpacity
               style={styles.summaryButton}
               onPress={() => setEditing(!editing)}
-              hitSlop={8}
+              hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="button"
             >
               <Ionicons
@@ -260,11 +278,14 @@ function VisitRow({
           note={summary}
           onCancel={() => setEditing(false)}
           onSave={async (text) => {
-            const saved = await onLog({
-              occurrenceId: visit.id,
-              outcome: visit.outcome,
-              visitSummary: text,
-            });
+            if (busyRef.current) return 'failed';
+            const saved = await locked(() =>
+              onLog({
+                occurrenceId: visit.id,
+                outcome: visit.outcome,
+                visitSummary: text,
+              }),
+            );
             if (!saved) return 'failed';
             setEditing(false);
             return 'saved';
@@ -294,7 +315,7 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: fonts.mono, fontSize: 12 },
   empty: {
     fontSize: 13,
-    color: '#888',
+    color: colors.mutedForeground,
     fontStyle: 'italic',
     marginTop: 10,
   },
@@ -305,7 +326,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: 'rgba(230, 226, 218, 0.3)',
+    backgroundColor: colors.mutedTint,
   },
   visitHeader: {
     flexDirection: 'row',
@@ -332,15 +353,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
   },
   outcomeButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
     backgroundColor: colors.card,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
   },
   outcomeText: {
     fontFamily: fonts.mono,
@@ -349,14 +371,14 @@ const styles = StyleSheet.create({
   },
   summaryButton: {
     marginLeft: 'auto',
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.md,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
   },
   summaryButtonText: {
     fontFamily: fonts.mono,

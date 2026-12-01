@@ -36,9 +36,6 @@ type UpcomingVisit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
 type PastVisit = PastAppointmentsQuery['pastAppointmentOccurrences'][number];
 type Mode = 'upcoming' | 'past';
 
-const ORANGE_TEXT = '#9A582C';
-const ORANGE_BACKGROUND = 'rgba(232, 168, 124, 0.2)';
-
 const MODALITY_LABELS = {
   IN_PERSON: 'In-person',
   TELEHEALTH: 'Telehealth',
@@ -268,8 +265,8 @@ function PastCard({
             {visit.needsOutcome ? (
               <Chip
                 label="Needs outcome log"
-                background={ORANGE_BACKGROUND}
-                color={ORANGE_TEXT}
+                background={colors.warningTint}
+                color={colors.warning}
               />
             ) : visit.outcome ? (
               <Chip
@@ -281,7 +278,7 @@ function PastCard({
             {isToday ? (
               <Chip
                 label="Logged today"
-                background="rgba(45, 90, 107, 0.1)"
+                background={colors.primaryTint}
                 color={colors.primary}
               />
             ) : null}
@@ -672,13 +669,17 @@ const styles = StyleSheet.create({
   },
   bannerTag: {
     alignSelf: 'flex-start',
-    backgroundColor: ORANGE_BACKGROUND,
+    backgroundColor: colors.warningTint,
     borderRadius: 12,
     paddingVertical: 2,
     paddingHorizontal: 8,
     marginTop: 6,
   },
-  bannerTagText: { fontFamily: fonts.mono, fontSize: 11, color: ORANGE_TEXT },
+  bannerTagText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.warning,
+  },
   bannerBody: {
     fontFamily: fonts.sans,
     fontSize: 12,
