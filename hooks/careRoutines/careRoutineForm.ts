@@ -76,6 +76,10 @@ export function selectedWeekdays(form: CareRoutineForm): Weekday[] {
   return form.weekdays ?? [weekdayOfDate(form.startDate)];
 }
 
+// Largest accepted values: keeps the numbers inside GraphQL Int and finite.
+export const MAX_DURATION_MINUTES = 1440;
+export const MAX_INTERVAL = 365;
+
 // Only digits are kept in the duration and interval fields.
 export function digitsOnly(text: string): string {
   return text.replace(/\D/g, '');
@@ -98,9 +102,16 @@ export function toCareRoutineInput(
   form: CareRoutineForm,
 ): CareRoutineInput | null {
   const interval = Number(form.interval);
-  if (!Number.isInteger(interval) || interval < 1) return null;
+  if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL)
+    return null;
   const duration = form.duration === '' ? null : Number(form.duration);
-  if (duration !== null && duration < 1) return null;
+  if (
+    duration !== null &&
+    (!Number.isInteger(duration) ||
+      duration < 1 ||
+      duration > MAX_DURATION_MINUTES)
+  )
+    return null;
   let text: { title: string; instructions: string | null };
   try {
     text = normalizeCareRoutineInput({

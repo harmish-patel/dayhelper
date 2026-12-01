@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client/react';
 
 import type { CareRoutineInput } from '../../gql/graphql';
-import { toISODateString } from '../../utils/date';
 import { PREVIEW_CARE_ROUTINE_CHANGE_QUERY } from './careRoutineOperations';
 
 const DEBOUNCE_MS = 250;
@@ -16,6 +15,7 @@ const DEBOUNCE_MS = 250;
 // everything back (the sheet is closed).
 export function usePreviewCareRoutineChange(
   input: CareRoutineInput | null,
+  today: string,
   skip = false,
 ) {
   const key = input ? JSON.stringify(input) : null;
@@ -30,7 +30,7 @@ export function usePreviewCareRoutineChange(
 
   const { data, error, loading } = useQuery(PREVIEW_CARE_ROUTINE_CHANGE_QUERY, {
     variables: {
-      today: toISODateString(new Date()),
+      today,
       input: settled as CareRoutineInput,
     },
     skip: !settled || skip,

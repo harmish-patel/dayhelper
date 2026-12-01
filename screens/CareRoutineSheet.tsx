@@ -58,8 +58,10 @@ type PickerField = 'startDate' | 'time';
 // The add form for a care routine, shown as a bottom sheet. The caller gives it a fresh `key`
 // each time it opens, so the fields start from the defaults every time.
 export default function CareRoutineSheet({ visible, onClose }: Props) {
-  const today = toISODateString(new Date());
-  const { createCareRoutine, saving } = useCreateCareRoutine();
+  // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
+  // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
+  const [today] = useState(() => toISODateString(new Date()));
+  const { createCareRoutine, saving } = useCreateCareRoutine(today);
   const [form, setForm] = useState<CareRoutineForm>(() => initialForm(today));
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
     preview,
     error: previewError,
     pending,
-  } = usePreviewCareRoutineChange(input, !visible);
+  } = usePreviewCareRoutineChange(input, today, !visible);
   const refused = previewError ? badUserInputMessage(previewError) : null;
   const line = previewError
     ? (refused ?? PREVIEW_ERROR)

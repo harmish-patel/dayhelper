@@ -379,6 +379,49 @@ describe('add care routine (issue #14)', () => {
     expect(screen.queryByText('QA Cancelled')).not.toBeOnTheScreen();
   });
 
+  it('criterion 12: a duration or interval beyond the cap (or absurdly long) cannot be saved', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(titleField(), 'QA Huge');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '99999999999',
+    );
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(true));
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '9'.repeat(400),
+    );
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(true));
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '1440',
+    );
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+
+    await fireEvent.changeText(screen.getByLabelText('Repeat every'), '366');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(true));
+  });
+
+  it('criterion 13: the X and the dimmed area close the sheet and add nothing', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(titleField(), 'QA X');
+    await fireEvent.press(screen.getByLabelText('Close'));
+    await waitFor(() =>
+      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+    );
+
+    await openSheet();
+    await fireEvent.press(screen.getByTestId('sheet-backdrop'));
+    await waitFor(() =>
+      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+    );
+    expect(saved).toHaveLength(0);
+  });
+
   it('criterion 14: with the network down the line and the save say so, and the sheet stays', async () => {
     await renderScreen();
     await openSheet();
