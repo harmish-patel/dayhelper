@@ -1,0 +1,577 @@
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from '@react-native-community/datetimepicker';
+// Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
+import {
+  FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH,
+  functionalAssessmentTotal,
+  FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
+} from '@alsli-lite/shared/dist/alsfrs/assessment';
+
+import { useAlsfrsVisits } from '../hooks/alsfrs/useAlsfrsVisits';
+import { useCreateFunctionalAssessment } from '../hooks/alsfrs/useCreateFunctionalAssessment';
+import { formatDate, parseDate, toISODateString } from '../utils/date';
+import {
+  BottomSheet,
+  SheetButton,
+  colors,
+  fonts,
+  labelText,
+  radii,
+} from '../ui';
+
+type DomainKey = 'bulbar' | 'fineMotor' | 'grossMotor' | 'respiratory';
+export type DomainScores = Record<DomainKey, number>;
+
+// The newest entry, which the sheet starts from.
+export type LatestAssessment = DomainScores & { assessmentDate: string };
+
+const DOMAINS: {
+  key: DomainKey;
+  label: string;
+  subtitle: string;
+  color: string;
+}[] = [
+  {
+    key: 'bulbar',
+    label: 'Bulbar',
+    subtitle: 'Speech, salivation & swallowing',
+    color: '#2D5A6B',
+  },
+  {
+    key: 'fineMotor',
+    label: 'Fine Motor',
+    subtitle: 'Handwriting, utensils & dressing',
+    color: '#4A9B8A',
+  },
+  {
+    key: 'grossMotor',
+    label: 'Gross Motor',
+    subtitle: 'Turning in bed, walking & stairs',
+    color: '#7EB8A8',
+  },
+  {
+    key: 'respiratory',
+    label: 'Respiratory',
+    subtitle: 'Breathing, orthopnea & BiPAP use',
+    color: '#E8A87C',
+  },
+];
+
+const OTHER = 'other';
+const OTHER_LABEL = 'Other clinic visit / after-visit summary';
+const SAVE_ERROR = 'Could not save these scores. Try again.';
+const LABEL_ERROR = 'Enter the clinic or provider for this visit.';
+
+const SHORT = { month: 'short', day: 'numeric' } as const;
+const SHORT_YEAR = { month: 'short', day: 'numeric', year: 'numeric' } as const;
+
+function signed(delta: number): string {
+  return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
+}
+
+type Props = {
+  visible: boolean;
+  latest: LatestAssessment | null;
+  onClose: () => void;
+};
+
+// "Update scores after a visit": enters the four domain totals from an after-visit summary and
+// links them to the visit. The caller gives it a fresh `key` each time it opens, so it starts
+// from the newest entry every time. A failed save keeps the sheet open with what was entered.
+export default function AlsfrsCheckinSheet({
+  visible,
+  latest,
+  onClose,
+}: Props) {
+  const today = toISODateString(new Date());
+  // Stay enabled after the first open: `visible` turns false during the slide-out and the list
+  // must not vanish then.
+  const [opened, setOpened] = useState(visible);
+  if (visible && !opened) setOpened(true);
+  const { visits } = useAlsfrsVisits(today, !opened);
+  const { create, saving } = useCreateFunctionalAssessment();
+  const savingRef = useRef(false);
+
+  const [scores, setScores] = useState<DomainScores>({
+    bulbar: latest?.bulbar ?? 0,
+    fineMotor: latest?.fineMotor ?? 0,
+    grossMotor: latest?.grossMotor ?? 0,
+    respiratory: latest?.respiratory ?? 0,
+  });
+  // Until the user picks, the newest visit is chosen (or "Other" when there is none).
+  const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const [dateOverride, setDateOverride] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
+  const [customLabel, setCustomLabel] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const selectedKey = chosenKey ?? visits[0]?.key ?? OTHER;
+  const selectedVisit = visits.find((v) => v.key === selectedKey) ?? null;
+  const date = dateOverride ?? selectedVisit?.date ?? today;
+
+  const total = functionalAssessmentTotal(scores);
+  const previous = latest ? functionalAssessmentTotal(latest) : null;
+  const totalDelta = previous === null ? null : total - previous;
+
+  function visitText(visit: { date: string; label: string }) {
+    const when =
+      visit.date === today
+        ? `Today (${formatDate(visit.date, SHORT)})`
+        : formatDate(visit.date, SHORT);
+    return `${when} — ${visit.label}`;
+  }
+
+  function setScore(key: DomainKey, value: number) {
+    setScores((prev) => ({ ...prev, [key]: Math.max(0, Math.min(12, value)) }));
+  }
+
+  function chooseVisit(key: string) {
+    setChosenKey(key);
+    setDateOverride(null);
+    setListOpen(false);
+  }
+
+  function openPicker() {
+    const value = parseDate(date);
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value,
+        mode: 'date',
+        maximumDate: new Date(),
+        onValueChange: (_event, picked) =>
+          setDateOverride(toISODateString(picked)),
+      });
+    } else {
+      setShowPicker(true);
+    }
+  }
+
+  async function handleSave() {
+    if (savingRef.current) return;
+    const label = selectedVisit ? selectedVisit.label : customLabel.trim();
+    if (!label) {
+      setError(LABEL_ERROR);
+      return;
+    }
+    savingRef.current = true;
+    setError(null);
+    let result;
+    try {
+      result = await create({
+        assessmentDate: date,
+        ...scores,
+        visitLabel: label,
+        appointmentId: selectedVisit?.appointmentId ?? null,
+        appointmentDate: selectedVisit?.date ?? null,
+        notes,
+      });
+    } finally {
+      savingRef.current = false;
+    }
+    if (result === 'saved') onClose();
+    else if (result === 'duplicate')
+      setError(
+        `There is already an entry for ${formatDate(date, SHORT_YEAR)}. Edit that entry instead.`,
+      );
+    else setError(SAVE_ERROR);
+  }
+
+  // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
+  function handleClose() {
+    if (saving) return;
+    onClose();
+  }
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={handleClose}
+      eyebrow="ALSFRS-R POST-VISIT CHECK-IN"
+      title="Update scores after a visit"
+      footer={
+        <>
+          <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
+          <SheetButton
+            label="Save post-visit scores"
+            variant="primary"
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : undefined}
+          </SheetButton>
+        </>
+      }
+    >
+      <Text style={styles.label}>CLINIC VISIT</Text>
+      <TouchableOpacity
+        style={styles.select}
+        onPress={() => setListOpen((open) => !open)}
+        accessibilityRole="button"
+        accessibilityLabel="Clinic visit"
+      >
+        <Text style={styles.selectText} numberOfLines={1}>
+          {selectedVisit ? visitText(selectedVisit) : OTHER_LABEL}
+        </Text>
+        <Ionicons
+          name={listOpen ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={colors.mutedForeground}
+        />
+      </TouchableOpacity>
+      {listOpen && (
+        <View style={styles.options}>
+          {[
+            ...visits.map((v) => ({ key: v.key, text: visitText(v) })),
+            { key: OTHER, text: OTHER_LABEL },
+          ].map((option) => (
+            <TouchableOpacity
+              key={option.key}
+              style={[
+                styles.option,
+                option.key === selectedKey && styles.optionSelected,
+              ]}
+              onPress={() => chooseVisit(option.key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: option.key === selectedKey }}
+            >
+              <Text style={styles.optionText}>{option.text}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      <Text style={styles.label}>VISIT DATE</Text>
+      <TouchableOpacity
+        style={styles.select}
+        onPress={openPicker}
+        accessibilityRole="button"
+        accessibilityLabel="Visit date"
+      >
+        <Text style={styles.selectText}>{formatDate(date, SHORT_YEAR)}</Text>
+        <Ionicons
+          name="calendar-outline"
+          size={16}
+          color={colors.mutedForeground}
+        />
+      </TouchableOpacity>
+      {showPicker && (
+        <DateTimePicker
+          value={parseDate(date)}
+          mode="date"
+          display="inline"
+          maximumDate={new Date()}
+          onValueChange={(_event, picked) => {
+            setShowPicker(false);
+            setDateOverride(toISODateString(picked));
+          }}
+        />
+      )}
+
+      {!selectedVisit && (
+        <>
+          <Text style={styles.label}>CLINIC / PROVIDER LABEL</Text>
+          <TextInput
+            style={styles.input}
+            value={customLabel}
+            onChangeText={setCustomLabel}
+            maxLength={FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH}
+            placeholder="e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu"
+            placeholderTextColor={colors.mutedForeground}
+            accessibilityLabel="Clinic or provider label"
+          />
+        </>
+      )}
+
+      <View style={styles.summary}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.total}>
+            {total}
+            <Text style={styles.totalOf}>/48</Text>
+          </Text>
+          {totalDelta !== null && (
+            <Text
+              style={[
+                styles.pill,
+                totalDelta > 0 && styles.pillUp,
+                totalDelta < 0 && styles.pillDown,
+              ]}
+            >
+              {totalDelta === 0
+                ? 'Unchanged from last check-in'
+                : `${signed(totalDelta)} vs ${previous}/48`}
+            </Text>
+          )}
+        </View>
+        {latest && (
+          <Text style={styles.summaryNote}>
+            {`Pre-filled from ${formatDate(latest.assessmentDate, SHORT_YEAR)} — only adjust values that changed at this visit.`}
+          </Text>
+        )}
+      </View>
+
+      {DOMAINS.map((domain) => {
+        const value = scores[domain.key];
+        const prev = latest ? latest[domain.key] : null;
+        const delta = prev === null ? 0 : value - prev;
+        return (
+          <View key={domain.key} style={styles.domain}>
+            <View style={styles.domainTop}>
+              <View style={styles.domainText}>
+                <View style={styles.domainTitleRow}>
+                  <View
+                    style={[styles.dot, { backgroundColor: domain.color }]}
+                  />
+                  <Text style={styles.domainName}>{domain.label}</Text>
+                  {prev !== null && (
+                    <Text style={styles.prev}>Prev {prev}/12</Text>
+                  )}
+                  {delta !== 0 && (
+                    <Text
+                      style={[
+                        styles.tag,
+                        delta > 0 ? styles.pillUp : styles.pillDown,
+                      ]}
+                    >
+                      {signed(delta)}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.subtitle}>{domain.subtitle}</Text>
+              </View>
+              <View style={styles.stepper}>
+                <TouchableOpacity
+                  style={[styles.step, value <= 0 && styles.stepDisabled]}
+                  onPress={() => setScore(domain.key, value - 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Decrease ${domain.label} score`}
+                >
+                  <Ionicons name="remove" size={18} color={colors.foreground} />
+                </TouchableOpacity>
+                <Text style={styles.value}>
+                  {value}
+                  <Text style={styles.valueOf}>/12</Text>
+                </Text>
+                <TouchableOpacity
+                  style={[styles.step, value >= 12 && styles.stepDisabled]}
+                  onPress={() => setScore(domain.key, value + 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Increase ${domain.label} score`}
+                >
+                  <Ionicons name="add" size={18} color={colors.foreground} />
+                </TouchableOpacity>
+              </View>
+            </View>
+            <View style={styles.scale}>
+              {Array.from({ length: 13 }, (_, n) => (
+                <TouchableOpacity
+                  key={n}
+                  style={[
+                    styles.cell,
+                    n > 0 &&
+                      n <= value && { backgroundColor: `${domain.color}26` },
+                    n === value && { backgroundColor: domain.color },
+                  ]}
+                  onPress={() => setScore(domain.key, n)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${domain.label} score ${n}`}
+                  accessibilityState={{ selected: n === value }}
+                >
+                  <Text
+                    style={[
+                      styles.cellText,
+                      n === value && styles.cellSelected,
+                    ]}
+                  >
+                    {n}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        );
+      })}
+
+      <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
+      <TextInput
+        style={[styles.input, styles.notes]}
+        value={notes}
+        onChangeText={setNotes}
+        multiline
+        maxLength={FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH}
+        placeholder="Any clinician context (e.g., FVC 68%, switched dinner texture, adjusted nightly BiPAP)..."
+        placeholderTextColor={colors.mutedForeground}
+        accessibilityLabel="Optional visit note"
+      />
+
+      {error && (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  select: {
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  selectText: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 15,
+    color: colors.foreground,
+  },
+  options: {
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+  },
+  option: { padding: 12 },
+  optionSelected: { backgroundColor: colors.primaryTint },
+  optionText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  input: {
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    padding: 12,
+    fontFamily: fonts.sans,
+    fontSize: 15,
+    color: colors.foreground,
+  },
+  notes: { minHeight: 70, textAlignVertical: 'top' },
+  summary: {
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: colors.primaryTint,
+    backgroundColor: colors.primaryTint,
+    borderRadius: radii.xl,
+    padding: 14,
+    gap: 6,
+  },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  total: { fontFamily: fonts.serif, fontSize: 24, color: colors.foreground },
+  totalOf: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.mutedForeground,
+  },
+  pill: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+    backgroundColor: colors.mutedTint,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+  pillUp: { color: colors.accent, backgroundColor: colors.accentTint },
+  pillDown: {
+    color: colors.destructive,
+    backgroundColor: colors.destructiveTint,
+  },
+  summaryNote: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  domain: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    padding: 14,
+    gap: 12,
+  },
+  domainTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  domainText: { flex: 1, gap: 2 },
+  domainTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  domainName: { fontFamily: fonts.sansMedium, fontSize: 14 },
+  prev: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  tag: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    borderRadius: 4,
+    paddingHorizontal: 5,
+    overflow: 'hidden',
+  },
+  subtitle: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  step: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDisabled: { opacity: 0.35 },
+  value: {
+    minWidth: 46,
+    textAlign: 'center',
+    fontFamily: fonts.mono,
+    fontSize: 14,
+  },
+  valueOf: { fontSize: 11, color: colors.mutedForeground },
+  scale: { flexDirection: 'row', gap: 2 },
+  cell: {
+    flex: 1,
+    height: 30,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cellText: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.mutedForeground,
+  },
+  cellSelected: { color: '#fff' },
+  error: { color: colors.destructive, marginTop: 12 },
+});

@@ -108,14 +108,6 @@ type CareRoutineOccurrence {
   timeOfDay: String!
 }
 
-input CreateFunctionalAssessmentInput {
-  assessmentDate: Date!
-  bulbar: Int!
-  fineMotor: Int!
-  grossMotor: Int!
-  respiratory: Int!
-}
-
 input CreatePatientInput {
   avatarUrl: String
   careCenterName: String!
@@ -146,15 +138,32 @@ enum DoseChange {
 }
 
 type FunctionalAssessment {
+  appointmentDate: Date
+  appointmentId: ID
   assessmentDate: Date!
   bulbar: Int!
   createdAt: DateTime!
   fineMotor: Int!
   grossMotor: Int!
   id: ID!
+  notes: String
   patientId: ID!
   respiratory: Int!
   total: Int!
+  updatedAt: DateTime!
+  visitLabel: String!
+}
+
+input FunctionalAssessmentInput {
+  appointmentDate: Date
+  appointmentId: ID
+  assessmentDate: Date!
+  bulbar: Int!
+  fineMotor: Int!
+  grossMotor: Int!
+  notes: String
+  respiratory: Int!
+  visitLabel: String!
 }
 
 type JournalDayView {
@@ -253,7 +262,7 @@ type Mutation {
   createAppointment(input: AppointmentInput!, today: Date!): Appointment!
   createCareRoutine(input: CareRoutineInput!, today: Date!): CareRoutine!
   createFunctionalAssessment(
-    input: CreateFunctionalAssessmentInput!
+    input: FunctionalAssessmentInput!
   ): FunctionalAssessment!
   createMedication(input: MedicationInput!, today: Date!): Medication!
   createPatient(input: CreatePatientInput!): Patient!

@@ -1,0 +1,96 @@
+# Story alsli-lite-docs#22: record ALSFRS-R scores after a clinic visit.
+# Smoke part only: sign in, add "QA ALSFRS visit" for today, open Profile, tap "Update after visit",
+# lower Bulbar once, type a note, save, and see the sheet close.
+#
+# Run it right after ./reseed.sh (one entry per day; the seed dates are measured from the day it runs):
+#   maestro test e2e/22-alsfrs-after-visit.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+# signin.yaml waits for "Care tasks", which the Journal no longer shows, so sign in here.
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- runScript: subflows/appointment-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+# subflows/add-appointment.yaml taps "Add", but the button now reads "Add appointment", so the form is filled here.
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'e.g. Neurology Follow-up'
+- inputText: 'QA ALSFRS visit'
+- tapOn: 'e.g. Dr. Alicia Smith'
+- inputText: 'Dr. Test'
+- tapOn: 'e.g. Stanford Health Care, Lane 4B'
+- inputText: 'Test Clinic'
+- tapOn: 'Select date & time'
+- tapOn: ${output.todayCell}
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '11'
+      MIN: '00'
+      AMPM: 'PM'
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+# 11:00 PM is later than the seed's visit today, so the sheet opens on "QA ALSFRS visit" (newest first).
+- tapOn: '.*, Profile'
+- scrollUntilVisible:
+    element: 'Update after visit'
+- tapOn: 'Update after visit'
+- extendedWaitUntil:
+    visible: 'Update scores after a visit'
+    timeout: 10000
+- assertVisible: 'ALSFRS-R POST-VISIT CHECK-IN'
+- assertVisible: 'Today \(.*\) — QA ALSFRS visit.*'
+- assertVisible: '22/48'
+- assertVisible: 'Unchanged from last check-in'
+- assertVisible: 'Pre-filled from .*'
+- takeScreenshot: 22-sheet-top
+- tapOn: 'Decrease Bulbar score'
+- scrollUntilVisible:
+    element: 'OPTIONAL VISIT NOTE'
+- takeScreenshot: 22-sheet-bottom
+- tapOn: 'Any clinician context.*'
+- inputText: 'FVC 68%'
+- runFlow:
+    when:
+      notVisible: 'Save post-visit scores'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save post-visit scores'
+- extendedWaitUntil:
+    notVisible: 'Update scores after a visit'
+    timeout: 15000
+# The seed's newest entry totals 22, so one point less is 21.
+- assertVisible: '.*21/48.*'
+- takeScreenshot: 22-card-after-save

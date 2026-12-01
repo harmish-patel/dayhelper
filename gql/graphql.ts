@@ -35,6 +35,18 @@ export type CareRoutineInput = {
 export type DoseChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
 
+export type FunctionalAssessmentInput = {
+  appointmentDate?: string | null | undefined;
+  appointmentId?: string | number | null | undefined;
+  assessmentDate: string;
+  bulbar: number;
+  fineMotor: number;
+  grossMotor: number;
+  notes?: string | null | undefined;
+  respiratory: number;
+  visitLabel: string;
+};
+
 export type LoginInput = {
   password: string;
   username: string;
@@ -108,6 +120,49 @@ export type LoginMutationVariables = Exact<{
 
 export type LoginMutation = {
   login: { token: string; user: { id: string; username: string } };
+};
+
+export type AlsfrsVisitsQueryVariables = Exact<{
+  today: string;
+}>;
+
+export type AlsfrsVisitsQuery = {
+  todayVisits: Array<{
+    id: string;
+    date: string;
+    timeOfDay: string;
+    providerName: string;
+    outcome: VisitOutcome | null;
+    appointment: { id: string; title: string };
+  }>;
+  pastVisits: Array<{
+    id: string;
+    date: string;
+    timeOfDay: string;
+    providerName: string;
+    outcome: VisitOutcome | null;
+    appointment: { id: string; title: string };
+  }>;
+};
+
+export type CreateFunctionalAssessmentMutationVariables = Exact<{
+  input: FunctionalAssessmentInput;
+}>;
+
+export type CreateFunctionalAssessmentMutation = {
+  createFunctionalAssessment: {
+    id: string;
+    assessmentDate: string;
+    bulbar: number;
+    fineMotor: number;
+    grossMotor: number;
+    respiratory: number;
+    total: number;
+    visitLabel: string;
+    appointmentId: string | null;
+    appointmentDate: string | null;
+    notes: string | null;
+  };
 };
 
 export type CreateAppointmentMutationVariables = Exact<{
@@ -742,6 +797,185 @@ export const LoginDocument = {
     },
   ],
 } as unknown as DocumentNode<LoginMutation, LoginMutationVariables>;
+export const AlsfrsVisitsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'AlsfrsVisits' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'todayVisits' },
+            name: { kind: 'Name', value: 'appointmentsForDate' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'outcome' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointment' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'pastVisits' },
+            name: { kind: 'Name', value: 'pastAppointmentOccurrences' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'outcome' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointment' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AlsfrsVisitsQuery, AlsfrsVisitsQueryVariables>;
+export const CreateFunctionalAssessmentDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateFunctionalAssessment' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'FunctionalAssessmentInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createFunctionalAssessment' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'assessmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'bulbar' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fineMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'grossMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'respiratory' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'total' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'visitLabel' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  CreateFunctionalAssessmentMutation,
+  CreateFunctionalAssessmentMutationVariables
+>;
 export const CreateAppointmentDocument = {
   kind: 'Document',
   definitions: [
