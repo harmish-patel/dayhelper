@@ -11,7 +11,7 @@ import {
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
-import { earliestStartDate } from '@alsli-lite/shared';
+import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
 
 import type { PreviewMedicationChangeQuery } from '../gql/graphql';
 import {

@@ -12,7 +12,7 @@ import {
 } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
 import { MockLink } from '@apollo/client/testing';
-import { addDays } from '@alsli-lite/shared';
+import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
