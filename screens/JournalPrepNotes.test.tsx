@@ -229,6 +229,11 @@ describe('Journal, prep notes of a visit (issue #19)', () => {
       await screen.findByText(/Home exercise program review\./),
     ).toBeOnTheScreen();
     expect(screen.getByText('Edit prep')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Edit prep'));
+    expect(screen.getByLabelText('Prep notes').props.value).toBe(
+      'Home exercise program review.',
+    );
   });
 
   it('criterion 7: today shows the prep note and has no "Add prep" or "Edit prep"', async () => {

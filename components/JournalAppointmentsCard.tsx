@@ -264,7 +264,7 @@ function VisitRow({
       {isFuture && prepEditing ? (
         <MedicationNoteEditor
           copy={PREP_COPY}
-          note={visit.prepNotes}
+          note={prep}
           onCancel={() => setPrepEditing(false)}
           onSave={async (text) => {
             const saved = await onSavePrep(visit.id, text);
