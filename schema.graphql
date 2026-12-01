@@ -51,6 +51,13 @@ type AuthPayload {
   user: User!
 }
 
+enum CarePartnerRelation {
+  CARE_PROFESSIONAL
+  FAMILY_MEMBER
+  FRIEND_ADVOCATE
+  SPOUSE_PARTNER
+}
+
 type CareRoutine {
   category: CareRoutineCategory!
   createdAt: DateTime!
@@ -110,13 +117,15 @@ type CareRoutineOccurrence {
 
 input CreatePatientInput {
   avatarUrl: String
-  careCenterName: String!
-  condition: String!
-  dateOfBirth: Date!
-  diagnosedDate: Date!
+  careCenterName: String
+  carePartnerName: String
+  carePartnerRelation: CarePartnerRelation
+  dateOfBirth: Date
+  diagnosisYearMonth: String
   name: String!
-  physicianName: String!
-  physicianPhone: String!
+  physicianName: String
+  physicianPhone: String
+  underEvaluation: Boolean!
 }
 
 """
@@ -316,7 +325,7 @@ type Mutation {
     input: FunctionalAssessmentInput!
   ): FunctionalAssessment!
   updateMedication(id: ID!, input: MedicationInput!, today: Date!): Medication!
-  updatePatient(input: UpdatePatientInput!): Patient!
+  updatePatientProfile(input: PatientProfileInput!): Patient!
 }
 
 enum OccurrenceChange {
@@ -335,17 +344,32 @@ enum OverallFeeling {
 
 type Patient {
   avatarUrl: String
-  careCenterName: String!
+  careCenterName: String
+  carePartnerName: String
+  carePartnerRelation: CarePartnerRelation
   condition: String!
   createdAt: DateTime!
-  dateOfBirth: Date!
-  diagnosedDate: Date!
+  dateOfBirth: Date
+  diagnosisYearMonth: String
   id: ID!
   name: String!
-  physicianName: String!
-  physicianPhone: String!
+  physicianName: String
+  physicianPhone: String
+  underEvaluation: Boolean!
   updatedAt: DateTime!
   userId: ID!
+}
+
+input PatientProfileInput {
+  careCenterName: String
+  carePartnerName: String
+  carePartnerRelation: CarePartnerRelation
+  dateOfBirth: Date
+  diagnosisYearMonth: String
+  name: String!
+  physicianName: String
+  physicianPhone: String
+  underEvaluation: Boolean!
 }
 
 type PlannedDose {
@@ -427,17 +451,6 @@ input SaveJournalEntryInput {
   overallFeeling: OverallFeeling!
   symptoms: [String!]
   topics: [String!]
-}
-
-input UpdatePatientInput {
-  avatarUrl: String
-  careCenterName: String
-  condition: String
-  dateOfBirth: Date
-  diagnosedDate: Date
-  name: String
-  physicianName: String
-  physicianPhone: String
 }
 
 type User {

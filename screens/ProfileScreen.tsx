@@ -23,6 +23,7 @@ import { computeTrendPerMonth } from '../utils/assessmentTrend';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 import AlsfrsCheckinSheet from './AlsfrsCheckinSheet';
+import PatientProfileSheet, { RELATION_LABELS } from './PatientProfileSheet';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
@@ -34,16 +35,39 @@ function getNextVisitLabel(visits: UpcomingVisit[]): string | null {
   return visits[0] ? formatDate(visits[0].date) : null;
 }
 
+// The condition chip: the month when one is set, "Diagnostic evaluation" while it is being
+// evaluated, and the condition alone otherwise.
+function diagnosisChipText(patient: Patient): string {
+  if (patient.underEvaluation)
+    return `${patient.condition} · Diagnostic evaluation`;
+  if (patient.diagnosisYearMonth) {
+    const month = formatDate(`${patient.diagnosisYearMonth}-01`, {
+      month: 'short',
+      year: 'numeric',
+    });
+    return `${patient.condition} · Diagnosed ${month}`;
+  }
+  return patient.condition;
+}
+
+function carePartnerChipText(patient: Patient): string | null {
+  if (!patient.carePartnerName) return null;
+  const relation = patient.carePartnerRelation
+    ? ` (${RELATION_LABELS[patient.carePartnerRelation]})`
+    : '';
+  return `Care partner: ${patient.carePartnerName}${relation}`;
+}
+
 function drawProfileCard(
   patient: Patient,
   initials: string,
   nextVisitLabel: string | null,
+  onEdit: () => void,
 ) {
-  const age = calculateAge(patient.dateOfBirth);
-  const diagnosedLabel = formatDate(patient.diagnosedDate, {
-    month: 'long',
-    year: 'numeric',
-  });
+  const birthLine = patient.dateOfBirth
+    ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
+    : 'Primary patient care profile';
+  const partnerText = carePartnerChipText(patient);
 
   return (
     <View style={styles.card}>
@@ -53,27 +77,47 @@ function drawProfileCard(
         </View>
         <View style={styles.identityText}>
           <Text style={styles.name}>{patient.name}</Text>
-          <Text style={styles.meta}>
-            Born {formatDate(patient.dateOfBirth)} · {age} years old
-          </Text>
+          <Text style={styles.meta}>{birthLine}</Text>
         </View>
       </View>
 
       <View style={styles.conditionPill}>
         <Ionicons name="pulse-outline" size={14} color="#2f5865" />
-        <Text style={styles.conditionText}>
-          {patient.condition} · Diagnosed {diagnosedLabel}
-        </Text>
+        <Text style={styles.conditionText}>{diagnosisChipText(patient)}</Text>
       </View>
+
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={onEdit}
+        accessibilityRole="button"
+      >
+        <Ionicons
+          name="create-outline"
+          size={14}
+          color={colors.mutedForeground}
+        />
+        <Text style={styles.editButtonText}>Edit profile</Text>
+      </TouchableOpacity>
+
+      {partnerText && (
+        <View style={styles.partnerPill}>
+          <Ionicons name="people-outline" size={14} color={colors.accent} />
+          <Text style={styles.partnerText}>{partnerText}</Text>
+        </View>
+      )}
 
       <View style={styles.infoRow}>
         <View style={styles.infoCol}>
           <Text style={styles.infoLabel}>PHYSICIAN</Text>
-          <Text style={styles.infoValue}>{patient.physicianName}</Text>
+          <Text style={styles.infoValue}>
+            {patient.physicianName ?? 'Not added yet'}
+          </Text>
         </View>
         <View style={styles.infoCol}>
           <Text style={styles.infoLabel}>CENTER</Text>
-          <Text style={styles.infoValue}>{patient.careCenterName}</Text>
+          <Text style={styles.infoValue}>
+            {patient.careCenterName ?? 'Not added yet'}
+          </Text>
         </View>
       </View>
 
@@ -244,9 +288,36 @@ function drawFunctionCard(latest: Assessment, onAdjustLatest: () => void) {
   );
 }
 
-function drawContactCard(patient: Patient) {
-  const dialablePhone = patient.physicianPhone.replace(/[^\d+]/g, '');
+function drawContactCard(patient: Patient, onEdit: () => void) {
+  if (!patient.physicianName && !patient.careCenterName) {
+    return (
+      <View style={[styles.card, styles.contactCard, styles.contactEmpty]}>
+        <View style={styles.contactInfo}>
+          <View style={styles.contactIcon}>
+            <Ionicons name="medkit-outline" size={18} color="#2f5865" />
+          </View>
+          <View style={styles.contactText}>
+            <Text style={styles.contactName}>
+              Connect your ALS clinic or neurologist
+            </Text>
+            <Text style={styles.contactCenter}>
+              Keep direct clinic phone numbers and lead clinicians one tap away
+            </Text>
+          </View>
+        </View>
+        <TouchableOpacity
+          style={styles.callButton}
+          onPress={onEdit}
+          accessibilityRole="button"
+        >
+          <Ionicons name="add" size={14} color="#2f5865" />
+          <Text style={styles.callButtonText}>Add care team</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
+  const phone = patient.physicianPhone;
   return (
     <View style={[styles.card, styles.contactCard]}>
       <View style={styles.contactInfo}>
@@ -254,18 +325,33 @@ function drawContactCard(patient: Patient) {
           <Ionicons name="medkit-outline" size={18} color="#2f5865" />
         </View>
         <View>
-          <Text style={styles.contactName}>{patient.physicianName}</Text>
-          <Text style={styles.contactCenter}>{patient.careCenterName}</Text>
+          <Text style={styles.contactName}>
+            {patient.physicianName ?? patient.careCenterName}
+          </Text>
+          {patient.physicianName && patient.careCenterName && (
+            <Text style={styles.contactCenter}>{patient.careCenterName}</Text>
+          )}
         </View>
       </View>
 
-      <TouchableOpacity
-        style={styles.callButton}
-        onPress={() => Linking.openURL(`tel:${dialablePhone}`)}
-      >
-        <Ionicons name="call-outline" size={14} color="#2f5865" />
-        <Text style={styles.callButtonText}>{patient.physicianPhone}</Text>
-      </TouchableOpacity>
+      {phone ? (
+        <TouchableOpacity
+          style={styles.callButton}
+          onPress={() => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
+          accessibilityRole="button"
+        >
+          <Ionicons name="call-outline" size={14} color="#2f5865" />
+          <Text style={styles.callButtonText}>{phone}</Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          style={styles.callButton}
+          onPress={onEdit}
+          accessibilityRole="button"
+        >
+          <Text style={styles.callButtonText}>Add clinic phone</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -279,6 +365,8 @@ export default function ProfileScreen() {
   const [sheetKey, setSheetKey] = useState(0);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustKey, setAdjustKey] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editKey, setEditKey] = useState(0);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -318,6 +406,11 @@ export default function ProfileScreen() {
     functionalAssessments[functionalAssessments.length - 1];
   const trendPerMonth = computeTrendPerMonth(functionalAssessments);
   const nextVisitLabel = getNextVisitLabel(upcomingAppointments);
+  // A fresh key on every open, so the sheet starts from the saved values.
+  function openEdit() {
+    setEditKey((k) => k + 1);
+    setEditOpen(true);
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
@@ -331,7 +424,7 @@ export default function ProfileScreen() {
           />
         }
       >
-        {drawProfileCard(patient, initials, nextVisitLabel)}
+        {drawProfileCard(patient, initials, nextVisitLabel, openEdit)}
         {functionalAssessments.length > 0 &&
           drawChartCard(functionalAssessments, trendPerMonth, () => {
             setSheetKey((k) => k + 1);
@@ -342,8 +435,14 @@ export default function ProfileScreen() {
             setAdjustKey((k) => k + 1);
             setAdjustOpen(true);
           })}
-        {drawContactCard(patient)}
+        {drawContactCard(patient, openEdit)}
       </ScrollView>
+      <PatientProfileSheet
+        key={`edit-${editKey}`}
+        visible={editOpen}
+        patient={patient}
+        onClose={() => setEditOpen(false)}
+      />
       <AlsfrsCheckinSheet
         key={sheetKey}
         visible={sheetOpen}
@@ -401,6 +500,35 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   conditionText: { fontSize: 12, color: '#2f5865', fontWeight: '600' },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    marginTop: 8,
+  },
+  editButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  partnerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: colors.accentTint,
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    marginTop: 8,
+  },
+  partnerText: { fontSize: 12, color: colors.accent, fontWeight: '600' },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
   infoLabel: { ...labelText, fontSize: 10 },
@@ -485,6 +613,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
+  contactEmpty: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+  },
+  contactText: { flexShrink: 1 },
   contactInfo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   contactIcon: {
     width: 36,

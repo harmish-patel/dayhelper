@@ -24,10 +24,13 @@ const PATIENT = {
   avatarUrl: null,
   dateOfBirth: '1958-04-02',
   condition: 'ALS',
-  diagnosedDate: '2025-03-14',
+  diagnosisYearMonth: '2025-03',
+  underEvaluation: false,
   physicianName: 'Dr. Osei-Bonsu',
   careCenterName: 'Stanford Health Care',
   physicianPhone: '555-0100',
+  carePartnerName: null,
+  carePartnerRelation: null,
 };
 
 function renderScreen(upcomingAppointments: { id: string; date: string }[]) {
