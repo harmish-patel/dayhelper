@@ -23,6 +23,7 @@ import {
   PREVIEW_CARE_ROUTINE_CHANGE_QUERY,
   UPDATE_CARE_ROUTINE_MUTATION,
 } from '../hooks/careRoutines/careRoutineOperations';
+import { editLine } from '../hooks/careRoutines/careRoutineLine';
 import { CARE_ROUTINES_QUERY } from '../hooks/careRoutines/careRoutineQueries';
 import { toISODateString } from '../utils/date';
 
@@ -112,6 +113,8 @@ let previews: { id: string | null; input: Input }[];
 let ended: string[];
 let removed: string[];
 let failNetwork: boolean;
+let previewGone: boolean;
+let listReads: number;
 // What the fake server's dry run answers for the input it is sent.
 let plan: (input: Input) => Record<string, unknown>;
 
@@ -139,18 +142,21 @@ function mocks() {
   return [
     {
       request: { query: CARE_ROUTINES_QUERY, variables: anyVariables },
-      result: () => ({
-        data: {
-          careRoutines: routines,
-          careRoutinesForDate: [],
-          careRoutineDaySummary: {
-            __typename: 'CareRoutineDaySummary',
-            date: TODAY,
-            scheduled: 0,
-            logged: 0,
+      result: () => {
+        listReads += 1;
+        return {
+          data: {
+            careRoutines: routines,
+            careRoutinesForDate: [],
+            careRoutineDaySummary: {
+              __typename: 'CareRoutineDaySummary',
+              date: TODAY,
+              scheduled: 0,
+              logged: 0,
+            },
           },
-        },
-      }),
+        };
+      },
       ...forever,
     },
     {
@@ -213,6 +219,14 @@ function client() {
       'UpdateCareRoutine',
       'EndCareRoutine',
     ];
+    if (previewGone && operation.operationName === 'PreviewCareRoutineChange') {
+      return new Observable((observer) => {
+        observer.next({
+          errors: [{ message: 'Gone', extensions: { code: 'NOT_FOUND' } }],
+        });
+        observer.complete();
+      });
+    }
     if (failNetwork && flaky.includes(operation.operationName ?? '')) {
       return new Observable((observer) => {
         observer.error(new Error('Network request failed'));
@@ -264,6 +278,8 @@ beforeEach(() => {
   ended = [];
   removed = [];
   failNetwork = false;
+  previewGone = false;
+  listReads = 0;
   plan = () => preview();
   mockPickerProps = {};
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -325,9 +341,8 @@ describe('edit care routine (issue #15)', () => {
       '12',
     );
 
-    expect(
-      await screen.findByText(/^Takes effect today: today's session moves to/),
-    ).toBeOnTheScreen();
+    // Only the duration changed, so the session is not said to move.
+    expect(await screen.findByText('Takes effect today.')).toBeOnTheScreen();
     await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
     await fireEvent.press(saveButton());
     await waitFor(() => expect(saved).toHaveLength(1));
@@ -501,7 +516,22 @@ describe('edit care routine (issue #15)', () => {
       await screen.findByText('Could not check when this change takes effect.'),
     ).toBeOnTheScreen();
 
-    // The dry run failed, so Save is held; "End routine" still tries and fails the same way.
+    // The dry run failed but Save is still tappable: it fails the same way, and the sheet stays.
+    await fireEvent.press(saveButton());
+    expect(
+      await screen.findByText('Could not save this routine. Try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
+    expect(saved).toHaveLength(0);
+
+    // "End routine" still tries and fails the same way.
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '13',
+    );
+    expect(
+      screen.queryByText('Could not save this routine. Try again.'),
+    ).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
     pressDialog(alert, 'End routine');
     expect(
@@ -509,5 +539,76 @@ describe('edit care routine (issue #15)', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
     expect(ended).toHaveLength(0);
+  });
+
+  it('a double tap on "End routine" opens one confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderScreen();
+    await openSheet();
+    const end = screen.getByRole('button', { name: 'End routine' });
+    await fireEvent.press(end);
+    await fireEvent.press(end);
+    expect(alert).toHaveBeenCalledTimes(1);
+
+    pressDialog(alert, 'Cancel');
+    await fireEvent.press(end);
+    expect(alert).toHaveBeenCalledTimes(2);
+  });
+
+  it('a yearly routine keeps its frequency when saved', async () => {
+    routines = [{ ...CALF, repeat: repeatOf('YEARLY') }];
+    await renderScreen();
+    await openSheet();
+    expect(screen.getByText('year(s)')).toBeOnTheScreen();
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '12',
+    );
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].input.repeat.frequency).toBe('YEARLY');
+  });
+
+  it('a routine gone from the service closes the sheet and reads the list again', async () => {
+    await renderScreen();
+    await openSheet();
+    const before = listReads;
+    previewGone = true;
+    await fireEvent.changeText(
+      screen.getByLabelText('Duration in minutes'),
+      '12',
+    );
+    await waitFor(() =>
+      expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
+    );
+    await waitFor(() => expect(listReads).toBeGreaterThan(before));
+  });
+});
+
+describe('editLine', () => {
+  const base = {
+    title: 'T',
+    category: 'MOBILITY',
+    scheduleFrom: '2026-01-05',
+    timeOfDay: '19:00',
+    durationMinutes: 10,
+    instructions: null,
+    repeat: { frequency: 'DAILY', interval: 1, weekdays: null },
+  } as never;
+  const replaced = preview({
+    firstChangedDate: TODAY,
+    today: planned({ change: 'REPLACED', timeOfDay: '07:00' }),
+  }) as never;
+  const opts = { hasHistory: true, pickedDate: null };
+
+  it('says the session moves only when the time changed', () => {
+    const moved = { ...(base as object), timeOfDay: '07:00' } as never;
+    expect(editLine(moved, base, TODAY, replaced, opts)).toBe(
+      "Takes effect today: today's session moves to 7:00 AM.",
+    );
+    expect(editLine(base, base, TODAY, replaced, opts)).toBe(
+      'Takes effect today.',
+    );
   });
 });

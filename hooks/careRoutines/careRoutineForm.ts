@@ -17,6 +17,9 @@ export const CATEGORY_OPTIONS: { value: CareRoutineCategory; label: string }[] =
     { value: 'SELF_CARE', label: 'Self-care' },
   ];
 
+// The unit after "Every" for a frequency the buttons do not offer.
+export const YEARLY_UNIT = 'year(s)';
+
 export const FREQUENCY_OPTIONS: {
   value: Extract<RepeatFrequency, 'DAILY' | 'WEEKLY' | 'MONTHLY'>;
   label: string;
@@ -47,7 +50,8 @@ export type CareRoutineForm = {
   startDate: string;
   time: string;
   duration: string;
-  frequency: (typeof FREQUENCY_OPTIONS)[number]['value'];
+  // Wider than the buttons offer: a stored yearly routine keeps its frequency when edited.
+  frequency: RepeatFrequency;
   interval: string;
   weekdays: Weekday[] | null;
   instructions: string;
@@ -153,14 +157,11 @@ export type StoredRoutine = {
 };
 
 // The edit sheet's starting fields: the routine's own, with "EFFECTIVE FROM" (`startDate`) set to
-// today. A frequency this form cannot show (yearly) falls back to daily.
+// today. A frequency the buttons cannot show (yearly) is kept as stored, with none selected.
 export function formFromRoutine(
   routine: StoredRoutine,
   today: string,
 ): CareRoutineForm {
-  const frequency = FREQUENCY_OPTIONS.find(
-    (option) => option.value === routine.repeat.frequency,
-  );
   return {
     title: routine.title,
     category: routine.category,
@@ -168,7 +169,7 @@ export function formFromRoutine(
     time: routine.timeOfDay,
     duration:
       routine.durationMinutes != null ? String(routine.durationMinutes) : '',
-    frequency: frequency?.value ?? 'DAILY',
+    frequency: routine.repeat.frequency,
     interval: String(routine.repeat.interval),
     weekdays:
       routine.repeat.frequency === 'WEEKLY' && routine.repeat.weekdays?.length

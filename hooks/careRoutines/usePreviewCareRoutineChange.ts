@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@apollo/client/react';
+import { useApolloClient, useQuery } from '@apollo/client/react';
 
 import type { CareRoutineInput } from '../../gql/graphql';
+import { isNotFoundError } from '../../utils/apolloErrors';
 import { PREVIEW_CARE_ROUTINE_CHANGE_QUERY } from './careRoutineOperations';
 
 const DEBOUNCE_MS = 250;
@@ -12,13 +13,16 @@ const DEBOUNCE_MS = 250;
 // from the phone's local date. `error` is set when the request failed; always asked of the
 // server, never answered from the cache, so a lost connection shows. `preview` is only ever the
 // answer for the current `input`; `pending` is true while that answer is awaited. `skip` holds
-// everything back (the sheet is closed). With `id` the dry run is of editing that routine.
+// everything back (the sheet is closed). With `id` the dry run is of editing that routine; if the
+// service says it is gone (NOT_FOUND) the Tasks list is read again and `gone` is true, so the
+// caller can close the sheet.
 export function usePreviewCareRoutineChange(
   input: CareRoutineInput | null,
   today: string,
   skip = false,
   id?: string,
 ) {
+  const client = useApolloClient();
   const key = input ? JSON.stringify(input) : null;
   const [settled, setSettled] = useState(input);
   useEffect(() => {
@@ -40,9 +44,15 @@ export function usePreviewCareRoutineChange(
   });
   const current = settled !== null && JSON.stringify(settled) === key;
   const active = current && !skip;
+  const gone = active && id !== undefined && isNotFoundError(error);
+  useEffect(() => {
+    if (!gone) return;
+    client.refetchQueries({ include: ['CareRoutines'] }).catch(console.error);
+  }, [gone, client]);
   return {
     preview: active ? data?.previewCareRoutineChange : undefined,
     error: active ? error : undefined,
+    gone,
     pending: key !== null && !skip && !error && (!current || loading),
   };
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -27,6 +27,7 @@ import {
   toCareRoutineInput,
   toEditInput,
   WEEKDAYS,
+  YEARLY_UNIT,
   type CareRoutineForm,
   type StoredRoutine,
 } from '../hooks/careRoutines/careRoutineForm';
@@ -89,6 +90,8 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True while the End/Remove confirmation is open, so a double tap opens one.
+  const confirming = useRef(false);
 
   // A routine with past sessions keeps its start date: its "EFFECTIVE FROM" offers today or later.
   const history = routine ? hasHistory(routine.startDate, today) : false;
@@ -107,12 +110,17 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     preview,
     error: previewError,
     pending,
+    gone,
   } = usePreviewCareRoutineChange(
     input,
     today,
     !visible || unchanged,
     routine?.id,
   );
+  // The routine was removed elsewhere: nothing to edit, so close (the list is read again).
+  useEffect(() => {
+    if (gone) onClose();
+  }, [gone, onClose]);
   const refused = previewError ? badUserInputMessage(previewError) : null;
   const line = unchanged
     ? NO_CHANGE_YET
@@ -166,7 +174,8 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 
   // "End routine" (past sessions) or "Remove" (none): the phone's own confirmation, then the write.
   function confirmStop() {
-    if (!routine || saving) return;
+    if (!routine || saving || confirming.current) return;
+    confirming.current = true;
     const removing = !history;
     const verb = removing ? 'Remove' : 'End routine';
     Alert.alert(
@@ -175,9 +184,20 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         ? 'It has no past sessions and will be deleted.'
         : 'It stops from today. Past sessions stay in your Journal.',
       [
-        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+          onPress: () => {
+            confirming.current = false;
+          },
+        },
         { text: verb, style: 'destructive', onPress: handleStop },
       ],
+      {
+        onDismiss: () => {
+          confirming.current = false;
+        },
+      },
     );
   }
 
@@ -190,6 +210,8 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     } catch (err) {
       console.error(err);
       setError(SAVE_ERROR);
+    } finally {
+      confirming.current = false;
     }
   }
 
@@ -399,7 +421,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
             keyboardType="number-pad"
             accessibilityLabel="Repeat every"
           />
-          <Text style={styles.everyText}>{frequency?.unit}</Text>
+          <Text style={styles.everyText}>{frequency?.unit ?? YEARLY_UNIT}</Text>
         </View>
         {form.frequency === 'WEEKLY' ? (
           <View style={styles.weekdayRow}>

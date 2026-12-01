@@ -235,6 +235,7 @@ export default function TasksScreen() {
                 style={styles.editButton}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${routine.title}`}
+                hitSlop={8}
                 onPress={() => openSheet(routine)}
               >
                 <Ionicons
@@ -384,6 +385,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,

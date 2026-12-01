@@ -68,7 +68,10 @@ export function editLine(
     return `Today's session is already logged, so changes start with the next one: ${formatDate(first, WEEKDAY_DATE)}.`;
   }
   if (row?.change === 'REPLACED') {
-    return `Takes effect today: today's session moves to ${formatTimeOfDay(row.timeOfDay)}.`;
+    // Only a new time is a move; a change to duration or instructions just takes effect.
+    return input.timeOfDay === original.timeOfDay
+      ? 'Takes effect today.'
+      : `Takes effect today: today's session moves to ${formatTimeOfDay(row.timeOfDay)}.`;
   }
   return `Changes start ${formatDate(first, WEEKDAY_DATE)}.`;
 }
