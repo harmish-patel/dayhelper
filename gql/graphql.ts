@@ -209,6 +209,19 @@ export type DeleteFunctionalAssessmentMutation = {
   deleteFunctionalAssessment: boolean;
 };
 
+export type LatestAlsfrsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type LatestAlsfrsQuery = {
+  functionalAssessments: Array<{
+    id: string;
+    assessmentDate: string;
+    bulbar: number;
+    fineMotor: number;
+    grossMotor: number;
+    respiratory: number;
+  }>;
+};
+
 export type CreateAppointmentMutationVariables = Exact<{
   today: string;
   input: AppointmentInput;
@@ -539,6 +552,7 @@ export type JournalScreen_DayViewQuery = {
     appointments: Array<{
       id: string;
       timeOfDay: string;
+      providerName: string;
       outcome: VisitOutcome | null;
       visitSummary: string | null;
       logged: boolean;
@@ -1206,6 +1220,39 @@ export const DeleteFunctionalAssessmentDocument = {
   DeleteFunctionalAssessmentMutation,
   DeleteFunctionalAssessmentMutationVariables
 >;
+export const LatestAlsfrsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'LatestAlsfrs' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'functionalAssessments' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'assessmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'bulbar' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fineMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'grossMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'respiratory' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<LatestAlsfrsQuery, LatestAlsfrsQueryVariables>;
 export const CreateAppointmentDocument = {
   kind: 'Document',
   definitions: [
@@ -3062,6 +3109,10 @@ export const JournalScreen_DayViewDocument = {
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'timeOfDay' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'providerName' },
                       },
                       {
                         kind: 'Field',

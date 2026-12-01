@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -30,6 +30,8 @@ import {
 import { colors, fonts, labelText, radii } from '../ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
+import CarePlanFollowUp from '../components/CarePlanFollowUp';
+import { useVisitAlsfrsCheckin } from '../components/VisitAlsfrsCheckin';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -243,12 +245,18 @@ function PastCard({
   isToday,
   onViewJournal,
   onLogOutcome,
+  onUpdateMedications,
+  onUpdateRoutines,
+  onUpdateAlsfrs,
 }: {
   visit: PastVisit;
   // The visit is today's: it is in this list because it was logged.
   isToday: boolean;
   onViewJournal: () => void;
   onLogOutcome: () => void;
+  onUpdateMedications: () => void;
+  onUpdateRoutines: () => void;
+  onUpdateAlsfrs: () => void;
 }) {
   const notes = shownPrepNotes(visit);
   const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
@@ -325,6 +333,14 @@ function PastCard({
           </Text>
         )}
       </View>
+
+      {summary ? (
+        <CarePlanFollowUp
+          onUpdateMedications={onUpdateMedications}
+          onUpdateRoutines={onUpdateRoutines}
+          onUpdateAlsfrs={onUpdateAlsfrs}
+        />
+      ) : null}
 
       <View style={styles.pastFooter}>
         <View style={styles.lockLine}>
@@ -425,6 +441,17 @@ export default function AppointmentsScreen() {
   }
   const closeOutcomeSheet = () =>
     setOutcomeSheet((prev) => (prev ? { ...prev, open: false } : prev));
+
+  const alsfrs = useVisitAlsfrsCheckin();
+  // "Update ALSFRS-R" in the outcome sheet: the ALSFRS-R sheet opens only after the outcome sheet
+  // has slid away, because a second Modal opened while the first is still showing may not present
+  // on iOS.
+  const pendingAlsfrs = useRef<LoggableVisit | null>(null);
+  function openPendingAlsfrs() {
+    const visit = pendingAlsfrs.current;
+    pendingAlsfrs.current = null;
+    if (visit) alsfrs.open(visit);
+  }
 
   function openJournalOn(date: string) {
     showJournalDate(date);
@@ -592,6 +619,9 @@ export default function AppointmentsScreen() {
               isToday={item.date === today}
               onViewJournal={() => openJournalOn(item.date)}
               onLogOutcome={() => openOutcomeSheet(item)}
+              onUpdateMedications={() => navigation.navigate('Medications')}
+              onUpdateRoutines={() => navigation.navigate('Tasks')}
+              onUpdateAlsfrs={() => alsfrs.open(item)}
             />
           )}
         />
@@ -612,8 +642,13 @@ export default function AppointmentsScreen() {
           visible={outcomeSheet.open}
           visit={outcomeSheet.visit}
           onClose={closeOutcomeSheet}
+          onUpdateAlsfrs={(visit) => {
+            pendingAlsfrs.current = visit;
+          }}
+          onDismissed={openPendingAlsfrs}
         />
       ) : null}
+      {alsfrs.sheet}
     </SafeAreaView>
   );
 }

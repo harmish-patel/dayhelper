@@ -634,6 +634,7 @@ describe('JournalScreen appointments card (issue #4)', () => {
               appointments: [
                 {
                   __typename: 'AppointmentOccurrence',
+                  providerName: 'Dr. Test',
                   id: 'v1',
                   timeOfDay: '10:00',
                   outcome: null,

@@ -40,6 +40,7 @@ import JournalReflection, {
 } from '../components/JournalReflection';
 import FutureDayCard from '../components/FutureDayCard';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
+import { useVisitAlsfrsCheckin } from '../components/VisitAlsfrsCheckin';
 import CareTasksCard from '../components/CareTasksCard';
 import JournalAppointmentsCard from '../components/JournalAppointmentsCard';
 import MedicationNoteEditor from '../components/MedicationNoteEditor';
@@ -155,6 +156,7 @@ export default function JournalScreen() {
   const { setPrepNotes } = useSetAppointmentPrepNotes();
   const { setCareRoutineDone } = useSetCareRoutineDone();
   const { setCareRoutineNote } = useSetCareRoutineNote();
+  const alsfrs = useVisitAlsfrsCheckin();
   // The medication whose note editor is open, and the day it was opened on: switching day closes it.
   const [noteEditing, setNoteEditing] = useState<{
     date: string;
@@ -347,12 +349,21 @@ export default function JournalScreen() {
                   <Ionicons name="medkit-outline" size={16} color="#2f5865" />
                   <Text style={styles.cardTitle}>Medications</Text>
                 </View>
-                <View style={styles.takenPill}>
-                  <Text style={styles.takenPillText}>
-                    {isFuture
-                      ? `${totalDoses} scheduled`
-                      : `${takenDoses}/${totalDoses} taken`}
-                  </Text>
+                <View style={styles.cardHeaderRight}>
+                  <View style={styles.takenPill}>
+                    <Text style={styles.takenPillText}>
+                      {isFuture
+                        ? `${totalDoses} scheduled`
+                        : `${takenDoses}/${totalDoses} taken`}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('Medications')}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.manageLink}>Manage medications</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
               {!isFuture && totalDoses > 0 && (
@@ -480,6 +491,17 @@ export default function JournalScreen() {
               isToday={isToday}
               onLog={(args) => logVisitOutcome(args, 'journal')}
               onSavePrep={setPrepNotes}
+              onManageAppointments={() => navigation.navigate('Appointments')}
+              onUpdateMedications={() => navigation.navigate('Medications')}
+              onUpdateRoutines={() => navigation.navigate('Tasks')}
+              onUpdateAlsfrs={(visit) =>
+                alsfrs.open({
+                  id: visit.id,
+                  date: selectedISO,
+                  providerName: visit.providerName,
+                  appointment: visit.appointment,
+                })
+              }
             />
 
             <CareTasksCard
@@ -510,6 +532,7 @@ export default function JournalScreen() {
           </>
         )}
       </ScrollView>
+      {alsfrs.sheet}
     </SafeAreaView>
   );
 }
@@ -597,6 +620,8 @@ const styles = StyleSheet.create({
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardTitle: { fontFamily: fonts.serif, fontSize: 16 },
+  cardHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  manageLink: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
   takenPill: {
     backgroundColor: '#f5f2ec',
     borderRadius: 12,

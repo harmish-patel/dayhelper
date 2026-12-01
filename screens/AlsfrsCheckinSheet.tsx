@@ -21,7 +21,10 @@ import {
   FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
 } from '@alsli-lite/shared/dist/alsfrs/assessment';
 
-import { useAlsfrsVisits } from '../hooks/alsfrs/useAlsfrsVisits';
+import {
+  useAlsfrsVisits,
+  type AlsfrsVisit,
+} from '../hooks/alsfrs/useAlsfrsVisits';
 import { useCreateFunctionalAssessment } from '../hooks/alsfrs/useCreateFunctionalAssessment';
 import { useDeleteFunctionalAssessment } from '../hooks/alsfrs/useDeleteFunctionalAssessment';
 import { useUpdateFunctionalAssessment } from '../hooks/alsfrs/useUpdateFunctionalAssessment';
@@ -105,7 +108,13 @@ type Props = {
     previous: LatestAssessment | null;
     entryCount: number;
   };
+  // New-entry mode, opened from one visit (its follow-up link): that visit is chosen, and its
+  // date shown, until the user picks another. It stays listed even if the shared rule would
+  // not offer it (a cancelled visit).
+  visit?: AlsfrsVisit;
   onClose: () => void;
+  // Called once the sheet has slid away.
+  onDismissed?: () => void;
 };
 
 const CURRENT = 'current';
@@ -118,7 +127,9 @@ export default function AlsfrsCheckinSheet({
   visible,
   latest = null,
   edit,
+  visit,
   onClose,
+  onDismissed,
 }: Props) {
   const entry = edit?.entry ?? null;
   // What the summary and the "Prev" values compare with.
@@ -170,12 +181,19 @@ export default function AlsfrsCheckinSheet({
           appointmentId: entry.appointmentId,
         })
       : null;
+  // The visit the sheet was opened for: the list's own entry once loaded, else the one given.
+  const presetVisit =
+    !entry && visit ? (visits.find((v) => v.key === visit.key) ?? visit) : null;
+  const pinned = ownVisit ?? presetVisit;
   const choices =
-    ownVisit && !visits.some((v) => v.key === ownVisit.key)
-      ? [ownVisit, ...visits]
+    pinned && !visits.some((v) => v.key === pinned.key)
+      ? [pinned, ...visits]
       : visits;
   const selectedKey =
-    chosenKey ?? (entry ? (ownVisit?.key ?? OTHER) : (visits[0]?.key ?? OTHER));
+    chosenKey ??
+    (entry
+      ? (ownVisit?.key ?? OTHER)
+      : (presetVisit?.key ?? visits[0]?.key ?? OTHER));
   const selectedVisit = choices.find((v) => v.key === selectedKey) ?? null;
   const date = dateOverride ?? selectedVisit?.date ?? today;
 
@@ -293,6 +311,7 @@ export default function AlsfrsCheckinSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
+      onDismissed={onDismissed}
       eyebrow="ALSFRS-R POST-VISIT CHECK-IN"
       title={
         entry ? 'Edit visit ALSFRS-R scores' : 'Update scores after a visit'

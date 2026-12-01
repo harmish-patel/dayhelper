@@ -74,3 +74,18 @@ export const DELETE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
     deleteFunctionalAssessment(id: $id)
   }
 `);
+
+// The newest entry, which the "Update scores after a visit" sheet starts from when it opens from
+// the Journal or the Appointments tab (the Profile tab has its history already). Oldest first.
+export const LATEST_ALSFRS_QUERY = graphql(`
+  query LatestAlsfrs {
+    functionalAssessments {
+      id
+      assessmentDate
+      bulbar
+      fineMotor
+      grossMotor
+      respiratory
+    }
+  }
+`);

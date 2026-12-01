@@ -1,0 +1,53 @@
+# Story alsli-lite-docs#26: links between Journal, medications, routines, visits and ALSFRS-R.
+# Smoke part only: sign in, open Appointments > Past, tap "Update medications" in a past visit's
+# "Care plan follow-up" line and see the Medications tab, then "Update routines" and see the Tasks tab.
+#
+# Run it right after ./reseed.sh (the seed's past visits with a summary show the line):
+#   maestro test e2e/26-care-plan-follow-up.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+# signin.yaml waits for "Care tasks", which the Journal no longer shows, so sign in here.
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- tapOn: 'Past appointments.*'
+- scrollUntilVisible:
+    element: 'Care plan follow-up:'
+- takeScreenshot: 26-followup-line
+- tapOn: 'Update medications'
+- extendedWaitUntil:
+    visible: 'Add medication.*'
+    timeout: 10000
+- takeScreenshot: 26-medications-tab
+
+- tapOn: '.*, Appointments'
+- scrollUntilVisible:
+    element: 'Update routines'
+- tapOn: 'Update routines'
+- extendedWaitUntil:
+    visible: 'Care routines'
+    timeout: 10000
+- takeScreenshot: 26-tasks-tab
