@@ -23,13 +23,13 @@ env:
 # closes the app when no keyboard is showing.
 - runFlow:
     when:
-      notVisible: 'Sign in'
+      notVisible: 'Sign in →'
     commands:
       - hideKeyboard
-- tapOn: 'Sign in'
+- tapOn: 'Sign in →'
 
 # The Journal is the default tab after a clean start. Its Care tasks card shows once the day's data
 # has loaded (the reflection heading is below the first screen), so allow for the network round trips.
 - extendedWaitUntil:
-    visible: 'Care tasks'
+    visible: 'Today — .*'
     timeout: 30000

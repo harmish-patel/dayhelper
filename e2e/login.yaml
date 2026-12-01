@@ -11,4 +11,4 @@ env:
     env:
       APP_ID: ${APP_ID}
 - assertVisible: 'Welcome back'
-- assertVisible: 'Sign in'
+- assertVisible: 'Sign in →'
