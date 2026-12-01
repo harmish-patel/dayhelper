@@ -25,12 +25,14 @@ import {
   useSaveJournalEntry,
 } from '../hooks/journal/useJournal';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
+import { useSetMedicationNote } from '../hooks/medications/useSetMedicationNote';
 import JournalReflection, {
   FEELING_COLORS,
 } from '../components/JournalReflection';
 import FutureDayCard from '../components/FutureDayCard';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
-import { colors, fonts } from '../ui';
+import MedicationNoteEditor from '../components/MedicationNoteEditor';
+import { colors, fonts, radii } from '../ui';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -125,6 +127,12 @@ export default function JournalScreen() {
 
   const { saveEntry } = useSaveJournalEntry();
   const { setDoseTaken } = useSetDoseTaken();
+  const { setMedicationNote } = useSetMedicationNote();
+  // The medication whose note editor is open, and the day it was opened on: switching day closes it.
+  const [noteEditing, setNoteEditing] = useState<{
+    date: string;
+    medicationId: string;
+  } | null>(null);
 
   const journalEntry = day?.journalEntry;
   const medications = day?.medications ?? [];
@@ -305,6 +313,9 @@ export default function JournalScreen() {
                 </Text>
               ) : (
                 medications.map((item, index) => {
+                  const editingNote =
+                    noteEditing?.date === selectedISO &&
+                    noteEditing.medicationId === item.medication.id;
                   const missedCount = isPast
                     ? item.doses.filter((dose) => !dose.taken).length
                     : 0;
@@ -334,6 +345,34 @@ export default function JournalScreen() {
                             </Text>
                           </View>
                         )}
+                        {!isFuture && (
+                          <TouchableOpacity
+                            style={styles.noteButton}
+                            onPress={() =>
+                              setNoteEditing(
+                                editingNote
+                                  ? null
+                                  : {
+                                      date: selectedISO,
+                                      medicationId: item.medication.id,
+                                    },
+                              )
+                            }
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${item.note ? 'Edit' : 'Add'} note for ${item.medication.name}`}
+                          >
+                            <Ionicons
+                              testID="note-button-icon"
+                              name="pencil-outline"
+                              size={12}
+                              color={colors.mutedForeground}
+                            />
+                            <Text style={styles.noteButtonText}>
+                              {item.note ? 'Edit note' : 'Add note'}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                       <View style={styles.doseChips}>
                         {item.doses.map((dose) => (
@@ -352,6 +391,24 @@ export default function JournalScreen() {
                           />
                         ))}
                       </View>
+                      {!editingNote && !!item.note && (
+                        <Text style={styles.noteText}>{item.note}</Text>
+                      )}
+                      {editingNote && (
+                        <MedicationNoteEditor
+                          note={item.note}
+                          onCancel={() => setNoteEditing(null)}
+                          onSave={async (text) => {
+                            const saved = await setMedicationNote({
+                              medicationId: item.medication.id,
+                              date: selectedISO,
+                              note: text,
+                            });
+                            if (saved) setNoteEditing(null);
+                            return saved;
+                          }}
+                        />
+                      )}
                     </View>
                   );
                 })
@@ -517,6 +574,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   missedTagText: { fontSize: 10, fontWeight: '600', color: '#c0392b' },
+  noteButton: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  noteButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  noteText: {
+    fontSize: 12,
+    color: colors.foreground,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   doseChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emptyState: {
     fontSize: 13,

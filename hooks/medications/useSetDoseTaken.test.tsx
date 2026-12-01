@@ -131,6 +131,7 @@ describe('useSetDoseTaken', () => {
               __typename: 'MedicationForDate',
               id: 'm-bac:2026-11-28',
               medication,
+              note: null,
               doses: [row],
             },
           ],

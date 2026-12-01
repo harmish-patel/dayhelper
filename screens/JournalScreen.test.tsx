@@ -10,6 +10,7 @@ import {
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import Toast from 'react-native-toast-message';
+import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from '../store/journalStore';
@@ -18,6 +19,7 @@ import {
   GET_DAY_VIEW,
   SAVE_DAY_FEELING,
 } from '../hooks/journal/journalQueries';
+import { SET_MEDICATION_NOTE_MUTATION } from '../hooks/medications/setMedicationNote';
 import { SET_DOSE_TAKEN_MUTATION } from '../hooks/medications/setDoseTaken';
 
 jest.mock('../context/SessionContext', () => ({
@@ -87,6 +89,7 @@ function dayView(
   riluzole: Taken,
   baclofen: Taken,
   baclofenDosage = '10 mg',
+  notes: { riluzole?: string | null; baclofen?: string | null } = {},
 ) {
   return {
     dayView: {
@@ -101,6 +104,7 @@ function dayView(
             id: 'm-ril',
             name: 'Riluzole',
           },
+          note: notes.riluzole ?? null,
           doses: [
             doseRow('ril-am', date, '08:00', '50 mg', riluzole[0]),
             doseRow('ril-pm', date, '20:00', '50 mg', riluzole[1]),
@@ -114,6 +118,7 @@ function dayView(
             id: 'm-bac',
             name: 'Baclofen',
           },
+          note: notes.baclofen ?? null,
           doses: [
             doseRow('bac-am', date, '07:00', baclofenDosage, baclofen[0]),
             doseRow('bac-noon', date, '13:00', baclofenDosage, baclofen[1]),
@@ -137,10 +142,13 @@ function dayMock(
   riluzole: Taken,
   baclofen: Taken,
   baclofenDosage?: string,
+  notes?: { riluzole?: string | null; baclofen?: string | null },
 ) {
   return {
     request: { query: GET_DAY_VIEW, variables: { date } },
-    result: { data: dayView(date, riluzole, baclofen, baclofenDosage) },
+    result: {
+      data: dayView(date, riluzole, baclofen, baclofenDosage, notes),
+    },
     maxUsageCount: Number.POSITIVE_INFINITY,
   };
 }
@@ -1118,5 +1126,243 @@ describe('JournalScreen future day (issue #11)', () => {
     await openReflectionDay(YESTERDAY, { entry: SAVED });
     expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
     expect(screen.queryByText(MESSAGE)).toBeNull();
+  });
+});
+
+describe('JournalScreen medication day note (issue #9)', () => {
+  const NOTE = 'Took evening dose an hour late';
+  const NONE: Taken = [false, false];
+  const NONE3: Taken = [false, false, false];
+
+  // The mutation mock: returns the day's item with the note as saved (null when cleared).
+  function noteMock(
+    medicationId: string,
+    date: string,
+    sent: string | null,
+    saved: jest.Mock = jest.fn(),
+  ) {
+    return {
+      request: {
+        query: SET_MEDICATION_NOTE_MUTATION,
+        variables: { medicationId, date, today: TODAY, note: sent },
+      },
+      result: () => {
+        saved();
+        return {
+          data: {
+            setMedicationNote: {
+              __typename: 'MedicationForDate',
+              id: `${medicationId}:${date}`,
+              note: sent,
+            },
+          },
+        };
+      },
+    };
+  }
+
+  async function openToday(
+    notes?: { riluzole?: string | null; baclofen?: string | null },
+    extra: readonly unknown[] = [],
+  ) {
+    await renderScreen([
+      dayMock(TODAY, NONE, NONE3, undefined, notes),
+      ...extra,
+    ]);
+    await screen.findByText('0/5 taken');
+  }
+
+  function riluzoleButton(name: 'Add note' | 'Edit note') {
+    return screen.getByLabelText(`${name.split(' ')[0]} note for Riluzole`);
+  }
+
+  it('criterion 1: every medication on today has an "Add note" button with a pencil icon', async () => {
+    await openToday();
+    expect(screen.getAllByText('Add note')).toHaveLength(2);
+    expect(screen.getByLabelText('Add note for Riluzole')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Add note for Baclofen')).toBeOnTheScreen();
+    expect(
+      within(screen.getByLabelText('Add note for Riluzole')).getByText(
+        'Add note',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByLabelText('Add note for Riluzole')).getByTestId(
+        'note-button-icon',
+      ).props.name,
+    ).toBe('pencil-outline');
+  });
+
+  it('criterion 2: "Add note" opens the editor with its label, placeholder, Cancel and Save note', async () => {
+    await openToday();
+    await press(riluzoleButton('Add note'));
+
+    expect(screen.getByText('DOSE OR TOLERANCE NOTE')).toBeOnTheScreen();
+    expect(
+      screen.getByPlaceholderText(
+        'Note late dose, held dose, swallowing difficulty, or side effects...',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Cancel')).toBeOnTheScreen();
+    expect(screen.getByText('Save note')).toBeOnTheScreen();
+    expect(screen.queryByText('Clear note')).toBeNull();
+  });
+
+  it('the note input is limited to the shared cap', async () => {
+    await openToday();
+    await press(riluzoleButton('Add note'));
+    expect(
+      screen.getByLabelText('Dose or tolerance note').props.maxLength,
+    ).toBe(MEDICATION_NOTE_MAX_LENGTH);
+  });
+
+  it('criterion 3: saving sends the note with the day and today, closes the editor, shows the note and "Edit note"', async () => {
+    const saved = jest.fn();
+    await openToday(undefined, [noteMock('m-ril', TODAY, NOTE, saved)]);
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await press(screen.getByText('Save note'));
+
+    expect(await screen.findByText(NOTE)).toBeOnTheScreen();
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
+  });
+
+  it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {
+    const saved = jest.fn();
+    await openToday({ riluzole: NOTE }, [
+      noteMock('m-ril', TODAY, 'Held the evening dose', saved),
+    ]);
+    expect(screen.getByText(NOTE)).toBeOnTheScreen();
+    await press(riluzoleButton('Edit note'));
+
+    expect(screen.getByDisplayValue(NOTE)).toBeOnTheScreen();
+    expect(screen.getByText('Clear note')).toBeOnTheScreen();
+    expect(
+      StyleSheet.flatten(screen.getByText('Clear note').props.style),
+    ).toEqual(expect.objectContaining({ color: '#C0392B' }));
+
+    await type(
+      screen.getByLabelText('Dose or tolerance note'),
+      'Held the evening dose',
+    );
+    await press(screen.getByText('Save note'));
+
+    expect(await screen.findByText('Held the evening dose')).toBeOnTheScreen();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+
+  it('criterion 6: "Clear note" removes the note and the button reads "Add note" again', async () => {
+    const saved = jest.fn();
+    await openToday({ riluzole: NOTE }, [
+      noteMock('m-ril', TODAY, null, saved),
+    ]);
+    await press(riluzoleButton('Edit note'));
+    await press(screen.getByText('Clear note'));
+
+    await waitFor(() =>
+      expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull(),
+    );
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(screen.queryByDisplayValue(NOTE)).toBeNull();
+    expect(screen.getByLabelText('Add note for Riluzole')).toBeOnTheScreen();
+  });
+
+  it('criterion 7: "Cancel" closes the editor and the card shows what it showed before', async () => {
+    await openToday({ riluzole: NOTE });
+    await press(riluzoleButton('Edit note'));
+    await type(
+      screen.getByLabelText('Dose or tolerance note'),
+      'Something else',
+    );
+    await press(screen.getByText('Cancel'));
+
+    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.getByText(NOTE)).toBeOnTheScreen();
+    expect(screen.queryByText('Something else')).toBeNull();
+    expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
+  });
+
+  it('criterion 7: "Cancel" on an empty note leaves "Add note" and no note text', async () => {
+    await openToday();
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), 'Typed');
+    await press(screen.getByText('Cancel'));
+
+    expect(screen.queryByText('Typed')).toBeNull();
+    expect(screen.getAllByText('Add note')).toHaveLength(2);
+  });
+
+  it('criterion 9: saving a note does not change the "<taken>/<total> taken" count', async () => {
+    await openToday(undefined, [noteMock('m-ril', TODAY, NOTE)]);
+    expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await press(screen.getByText('Save note'));
+
+    expect(await screen.findByText(NOTE)).toBeOnTheScreen();
+    expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
+    expect(screen.queryAllByTestId('dose-chip-taken')).toHaveLength(0);
+  });
+
+  it('criterion 8 (screen side): a note on yesterday is sent for yesterday and not shown on today', async () => {
+    const saved = jest.fn();
+    await renderScreen([
+      dayMock(TODAY, NONE, NONE3),
+      dayMock(YESTERDAY, NONE, NONE3),
+      noteMock('m-bac', YESTERDAY, NOTE, saved),
+    ]);
+    await screen.findByText('0/5 taken');
+    await press(screen.getByText('27'));
+    await screen.findAllByText('Missed');
+    await press(screen.getByLabelText('Add note for Baclofen'));
+    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await press(screen.getByText('Save note'));
+    expect(await screen.findByText(NOTE)).toBeOnTheScreen();
+    expect(saved).toHaveBeenCalledTimes(1);
+
+    await press(screen.getByText('28'));
+    await screen.findByText('0/5 taken');
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  it('criterion 10: tomorrow has no "Add note" button on any medication', async () => {
+    await renderScreen([
+      dayMock(TODAY, NONE, NONE3),
+      dayMock(TOMORROW, NONE, NONE3),
+    ]);
+    await screen.findByText('0/5 taken');
+    expect(screen.getAllByText('Add note')).toHaveLength(2);
+    fireEvent.press(screen.getByLabelText('Next week'));
+    await settle();
+    await press(screen.getByText('29'));
+
+    expect(await screen.findByText('Future')).toBeOnTheScreen();
+    expect(screen.queryByText('Add note')).toBeNull();
+    expect(screen.queryByText('Edit note')).toBeNull();
+  });
+
+  it('criterion 12: when the save fails the editor stays open with the text and a message says so', async () => {
+    await openToday(undefined, [
+      {
+        request: {
+          query: SET_MEDICATION_NOTE_MUTATION,
+          variables: () => true,
+        },
+        error: new Error('Network request failed'),
+      },
+    ]);
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await press(screen.getByText('Save note'));
+
+    expect(
+      await screen.findByText('Could not save this note. Try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByDisplayValue(NOTE)).toBeOnTheScreen();
+    expect(screen.getByText('Save note')).toBeOnTheScreen();
   });
 });
