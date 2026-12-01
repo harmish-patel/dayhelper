@@ -29,6 +29,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
     }
   >
     <RCTScrollView
+      ListEmptyComponent="[React element]"
       ListHeaderComponent="[React element]"
       contentContainerStyle={
         {
@@ -77,98 +78,362 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
           collapsable={false}
           onLayout={[Function]}
         >
-          <View
-            style={
-              {
-                "alignItems": "flex-start",
-                "flexDirection": "row",
-                "justifyContent": "space-between",
-                "marginBottom": 16,
-              }
-            }
-          >
-            <View>
-              <Text
-                style={
-                  {
-                    "fontFamily": "LibreBaskerville_400Regular",
-                    "fontSize": 24,
-                  }
-                }
-              >
-                Appointments
-              </Text>
-              <Text
-                style={
-                  {
-                    "color": "#888",
-                    "fontSize": 13,
-                    "marginTop": 2,
-                  }
-                }
-              >
-                Upcoming care visits
-              </Text>
-            </View>
+          <View>
             <View
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              onClick={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
               style={
                 {
-                  "alignItems": "center",
-                  "backgroundColor": "#fff",
-                  "borderColor": "#ddd",
-                  "borderRadius": 8,
-                  "borderWidth": 1,
+                  "alignItems": "flex-start",
                   "flexDirection": "row",
-                  "gap": 4,
-                  "opacity": 1,
-                  "paddingHorizontal": 12,
-                  "paddingVertical": 6,
+                  "gap": 12,
+                  "justifyContent": "space-between",
+                  "marginBottom": 16,
                 }
               }
             >
-              <Ionicons
-                color="#2f5865"
-                name="add"
-                size={16}
-              />
-              <Text
+              <View
                 style={
                   {
-                    "color": "#2f5865",
-                    "fontSize": 13,
-                    "fontWeight": "600",
+                    "flex": 1,
                   }
                 }
               >
-                Add
-              </Text>
+                <Text
+                  style={
+                    {
+                      "fontFamily": "LibreBaskerville_400Regular",
+                      "fontSize": 24,
+                    }
+                  }
+                >
+                  Appointments
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B7280",
+                      "fontFamily": "Inter_400Regular",
+                      "fontSize": 13,
+                      "marginTop": 2,
+                    }
+                  }
+                >
+                  Schedule upcoming visits and review clinical takeaways across your care history
+                </Text>
+              </View>
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "borderColor": "rgba(45, 90, 107, 0.3)",
+                    "borderRadius": 8,
+                    "borderWidth": 1,
+                    "flexDirection": "row",
+                    "gap": 4,
+                    "opacity": 1,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Ionicons
+                  color="#2D5A6B"
+                  name="add"
+                  size={16}
+                />
+                <Text
+                  style={
+                    {
+                      "color": "#2D5A6B",
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 13,
+                    }
+                  }
+                >
+                  Add appointment
+                </Text>
+              </View>
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "rgba(45, 90, 107, 0.05)",
+                  "borderColor": "rgba(45, 90, 107, 0.2)",
+                  "borderRadius": 12,
+                  "borderWidth": 1,
+                  "flexDirection": "row",
+                  "gap": 12,
+                  "marginBottom": 16,
+                  "padding": 14,
+                }
+              }
+            >
+              <View
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "rgba(45, 90, 107, 0.1)",
+                    "borderRadius": 18,
+                    "height": 36,
+                    "justifyContent": "center",
+                    "width": 36,
+                  }
+                }
+              >
+                <Ionicons
+                  color="#2D5A6B"
+                  name="medkit-outline"
+                  size={16}
+                />
+              </View>
+              <View
+                style={
+                  {
+                    "flex": 1,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    {
+                      "color": "#1A1F2E",
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                    }
+                  }
+                >
+                  Log visit outcomes here or directly from your daily Journal
+                </Text>
+                <Text
+                  style={
+                    {
+                      "color": "#6B7280",
+                      "fontFamily": "Inter_400Regular",
+                      "fontSize": 12,
+                      "lineHeight": 18,
+                      "marginTop": 6,
+                    }
+                  }
+                >
+                  Prep notes help before your visit; attendance and clinical takeaways sync automatically between Past appointments and that day's Journal entry.
+                </Text>
+              </View>
+            </View>
+            <View
+              style={
+                {
+                  "backgroundColor": "rgba(230, 226, 218, 0.6)",
+                  "borderRadius": 8,
+                  "flexDirection": "row",
+                  "marginBottom": 16,
+                  "padding": 4,
+                }
+              }
+            >
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": true,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderRadius": 6,
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "center",
+                    "opacity": 1,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    [
+                      {
+                        "color": "#6B7280",
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 12,
+                      },
+                      {
+                        "color": "#2D5A6B",
+                      },
+                    ]
+                  }
+                >
+                  Upcoming
+                </Text>
+                <View
+                  style={
+                    [
+                      {
+                        "backgroundColor": "rgba(255, 255, 255, 0.7)",
+                        "borderRadius": 10,
+                        "paddingHorizontal": 6,
+                        "paddingVertical": 2,
+                      },
+                      {
+                        "backgroundColor": "rgba(45, 90, 107, 0.1)",
+                      },
+                    ]
+                  }
+                >
+                  <Text
+                    style={
+                      [
+                        {
+                          "color": "#6B7280",
+                          "fontFamily": "DMMono_400Regular",
+                          "fontSize": 11,
+                        },
+                        {
+                          "color": "#2D5A6B",
+                        },
+                      ]
+                    }
+                  >
+                    1
+                  </Text>
+                </View>
+              </View>
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": false,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "borderRadius": 6,
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "center",
+                    "opacity": 1,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    [
+                      {
+                        "color": "#6B7280",
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 12,
+                      },
+                      false,
+                    ]
+                  }
+                >
+                  Past appointments
+                </Text>
+                <View
+                  style={
+                    [
+                      {
+                        "backgroundColor": "rgba(255, 255, 255, 0.7)",
+                        "borderRadius": 10,
+                        "paddingHorizontal": 6,
+                        "paddingVertical": 2,
+                      },
+                      false,
+                    ]
+                  }
+                >
+                  <Text
+                    style={
+                      [
+                        {
+                          "color": "#6B7280",
+                          "fontFamily": "DMMono_400Regular",
+                          "fontSize": 11,
+                        },
+                        false,
+                      ]
+                    }
+                  >
+                    0
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
         </View>
@@ -178,43 +443,19 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
           style={null}
         >
           <View
-            accessibilityLabel="Neurology follow-up, Thursday, December 3, 2026, 2:30 PM"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onClick={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
             style={
-              {
-                "backgroundColor": "#fff",
-                "borderRadius": 12,
-                "marginBottom": 12,
-                "opacity": 1,
-                "padding": 16,
-              }
+              [
+                {
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "rgba(26, 31, 46, 0.12)",
+                  "borderRadius": 12,
+                  "borderWidth": 1,
+                  "gap": 12,
+                  "marginBottom": 12,
+                  "padding": 16,
+                },
+                false,
+              ]
             }
           >
             <View
@@ -222,69 +463,99 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 {
                   "alignItems": "flex-start",
                   "flexDirection": "row",
+                  "gap": 8,
                   "justifyContent": "space-between",
                 }
               }
             >
-              <Text
-                style={
-                  {
-                    "flexShrink": 1,
-                    "fontFamily": "LibreBaskerville_400Regular",
-                    "fontSize": 17,
-                  }
-                }
-              >
-                Neurology follow-up
-              </Text>
               <View
                 style={
                   {
-                    "backgroundColor": "#e8f1ee",
-                    "borderRadius": 12,
-                    "paddingHorizontal": 10,
-                    "paddingVertical": 4,
+                    "flex": 1,
                   }
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "flexWrap": "wrap",
+                      "gap": 6,
+                    }
+                  }
+                >
+                  <Text
+                    style={
+                      {
+                        "flexShrink": 1,
+                        "fontFamily": "LibreBaskerville_400Regular",
+                        "fontSize": 17,
+                      }
+                    }
+                  >
+                    Neurology follow-up
+                  </Text>
+                </View>
+                <Text
+                  style={
+                    {
+                      "color": "#6B7280",
+                      "fontFamily": "Inter_400Regular",
+                      "fontSize": 13,
+                      "marginTop": 4,
+                    }
+                  }
+                >
+                  Dr. Rivera
+                </Text>
+              </View>
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 12,
+                      "flexDirection": "row",
+                      "gap": 3,
+                      "paddingHorizontal": 8,
+                      "paddingVertical": 2,
+                    },
+                    {
+                      "backgroundColor": "rgba(45, 90, 107, 0.1)",
+                    },
+                  ]
                 }
               >
                 <Text
                   style={
-                    {
-                      "color": "#2f7a5c",
-                      "fontSize": 12,
-                      "fontWeight": "600",
-                    }
+                    [
+                      {
+                        "fontFamily": "DMMono_400Regular",
+                        "fontSize": 11,
+                      },
+                      {
+                        "color": "#2D5A6B",
+                      },
+                    ]
                   }
                 >
-                  IN_PERSON
+                  In-person
                 </Text>
               </View>
             </View>
-            <Text
-              style={
-                {
-                  "color": "#666",
-                  "fontSize": 13,
-                  "marginBottom": 12,
-                  "marginTop": 6,
-                }
-              }
-            >
-              Dr. Rivera
-            </Text>
             <View
               style={
                 {
                   "flexDirection": "row",
                   "gap": 8,
-                  "marginBottom": 12,
                 }
               }
             >
               <View
                 style={
                   {
-                    "backgroundColor": "#f5f2ec",
+                    "backgroundColor": "rgba(230, 226, 218, 0.4)",
                     "borderRadius": 8,
                     "flex": 1,
                     "padding": 10,
@@ -307,8 +578,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 <Text
                   style={
                     {
+                      "fontFamily": "Inter_500Medium",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "marginTop": 2,
                     }
                   }
@@ -320,7 +591,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
               <View
                 style={
                   {
-                    "backgroundColor": "#f5f2ec",
+                    "backgroundColor": "rgba(230, 226, 218, 0.4)",
                     "borderRadius": 8,
                     "flex": 1,
                     "padding": 10,
@@ -343,8 +614,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 <Text
                   style={
                     {
+                      "fontFamily": "Inter_500Medium",
                       "fontSize": 14,
-                      "fontWeight": "600",
                       "marginTop": 2,
                     }
                   }
@@ -353,18 +624,244 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 </Text>
               </View>
             </View>
-            <Text
+            <View
               style={
                 {
-                  "color": "#666",
-                  "fontSize": 13,
-                  "fontStyle": "italic",
-                  "marginBottom": 12,
+                  "flexDirection": "row",
+                  "gap": 8,
                 }
               }
             >
-              Bring the symptom log
-            </Text>
+              <Ionicons
+                color="#6B7280"
+                name="document-text-outline"
+                size={14}
+              />
+              <Text
+                style={
+                  {
+                    "color": "#6B7280",
+                    "flex": 1,
+                    "fontFamily": "Inter_400Regular",
+                    "fontSize": 13,
+                    "fontStyle": "italic",
+                  }
+                }
+              >
+                Bring the symptom log
+              </Text>
+            </View>
+            <View
+              style={
+                {
+                  "alignItems": "center",
+                  "borderTopColor": "rgba(26, 31, 46, 0.12)",
+                  "borderTopWidth": 1,
+                  "flexDirection": "row",
+                  "paddingTop": 4,
+                }
+              }
+            >
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 6,
+                    "justifyContent": "center",
+                    "opacity": 1,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Ionicons
+                  color="#6B7280"
+                  name="book-outline"
+                  size={14}
+                />
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 12,
+                      },
+                      {
+                        "color": "#6B7280",
+                      },
+                    ]
+                  }
+                >
+                  View in Journal
+                </Text>
+              </View>
+              <View
+                style={
+                  {
+                    "backgroundColor": "rgba(26, 31, 46, 0.12)",
+                    "height": 16,
+                    "width": 1,
+                  }
+                }
+              />
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 6,
+                    "justifyContent": "center",
+                    "opacity": 1,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 12,
+                      },
+                      {
+                        "color": "#6B7280",
+                      },
+                    ]
+                  }
+                >
+                  Prep notes
+                </Text>
+              </View>
+              <View
+                style={
+                  {
+                    "backgroundColor": "rgba(26, 31, 46, 0.12)",
+                    "height": 16,
+                    "width": 1,
+                  }
+                }
+              />
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onClick={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  {
+                    "alignItems": "center",
+                    "flex": 1,
+                    "flexDirection": "row",
+                    "gap": 6,
+                    "justifyContent": "center",
+                    "opacity": 1,
+                    "paddingVertical": 8,
+                  }
+                }
+              >
+                <Ionicons
+                  color="#2D5A6B"
+                  name="pencil-outline"
+                  size={14}
+                />
+                <Text
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_400Regular",
+                        "fontSize": 12,
+                      },
+                      {
+                        "color": "#2D5A6B",
+                      },
+                    ]
+                  }
+                >
+                  Edit
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
       </View>

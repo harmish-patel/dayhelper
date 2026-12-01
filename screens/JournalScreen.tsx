@@ -14,6 +14,7 @@ import {
   formatDate,
   formatTimeOfDay,
   isAfterToday,
+  parseDate,
   startOfWeek,
   toISODateString,
 } from '../utils/date';
@@ -56,18 +57,24 @@ function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
 export default function JournalScreen() {
   const [today, setToday] = useState(() => new Date());
   const { patientId } = useSession();
-  const [selectedDate, setSelectedDate] = useState(today);
+  // A day asked for by another tab before this one first opened (e.g. "View in Journal").
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const requested = useJournalRequests.getState().date;
+    return requested ? parseDate(requested) : today;
+  });
 
-  // "Open Journal" on the Medications tab asks for today; this tab keeps the day it was left on.
-  // Adjusting state while rendering (not in an effect) when the request number changes.
-  const todayRequest = useJournalRequests((s) => s.todayRequest);
-  const [seenRequest, setSeenRequest] = useState(todayRequest);
-  if (todayRequest !== seenRequest) {
-    setSeenRequest(todayRequest);
+  // "Open Journal" on the Medications tab asks for today, "View in Journal" on the Appointments
+  // tab for a day; otherwise this tab keeps the day it was left on. Adjusting state while
+  // rendering (not in an effect) when the request number changes.
+  const request = useJournalRequests((s) => s.request);
+  const requestedDate = useJournalRequests((s) => s.date);
+  const [seenRequest, setSeenRequest] = useState(request);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
     // `today` moves with the selection, so after midnight the new day is not read as the future.
     const now = new Date();
     setToday(now);
-    setSelectedDate(now);
+    setSelectedDate(requestedDate ? parseDate(requestedDate) : now);
   }
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);

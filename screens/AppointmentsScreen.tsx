@@ -9,21 +9,45 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
 import { useSession } from '../context/SessionContext';
-import { useUpcomingAppointments } from '../hooks/appointments/useUpcomingAppointments';
-import { UpcomingAppointmentsQuery } from '../gql/graphql';
+import { useAppointments } from '../hooks/appointments/useAppointments';
+import type {
+  PastAppointmentsQuery,
+  UpcomingAppointmentsQuery,
+} from '../gql/graphql';
+import { useJournalRequests } from '../store/journalStore';
+import type { TabName } from '../store/prefStore';
 import { formatVisitDateTime } from '../utils/date';
-import { colors, fonts, labelText } from '../ui';
+import { formatRepeatSummary } from '../utils/repeat';
+import { colors, fonts, labelText, radii } from '../ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
-type Visit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
+type UpcomingVisit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
+type PastVisit = PastAppointmentsQuery['pastAppointmentOccurrences'][number];
+type Mode = 'upcoming' | 'past';
+
+const ORANGE_TEXT = '#9A582C';
+const ORANGE_BACKGROUND = 'rgba(232, 168, 124, 0.2)';
+
+const MODALITY_LABELS = {
+  IN_PERSON: 'In-person',
+  TELEHEALTH: 'Telehealth',
+} as const;
+
+const OUTCOME_LABELS = {
+  ATTENDED: 'Attended',
+  CANCELLED: 'Cancelled',
+  MISSED: 'Missed',
+} as const;
 
 // The visit as the sheet edits it: the appointment's own id, and whether it is a series. Provider,
 // location and modality come from the visit: only a one-off is editable, and a one-off's single
 // visit never differs from its appointment.
-function toEditable(visit: Visit): EditableAppointment {
+function toEditable(visit: UpcomingVisit): EditableAppointment {
   return {
     id: visit.appointment.id,
     title: visit.appointment.title,
@@ -37,49 +61,276 @@ function toEditable(visit: Visit): EditableAppointment {
   };
 }
 
-function AppointmentCard({
+// The visit's own prep note, or the appointment's default one when it has none.
+function prepNotesOf(visit: UpcomingVisit | PastVisit) {
+  return visit.prepNotes ?? visit.appointment.notes;
+}
+
+function Chip({
+  label,
+  background,
+  color,
+  icon,
+}: {
+  label: string;
+  background: string;
+  color: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
+  return (
+    <View style={[styles.chip, { backgroundColor: background }]}>
+      {icon ? <Ionicons name={icon} size={11} color={color} /> : null}
+      <Text style={[styles.chipText, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
+function ModalityChip({ modality }: { modality: UpcomingVisit['modality'] }) {
+  const telehealth = modality === 'TELEHEALTH';
+  return (
+    <Chip
+      label={MODALITY_LABELS[modality]}
+      background={
+        telehealth ? 'rgba(74, 155, 138, 0.1)' : 'rgba(45, 90, 107, 0.1)'
+      }
+      color={telehealth ? colors.accent : colors.primary}
+    />
+  );
+}
+
+function DetailBoxes({
+  dateLabel,
   visit,
+}: {
+  dateLabel: string;
+  visit: UpcomingVisit | PastVisit;
+}) {
+  return (
+    <View style={styles.detailRow}>
+      <View style={styles.detailBox}>
+        <Text style={styles.detailLabel}>{dateLabel}</Text>
+        <Text style={styles.detailValue}>
+          {formatVisitDateTime(visit.date, visit.timeOfDay)}
+        </Text>
+      </View>
+      <View style={styles.detailBox}>
+        <Text style={styles.detailLabel}>LOCATION</Text>
+        <Text style={styles.detailValue}>{visit.location}</Text>
+      </View>
+    </View>
+  );
+}
+
+function ActionButton({
+  label,
+  icon,
+  color,
   onPress,
 }: {
-  visit: Visit;
+  label: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  color: string;
   onPress: () => void;
 }) {
-  // The visit's own prep note, or the appointment's default one when it has none.
-  const notes = visit.prepNotes ?? visit.appointment.notes;
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={styles.action}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${visit.appointment.title}, ${formatVisitDateTime(
-        visit.date,
-        visit.timeOfDay,
-      ).replace('\n', ', ')}`}
     >
+      {icon ? <Ionicons name={icon} size={14} color={color} /> : null}
+      <Text style={[styles.actionText, { color }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function UpcomingCard({
+  visit,
+  isToday,
+  onViewJournal,
+  onEdit,
+}: {
+  visit: UpcomingVisit;
+  isToday: boolean;
+  onViewJournal: () => void;
+  onEdit: () => void;
+}) {
+  const notes = prepNotesOf(visit);
+  const repeat = visit.appointment.repeat;
+  return (
+    <View style={[styles.card, isToday && styles.cardToday]}>
       <View style={styles.cardHeader}>
-        <Text style={styles.title}>{visit.appointment.title}</Text>
-        <View style={styles.modalityPill}>
-          <Text style={styles.modalityText}>{visit.modality}</Text>
+        <View style={styles.cardTitleBlock}>
+          <View style={styles.chipRow}>
+            <Text style={styles.title}>{visit.appointment.title}</Text>
+            {isToday ? (
+              <Chip
+                label="Today"
+                background="rgba(45, 90, 107, 0.12)"
+                color={colors.primary}
+              />
+            ) : null}
+            {repeat ? (
+              <Chip
+                label="Recurring"
+                background="rgba(74, 155, 138, 0.1)"
+                color={colors.accent}
+                icon="repeat"
+              />
+            ) : null}
+          </View>
+          <Text style={styles.provider}>{visit.providerName}</Text>
         </View>
+        <ModalityChip modality={visit.modality} />
       </View>
 
-      <Text style={styles.provider}>{visit.providerName}</Text>
+      <DetailBoxes
+        dateLabel={repeat ? 'NEXT OCCURRENCE' : 'DATE & TIME'}
+        visit={visit}
+      />
 
-      <View style={styles.detailRow}>
-        <View style={styles.detailBox}>
-          <Text style={styles.detailLabel}>DATE & TIME</Text>
-          <Text style={styles.detailValue}>
-            {formatVisitDateTime(visit.date, visit.timeOfDay)}
+      {repeat ? (
+        <View style={styles.repeatLine}>
+          <Ionicons name="repeat" size={14} color={colors.primary} />
+          <Text style={styles.repeatText}>{formatRepeatSummary(repeat)}</Text>
+        </View>
+      ) : null}
+
+      {notes ? (
+        <View style={styles.notesRow}>
+          <Ionicons
+            name="document-text-outline"
+            size={14}
+            color={colors.mutedForeground}
+          />
+          <Text style={styles.notes}>{notes}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.actionRow}>
+        <ActionButton
+          label="View in Journal"
+          icon="book-outline"
+          color={colors.mutedForeground}
+          onPress={onViewJournal}
+        />
+        <View style={styles.actionDivider} />
+        <ActionButton
+          label="Prep notes"
+          color={colors.mutedForeground}
+          onPress={onEdit}
+        />
+        <View style={styles.actionDivider} />
+        <ActionButton
+          label="Edit"
+          icon="pencil-outline"
+          color={colors.primary}
+          onPress={onEdit}
+        />
+      </View>
+    </View>
+  );
+}
+
+function PastCard({
+  visit,
+  onViewJournal,
+}: {
+  visit: PastVisit;
+  onViewJournal: () => void;
+}) {
+  const notes = prepNotesOf(visit);
+  const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
+  const isSeries = visit.appointment.repeat != null;
+  const closedWithoutVisit =
+    visit.outcome === 'CANCELLED' || visit.outcome === 'MISSED';
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleBlock}>
+          <View style={styles.chipRow}>
+            <Text style={styles.title}>{visit.appointment.title}</Text>
+            {visit.needsOutcome ? (
+              <Chip
+                label="Needs outcome log"
+                background={ORANGE_BACKGROUND}
+                color={ORANGE_TEXT}
+              />
+            ) : visit.outcome ? (
+              <Chip
+                label={OUTCOME_LABELS[visit.outcome]}
+                background="rgba(74, 155, 138, 0.1)"
+                color={colors.accent}
+              />
+            ) : null}
+            {isSeries ? (
+              <Chip
+                label="Series occurrence"
+                background={colors.muted}
+                color={colors.mutedForeground}
+                icon="repeat"
+              />
+            ) : null}
+          </View>
+          <Text style={styles.provider}>{visit.providerName}</Text>
+        </View>
+        <ModalityChip modality={visit.modality} />
+      </View>
+
+      <DetailBoxes dateLabel="DATE & TIME" visit={visit} />
+
+      {notes ? (
+        <View style={styles.notesRow}>
+          <Ionicons
+            name="document-text-outline"
+            size={14}
+            color={colors.mutedForeground}
+          />
+          <View style={styles.flex}>
+            <Text style={styles.smallLabel}>PRE-VISIT PREP NOTES</Text>
+            <Text style={styles.notes}>{notes}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <View style={[styles.summaryBox, !summary && styles.summaryBoxEmpty]}>
+        <Text style={[styles.smallLabel, { color: colors.accent }]}>
+          {closedWithoutVisit
+            ? 'CANCELLATION / FOLLOW-UP NOTE'
+            : 'POST-VISIT SUMMARY & TAKEAWAYS'}
+        </Text>
+        {summary ? (
+          <Text style={styles.summaryText}>{summary}</Text>
+        ) : (
+          <Text style={styles.summaryEmpty}>
+            No clinical takeaways recorded yet — add lab results, care
+            adjustments, or follow-up steps.
+          </Text>
+        )}
+      </View>
+
+      <View style={styles.pastFooter}>
+        <View style={styles.lockLine}>
+          <Ionicons
+            name="lock-closed-outline"
+            size={14}
+            color={colors.mutedForeground}
+          />
+          <Text style={styles.lockText}>
+            {isSeries ? 'Part of a series' : 'Single occurrence'} · Schedule
+            locked
           </Text>
         </View>
-        <View style={styles.detailBox}>
-          <Text style={styles.detailLabel}>LOCATION</Text>
-          <Text style={styles.detailValue}>{visit.location}</Text>
-        </View>
+        <TouchableOpacity
+          style={styles.journalLink}
+          onPress={onViewJournal}
+          accessibilityRole="button"
+        >
+          <Ionicons name="book-outline" size={14} color={colors.primary} />
+          <Text style={styles.journalLinkText}>View day in Journal</Text>
+        </TouchableOpacity>
       </View>
-
-      {notes ? <Text style={styles.notes}>{notes}</Text> : null}
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -93,8 +344,12 @@ type SheetState = {
 
 export default function AppointmentsScreen() {
   const { patientId } = useSession();
-  const { appointments, loading, error, refetch } =
-    useUpcomingAppointments(!patientId);
+  const navigation =
+    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+  const showJournalDate = useJournalRequests((s) => s.showDate);
+  const { today, upcoming, past, needsOutcomeCount, loading, error, refetch } =
+    useAppointments(!patientId);
+  const [mode, setMode] = useState<Mode>('upcoming');
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
@@ -107,6 +362,11 @@ export default function AppointmentsScreen() {
   }
   const closeSheet = () =>
     setSheet((prev) => (prev ? { ...prev, open: false } : prev));
+
+  function openJournalOn(date: string) {
+    showJournalDate(date);
+    navigation.navigate('Journal');
+  }
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -132,41 +392,144 @@ export default function AppointmentsScreen() {
     );
   }
 
+  const header = (
+    <View>
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Text style={styles.headerTitle}>Appointments</Text>
+          <Text style={styles.headerSubtitle}>
+            Schedule upcoming visits and review clinical takeaways across your
+            care history
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => openSheet()}
+          accessibilityRole="button"
+        >
+          <Ionicons name="add" size={16} color={colors.primary} />
+          <Text style={styles.addButtonText}>Add appointment</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.banner}>
+        <View style={styles.bannerIcon}>
+          <Ionicons name="medkit-outline" size={16} color={colors.primary} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.bannerTitle}>
+            Log visit outcomes here or directly from your daily Journal
+          </Text>
+          {needsOutcomeCount > 0 ? (
+            <View style={styles.bannerTag}>
+              <Text style={styles.bannerTagText}>
+                {needsOutcomeCount}{' '}
+                {needsOutcomeCount === 1 ? 'visit needs' : 'visits need'}{' '}
+                summary
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.bannerBody}>
+            Prep notes help before your visit; attendance and clinical takeaways
+            sync automatically between Past appointments and that day&apos;s
+            Journal entry.
+          </Text>
+          {needsOutcomeCount > 0 && mode !== 'past' ? (
+            <TouchableOpacity
+              style={styles.bannerLink}
+              onPress={() => setMode('past')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.bannerLinkText}>Review past visits →</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={styles.switch}>
+        {(
+          [
+            ['upcoming', 'Upcoming', upcoming.length],
+            ['past', 'Past appointments', past.length],
+          ] as const
+        ).map(([value, label, count]) => (
+          <TouchableOpacity
+            key={value}
+            style={[styles.switchOption, mode === value && styles.switchOn]}
+            onPress={() => setMode(value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mode === value }}
+          >
+            <Text
+              style={[styles.switchText, mode === value && styles.switchTextOn]}
+            >
+              {label}
+            </Text>
+            <View
+              style={[styles.switchCount, mode === value && styles.countOn]}
+            >
+              <Text
+                style={[
+                  styles.switchCountText,
+                  mode === value && styles.switchTextOn,
+                ]}
+              >
+                {count}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+
+  const listProps = {
+    contentContainerStyle: styles.listContent,
+    ListHeaderComponent: header,
+    refreshControl: (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        tintColor={colors.primary}
+      />
+    ),
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
-      <FlatList
-        contentContainerStyle={styles.listContent}
-        data={appointments}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <AppointmentCard
-            visit={item}
-            onPress={() => openSheet(toEditable(item))}
-          />
-        )}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor="#2f5865"
-          />
-        }
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.headerTitle}>Appointments</Text>
-              <Text style={styles.headerSubtitle}>Upcoming care visits</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.addButton}
-              onPress={() => openSheet()}
-            >
-              <Ionicons name="add" size={16} color="#2f5865" />
-              <Text style={styles.addButtonText}>Add</Text>
-            </TouchableOpacity>
-          </View>
-        }
-      />
+      {mode === 'upcoming' ? (
+        <FlatList
+          {...listProps}
+          data={upcoming}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={
+            <EmptyState message="No upcoming appointments scheduled." />
+          }
+          renderItem={({ item }) => (
+            <UpcomingCard
+              visit={item}
+              isToday={item.date === today}
+              onViewJournal={() => openJournalOn(item.date)}
+              onEdit={() => openSheet(toEditable(item))}
+            />
+          )}
+        />
+      ) : (
+        <FlatList
+          {...listProps}
+          data={past}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={
+            <EmptyState message="No past appointments have been recorded." />
+          }
+          renderItem={({ item }) => (
+            <PastCard
+              visit={item}
+              onViewJournal={() => openJournalOn(item.date)}
+            />
+          )}
+        />
+      )}
       {sheet ? (
         <AppointmentSheet
           key={sheet.key}
@@ -179,57 +542,299 @@ export default function AppointmentsScreen() {
   );
 }
 
+function EmptyState({ message }: { message: string }) {
+  return (
+    <View style={styles.empty}>
+      <Ionicons
+        name="calendar-outline"
+        size={24}
+        color={colors.mutedForeground}
+      />
+      <Text style={styles.emptyText}>{message}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   listContent: { padding: 16 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 12,
     marginBottom: 16,
   },
   headerTitle: { fontFamily: fonts.serif, fontSize: 24 },
-  headerSubtitle: { fontSize: 13, color: '#888', marginTop: 2 },
+  headerSubtitle: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginTop: 2,
+  },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    paddingVertical: 6,
+    borderColor: 'rgba(45, 90, 107, 0.3)',
+    borderRadius: radii.lg,
+    paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: '#fff',
   },
-  addButtonText: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
-  card: {
-    backgroundColor: '#fff',
+  addButtonText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.primary,
+  },
+  banner: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: 'rgba(45, 90, 107, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.2)',
+    borderRadius: radii.xl,
+    padding: 14,
+    marginBottom: 16,
+  },
+  bannerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(45, 90, 107, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  bannerTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: ORANGE_BACKGROUND,
     borderRadius: 12,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    marginTop: 6,
+  },
+  bannerTagText: { fontFamily: fonts.mono, fontSize: 11, color: ORANGE_TEXT },
+  bannerBody: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.mutedForeground,
+    marginTop: 6,
+  },
+  bannerLink: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.25)',
+    borderRadius: radii.lg,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    marginTop: 10,
+  },
+  bannerLinkText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
+  },
+  switch: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(230, 226, 218, 0.6)',
+    borderRadius: radii.lg,
+    padding: 4,
+    marginBottom: 16,
+  },
+  switchOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    borderRadius: radii.md,
+  },
+  switchOn: { backgroundColor: colors.card },
+  switchText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  switchTextOn: { color: colors.primary },
+  switchCount: {
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderRadius: 10,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+  },
+  countOn: { backgroundColor: 'rgba(45, 90, 107, 0.1)' },
+  switchCountText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 16,
     marginBottom: 12,
+    gap: 12,
+  },
+  cardToday: {
+    borderColor: 'rgba(45, 90, 107, 0.35)',
+    borderWidth: 2,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitleBlock: { flex: 1 },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   title: { fontFamily: fonts.serif, fontSize: 17, flexShrink: 1 },
-  modalityPill: {
-    backgroundColor: '#e8f1ee',
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
   },
-  modalityText: { fontSize: 12, color: '#2f7a5c', fontWeight: '600' },
-  provider: { fontSize: 13, color: '#666', marginTop: 6, marginBottom: 12 },
-  detailRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  chipText: { fontFamily: fonts.mono, fontSize: 11 },
+  provider: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginTop: 4,
+  },
+  detailRow: { flexDirection: 'row', gap: 8 },
   detailBox: {
     flex: 1,
-    backgroundColor: '#f5f2ec',
-    borderRadius: 8,
+    backgroundColor: 'rgba(230, 226, 218, 0.4)',
+    borderRadius: radii.lg,
     padding: 10,
   },
   detailLabel: { ...labelText, fontSize: 10 },
-  detailValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
-  notes: { fontSize: 13, color: '#666', fontStyle: 'italic', marginBottom: 12 },
+  detailValue: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    marginTop: 2,
+  },
+  repeatLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(45, 90, 107, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.1)',
+    borderRadius: radii.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  repeatText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.primary,
+    flexShrink: 1,
+  },
+  notesRow: { flexDirection: 'row', gap: 8 },
+  notes: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.mutedForeground,
+    fontStyle: 'italic',
+    flex: 1,
+  },
+  smallLabel: { ...labelText, fontSize: 10, marginBottom: 2 },
+  summaryBox: {
+    backgroundColor: 'rgba(74, 155, 138, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(74, 155, 138, 0.2)',
+    borderRadius: radii.lg,
+    padding: 12,
+  },
+  summaryBoxEmpty: {
+    backgroundColor: 'rgba(230, 226, 218, 0.25)',
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  summaryText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.foreground,
+  },
+  summaryEmpty: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: colors.mutedForeground,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 4,
+  },
+  action: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+  },
+  actionText: { fontFamily: fonts.sans, fontSize: 12 },
+  actionDivider: { width: 1, height: 16, backgroundColor: colors.border },
+  pastFooter: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 10,
+    gap: 8,
+  },
+  lockLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lockText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  journalLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+  },
+  journalLinkText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
+  },
+  empty: {
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 32,
+  },
+  emptyText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
+    textAlign: 'center',
+  },
 });

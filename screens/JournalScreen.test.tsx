@@ -586,6 +586,30 @@ describe('JournalScreen "Open Journal" request (issue #5)', () => {
   });
 });
 
+describe('JournalScreen "View in Journal" request (issue #17)', () => {
+  it('opens on the day another tab asks for, and a later "today" request returns to today', async () => {
+    await renderScreen([
+      dayMock(TODAY, [true, true], [true, true, true]),
+      dayMock(YESTERDAY, [true, true], [true, true, true]),
+    ]);
+    await screen.findByText('5/5 taken');
+
+    await act(async () => {
+      useJournalRequests.getState().showDate(YESTERDAY);
+    });
+    expect(
+      await screen.findByText('Friday, November 27, 2026'),
+    ).toBeOnTheScreen();
+
+    await act(async () => {
+      useJournalRequests.getState().showToday();
+    });
+    expect(
+      await screen.findByText('Today — Saturday, November 28, 2026'),
+    ).toBeOnTheScreen();
+  });
+});
+
 describe('JournalScreen appointments card (issue #4)', () => {
   it('criterion 5: a visit shows on its day with its title and its local time of day', async () => {
     const day = dayView(TODAY, [true, false], [true, false, false]);

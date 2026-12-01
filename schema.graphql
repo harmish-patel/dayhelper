@@ -31,6 +31,7 @@ type AppointmentOccurrence {
   id: ID!
   location: String!
   modality: Modality!
+  needsOutcome(today: Date!): Boolean!
   outcome: VisitOutcome
   prepNotes: String
   providerName: String!
@@ -252,12 +253,14 @@ type Query {
   medications(activeOn: Date): [Medication!]!
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
+  pastAppointmentOccurrences(today: Date!): [AppointmentOccurrence!]!
   previewMedicationChange(
     id: ID
     input: MedicationInput!
     today: Date!
   ): MedicationChangePreview!
   upcomingAppointments(today: Date!): [AppointmentOccurrence!]!
+  visitsNeedingOutcomeCount(today: Date!): Int!
 }
 
 enum RepeatFrequency {
