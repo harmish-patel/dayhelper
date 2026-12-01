@@ -195,6 +195,42 @@ export type VisitsNeedingOutcomeCountQuery = {
   visitsNeedingOutcomeCount: number;
 };
 
+export type SetCareRoutineDoneMutationVariables = Exact<{
+  occurrenceId: string | number;
+  today: string;
+  done: boolean;
+}>;
+
+export type SetCareRoutineDoneMutation = {
+  setCareRoutineDone: {
+    id: string;
+    date: string;
+    timeOfDay: string;
+    durationMinutes: number | null;
+    done: boolean;
+    note: string | null;
+    routine: { id: string; title: string; category: CareRoutineCategory };
+  };
+};
+
+export type SetCareRoutineNoteMutationVariables = Exact<{
+  occurrenceId: string | number;
+  today: string;
+  note?: string | null | undefined;
+}>;
+
+export type SetCareRoutineNoteMutation = {
+  setCareRoutineNote: {
+    id: string;
+    date: string;
+    timeOfDay: string;
+    durationMinutes: number | null;
+    done: boolean;
+    note: string | null;
+    routine: { id: string; title: string; category: CareRoutineCategory };
+  };
+};
+
 export type CareRoutinesQueryVariables = Exact<{
   today: string;
 }>;
@@ -257,6 +293,15 @@ export type JournalScreen_DayViewQuery = {
       id: string;
       timeOfDay: string;
       appointment: { id: string; title: string };
+    }>;
+    careRoutines: Array<{
+      id: string;
+      date: string;
+      timeOfDay: string;
+      durationMinutes: number | null;
+      done: boolean;
+      note: string | null;
+      routine: { id: string; title: string; category: CareRoutineCategory };
     }>;
   };
 };
@@ -1008,6 +1053,224 @@ export const VisitsNeedingOutcomeCountDocument = {
   VisitsNeedingOutcomeCountQuery,
   VisitsNeedingOutcomeCountQueryVariables
 >;
+export const SetCareRoutineDoneDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SetCareRoutineDone' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'occurrenceId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'done' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'Boolean' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'setCareRoutineDone' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'occurrenceId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'occurrenceId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'done' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'done' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'durationMinutes' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'done' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'note' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'routine' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'category' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SetCareRoutineDoneMutation,
+  SetCareRoutineDoneMutationVariables
+>;
+export const SetCareRoutineNoteDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SetCareRoutineNote' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'occurrenceId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'note' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'setCareRoutineNote' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'occurrenceId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'occurrenceId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'note' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'note' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'durationMinutes' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'done' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'note' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'routine' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'category' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SetCareRoutineNoteMutation,
+  SetCareRoutineNoteMutationVariables
+>;
 export const CareRoutinesDocument = {
   kind: 'Document',
   definitions: [
@@ -1358,6 +1621,48 @@ export const JournalScreen_DayViewDocument = {
                             {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'title' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'careRoutines' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'timeOfDay' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'durationMinutes' },
+                      },
+                      { kind: 'Field', name: { kind: 'Name', value: 'done' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'note' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'routine' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'title' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'category' },
                             },
                           ],
                         },

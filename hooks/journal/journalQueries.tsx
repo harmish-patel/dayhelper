@@ -45,6 +45,19 @@ export const GET_DAY_VIEW = graphql(`
           title
         }
       }
+      careRoutines {
+        id
+        date
+        timeOfDay
+        durationMinutes
+        done
+        note
+        routine {
+          id
+          title
+          category
+        }
+      }
     }
   }
 `);

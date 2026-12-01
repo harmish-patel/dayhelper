@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
 
 import {
   formatDate,
@@ -20,11 +22,14 @@ import {
 } from '../utils/date';
 import { useSession } from '../context/SessionContext';
 import { useJournalRequests } from '../store/journalStore';
+import type { TabName } from '../store/prefStore';
 import {
   useJournalDay,
   useJournalWeekStrip,
   useSaveJournalEntry,
 } from '../hooks/journal/useJournal';
+import { useSetCareRoutineDone } from '../hooks/careRoutines/useSetCareRoutineDone';
+import { useSetCareRoutineNote } from '../hooks/careRoutines/useSetCareRoutineNote';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import { useSetMedicationNote } from '../hooks/medications/useSetMedicationNote';
 import JournalReflection, {
@@ -32,6 +37,7 @@ import JournalReflection, {
 } from '../components/JournalReflection';
 import FutureDayCard from '../components/FutureDayCard';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
+import CareTasksCard from '../components/CareTasksCard';
 import MedicationNoteEditor from '../components/MedicationNoteEditor';
 import { colors, fonts, radii } from '../ui';
 import LoadingView from '../components/LoadingView';
@@ -57,6 +63,8 @@ function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
 export default function JournalScreen() {
   const [today, setToday] = useState(() => new Date());
   const { patientId } = useSession();
+  const navigation =
+    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   // A day asked for by another tab before this one first opened (e.g. "View in Journal").
   const [selectedDate, setSelectedDate] = useState(() => {
     const requested = useJournalRequests.getState().date;
@@ -135,6 +143,8 @@ export default function JournalScreen() {
   const { saveEntry } = useSaveJournalEntry();
   const { setDoseTaken } = useSetDoseTaken();
   const { setMedicationNote } = useSetMedicationNote();
+  const { setCareRoutineDone } = useSetCareRoutineDone();
+  const { setCareRoutineNote } = useSetCareRoutineNote();
   // The medication whose note editor is open, and the day it was opened on: switching day closes it.
   const [noteEditing, setNoteEditing] = useState<{
     date: string;
@@ -150,6 +160,7 @@ export default function JournalScreen() {
   const journalEntry = day?.journalEntry;
   const medications = day?.medications ?? [];
   const appointments = day?.appointments ?? [];
+  const careRoutines = day?.careRoutines ?? [];
   const totalDoses = medications.reduce((sum, m) => sum + m.doses.length, 0);
   const takenDoses = medications.reduce(
     (sum, m) => sum + m.doses.filter((dose) => dose.taken).length,
@@ -452,6 +463,20 @@ export default function JournalScreen() {
                 ))
               )}
             </View>
+
+            <CareTasksCard
+              key={`care-${selectedISO}`}
+              sessions={careRoutines}
+              isFuture={isFuture}
+              isPast={isPast}
+              onToggle={(session) =>
+                setCareRoutineDone({ session, done: !session.done })
+              }
+              onSaveNote={(session, text) =>
+                setCareRoutineNote({ sessionId: session.id, note: text })
+              }
+              onManageRoutines={() => navigation.navigate('Tasks')}
+            />
 
             {isFuture ? (
               <FutureDayCard />
