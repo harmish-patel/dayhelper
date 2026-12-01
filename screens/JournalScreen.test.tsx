@@ -978,4 +978,51 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(screen.getByText('Save entry')).toBeEnabled();
     expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
   });
+
+  it('a failed refresh after a successful save does not report a failed save', async () => {
+    // The day loads once, then every later request for it (the refresh after the save) fails.
+    const dayLoadsOnce = {
+      ...reflectionDay(YESTERDAY, { entry: null }),
+      maxUsageCount: 1,
+    };
+    const dayThenFails = {
+      request: dayLoadsOnce.request,
+      error: new Error('Network request failed'),
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    };
+    await renderScreen([
+      reflectionDay(TODAY, { entry: null }),
+      dayLoadsOnce,
+      dayThenFails,
+      {
+        request: { query: SAVE_DAY_FEELING, variables: () => true },
+        result: {
+          data: {
+            saveJournalEntry: {
+              ...entryRow(SAVED),
+              entryDate: YESTERDAY,
+              createdAt: '2026-11-28T12:00:00.000Z',
+              updatedAt: '2026-11-28T12:00:00.000Z',
+            },
+          },
+        },
+      },
+    ]);
+    await screen.findByText('5/5 taken');
+    await press(screen.getByText(String(Number(YESTERDAY.slice(8)))));
+    await screen.findByText('NEW REFLECTION');
+    await press(button('Moderate'));
+
+    await press(button('Save entry'));
+
+    await waitFor(() =>
+      expect(Toast.show).toHaveBeenCalledWith({
+        type: 'success',
+        text1: 'Entry saved',
+      }),
+    );
+    expect(
+      screen.queryByText('Could not save your reflection. Try again.'),
+    ).toBeNull();
+  });
 });

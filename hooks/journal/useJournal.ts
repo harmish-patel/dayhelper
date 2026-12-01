@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@apollo/client/react';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import Toast from 'react-native-toast-message';
 // The reflection rules only (not the package index, which pulls in Node-only code).
 import {
@@ -63,10 +63,8 @@ export type ReflectionDraft = {
 // moment of the call. Resolves to true once the entry is saved and the strip and day view are
 // refreshed, false when the save failed (the caller keeps its form and shows JOURNAL_SAVE_ERROR).
 export function useSaveJournalEntry() {
-  const [save] = useMutation(SAVE_DAY_FEELING, {
-    refetchQueries: ['JournalScreen_CalendarStrip', 'JournalScreen_DayView'],
-    awaitRefetchQueries: true,
-  });
+  const client = useApolloClient();
+  const [save] = useMutation(SAVE_DAY_FEELING);
 
   return {
     saveEntry: async (date: string, draft: ReflectionDraft) => {
@@ -91,11 +89,20 @@ export function useSaveJournalEntry() {
             },
           },
         });
-        Toast.show({ type: 'success', text1: 'Entry saved' });
-        return true;
       } catch {
         return false;
       }
+      // The entry is saved. A failed refresh must not report a failed save: the strip and day view
+      // catch up on their next load.
+      try {
+        await client.refetchQueries({
+          include: ['JournalScreen_CalendarStrip', 'JournalScreen_DayView'],
+        });
+      } catch {
+        // ignored on purpose
+      }
+      Toast.show({ type: 'success', text1: 'Entry saved' });
+      return true;
     },
   };
 }
