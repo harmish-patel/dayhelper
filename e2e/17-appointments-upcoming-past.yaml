@@ -1,0 +1,44 @@
+# Story alsli-lite-docs#17: the Appointments tab with Upcoming and Past lists.
+# Smoke part only: sign in, open the Appointments tab, see the title, the banner and the Upcoming list
+# (Neurology — ALS Clinic with its action row), then switch to Past and see the Lab Work visit as attended
+# and the Pulmonary visit as needing an outcome log.
+#
+# Run it right after ./reseed.sh (the seed dates are measured from the day it runs):
+#   maestro test e2e/17-appointments-upcoming-past.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- assertVisible: 'Schedule upcoming visits and review clinical takeaways across your care history'
+- assertVisible: 'Upcoming, [0-9]+'
+- assertVisible: 'Past appointments, [0-9]+'
+- assertVisible: '[0-9]+ visits? needs? summary'
+- takeScreenshot: 17-upcoming
+- scrollUntilVisible:
+    element: 'Neurology.*'
+- assertVisible: 'In-person'
+
+- scrollUntilVisible:
+    element: 'Past appointments'
+    direction: UP
+- tapOn: 'Past appointments'
+- scrollUntilVisible:
+    element: 'Lab Work.*'
+- assertVisible: 'Attended'
+- scrollUntilVisible:
+    element: 'Pulmonary.*'
+- assertVisible: 'Needs outcome log'
+- takeScreenshot: 17-past

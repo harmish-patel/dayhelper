@@ -1,14 +1,19 @@
 import { create } from 'zustand';
 
-// A request from another tab to show the Journal on today. The Journal tab stays mounted and
-// keeps the day it was left on, so "open on today" has to be sent to it: each call bumps
-// `todayRequest` and the Journal jumps to today whenever the number changes.
+// A request from another tab to show the Journal on a day. The Journal tab stays mounted and
+// keeps the day it was left on, so "open on this day" has to be sent to it: each call bumps
+// `request` and the Journal jumps to `date` ("YYYY-MM-DD", or today when null) whenever the
+// number changes. A Journal not yet opened reads `date` when it first mounts.
 type JournalState = {
-  todayRequest: number;
+  request: number;
+  date: string | null;
   showToday: () => void;
+  showDate: (date: string) => void;
 };
 
 export const useJournalRequests = create<JournalState>((set) => ({
-  todayRequest: 0,
-  showToday: () => set((s) => ({ todayRequest: s.todayRequest + 1 })),
+  request: 0,
+  date: null,
+  showToday: () => set((s) => ({ request: s.request + 1, date: null })),
+  showDate: (date) => set((s) => ({ request: s.request + 1, date })),
 }));

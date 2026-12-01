@@ -65,6 +65,8 @@ export type SaveJournalEntryInput = {
   topics?: Array<string> | null | undefined;
 };
 
+export type VisitOutcome = 'ATTENDED' | 'CANCELLED' | 'MISSED';
+
 export type Weekday =
   | 'FRIDAY'
   | 'MONDAY'
@@ -146,9 +148,48 @@ export type UpcomingAppointmentsQuery = {
       id: string;
       title: string;
       notes: string | null;
+      repeat: {
+        frequency: RepeatFrequency;
+        interval: number;
+        weekdays: Array<Weekday>;
+        endsOn: string | null;
+        occurrenceCount: number | null;
+      } | null;
+    };
+  }>;
+};
+
+export type PastAppointmentsQueryVariables = Exact<{
+  today: string;
+}>;
+
+export type PastAppointmentsQuery = {
+  pastAppointmentOccurrences: Array<{
+    id: string;
+    date: string;
+    timeOfDay: string;
+    providerName: string;
+    location: string;
+    modality: Modality;
+    outcome: VisitOutcome | null;
+    visitSummary: string | null;
+    prepNotes: string | null;
+    needsOutcome: boolean;
+    appointment: {
+      id: string;
+      title: string;
+      notes: string | null;
       repeat: { frequency: RepeatFrequency } | null;
     };
   }>;
+};
+
+export type VisitsNeedingOutcomeCountQueryVariables = Exact<{
+  today: string;
+}>;
+
+export type VisitsNeedingOutcomeCountQuery = {
+  visitsNeedingOutcomeCount: number;
 };
 
 export type JournalScreen_CalendarStripQueryVariables = Exact<{
@@ -760,6 +801,22 @@ export const UpcomingAppointmentsDocument = {
                               kind: 'Field',
                               name: { kind: 'Name', value: 'frequency' },
                             },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'interval' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'weekdays' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'endsOn' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'occurrenceCount' },
+                            },
                           ],
                         },
                       },
@@ -776,6 +833,155 @@ export const UpcomingAppointmentsDocument = {
 } as unknown as DocumentNode<
   UpcomingAppointmentsQuery,
   UpcomingAppointmentsQueryVariables
+>;
+export const PastAppointmentsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'PastAppointments' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'pastAppointmentOccurrences' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'providerName' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'location' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'modality' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'outcome' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'visitSummary' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'prepNotes' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'needsOutcome' },
+                  arguments: [
+                    {
+                      kind: 'Argument',
+                      name: { kind: 'Name', value: 'today' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'today' },
+                      },
+                    },
+                  ],
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointment' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'repeat' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'frequency' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  PastAppointmentsQuery,
+  PastAppointmentsQueryVariables
+>;
+export const VisitsNeedingOutcomeCountDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'VisitsNeedingOutcomeCount' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'visitsNeedingOutcomeCount' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  VisitsNeedingOutcomeCountQuery,
+  VisitsNeedingOutcomeCountQueryVariables
 >;
 export const JournalScreen_CalendarStripDocument = {
   kind: 'Document',

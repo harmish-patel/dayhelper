@@ -88,7 +88,7 @@ function renderScreen(mocks: readonly unknown[], cache?: InMemoryCache) {
 
 beforeEach(() => {
   mockNavigate.mockClear();
-  useJournalRequests.setState({ todayRequest: 0 });
+  useJournalRequests.setState({ request: 0, date: null });
 });
 
 describe('MedicationsScreen', () => {
@@ -162,7 +162,7 @@ describe('MedicationsScreen', () => {
     fireEvent.press(await screen.findByText('Open Journal →'));
 
     expect(mockNavigate).toHaveBeenCalledWith('Journal');
-    expect(useJournalRequests.getState().todayRequest).toBe(1);
+    expect(useJournalRequests.getState().request).toBe(1);
   });
 
   it('criterion 5: the Baclofen card shows its name, dosage, times, instructions, refill and prescriber', async () => {
