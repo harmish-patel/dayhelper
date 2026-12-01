@@ -71,3 +71,29 @@ export const UPDATE_APPOINTMENT_MUTATION = graphql(`
     }
   }
 `);
+
+// The dry run behind the sheet's live line: the same planner as the save, nothing written. With
+// `id` it is the dry run of editing that appointment; without, of adding one.
+export const PREVIEW_APPOINTMENT_CHANGE_QUERY = graphql(`
+  query PreviewAppointmentChange(
+    $id: ID
+    $today: Date!
+    $input: AppointmentInput!
+  ) {
+    previewAppointmentChange(id: $id, today: $today, input: $input) {
+      firstChangedDate
+      backfillFrom
+      nextOccurrence
+      today {
+        date
+        timeOfDay
+        logged
+        change
+      }
+      prepNotesMoves {
+        fromDate
+        toDate
+      }
+    }
+  }
+`);

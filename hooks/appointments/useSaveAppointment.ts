@@ -1,53 +1,30 @@
 import { useMutation } from '@apollo/client/react';
-
-import type { Modality } from '../../gql/graphql';
-import { toISODateString, toTimeOfDay } from '../../utils/date';
+import type { AppointmentInput } from '../../gql/graphql';
 import {
   CREATE_APPOINTMENT_MUTATION,
   UPDATE_APPOINTMENT_MUTATION,
 } from './appointmentOperations';
 
-// What the form holds. `scheduledAt` is the picker's value in the phone's zone: its date and its
-// time of day are sent apart, so the visit keeps its local time.
-export type AppointmentForm = {
-  title: string;
-  providerName: string;
-  modality: Modality;
-  scheduledAt: Date;
-  location: string;
-  notes: string;
-};
-
-// Creates a one-off appointment, or updates one when `id` (the appointment's id, not a visit's)
-// is given. Only one-offs are saved from the app until the Repeat field exists (G30), so the
-// input always says `repeat: null` and anchors the visit on the form's date. The visits' lists
-// (and every other query on screen) are refetched before the promise resolves, so the caller can close the form and find the
-// change in the list. Throws if the save fails.
-export function useSaveAppointment() {
+// Creates an appointment (a one-off or a series), or updates one when `id` (the appointment's id,
+// not a visit's) is given. `input` is the whole appointment as the sheet built it; `today` is the
+// phone's local date, fixed by the caller. The visits' lists (and every other query on screen) are
+// refetched before the promise resolves, so the caller can close the sheet and find the change in
+// the list. Throws if the save fails; the caller keeps the sheet open.
+export function useSaveAppointment(today: string) {
   const [create, { loading: creating }] = useMutation(
     CREATE_APPOINTMENT_MUTATION,
   );
   const [update, { loading: updating }] = useMutation(
     UPDATE_APPOINTMENT_MUTATION,
   );
-
-  async function save(form: AppointmentForm, id?: string) {
-    const input = {
-      title: form.title,
-      providerName: form.providerName,
-      modality: form.modality,
-      scheduleFrom: toISODateString(form.scheduledAt),
-      timeOfDay: toTimeOfDay(form.scheduledAt),
-      location: form.location,
-      notes: form.notes || null,
-      repeat: null,
-    };
-    const today = toISODateString(new Date());
+  async function save(input: AppointmentInput, id?: string) {
     const options = {
       // Days of the Journal that were visited earlier are not in an active query, so the cache
       // drops them and each is read again when opened.
       update: (cache: { evict: (o: { fieldName: string }) => unknown }) => {
         cache.evict({ fieldName: 'journalDayView' });
+        cache.evict({ fieldName: 'appointmentsForDate' });
+        cache.evict({ fieldName: 'appointmentDaySummary' });
       },
       // Every query on screen is read again (the list, Profile's NEXT VISIT, the open Journal
       // day); naming them would warn about one that was never opened, and a mistyped name fails
@@ -61,6 +38,5 @@ export function useSaveAppointment() {
       await create({ variables: { today, input }, ...options });
     }
   }
-
   return { save, saving: creating || updating };
 }

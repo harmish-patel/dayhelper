@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -11,10 +11,40 @@ import {
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
+import { Ionicons } from '@expo/vector-icons';
+import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
-import { useSession } from '../context/SessionContext';
+import {
+  addLine,
+  editLine,
+  NO_CHANGE_YET,
+  PREVIEW_ERROR,
+} from '../hooks/appointments/appointmentLine';
+import {
+  digitsOnly,
+  formFromStored,
+  hasValidTitle,
+  initialForm,
+  MODALITY_OPTIONS,
+  REPEAT_OPTIONS,
+  selectedWeekdays,
+  toAppointmentInput,
+  WEEKDAYS,
+  type AppointmentForm,
+  type EndType,
+  type StoredAppointment,
+} from '../hooks/appointments/appointmentForm';
+import { usePreviewAppointmentChange } from '../hooks/appointments/usePreviewAppointmentChange';
 import { useSaveAppointment } from '../hooks/appointments/useSaveAppointment';
-import { combineDateAndTime, formatDateTime } from '../utils/date';
+import { badUserInputMessage } from '../utils/apolloErrors';
+import {
+  formatDate,
+  formatTimeOfDay,
+  parseDate,
+  toISODateString,
+  toTimeOfDay,
+} from '../utils/date';
 import {
   BottomSheet,
   SheetButton,
@@ -24,86 +54,128 @@ import {
   radii,
 } from '../ui';
 
-const MODALITY_OPTIONS = [
-  { value: 'IN_PERSON', label: 'In-person' },
-  { value: 'TELEHEALTH', label: 'Telehealth' },
-] as const;
-
-type Modality = (typeof MODALITY_OPTIONS)[number]['value'];
-
-// Passed in when the sheet opens from an appointment card (edit); absent for "Add". `id` is the
-// appointment's id, not the visit's.
-export type EditableAppointment = {
-  id: string;
-  title: string;
-  providerName: string;
-  modality: Modality;
-  // The visit's day ("YYYY-MM-DD") and local time ("HH:MM"), kept apart as the server has them.
-  date: string;
-  timeOfDay: string;
-  location: string;
-  notes?: string | null;
-  // A repeating appointment opens read-only until the Repeat field exists (G30): saving it from
-  // here would turn the series into a one-off.
-  isSeries?: boolean;
-};
-
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
+
+const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
+
+export type EditableAppointment = StoredAppointment;
+
+type PickerField = 'date' | 'time' | 'endsOn';
+
+const END_OPTIONS: { value: EndType; label: string }[] = [
+  { value: 'NEVER', label: 'Never' },
+  { value: 'DATE', label: 'On' },
+  { value: 'COUNT', label: 'After' },
+];
 
 type Props = {
   visible: boolean;
-  appointment?: EditableAppointment;
   onClose: () => void;
+  // The phone's local date, read when the sheet was opened.
+  today: string;
+  // The appointment to edit (its next visit and stored schedule); without it the sheet adds one.
+  appointment?: EditableAppointment;
+  // True when today's visit of the appointment being edited already has an outcome or summary.
+  todayLogged?: boolean;
 };
 
-// The appointment form, shown as a bottom sheet. The caller gives it a fresh `key` each time it
-// opens, so the fields start from the appointment (or empty) every time.
+// The appointment form, shown as a bottom sheet, for adding one or editing one. The caller gives
+// it a fresh `key` each time it opens, so the fields start from the defaults (or the appointment)
+// every time. The line above the title is the server's dry run of what Save would do.
 export default function AppointmentSheet({
   visible,
-  appointment,
   onClose,
+  today,
+  appointment,
+  todayLogged = false,
 }: Props) {
-  const { patientId } = useSession();
-  const { save, saving } = useSaveAppointment();
-  const isEditing = Boolean(appointment);
-  const readOnly = Boolean(appointment?.isSeries);
-
-  const [title, setTitle] = useState(appointment?.title ?? '');
-  const [providerName, setProviderName] = useState(
-    appointment?.providerName ?? '',
+  const editing = appointment !== undefined;
+  const { save, saving } = useSaveAppointment(today);
+  const [form, setForm] = useState<AppointmentForm>(() =>
+    appointment ? formFromStored(appointment) : initialForm(today),
   );
-  const [modality, setModality] = useState<Modality>(
-    appointment?.modality ?? 'IN_PERSON',
-  );
-  // A stored day or time that cannot be read leaves the field unset: the user picks one.
-  const [scheduledAt, setScheduledAt] = useState<Date | null>(() => {
-    if (!appointment) return null;
-    const stored = combineDateAndTime(appointment.date, appointment.timeOfDay);
-    return Number.isNaN(stored.getTime()) ? null : stored;
-  });
-  const [showPicker, setShowPicker] = useState(false);
-  const [location, setLocation] = useState(appointment?.location ?? '');
-  const [notes, setNotes] = useState(appointment?.notes ?? '');
+  // The date the user chose in an edit; null until they do.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit() {
-    if (!patientId) return;
+  const edit = appointment
+    ? { stored: appointment, todayLogged, pickedDate }
+    : undefined;
+  const input = toAppointmentInput(form, today, edit);
+  const original = appointment
+    ? toAppointmentInput(formFromStored(appointment), today, {
+        stored: appointment,
+        todayLogged,
+        pickedDate: null,
+      })
+    : null;
+  // Nothing differs from what is stored: nothing to ask the server.
+  const unchanged =
+    original !== null &&
+    input !== null &&
+    JSON.stringify(input) === JSON.stringify(original);
+  const {
+    preview,
+    error: previewError,
+    pending,
+    gone,
+  } = usePreviewAppointmentChange(
+    input,
+    today,
+    !visible || unchanged,
+    appointment?.id,
+  );
+  // The appointment was removed elsewhere: nothing to edit, so close (the lists are read again).
+  useEffect(() => {
+    if (gone) onClose();
+  }, [gone, onClose]);
+
+  const weekdays = selectedWeekdays(form);
+  const refused = previewError ? badUserInputMessage(previewError) : null;
+  const line = unchanged
+    ? NO_CHANGE_YET
+    : previewError
+      ? (refused ?? PREVIEW_ERROR)
+      : original && input
+        ? editLine(input, original, today, preview)
+        : addLine(form, weekdays, preview);
+  const canSave =
+    hasValidTitle(form.title) &&
+    input !== null &&
+    !saving &&
+    !pending &&
+    !refused &&
+    !(editing && unchanged);
+
+  const repeating = form.frequency !== 'NEVER';
+  const unit = REPEAT_OPTIONS.find((o) => o.value === form.frequency)?.unit;
+
+  function update(changes: Partial<AppointmentForm>) {
     setError(null);
+    setForm((prev) => ({ ...prev, ...changes }));
+  }
 
-    if (!scheduledAt) {
-      setError('Please select a date and time.');
-      return;
-    }
+  // The last selected weekday cannot be unselected: a weekly appointment needs a day.
+  function toggleWeekday(value: (typeof WEEKDAYS)[number]['value']) {
+    const selected = weekdays.includes(value);
+    if (selected && weekdays.length === 1) return;
+    update({
+      weekdays: selected
+        ? weekdays.filter((d) => d !== value)
+        : [...weekdays, value],
+    });
+  }
 
+  async function handleSubmit() {
+    if (!input || !canSave) return;
+    setError(null);
     try {
-      await save(
-        { title, providerName, modality, scheduledAt, location, notes },
-        appointment?.id,
-      );
+      await save(input, appointment?.id);
       onClose();
     } catch (err) {
       console.error(err);
-      setError(SAVE_ERROR);
+      setError(badUserInputMessage(err) ?? SAVE_ERROR);
     }
   }
 
@@ -113,20 +185,54 @@ export default function AppointmentSheet({
     onClose();
   }
 
-  function openAndroidPicker() {
-    DateTimePickerAndroid.open({
-      value: scheduledAt ?? new Date(),
-      mode: 'date',
-      onValueChange: (_event, pickedDate) => {
-        DateTimePickerAndroid.open({
-          value: pickedDate,
-          mode: 'time',
-          onValueChange: (_event2, pickedDateTime) => {
-            setScheduledAt(pickedDateTime);
-          },
-        });
-      },
-    });
+  function pick(field: PickerField, picked: Date) {
+    if (field === 'date') {
+      const date = toISODateString(picked);
+      if (editing) setPickedDate(date);
+      update({ date });
+    } else if (field === 'endsOn') {
+      update({ endsOn: toISODateString(picked), endType: 'DATE' });
+    } else {
+      update({ time: toTimeOfDay(picked) });
+    }
+  }
+
+  function timeValue(): Date {
+    const [hours, minutes] = form.time.split(':').map(Number);
+    const value = new Date();
+    value.setHours(hours, minutes, 0, 0);
+    return value;
+  }
+
+  // A repeating appointment's start is at most a year back; one with past visits restarts today or
+  // later, so its date cannot go before today. A one-off has no limit.
+  function minimumFor(field: PickerField): Date | undefined {
+    // An end date may be before the next visit when editing (it ends the series now); a new
+    // appointment cannot end before it starts.
+    if (field === 'endsOn') return editing ? undefined : parseDate(form.date);
+    if (field !== 'date' || !repeating) return undefined;
+    const history = appointment?.repeat
+      ? hasHistory(appointment.startDate, today)
+      : false;
+    return parseDate(history ? today : earliestStartDate(today));
+  }
+
+  function valueFor(field: PickerField): Date {
+    if (field === 'time') return timeValue();
+    return parseDate(field === 'date' ? form.date : form.endsOn);
+  }
+
+  function openPicker(field: PickerField) {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: valueFor(field),
+        mode: field === 'time' ? 'time' : 'date',
+        minimumDate: minimumFor(field),
+        onValueChange: (_event, picked) => pick(field, picked),
+      });
+    } else {
+      setPickerFor(field);
+    }
   }
 
   return (
@@ -134,164 +240,443 @@ export default function AppointmentSheet({
       visible={visible}
       onClose={handleClose}
       eyebrow="CARE CALENDAR"
-      title={isEditing ? 'Edit appointment' : 'New appointment'}
+      title={editing ? 'Edit appointment' : 'New appointment'}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
-          {readOnly ? null : (
-            <SheetButton
-              label={isEditing ? 'Save changes' : 'Save appointment'}
-              variant="primary"
-              onPress={handleSubmit}
-              disabled={saving}
-            >
-              {saving ? (
-                <ActivityIndicator color={colors.primaryForeground} />
-              ) : undefined}
-            </SheetButton>
-          )}
+          <SheetButton
+            label={editing ? 'Save changes' : 'Save appointment'}
+            variant="primary"
+            onPress={handleSubmit}
+            disabled={!canSave}
+          >
+            {saving ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : undefined}
+          </SheetButton>
         </>
       }
     >
-      <Text style={styles.label}>TITLE</Text>
+      {line ? (
+        <Text
+          testID="start-line"
+          accessibilityLiveRegion="polite"
+          style={previewError && !refused ? styles.lineError : styles.line}
+        >
+          {line}
+        </Text>
+      ) : null}
+
       <TextInput
-        style={styles.input}
-        value={title}
-        onChangeText={setTitle}
-        editable={!readOnly}
-        accessibilityState={{ disabled: readOnly }}
-        placeholder="e.g. Neurology Follow-up"
+        style={styles.titleInput}
+        value={form.title}
+        onChangeText={(title) => update({ title })}
+        placeholder="Appointment title"
+        placeholderTextColor={colors.mutedForeground}
+      />
+      <TextInput
+        style={[styles.input, styles.fieldGap]}
+        value={form.providerName}
+        onChangeText={(providerName) => update({ providerName })}
+        placeholder="Provider or care team"
+        placeholderTextColor={colors.mutedForeground}
       />
 
-      <Text style={styles.label}>PROVIDER</Text>
-      <TextInput
-        style={styles.input}
-        value={providerName}
-        onChangeText={setProviderName}
-        editable={!readOnly}
-        accessibilityState={{ disabled: readOnly }}
-        placeholder="e.g. Dr. Alicia Smith"
-      />
-
-      <Text style={styles.label}>MODALITY</Text>
-      <View style={styles.modalityRow}>
-        {MODALITY_OPTIONS.map((option) => (
+      <View style={styles.pairRow}>
+        <View style={styles.pairCell}>
+          <Text style={styles.label}>DATE</Text>
           <TouchableOpacity
-            key={option.value}
-            style={[
-              styles.modalityOption,
-              modality === option.value && styles.modalityOptionSelected,
-            ]}
-            onPress={() => setModality(option.value)}
-            disabled={readOnly}
-            accessibilityState={{
-              disabled: readOnly,
-              selected: modality === option.value,
-            }}
+            style={styles.input}
+            accessibilityRole="button"
+            accessibilityLabel="Date"
+            onPress={() => openPicker('date')}
           >
-            <Text
-              style={[
-                styles.modalityOptionText,
-                modality === option.value && styles.modalityOptionTextSelected,
-              ]}
-            >
-              {option.label}
+            <Text style={styles.valueText}>
+              {formatDate(form.date, FIELD_DATE)}
             </Text>
           </TouchableOpacity>
-        ))}
+        </View>
+        <View style={styles.pairCell}>
+          <Text style={styles.label}>TIME</Text>
+          <TouchableOpacity
+            style={styles.input}
+            accessibilityRole="button"
+            accessibilityLabel="Time"
+            onPress={() => openPicker('time')}
+          >
+            <Text style={styles.valueText}>{formatTimeOfDay(form.time)}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <Text style={styles.label}>DATE & TIME</Text>
-      <TouchableOpacity
-        style={styles.input}
-        disabled={readOnly}
-        accessibilityState={{ disabled: readOnly }}
-        onPress={() => {
-          if (Platform.OS === 'android') {
-            openAndroidPicker();
-          } else {
-            setShowPicker(true);
-          }
-        }}
-      >
-        <Text
-          style={
-            scheduledAt ? styles.dateValueText : styles.datePlaceholderText
-          }
-        >
-          {scheduledAt
-            ? formatDateTime(scheduledAt.toISOString())
-            : 'Select date & time'}
-        </Text>
-      </TouchableOpacity>
-      {showPicker && (
-        <DateTimePicker
-          value={scheduledAt ?? new Date()}
-          mode="datetime"
-          display="inline"
-          onValueChange={(_event, date) => {
-            setShowPicker(false);
-            setScheduledAt(date);
-          }}
-        />
-      )}
+      {pickerFor ? (
+        <>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setPickerFor(null)}
+          >
+            <Text style={styles.clear}>Close picker</Text>
+          </TouchableOpacity>
+          <DateTimePicker
+            value={valueFor(pickerFor)}
+            mode={pickerFor === 'time' ? 'time' : 'date'}
+            display="inline"
+            minimumDate={minimumFor(pickerFor)}
+            onValueChange={(_event, date) => {
+              setPickerFor(null);
+              pick(pickerFor, date);
+            }}
+          />
+        </>
+      ) : null}
 
-      <Text style={styles.label}>LOCATION</Text>
+      <View style={[styles.optionRow, styles.fieldGap]}>
+        {MODALITY_OPTIONS.map((option) => {
+          const selected = form.modality === option.value;
+          return (
+            <TouchableOpacity
+              key={option.value}
+              style={[
+                styles.option,
+                styles.optionFlex,
+                selected && styles.optionSelected,
+              ]}
+              onPress={() => update({ modality: option.value })}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  selected && styles.optionTextSelected,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       <TextInput
-        style={styles.input}
-        value={location}
-        onChangeText={setLocation}
-        editable={!readOnly}
-        accessibilityState={{ disabled: readOnly }}
-        placeholder="e.g. Stanford Health Care, Lane 4B"
+        style={[styles.input, styles.fieldGap]}
+        value={form.location}
+        onChangeText={(location) => update({ location })}
+        placeholder={
+          form.modality === 'TELEHEALTH'
+            ? 'Meeting link or platform'
+            : 'Clinic or address'
+        }
+        placeholderTextColor={colors.mutedForeground}
       />
 
-      <Text style={styles.label}>NOTES</Text>
+      <View style={styles.repeatBlock}>
+        <View style={styles.repeatHeader}>
+          <Ionicons name="repeat" size={16} color={colors.primary} />
+          <View style={styles.repeatHeaderText}>
+            <Text style={styles.repeatTitle}>Repeat</Text>
+            <Text style={styles.repeatSubtitle}>
+              Create a recurring care schedule
+            </Text>
+          </View>
+        </View>
+        <View style={styles.optionRow} testID="repeat-options">
+          {REPEAT_OPTIONS.map((option) => {
+            const selected = form.frequency === option.value;
+            return (
+              <TouchableOpacity
+                key={option.value}
+                style={[styles.option, selected && styles.optionSelected]}
+                onPress={() => update({ frequency: option.value })}
+                accessibilityRole="button"
+                accessibilityLabel={`Repeat ${option.label}`}
+                accessibilityState={{ selected }}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    selected && styles.optionTextSelected,
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {repeating ? (
+          <>
+            <View style={styles.everyRow}>
+              <Text style={styles.everyText}>Repeat every</Text>
+              <TextInput
+                style={styles.intervalInput}
+                value={form.interval}
+                onChangeText={(text) => update({ interval: digitsOnly(text) })}
+                keyboardType="number-pad"
+                accessibilityLabel="Repeat every"
+              />
+              <Text style={styles.everyText}>{unit}</Text>
+            </View>
+
+            {form.frequency === 'WEEKLY' ? (
+              <View>
+                <Text style={styles.subLabel}>REPEAT ON</Text>
+                <View style={styles.weekdayRow}>
+                  {WEEKDAYS.map((weekday) => {
+                    const selected = weekdays.includes(weekday.value);
+                    return (
+                      <TouchableOpacity
+                        key={weekday.value}
+                        style={[
+                          styles.weekday,
+                          selected && styles.weekdaySelected,
+                        ]}
+                        onPress={() => toggleWeekday(weekday.value)}
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel={weekday.name}
+                        accessibilityState={{ selected }}
+                      >
+                        <Text
+                          style={[
+                            styles.weekdayText,
+                            selected && styles.optionTextSelected,
+                          ]}
+                        >
+                          {weekday.letter}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
+            <View testID="ends-options">
+              <Text style={styles.subLabel}>ENDS</Text>
+              {END_OPTIONS.map((option) => {
+                const selected = form.endType === option.value;
+                return (
+                  <View key={option.value} style={styles.endRow}>
+                    <TouchableOpacity
+                      style={styles.endChoice}
+                      onPress={() => update({ endType: option.value })}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`Ends ${option.label}`}
+                      accessibilityState={{ selected }}
+                    >
+                      <Ionicons
+                        name={selected ? 'radio-button-on' : 'radio-button-off'}
+                        size={20}
+                        color={
+                          selected ? colors.primary : colors.mutedForeground
+                        }
+                      />
+                      <Text style={styles.endLabel}>{option.label}</Text>
+                    </TouchableOpacity>
+                    {option.value === 'DATE' ? (
+                      <TouchableOpacity
+                        style={[styles.endField, !selected && styles.dimmed]}
+                        accessibilityRole="button"
+                        accessibilityLabel="End date"
+                        onPress={() => openPicker('endsOn')}
+                      >
+                        <Text style={styles.endFieldText}>
+                          {formatDate(form.endsOn, FIELD_DATE)}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {option.value === 'COUNT' ? (
+                      <View style={styles.countField}>
+                        <TextInput
+                          style={[
+                            styles.intervalInput,
+                            !selected && styles.dimmed,
+                          ]}
+                          value={form.count}
+                          onChangeText={(text) =>
+                            update({
+                              count: digitsOnly(text),
+                              endType: 'COUNT',
+                            })
+                          }
+                          keyboardType="number-pad"
+                          accessibilityLabel="Number of occurrences"
+                        />
+                        <Text style={styles.everyText}>occurrences</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </View>
+
       <TextInput
         style={[styles.input, styles.notesInput]}
-        value={notes}
-        onChangeText={setNotes}
-        editable={!readOnly}
-        accessibilityState={{ disabled: readOnly }}
+        value={form.notes}
+        onChangeText={(notes) => update({ notes })}
         multiline
-        placeholder="Optional notes..."
+        placeholder="Preparation notes, questions, or reminders..."
+        placeholderTextColor={colors.mutedForeground}
       />
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  line: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.primary,
+    backgroundColor: `${colors.primary}0D`,
+    borderRadius: radii.lg,
+    padding: 10,
+    marginBottom: 14,
+  },
+  lineError: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.destructive,
+    marginBottom: 14,
+  },
+  titleInput: {
+    fontFamily: fonts.serif,
+    fontSize: 20,
+    color: colors.foreground,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: 8,
+  },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  subLabel: { ...labelText, marginBottom: 8 },
   input: {
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
-    fontFamily: fonts.sans,
-    fontSize: 16,
-  },
-  dateValueText: {
+    minHeight: 44,
     fontFamily: fonts.sans,
     fontSize: 16,
     color: colors.foreground,
   },
-  datePlaceholderText: {
+  fieldGap: { marginTop: 12 },
+  pairRow: { flexDirection: 'row', gap: 10 },
+  pairCell: { flex: 1 },
+  valueText: {
     fontFamily: fonts.sans,
     fontSize: 16,
-    color: colors.mutedForeground,
+    color: colors.foreground,
   },
-  notesInput: { minHeight: 80, textAlignVertical: 'top' },
-  modalityRow: { flexDirection: 'row', gap: 8 },
-  modalityOption: {
-    flex: 1,
+  clear: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
+    marginTop: 6,
+  },
+  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  option: {
     borderRadius: radii.lg,
-    paddingVertical: 10,
+    minHeight: 44,
+    paddingHorizontal: 12,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.inputBackground,
   },
-  modalityOptionSelected: { backgroundColor: colors.primary },
-  modalityOptionText: { fontFamily: fonts.sansMedium, fontSize: 14 },
-  modalityOptionTextSelected: { color: colors.primaryForeground },
-  error: { color: colors.destructive, marginTop: 12 },
+  optionFlex: { flex: 1 },
+  optionSelected: { backgroundColor: colors.primary },
+  optionText: { fontFamily: fonts.sansMedium, fontSize: 14 },
+  optionTextSelected: { color: colors.primaryForeground },
+  repeatBlock: {
+    marginTop: 16,
+    gap: 14,
+    padding: 14,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.15)',
+    backgroundColor: 'rgba(45, 90, 107, 0.05)',
+  },
+  repeatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  repeatHeaderText: { flex: 1 },
+  repeatTitle: { fontFamily: fonts.sansMedium, fontSize: 14 },
+  repeatSubtitle: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  everyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  everyText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.mutedForeground,
+  },
+  intervalInput: {
+    width: 56,
+    minHeight: 44,
+    textAlign: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: 6,
+    fontFamily: fonts.mono,
+    fontSize: 14,
+  },
+  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  weekday: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+  },
+  weekdaySelected: { backgroundColor: colors.primary },
+  weekdayText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  endRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  endChoice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+    width: 96,
+  },
+  endLabel: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  endField: {
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: 10,
+  },
+  endFieldText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  countField: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dimmed: { opacity: 0.5 },
+  notesInput: {
+    marginTop: 16,
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  error: { color: colors.destructive, marginTop: 8 },
 });

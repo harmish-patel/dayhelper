@@ -42,9 +42,8 @@ const MODALITY_LABELS = {
   TELEHEALTH: 'Telehealth',
 } as const;
 
-// The visit as the sheet edits it: the appointment's own id, and whether it is a series. Provider,
-// location and modality come from the visit: only a one-off is editable, and a one-off's single
-// visit never differs from its appointment.
+// The visit as the sheet edits it: the appointment's own id and stored schedule, with the next
+// visit's day and time (what the card shows). Provider, location and modality come from the visit.
 function toEditable(visit: UpcomingVisit): EditableAppointment {
   return {
     id: visit.appointment.id,
@@ -55,7 +54,10 @@ function toEditable(visit: UpcomingVisit): EditableAppointment {
     timeOfDay: visit.timeOfDay,
     location: visit.location,
     notes: visit.appointment.notes,
-    isSeries: visit.appointment.repeat != null,
+    scheduleFrom: visit.appointment.scheduleFrom,
+    startDate: visit.appointment.startDate,
+    visitsRemaining: visit.appointment.visitsRemaining,
+    repeat: visit.appointment.repeat ?? null,
   };
 }
 
@@ -364,7 +366,10 @@ function PastCard({
 type SheetState = {
   key: number;
   open: boolean;
+  // The phone's local date when the sheet opened, which the list on screen was read with.
+  today: string;
   appointment?: EditableAppointment;
+  todayLogged: boolean;
 };
 
 // The visit whose outcome sheet is open; `key` and `open` work as for SheetState.
@@ -384,11 +389,28 @@ export default function AppointmentsScreen() {
     null,
   );
 
+  // Today's visit of the appointment has an outcome or summary: the upcoming card is today's
+  // visit, or today's visit is already in the past list.
+  function isLoggedToday(appointmentId: string): boolean {
+    return (
+      upcoming.some(
+        (v) =>
+          v.appointment.id === appointmentId && v.date === today && v.logged,
+      ) ||
+      past.some(
+        (v) =>
+          v.appointment.id === appointmentId && v.date === today && v.logged,
+      )
+    );
+  }
+
   function openSheet(appointment?: EditableAppointment) {
     setSheet((prev) => ({
       key: (prev?.key ?? 0) + 1,
       open: true,
+      today,
       appointment,
+      todayLogged: appointment ? isLoggedToday(appointment.id) : false,
     }));
   }
   const closeSheet = () =>
@@ -578,7 +600,9 @@ export default function AppointmentsScreen() {
         <AppointmentSheet
           key={sheet.key}
           visible={sheet.open}
+          today={sheet.today}
           appointment={sheet.appointment}
+          todayLogged={sheet.todayLogged}
           onClose={closeSheet}
         />
       ) : null}

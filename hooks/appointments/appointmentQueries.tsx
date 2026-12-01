@@ -18,6 +18,9 @@ export const UPCOMING_APPOINTMENTS_QUERY = graphql(`
         id
         title
         notes
+        scheduleFrom
+        startDate
+        visitsRemaining(today: $today)
         repeat {
           frequency
           interval

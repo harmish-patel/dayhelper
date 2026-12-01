@@ -271,6 +271,27 @@ export type UpdateAppointmentMutation = {
   };
 };
 
+export type PreviewAppointmentChangeQueryVariables = Exact<{
+  id?: string | number | null | undefined;
+  today: string;
+  input: AppointmentInput;
+}>;
+
+export type PreviewAppointmentChangeQuery = {
+  previewAppointmentChange: {
+    firstChangedDate: string | null;
+    backfillFrom: string | null;
+    nextOccurrence: string | null;
+    today: {
+      date: string;
+      timeOfDay: string;
+      logged: boolean;
+      change: OccurrenceChange;
+    } | null;
+    prepNotesMoves: Array<{ fromDate: string; toDate: string | null }>;
+  };
+};
+
 export type UpcomingAppointmentsQueryVariables = Exact<{
   today: string;
 }>;
@@ -289,6 +310,9 @@ export type UpcomingAppointmentsQuery = {
       id: string;
       title: string;
       notes: string | null;
+      scheduleFrom: string;
+      startDate: string;
+      visitsRemaining: number | null;
       repeat: {
         frequency: RepeatFrequency;
         interval: number;
@@ -1547,6 +1571,142 @@ export const UpdateAppointmentDocument = {
   UpdateAppointmentMutation,
   UpdateAppointmentMutationVariables
 >;
+export const PreviewAppointmentChangeDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'PreviewAppointmentChange' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'AppointmentInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'previewAppointmentChange' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'firstChangedDate' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'backfillFrom' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'nextOccurrence' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'today' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'timeOfDay' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'logged' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'change' },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'prepNotesMoves' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'fromDate' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'toDate' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  PreviewAppointmentChangeQuery,
+  PreviewAppointmentChangeQueryVariables
+>;
 export const UpcomingAppointmentsDocument = {
   kind: 'Document',
   definitions: [
@@ -1606,6 +1766,28 @@ export const UpcomingAppointmentsDocument = {
                       { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'title' } },
                       { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'scheduleFrom' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'startDate' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'visitsRemaining' },
+                        arguments: [
+                          {
+                            kind: 'Argument',
+                            name: { kind: 'Name', value: 'today' },
+                            value: {
+                              kind: 'Variable',
+                              name: { kind: 'Name', value: 'today' },
+                            },
+                          },
+                        ],
+                      },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'repeat' },

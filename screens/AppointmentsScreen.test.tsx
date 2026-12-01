@@ -13,7 +13,7 @@ import { snapshotTree } from '../test-utils/snapshotTree';
 import { GET_DAY_VIEW } from '../hooks/journal/journalQueries';
 import {
   CREATE_APPOINTMENT_MUTATION,
-  UPDATE_APPOINTMENT_MUTATION,
+  PREVIEW_APPOINTMENT_CHANGE_QUERY,
 } from '../hooks/appointments/appointmentOperations';
 import {
   PAST_APPOINTMENTS_QUERY,
@@ -71,6 +71,9 @@ const NEUROLOGY = {
     id: 'a1',
     title: 'Neurology follow-up',
     notes: 'Bring the symptom log',
+    scheduleFrom: '2026-12-03',
+    startDate: '2026-12-03',
+    visitsRemaining: null,
     repeat: null,
   },
 };
@@ -88,6 +91,9 @@ const PHYSICAL_THERAPY = {
     id: 'a2',
     title: 'Physical Therapy',
     notes: 'Home exercise program review.',
+    scheduleFrom: '2026-01-02',
+    startDate: '2026-01-02',
+    visitsRemaining: null,
     repeat: {
       frequency: 'WEEKLY',
       interval: 1,
@@ -289,25 +295,15 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Save appointment')).toBeOnTheScreen();
   });
 
-  it('criterion J3: opening Physical Therapy shows it read-only, with no Save button, and sends no update', async () => {
-    const updated = jest.fn(() => ({ data: {} }));
-    await renderScreen([
-      upcoming([PHYSICAL_THERAPY]),
-      {
-        request: { query: UPDATE_APPOINTMENT_MUTATION },
-        variableMatcher: () => true,
-        result: updated,
-        maxUsageCount: Number.POSITIVE_INFINITY,
-      },
-    ]);
+  it('opening Physical Therapy shows its series filled in, with Save changes', async () => {
+    await renderScreen([upcoming([PHYSICAL_THERAPY])]);
 
     await fireEvent.press(await screen.findByText('Edit'));
 
     expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Physical Therapy')).toBeOnTheScreen();
-    expect(screen.queryByText('Save changes')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Save appointment')).not.toBeOnTheScreen();
-    expect(updated).not.toHaveBeenCalled();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
+    expect(screen.getByText('Repeat every')).toBeOnTheScreen();
   });
 
   it('after a save the list is read again before the sheet closes, and the cached Journal days are dropped (criteria 5-7)', async () => {
@@ -356,6 +352,25 @@ describe('AppointmentsScreen', () => {
             upcoming([]),
             {
               request: {
+                query: PREVIEW_APPOINTMENT_CHANGE_QUERY,
+                variables: () => true,
+              },
+              result: {
+                data: {
+                  previewAppointmentChange: {
+                    __typename: 'AppointmentChangePreview',
+                    firstChangedDate: '2026-12-08',
+                    backfillFrom: null,
+                    nextOccurrence: null,
+                    today: null,
+                    prepNotesMoves: [],
+                  },
+                },
+              },
+              maxUsageCount: Number.POSITIVE_INFINITY,
+            },
+            {
+              request: {
                 query: CREATE_APPOINTMENT_MUTATION,
                 variables: {
                   today: TODAY,
@@ -364,7 +379,7 @@ describe('AppointmentsScreen', () => {
                     providerName: '',
                     modality: 'IN_PERSON',
                     scheduleFrom: '2026-12-08',
-                    timeOfDay: '10:00',
+                    timeOfDay: '09:00',
                     location: '',
                     notes: null,
                     repeat: null,
@@ -386,11 +401,18 @@ describe('AppointmentsScreen', () => {
 
     await fireEvent.press(await screen.findByText('Add appointment'));
     await fireEvent.changeText(
-      screen.getByPlaceholderText('e.g. Neurology Follow-up'),
+      screen.getByPlaceholderText('Appointment title'),
       'QA one-off',
     );
-    await fireEvent.press(screen.getByText('Select date & time'));
+    await fireEvent.press(screen.getByLabelText('Date'));
     await fireEvent.press(screen.getByText('Pick date'));
+    // Save stays disabled while the live line is awaited.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Save appointment' }).props
+          .accessibilityState?.disabled,
+      ).toBeFalsy(),
+    );
     await fireEvent.press(screen.getByText('Save appointment'));
 
     // The moment the sheet is gone, the list already shows the new visit.
