@@ -8,6 +8,7 @@ import {
   formatShortMonthYear,
   formatTimeOfDay,
   parseDate,
+  parseDoseTimes,
   startOfWeek,
   toISODateString,
 } from './date';
@@ -192,5 +193,35 @@ describe('a visit day and time of day', () => {
       .split('\n');
     expect(day).toBe('Friday, December 11, 2026');
     expect(time).toBe('2:00 PM');
+  });
+});
+
+describe('parseDoseTimes', () => {
+  it('reads 12 h and 24 h times into HH:MM, in the order typed', () => {
+    expect(parseDoseTimes('8:00 AM, 2:00 PM, 8:00 PM')).toEqual({
+      times: ['08:00', '14:00', '20:00'],
+      error: null,
+    });
+    expect(parseDoseTimes('12:30 am,12:30PM, 07:05')).toEqual({
+      times: ['00:30', '12:30', '07:05'],
+      error: null,
+    });
+  });
+
+  it('keeps a repeated time once', () => {
+    expect(parseDoseTimes('8:00 AM, 08:00').times).toEqual(['08:00']);
+  });
+
+  it('asks for a time when there is none', () => {
+    expect(parseDoseTimes('').error).toBe('Add at least one dose time');
+    expect(parseDoseTimes(' , ').error).toBe('Add at least one dose time');
+  });
+
+  it('names the first entry that is not a time', () => {
+    expect(parseDoseTimes('8:00 AM, lunchtime').error).toBe(
+      '"lunchtime" is not a time',
+    );
+    expect(parseDoseTimes('13:00 PM').error).toBe('"13:00 PM" is not a time');
+    expect(parseDoseTimes('9:75 AM').error).toBe('"9:75 AM" is not a time');
   });
 });

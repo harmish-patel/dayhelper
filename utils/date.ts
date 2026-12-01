@@ -133,3 +133,36 @@ export function formatVisitDateTime(date: string, timeOfDay: string): string {
   });
   return `${datePart}\n${formatTimeOfDay(timeOfDay)}`;
 }
+
+export type DoseTimesResult =
+  { times: string[]; error: null } | { times: []; error: string };
+
+// The "DOSE TIMES · COMMA SEPARATED" field -> the "HH:MM" (24 h) list the API stores. Reads
+// "8:00 AM, 2:00 PM" (12 h with AM/PM) and "14:00" (24 h); a repeated time is kept once. Nothing
+// usable gives an `error` to show under the field: no times at all, or the first entry that is
+// not a time.
+export function parseDoseTimes(text: string): DoseTimesResult {
+  const entries = text
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  if (entries.length === 0) {
+    return { times: [], error: 'Add at least one dose time' };
+  }
+  const times: string[] = [];
+  for (const entry of entries) {
+    const match = /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(entry);
+    let hour = match ? Number(match[1]) : NaN;
+    const minute = match ? Number(match[2]) : NaN;
+    const meridiem = match?.[3]?.toLowerCase();
+    const valid = meridiem ? hour >= 1 && hour <= 12 : hour >= 0 && hour <= 23;
+    if (!match || !valid || minute > 59) {
+      return { times: [], error: `"${entry}" is not a time` };
+    }
+    if (meridiem === 'am' && hour === 12) hour = 0;
+    if (meridiem === 'pm' && hour !== 12) hour += 12;
+    const value = `${String(hour).padStart(2, '0')}:${match[2]}`;
+    if (!times.includes(value)) times.push(value);
+  }
+  return { times, error: null };
+}
