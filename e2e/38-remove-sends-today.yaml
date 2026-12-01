@@ -1,0 +1,78 @@
+# Story alsli-lite-docs#38: Remove on a medication with no past days still works, now that the app
+# sends today with deleteMedication. Smoke part only: sign in, add a medication that starts today,
+# open it, tap Remove, confirm, see it gone from the Medications tab and the Journal.
+#
+# Run it right after ./reseed.sh (nothing ticked today, 7 doses a day):
+#   maestro test e2e/38-remove-sends-today.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: '0/7 taken'
+- tapOn: '.*, Medications'
+- tapOn: 'Add medication'
+- assertVisible: 'PRESCRIPTION REGIMEN'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA Remove'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+# A keyboard (phone, cold-booted emulator) can cover the footer: hide it only when Save is hidden.
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/8 logged today'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Edit QA Remove'
+    timeout: 30000
+- tapOn: 'Edit QA Remove'
+- assertVisible: 'Edit prescription'
+- scrollUntilVisible:
+    element: 'Remove'
+- takeScreenshot: 38-smoke-sheet
+# The dev client's red error screens (logged while the Add sheet's name was still blank) can sit
+# over the sheet; close them. Release builds do not show them.
+- retry:
+    maxRetries: 3
+    commands:
+      - repeat:
+          while:
+            visible: 'Dismiss'
+          commands:
+            - tapOn: 'Dismiss'
+      # The footer button and the dialog's button both read "Remove", so the footer one is tapped
+      # by its text and the dialog's by its position.
+      - tapOn: 'Remove'
+      - extendedWaitUntil:
+          visible: 'Remove QA Remove?'
+          timeout: 5000
+- assertVisible: 'It has no past doses and will be deleted.'
+- takeScreenshot: 38-smoke-dialog
+- tapOn:
+    point: '81%,57%'
+
+- extendedWaitUntil:
+    notVisible: 'Edit prescription'
+    timeout: 15000
+- assertNotVisible: 'Edit QA Remove'
+- takeScreenshot: 38-smoke-medications
+
+- tapOn: '.*, Journal'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 15000
+- assertNotVisible: 'QA Remove'
+- takeScreenshot: 38-smoke-journal
