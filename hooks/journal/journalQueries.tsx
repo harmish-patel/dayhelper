@@ -17,6 +17,9 @@ export const GET_DAY_VIEW = graphql(`
         id
         overallFeeling
         notes
+        energyLevel
+        symptoms
+        topics
       }
       medications {
         id
@@ -46,12 +49,15 @@ export const GET_DAY_VIEW = graphql(`
 `);
 
 export const SAVE_DAY_FEELING = graphql(`
-  mutation SaveJournalEntry($input: SaveJournalEntryInput!) {
-    saveJournalEntry(input: $input) {
+  mutation SaveJournalEntry($input: SaveJournalEntryInput!, $today: Date!) {
+    saveJournalEntry(input: $input, today: $today) {
       id
       entryDate
       overallFeeling
       notes
+      energyLevel
+      symptoms
+      topics
       createdAt
       updatedAt
     }

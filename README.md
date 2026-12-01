@@ -20,13 +20,13 @@ simulator.
 
 Five screens, all wired to the gateway via Apollo Client:
 
-| Screen       | What it does                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Login        | `username`/password → JWT, stored in `expo-secure-store`                                      |
-| Profile      | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact              |
-| Journal      | Week calendar strip with per-day feeling dots, composed day view, "How was today?" entry form |
-| Medications  | Per-day doses with mark-taken/untake                                                          |
-| Appointments | Upcoming visits and a sheet to add or edit a one-off (series open read-only)                  |
+| Screen       | What it does                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Login        | `username`/password → JWT, stored in `expo-secure-store`                                                   |
+| Profile      | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact                           |
+| Journal      | Week calendar strip with per-day feeling dots, composed day view, daily reflection (form, read view, edit) |
+| Medications  | Per-day doses with mark-taken/untake                                                                       |
+| Appointments | Upcoming visits and a sheet to add or edit a one-off (series open read-only)                               |
 
 Navigation is a 4-item bottom tab bar, with a native stack nested inside the Appointments tab.
 

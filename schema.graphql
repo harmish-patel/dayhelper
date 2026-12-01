@@ -93,11 +93,14 @@ type JournalDayView {
 
 type JournalEntry {
   createdAt: DateTime!
+  energyLevel: Int
   entryDate: Date!
   id: ID!
   notes: String
   overallFeeling: OverallFeeling!
   patientId: ID!
+  symptoms: [String!]!
+  topics: [String!]!
   updatedAt: DateTime!
 }
 
@@ -163,7 +166,7 @@ type Mutation {
   deleteFunctionalAssessment(id: ID!): Boolean!
   deleteMedication(id: ID!): Boolean!
   login(input: LoginInput!): AuthPayload!
-  saveJournalEntry(input: SaveJournalEntryInput!): JournalEntry!
+  saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
   setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
   updateAppointment(
     id: ID!
@@ -233,9 +236,12 @@ input RepeatRuleInput {
 }
 
 input SaveJournalEntryInput {
+  energyLevel: Int
   entryDate: Date!
   notes: String
   overallFeeling: OverallFeeling!
+  symptoms: [String!]
+  topics: [String!]
 }
 
 input UpdatePatientInput {

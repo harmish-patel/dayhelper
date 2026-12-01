@@ -1,0 +1,48 @@
+# Story alsli-lite-docs#10: a daily reflection. Smoke part only: sign in, open a past day with no
+# reflection (Monday of last week; the seed never deletes reflections, so run it after
+# ./reseed.sh), write one and see the read view.
+#   maestro test e2e/10-journal-reflection.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+- runScript: subflows/past-days.js
+- tapOn: 'Previous week'
+- tapOn: ${output.pastMon}
+- scrollUntilVisible:
+    element: 'Save entry'
+- assertVisible: ${output.pastMonTitle}
+- takeScreenshot: 10-form
+
+- tapOn: 'Difficult'
+- tapOn: 'Energy level 2'
+- tapOn: '+ Fatigue'
+- tapOn: '+ Cramping'
+- tapOn: 'Start writing.*'
+- inputText: 'Cramps after lunch'
+- tapOn: 'Family, nutrition, breathing'
+- inputText: 'Family, nutrition , , breathing'
+# The first tap after typing only closes the keyboard (the form is a ScrollView), so tap plain
+# text first, then the button.
+- tapOn: 'Saved to your private care timeline'
+- tapOn: 'Save entry'
+
+- extendedWaitUntil:
+    visible: 'WRITTEN REFLECTION'
+    timeout: 15000
+- assertVisible: 'Daily log'
+- assertVisible: 'Difficult · Energy 2 / 5'
+# The chips, note and tags sit below the screen's fold.
+- scrollUntilVisible:
+    element: '#breathing'
+- assertVisible: 'Cramps after lunch'
+- assertVisible: '#Family'
+- takeScreenshot: 10-read-view

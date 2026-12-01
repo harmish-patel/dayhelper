@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -25,25 +24,15 @@ import {
   useSaveJournalEntry,
 } from '../hooks/journal/useJournal';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
+import JournalReflection, {
+  FEELING_COLORS,
+} from '../components/JournalReflection';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
 import { colors, fonts } from '../ui';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
-const FEELINGS: { value: 'GOOD' | 'MODERATE' | 'DIFFICULT'; label: string }[] =
-  [
-    { value: 'GOOD', label: 'Good' },
-    { value: 'MODERATE', label: 'Moderate' },
-    { value: 'DIFFICULT', label: 'Difficult' },
-  ];
-
-// For step 2 above: map each OverallFeeling value to its strip-dot color.
-export const FEELING_COLORS: Record<'GOOD' | 'MODERATE' | 'DIFFICULT', string> =
-  {
-    GOOD: '#2f7a5c',
-    MODERATE: '#e0925a',
-    DIFFICULT: '#c0392b',
-  };
+export { FEELING_COLORS };
 
 function addDays(base: Date, offset: number): Date {
   const result = new Date(base);
@@ -56,94 +45,6 @@ function addDays(base: Date, offset: number): Date {
 // day carries the same dosage; a medication is listed only when it has at least one row.
 function dosageOnDay(doses: readonly { dosage: string }[]): string {
   return doses[0]?.dosage ?? '';
-}
-
-type JournalEntryLike =
-  | {
-      overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
-      notes: string | null;
-    }
-  | null
-  | undefined;
-
-// Rendered with `key={toISODateString(selectedDate)}` by the parent so React remounts (and
-// re-initializes state) whenever the selected day changes, instead of syncing local state from
-// `journalEntry` via an effect — this component only ever mounts once `dayView` has already
-// resolved for that day (JournalScreen shows a loading state until then), so the initial state
-// here is never stale.
-function JournalEntryForm({
-  journalEntry,
-  onSave,
-}: {
-  journalEntry: JournalEntryLike;
-  onSave: (feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT', notes: string) => void;
-}) {
-  const [feeling, setFeeling] = useState<
-    'GOOD' | 'MODERATE' | 'DIFFICULT' | null
-  >(journalEntry?.overallFeeling ?? null);
-  const [notes, setNotes] = useState(journalEntry?.notes ?? '');
-
-  return (
-    <View style={styles.card}>
-      <View style={styles.journalHeaderRow}>
-        <Text style={styles.heading}>How was today?</Text>
-        <Text style={styles.voiceNote}>🎤 Voice note</Text>
-      </View>
-
-      <Text style={styles.label}>OVERALL FEELING</Text>
-      <View style={styles.feelingRow}>
-        {FEELINGS.map((option) => {
-          const isSelected = feeling === option.value;
-          return (
-            <TouchableOpacity
-              key={option.value}
-              style={[
-                styles.feelingButton,
-                isSelected && styles.feelingButtonSelected,
-              ]}
-              onPress={() => setFeeling(option.value)}
-            >
-              <Text
-                style={[
-                  styles.feelingText,
-                  isSelected && styles.feelingTextSelected,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <TextInput
-        style={styles.notesInput}
-        multiline
-        placeholder="How did your body feel? Any notable symptoms, wins, or observations..."
-        value={notes}
-        onChangeText={setNotes}
-      />
-
-      <TouchableOpacity
-        style={[
-          styles.saveButton,
-          feeling === null && styles.saveButtonDisabled,
-        ]}
-        disabled={feeling === null}
-        onPress={() => feeling && onSave(feeling, notes)}
-        hitSlop={8}
-      >
-        <Text
-          style={[
-            styles.saveButtonText,
-            feeling === null && styles.saveButtonTextDisabled,
-          ]}
-        >
-          Save entry
-        </Text>
-      </TouchableOpacity>
-    </View>
-  );
 }
 
 export default function JournalScreen() {
@@ -249,13 +150,6 @@ export default function JournalScreen() {
 
   function goToToday() {
     setSelectedDate(today);
-  }
-
-  function handleSaveEntry(
-    feeling: 'GOOD' | 'MODERATE' | 'DIFFICULT',
-    notes: string,
-  ) {
-    saveEntry(selectedISO, feeling, notes);
   }
 
   if (!patientId) {
@@ -480,10 +374,12 @@ export default function JournalScreen() {
               )}
             </View>
 
-            <JournalEntryForm
-              key={toISODateString(selectedDate)}
-              journalEntry={journalEntry}
-              onSave={handleSaveEntry}
+            <JournalReflection
+              key={selectedISO}
+              date={selectedISO}
+              isToday={isToday}
+              entry={journalEntry}
+              onSave={(draft) => saveEntry(selectedISO, draft)}
             />
           </>
         )}
@@ -617,51 +513,4 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     marginTop: 10,
   },
-
-  journalHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  heading: { fontSize: 20, fontWeight: '600' },
-  voiceNote: { fontSize: 13, color: '#888' },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#888',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-  },
-  feelingRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  feelingButton: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  feelingButtonSelected: { backgroundColor: '#2f5865', borderColor: '#2f5865' },
-  feelingText: { fontSize: 14, fontWeight: '500' },
-  feelingTextSelected: { color: '#fff', fontWeight: '700' },
-  notesInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    minHeight: 100,
-    textAlignVertical: 'top',
-    fontSize: 14,
-    marginBottom: 16,
-  },
-  saveButton: {
-    backgroundColor: '#2f5865',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  saveButtonDisabled: { backgroundColor: '#e5e1d8' },
-  saveButtonText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  saveButtonTextDisabled: { color: '#aaa' },
 });

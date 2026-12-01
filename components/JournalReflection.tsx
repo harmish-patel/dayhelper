@@ -1,0 +1,551 @@
+import { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import {
+  JOURNAL_SAVE_ERROR,
+  type Feeling,
+  type ReflectionDraft,
+} from '../hooks/journal/useJournal';
+import { parseDate } from '../utils/date';
+import { colors, fonts, labelText, radii } from '../ui';
+
+// Each feeling's colour: the week-strip dot and the feeling button.
+export const FEELING_COLORS: Record<Feeling, string> = {
+  GOOD: '#2f7a5c',
+  MODERATE: '#e0925a',
+  DIFFICULT: '#c0392b',
+};
+
+const FEELINGS: { value: Feeling; label: string }[] = [
+  { value: 'GOOD', label: 'Good Day' },
+  { value: 'MODERATE', label: 'Moderate' },
+  { value: 'DIFFICULT', label: 'Difficult' },
+];
+
+const SYMPTOM_OPTIONS = [
+  'Fatigue',
+  'Hand weakness',
+  'Cramping',
+  'Dysphagia',
+  'Breathlessness',
+  'Pain',
+];
+
+const DEFAULT_ENERGY = 3;
+
+export type ReflectionEntry = {
+  overallFeeling: Feeling;
+  notes?: string | null;
+  energyLevel?: number | null;
+  symptoms: readonly string[];
+  topics: readonly string[];
+};
+
+type Props = {
+  // The day, "YYYY-MM-DD".
+  date: string;
+  isToday: boolean;
+  entry: ReflectionEntry | null | undefined;
+  // Resolves to true when the entry was saved, false when the save failed.
+  onSave: (draft: ReflectionDraft) => Promise<boolean>;
+};
+
+// The day's reflection: a form when there is none, a read view once there is one, and the form
+// again (prefilled) while editing. The parent gives it `key={date}`, so state starts fresh on each
+// day.
+export default function JournalReflection({
+  date,
+  isToday,
+  entry,
+  onSave,
+}: Props) {
+  const [editing, setEditing] = useState(false);
+
+  if (entry && !editing) {
+    return <ReadView entry={entry} onEdit={() => setEditing(true)} />;
+  }
+  return (
+    <Form
+      date={date}
+      isToday={isToday}
+      entry={entry}
+      onCancel={() => setEditing(false)}
+      onSave={async (draft) => {
+        const saved = await onSave(draft);
+        if (saved) setEditing(false);
+        return saved;
+      }}
+    />
+  );
+}
+
+function ReadView({
+  entry,
+  onEdit,
+}: {
+  entry: ReflectionEntry;
+  onEdit: () => void;
+}) {
+  const feeling = FEELINGS.find((f) => f.value === entry.overallFeeling);
+  // Rows saved before the energy field existed have no energy: show the feeling alone.
+  const summary =
+    entry.energyLevel == null
+      ? feeling?.label
+      : `${feeling?.label} · Energy ${entry.energyLevel} / 5`;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <View style={styles.headerText}>
+          <Text style={styles.kicker}>WRITTEN REFLECTION</Text>
+          <Text style={styles.title}>Daily log</Text>
+          <Text
+            style={[
+              styles.summary,
+              { color: FEELING_COLORS[entry.overallFeeling] },
+            ]}
+          >
+            {summary}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.editButton}
+          onPress={onEdit}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Ionicons name="pencil-outline" size={14} color={colors.primary} />
+          <Text style={styles.editButtonText}>Edit entry</Text>
+        </TouchableOpacity>
+      </View>
+
+      {entry.symptoms.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.label}>SYMPTOMS</Text>
+          <View style={styles.chipRow}>
+            {entry.symptoms.map((symptom) => (
+              <View key={symptom} style={styles.readChip}>
+                <Text style={styles.readChipText}>{symptom}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {!!entry.notes && <Text style={styles.note}>{entry.notes}</Text>}
+
+      {entry.topics.length > 0 && (
+        <View style={[styles.chipRow, styles.tagRow]}>
+          {entry.topics.map((topic) => (
+            <View key={topic} style={styles.tag}>
+              <Text style={styles.tagText}>#{topic.replace(/\s/g, '')}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Form({
+  date,
+  isToday,
+  entry,
+  onCancel,
+  onSave,
+}: {
+  date: string;
+  isToday: boolean;
+  entry: ReflectionEntry | null | undefined;
+  onCancel: () => void;
+  onSave: (draft: ReflectionDraft) => Promise<boolean>;
+}) {
+  const [feeling, setFeeling] = useState<Feeling | null>(
+    entry?.overallFeeling ?? null,
+  );
+  const [energy, setEnergy] = useState(entry?.energyLevel ?? DEFAULT_ENERGY);
+  const [symptoms, setSymptoms] = useState<string[]>([
+    ...(entry?.symptoms ?? []),
+  ]);
+  const [note, setNote] = useState(entry?.notes ?? '');
+  const [topicsLine, setTopicsLine] = useState(
+    (entry?.topics ?? []).join(', '),
+  );
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const title = isToday
+    ? 'How was today?'
+    : `Write about ${parseDate(date).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+      })}`;
+
+  function toggleSymptom(symptom: string) {
+    setSymptoms((current) =>
+      current.includes(symptom)
+        ? current.filter((item) => item !== symptom)
+        : [...current, symptom],
+    );
+  }
+
+  async function handleSave() {
+    if (!feeling || saving) return;
+    setSaving(true);
+    setFailed(false);
+    const saved = await onSave({ feeling, energy, symptoms, note, topicsLine });
+    // A saved entry swaps this form for the read view, so only a failure is shown here.
+    if (!saved) {
+      setSaving(false);
+      setFailed(true);
+    }
+  }
+
+  const canSave = feeling !== null && !saving;
+
+  return (
+    <View style={[styles.card, styles.formCard]}>
+      <View style={styles.formHeader}>
+        <Text style={styles.kicker}>
+          {entry ? 'EDITING SAVED ENTRY' : 'NEW REFLECTION'}
+        </Text>
+        <Text style={styles.formTitle}>{title}</Text>
+      </View>
+
+      <View style={styles.formBody}>
+        <View>
+          <Text style={styles.label}>OVERALL FEELING</Text>
+          <View style={styles.feelingRow}>
+            {FEELINGS.map((option) => {
+              const selected = feeling === option.value;
+              const tint = FEELING_COLORS[option.value];
+              return (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[
+                    styles.feelingButton,
+                    selected && {
+                      borderColor: tint,
+                      backgroundColor: `${tint}26`,
+                    },
+                  ]}
+                  onPress={() => setFeeling(option.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  <Text style={[styles.feelingText, { color: tint }]}>
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View>
+          <View style={styles.energyHeader}>
+            <Text style={styles.label}>ENERGY</Text>
+            <Text style={styles.energyValue}>{energy} / 5</Text>
+          </View>
+          <View style={styles.energyRow}>
+            {[1, 2, 3, 4, 5].map((level) => {
+              const selected = energy >= level;
+              return (
+                <TouchableOpacity
+                  key={level}
+                  style={[
+                    styles.energyButton,
+                    selected && styles.energyButtonSelected,
+                  ]}
+                  onPress={() => setEnergy(level)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Energy level ${level}`}
+                  accessibilityState={{ selected }}
+                >
+                  <Text
+                    style={[
+                      styles.energyText,
+                      selected && styles.energyTextSelected,
+                    ]}
+                  >
+                    {level}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View>
+          <Text style={styles.label}>SYMPTOMS NOTICED</Text>
+          <View style={styles.chipRow}>
+            {SYMPTOM_OPTIONS.map((symptom) => {
+              const active = symptoms.includes(symptom);
+              return (
+                <TouchableOpacity
+                  key={symptom}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() => toggleSymptom(symptom)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text
+                    style={[styles.chipText, active && styles.chipTextActive]}
+                  >
+                    {`${active ? '✓ ' : '+ '}${symptom}`}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <TextInput
+          style={styles.noteInput}
+          multiline
+          placeholder="Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team."
+          placeholderTextColor={colors.mutedForeground}
+          value={note}
+          onChangeText={setNote}
+        />
+
+        <View>
+          <Text style={styles.label}>
+            TOPICS <Text style={styles.labelHint}>(separate with commas)</Text>
+          </Text>
+          <TextInput
+            style={styles.topicsInput}
+            placeholder="Family, nutrition, breathing"
+            placeholderTextColor={colors.mutedForeground}
+            value={topicsLine}
+            onChangeText={setTopicsLine}
+          />
+        </View>
+
+        {failed && <Text style={styles.errorText}>{JOURNAL_SAVE_ERROR}</Text>}
+
+        <Text style={styles.privateLine}>
+          Saved to your private care timeline
+        </Text>
+        <View style={styles.actions}>
+          {entry && (
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={onCancel}
+              accessibilityRole="button"
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
+            disabled={!canSave}
+            onPress={handleSave}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.saveText}>
+              {entry ? 'Update entry' : 'Save entry'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    marginBottom: 12,
+    gap: 14,
+  },
+  formCard: { padding: 0, gap: 0, borderColor: `${colors.accent}66` },
+  formHeader: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: `${colors.primary}09`,
+  },
+  formBody: { padding: 16, gap: 20 },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  headerText: { flex: 1, gap: 2 },
+  kicker: { ...labelText, fontSize: 10, color: colors.accent },
+  title: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
+  formTitle: {
+    fontFamily: fonts.serif,
+    fontSize: 18,
+    color: colors.foreground,
+    marginTop: 2,
+  },
+  summary: { fontFamily: fonts.mono, fontSize: 12, marginTop: 4 },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: `${colors.primary}40`,
+    borderRadius: radii.lg,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  editButtonText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.primary,
+  },
+  section: { gap: 8 },
+  label: { ...labelText, marginBottom: 8 },
+  labelHint: { textTransform: 'none', letterSpacing: 0 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  readChip: {
+    backgroundColor: colors.muted,
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  readChipText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  note: {
+    fontFamily: fonts.serif,
+    fontSize: 15,
+    lineHeight: 26,
+    color: colors.foreground,
+  },
+  tagRow: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
+  },
+  tag: {
+    backgroundColor: `${colors.accent}1A`,
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  tagText: { fontFamily: fonts.mono, fontSize: 12, color: colors.accent },
+
+  feelingRow: { flexDirection: 'row', gap: 8 },
+  feelingButton: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  feelingText: { fontFamily: fonts.sansMedium, fontSize: 12 },
+  energyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  energyValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
+  energyRow: { flexDirection: 'row', gap: 8 },
+  energyButton: {
+    flex: 1,
+    height: 36,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  energyButtonSelected: {
+    backgroundColor: `${colors.accent}1F`,
+    borderColor: `${colors.accent}66`,
+  },
+  energyText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  energyTextSelected: { color: colors.accent },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  chipTextActive: { color: colors.primaryForeground },
+  noteInput: {
+    backgroundColor: `${colors.inputBackground}99`,
+    borderRadius: radii.xl,
+    padding: 16,
+    minHeight: 160,
+    textAlignVertical: 'top',
+    fontFamily: fonts.serif,
+    fontSize: 15,
+    lineHeight: 26,
+    color: colors.foreground,
+  },
+  topicsInput: {
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  errorText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.destructive,
+  },
+  privateLine: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cancelButton: { paddingVertical: 10, paddingHorizontal: 16 },
+  cancelText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
+  },
+  saveButton: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+  },
+  saveButtonDisabled: { opacity: 0.4 },
+  saveText: {
+    fontFamily: fonts.sansMedium,
+    color: colors.primaryForeground,
+    fontSize: 14,
+  },
+});
