@@ -126,6 +126,7 @@ describe('useSetDoseTaken', () => {
           __typename: 'JournalDayView',
           journalEntry: null,
           appointments: [],
+          careRoutines: [],
           medications: [
             {
               __typename: 'MedicationForDate',

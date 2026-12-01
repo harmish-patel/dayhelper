@@ -135,6 +135,7 @@ type FunctionalAssessment {
 
 type JournalDayView {
   appointments: [AppointmentOccurrence!]!
+  careRoutines: [CareRoutineOccurrence!]!
   date: Date!
   journalEntry: JournalEntry
   medications: [MedicationForDate!]!
@@ -237,6 +238,16 @@ type Mutation {
   endMedication(id: ID!, today: Date!): Medication!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
+  setCareRoutineDone(
+    done: Boolean!
+    occurrenceId: ID!
+    today: Date!
+  ): CareRoutineOccurrence!
+  setCareRoutineNote(
+    note: String
+    occurrenceId: ID!
+    today: Date!
+  ): CareRoutineOccurrence!
   setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
   setMedicationNote(
     date: Date!

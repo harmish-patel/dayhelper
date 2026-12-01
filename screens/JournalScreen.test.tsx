@@ -26,6 +26,9 @@ import { SET_DOSE_TAKEN_MUTATION } from '../hooks/medications/setDoseTaken';
 jest.mock('../context/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
 }));
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: jest.fn() }),
+}));
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,
   default: { show: jest.fn() },
@@ -128,6 +131,7 @@ function dayView(
         },
       ],
       appointments: [],
+      careRoutines: [],
     },
   };
 }

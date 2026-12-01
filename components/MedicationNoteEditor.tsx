@@ -12,15 +12,36 @@ import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/d
 import {
   MEDICATION_NOTE_REFUSED_ERROR,
   MEDICATION_NOTE_SAVE_ERROR,
-  type SetMedicationNoteResult,
 } from '../hooks/medications/useSetMedicationNote';
 import { colors, fonts, labelText, radii } from '../ui';
 
+// What differs between the notes this editor serves; the defaults are the medication note's.
+export type NoteEditorCopy = {
+  label: string;
+  placeholder: string;
+  accessibilityLabel: string;
+  maxLength: number;
+  saveError: string;
+  refusedError: string;
+};
+
+const MEDICATION_COPY: NoteEditorCopy = {
+  label: 'DOSE OR TOLERANCE NOTE',
+  placeholder:
+    'Note late dose, held dose, swallowing difficulty, or side effects...',
+  accessibilityLabel: 'Dose or tolerance note',
+  maxLength: MEDICATION_NOTE_MAX_LENGTH,
+  saveError: MEDICATION_NOTE_SAVE_ERROR,
+  refusedError: MEDICATION_NOTE_REFUSED_ERROR,
+};
+
 type Props = {
+  // Label, placeholder and messages; the medication note's when left out.
+  copy?: NoteEditorCopy;
   // The saved note, or null/undefined when the day has none. Shows "Clear note" when there is one.
   note: string | null | undefined;
   // Resolves to 'saved' when saved, else why it failed. A blank text clears the note.
-  onSave: (text: string) => Promise<SetMedicationNoteResult>;
+  onSave: (text: string) => Promise<'saved' | 'failed' | 'refused'>;
   onCancel: () => void;
 };
 
@@ -28,6 +49,7 @@ type Props = {
 // editor opens, so its text starts from the saved note each time. A failed save keeps the text and
 // shows MEDICATION_NOTE_SAVE_ERROR; the parent closes the editor once a save succeeds.
 export default function MedicationNoteEditor({
+  copy = MEDICATION_COPY,
   note,
   onSave,
   onCancel,
@@ -50,23 +72,21 @@ export default function MedicationNoteEditor({
 
   return (
     <View style={styles.editor}>
-      <Text style={styles.label}>DOSE OR TOLERANCE NOTE</Text>
+      <Text style={styles.label}>{copy.label}</Text>
       <TextInput
         style={styles.input}
         multiline
         autoFocus
-        maxLength={MEDICATION_NOTE_MAX_LENGTH}
-        placeholder="Note late dose, held dose, swallowing difficulty, or side effects..."
+        maxLength={copy.maxLength}
+        placeholder={copy.placeholder}
         placeholderTextColor={colors.mutedForeground}
         value={text}
         onChangeText={setText}
-        accessibilityLabel="Dose or tolerance note"
+        accessibilityLabel={copy.accessibilityLabel}
       />
       {failed !== null && (
         <Text style={styles.error} accessibilityRole="alert">
-          {failed === 'refused'
-            ? MEDICATION_NOTE_REFUSED_ERROR
-            : MEDICATION_NOTE_SAVE_ERROR}
+          {failed === 'refused' ? copy.refusedError : copy.saveError}
         </Text>
       )}
       <View style={styles.actions}>
