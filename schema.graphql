@@ -67,10 +67,27 @@ type CareRoutine {
   updatedAt: DateTime!
 }
 
+type CareRoutineChangePreview {
+  backfillFrom: Date
+  firstChangedDate: Date
+  nextOccurrence: Date
+  today: PlannedOccurrence
+}
+
 type CareRoutineDaySummary {
   date: Date!
   logged: Int!
   scheduled: Int!
+}
+
+input CareRoutineInput {
+  category: CareRoutineCategory!
+  durationMinutes: Int
+  instructions: String
+  repeat: RepeatRuleInput!
+  scheduleFrom: Date!
+  timeOfDay: String!
+  title: String!
 }
 
 type CareRoutineOccurrence {
@@ -227,6 +244,7 @@ enum Modality {
 
 type Mutation {
   createAppointment(input: AppointmentInput!, today: Date!): Appointment!
+  createCareRoutine(input: CareRoutineInput!, today: Date!): CareRoutine!
   createFunctionalAssessment(
     input: CreateFunctionalAssessmentInput!
   ): FunctionalAssessment!
@@ -264,6 +282,14 @@ type Mutation {
   updatePatient(input: UpdatePatientInput!): Patient!
 }
 
+enum OccurrenceChange {
+  ADDED
+  KEPT_LOGGED
+  REMOVED
+  REPLACED
+  UNCHANGED
+}
+
 enum OverallFeeling {
   DIFFICULT
   GOOD
@@ -292,10 +318,21 @@ type PlannedDose {
   timeOfDay: String!
 }
 
+type PlannedOccurrence {
+  change: OccurrenceChange!
+  date: Date!
+  logged: Boolean!
+  timeOfDay: String!
+}
+
 type Query {
   appointments: [Appointment!]!
   appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
   careRoutineDaySummary(date: Date!): CareRoutineDaySummary!
+  careRoutineOccurrencesInRange(
+    from: Date!
+    to: Date!
+  ): [CareRoutineOccurrence!]!
   careRoutines(activeOn: Date): [CareRoutine!]!
   careRoutinesForDate(date: Date!): [CareRoutineOccurrence!]!
   functionalAssessments: [FunctionalAssessment!]!
@@ -308,6 +345,11 @@ type Query {
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
   pastAppointmentOccurrences(today: Date!): [AppointmentOccurrence!]!
+  previewCareRoutineChange(
+    id: ID
+    input: CareRoutineInput!
+    today: Date!
+  ): CareRoutineChangePreview!
   previewMedicationChange(
     id: ID
     input: MedicationInput!

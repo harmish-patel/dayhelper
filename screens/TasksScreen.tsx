@@ -21,6 +21,7 @@ import type { TabName } from '../store/prefStore';
 import { colors, fonts, radii } from '../ui';
 import { formatTimeOfDay } from '../utils/date';
 import { formatRoutineRepeat } from '../utils/repeat';
+import CareRoutineSheet from './CareRoutineSheet';
 
 type Category = 'BREATHING' | 'MOBILITY' | 'SPEECH' | 'SELF_CARE';
 
@@ -60,6 +61,11 @@ export default function TasksScreen() {
   const { routines, loggedToday, scheduledToday, loading, error, refetch } =
     useCareRoutines(!patientId);
   const [refreshing, setRefreshing] = useState(false);
+  // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
+  // slides out, and it stays mounted until the next open.
+  const [sheet, setSheet] = useState<{ key: number; open: boolean } | null>(
+    null,
+  );
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -70,6 +76,13 @@ export default function TasksScreen() {
     } finally {
       setRefreshing(false);
     }
+  }
+
+  function openSheet() {
+    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true }));
+  }
+  function closeSheet() {
+    setSheet((prev) => (prev ? { ...prev, open: false } : prev));
   }
 
   if (loading || !patientId) {
@@ -91,121 +104,142 @@ export default function TasksScreen() {
   }
 
   return (
-    <ScrollView
-      testID="routines-scroll"
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-      }
-    >
-      <Text style={styles.title}>Care routines</Text>
-      <Text style={styles.subtitle}>
-        Manage exercises and recurring schedules prescribed by your care team
-      </Text>
+    <View style={styles.screen}>
+      <ScrollView
+        testID="routines-scroll"
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
+      >
+        <Text style={styles.title}>Care routines</Text>
+        <Text style={styles.subtitle}>
+          Manage exercises and recurring schedules prescribed by your care team
+        </Text>
+        <TouchableOpacity
+          style={styles.addButton}
+          accessibilityRole="button"
+          onPress={openSheet}
+        >
+          <Ionicons name="add" size={16} color={colors.primary} />
+          <Text style={styles.addButtonText}>Add routine</Text>
+        </TouchableOpacity>
 
-      <View style={styles.banner}>
-        <View style={styles.bannerIcon}>
-          <Ionicons name="book-outline" size={16} color={colors.primary} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.bannerTitle}>
-            Daily check-offs & session notes live in Journal
-          </Text>
-          <View style={styles.bannerTag}>
-            <Text style={styles.bannerTagText}>
-              {loggedToday}/{scheduledToday} logged today
+        <View style={styles.banner}>
+          <View style={styles.bannerIcon}>
+            <Ionicons name="book-outline" size={16} color={colors.primary} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.bannerTitle}>
+              Daily check-offs & session notes live in Journal
             </Text>
+            <View style={styles.bannerTag}>
+              <Text style={styles.bannerTagText}>
+                {loggedToday}/{scheduledToday} logged today
+              </Text>
+            </View>
+            <Text style={styles.bannerBody}>
+              Mark routines complete or skipped and record session notes for
+              today or any past date from your daily timeline.
+            </Text>
+            <TouchableOpacity
+              style={styles.bannerLink}
+              onPress={() => {
+                showJournalToday();
+                navigation.navigate('Journal');
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.bannerLinkText}>Open Journal →</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.bannerBody}>
-            Mark routines complete or skipped and record session notes for today
-            or any past date from your daily timeline.
-          </Text>
-          <TouchableOpacity
-            style={styles.bannerLink}
-            onPress={() => {
-              showJournalToday();
-              navigation.navigate('Journal');
-            }}
-            accessibilityRole="button"
-          >
-            <Text style={styles.bannerLinkText}>Open Journal →</Text>
-          </TouchableOpacity>
         </View>
-      </View>
 
-      {routines.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <View style={styles.emptyIcon}>
-            <Ionicons
-              name="clipboard-outline"
-              size={24}
-              color={colors.mutedForeground}
-            />
-          </View>
-          <Text style={styles.emptyTitle}>No care routines scheduled yet</Text>
-          <Text style={styles.emptyBody}>
-            Create recurring breathing, mobility, speech, or comfort routines to
-            check off from your daily Journal.
-          </Text>
-        </View>
-      ) : null}
-
-      {routines.map((routine) => {
-        const chip = CATEGORY_CHIPS[routine.category];
-        return (
-          <View key={routine.id} style={styles.card}>
-            <View style={styles.cardIcon}>
+        {routines.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIcon}>
               <Ionicons
-                name="barbell-outline"
-                size={16}
-                color={colors.primary}
+                name="clipboard-outline"
+                size={24}
+                color={colors.mutedForeground}
               />
             </View>
-            <View style={styles.flex}>
-              <View style={styles.chipRow}>
-                <Text style={styles.cardTitle}>{routine.title}</Text>
-                <View
-                  testID={`category-chip-${routine.id}`}
-                  style={[styles.chip, { backgroundColor: chip.background }]}
-                >
-                  <Text style={[styles.chipText, { color: chip.color }]}>
-                    {chip.label}
-                  </Text>
-                </View>
-                {routine.scheduledToday ? (
+            <Text style={styles.emptyTitle}>
+              No care routines scheduled yet
+            </Text>
+            <Text style={styles.emptyBody}>
+              Create recurring breathing, mobility, speech, or comfort routines
+              to check off from your daily Journal.
+            </Text>
+          </View>
+        ) : null}
+
+        {routines.map((routine) => {
+          const chip = CATEGORY_CHIPS[routine.category];
+          return (
+            <View key={routine.id} style={styles.card}>
+              <View style={styles.cardIcon}>
+                <Ionicons
+                  name="barbell-outline"
+                  size={16}
+                  color={colors.primary}
+                />
+              </View>
+              <View style={styles.flex}>
+                <View style={styles.chipRow}>
+                  <Text style={styles.cardTitle}>{routine.title}</Text>
                   <View
-                    style={[
-                      styles.chip,
-                      { backgroundColor: 'rgba(74, 155, 138, 0.12)' },
-                    ]}
+                    testID={`category-chip-${routine.id}`}
+                    style={[styles.chip, { backgroundColor: chip.background }]}
                   >
-                    <Text style={[styles.chipText, { color: colors.accent }]}>
-                      Scheduled today
+                    <Text style={[styles.chipText, { color: chip.color }]}>
+                      {chip.label}
                     </Text>
                   </View>
+                  {routine.scheduledToday ? (
+                    <View
+                      style={[
+                        styles.chip,
+                        { backgroundColor: 'rgba(74, 155, 138, 0.12)' },
+                      ]}
+                    >
+                      <Text style={[styles.chipText, { color: colors.accent }]}>
+                        Scheduled today
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.timeLine}>
+                  {formatTimeOfDay(routine.timeOfDay)}
+                  {routine.durationMinutes != null
+                    ? ` · ${routine.durationMinutes} min`
+                    : ''}
+                </Text>
+                <View style={styles.repeatLine}>
+                  <Ionicons name="repeat" size={14} color={colors.primary} />
+                  <Text style={styles.repeatText}>
+                    {formatRoutineRepeat(routine.repeat)}
+                  </Text>
+                </View>
+                {routine.instructions ? (
+                  <Text style={styles.instructions}>
+                    {routine.instructions}
+                  </Text>
                 ) : null}
               </View>
-              <Text style={styles.timeLine}>
-                {formatTimeOfDay(routine.timeOfDay)}
-                {routine.durationMinutes != null
-                  ? ` · ${routine.durationMinutes} min`
-                  : ''}
-              </Text>
-              <View style={styles.repeatLine}>
-                <Ionicons name="repeat" size={14} color={colors.primary} />
-                <Text style={styles.repeatText}>
-                  {formatRoutineRepeat(routine.repeat)}
-                </Text>
-              </View>
-              {routine.instructions ? (
-                <Text style={styles.instructions}>{routine.instructions}</Text>
-              ) : null}
             </View>
-          </View>
-        );
-      })}
-    </ScrollView>
+          );
+        })}
+      </ScrollView>
+      {sheet ? (
+        <CareRoutineSheet
+          key={sheet.key}
+          visible={sheet.open}
+          onClose={closeSheet}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -221,6 +255,24 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 6,
     marginBottom: 20,
+  },
+  addButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderColor: `${colors.primary}4D`,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: -8,
+    marginBottom: 16,
+  },
+  addButtonText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.primary,
   },
   banner: {
     flexDirection: 'row',
