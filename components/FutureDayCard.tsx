@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { colors } from '../ui';
 
 // Shown in place of the reflection form on a day after today.
 export const FUTURE_DAY_MESSAGE =
@@ -14,7 +15,7 @@ export default function FutureDayCard() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#f5f2ec',
+    backgroundColor: colors.muted,
     borderRadius: 12,
     padding: 24,
     marginBottom: 12,
@@ -22,7 +23,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 14,
-    color: '#888',
+    color: colors.mutedForeground,
     fontStyle: 'italic',
     textAlign: 'center',
   },
