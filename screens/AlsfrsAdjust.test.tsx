@@ -208,7 +208,8 @@ describe('Profile tab, adjust or remove the latest ALSFRS-R entry (issue #23)', 
     expect(
       screen.getByText('Other clinic visit / after-visit summary'),
     ).toBeOnTheScreen();
-    expect(screen.getByText(day(LATEST_DATE))).toBeOnTheScreen();
+    // The date shows in the log row and in the sheet.
+    expect(screen.getAllByText(day(LATEST_DATE))).toHaveLength(2);
     expect(
       screen.getByDisplayValue('Neurology · Dr. Osei-Bonsu'),
     ).toBeOnTheScreen();
