@@ -91,10 +91,12 @@ function dayMock(date: string, stored: Stored) {
               outcome: stored.outcome,
               visitSummary: stored.visitSummary,
               logged: isLogged(stored),
+              prepNotes: null,
               appointment: {
                 __typename: 'Appointment',
                 id: 'a1',
                 title: 'Pulmonary Baseline',
+                notes: null,
               },
             },
           ],

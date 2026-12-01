@@ -271,6 +271,10 @@ type Mutation {
   ): AppointmentOccurrence!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
+  setAppointmentPrepNotes(
+    occurrenceId: ID!
+    prepNotes: String
+  ): AppointmentOccurrence!
   setCareRoutineDone(
     done: Boolean!
     occurrenceId: ID!

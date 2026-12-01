@@ -8,6 +8,11 @@ import {
   VISIT_SUMMARY_MAX_LENGTH,
   type LogVisitOutcomeArgs,
 } from '../hooks/appointments/useLogVisitOutcome';
+import {
+  PREP_NOTES_MAX_LENGTH,
+  PREP_NOTES_SAVE_ERROR,
+  shownPrepNotes,
+} from '../hooks/appointments/useSetAppointmentPrepNotes';
 import { formatTimeOfDay } from '../utils/date';
 import {
   VISIT_OUTCOMES,
@@ -41,6 +46,19 @@ function summaryCopy(notHeld: boolean): NoteEditorCopy {
   };
 }
 
+// The prep editor's wording (the design's).
+const PREP_COPY: NoteEditorCopy = {
+  label: 'PRE-VISIT PREP NOTES & QUESTIONS',
+  placeholder:
+    'Questions for your clinician, equipment to bring, or fasting instructions...',
+  accessibilityLabel: 'Prep notes',
+  maxLength: PREP_NOTES_MAX_LENGTH,
+  saveError: PREP_NOTES_SAVE_ERROR,
+  refusedError: PREP_NOTES_SAVE_ERROR,
+  clearLabel: 'Clear prep',
+  saveLabel: 'Save prep notes',
+};
+
 type Props = {
   visits: readonly JournalVisit[];
   // The server's count of the day's logged visits; absent until the day has loaded.
@@ -49,6 +67,8 @@ type Props = {
   isToday: boolean;
   // Saves both logged fields of a visit; resolves to false when the save failed.
   onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
+  // Saves one visit's prep note; resolves to false when the save failed.
+  onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
 };
 
 // The Journal's "Appointments" card for the selected day. Mount it with `key` set to the day, so
@@ -60,6 +80,7 @@ export default function JournalAppointmentsCard({
   isFuture,
   isToday,
   onLog,
+  onSavePrep,
 }: Props) {
   const allLogged = summary ? summary.logged === summary.scheduled : false;
   const pill = isFuture
@@ -97,6 +118,7 @@ export default function JournalAppointmentsCard({
             isFuture={isFuture}
             isToday={isToday}
             onLog={onLog}
+            onSavePrep={onSavePrep}
           />
         ))
       )}
@@ -109,11 +131,13 @@ function VisitRow({
   isFuture,
   isToday,
   onLog,
+  onSavePrep,
 }: {
   visit: JournalVisit;
   isFuture: boolean;
   isToday: boolean;
   onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
+  onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
 }) {
   // The outcome tapped while its save runs, shown at once; it goes away when the save ends, and
   // the saved outcome (or, after a failure, the old one) shows again.
@@ -121,6 +145,7 @@ function VisitRow({
     null,
   );
   const [editing, setEditing] = useState(false);
+  const [prepEditing, setPrepEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One save at a time per visit: each save sends the other field's current value, so two saves
   // in flight could write one field back to its old value. A ref, so a double tap in the same
@@ -133,6 +158,7 @@ function VisitRow({
   const logged = pending
     ? pending.value !== null || summary !== null
     : visit.logged;
+  const prep = shownPrepNotes(visit);
   const notHeld = isClosedWithoutVisit(outcome);
 
   async function pressOutcome(value: VisitOutcome) {
@@ -199,8 +225,55 @@ function VisitRow({
             ) : null}
           </View>
         </View>
-        <Text style={styles.time}>{formatTimeOfDay(visit.timeOfDay)}</Text>
+        <View style={styles.timeBlock}>
+          <Text style={styles.time}>{formatTimeOfDay(visit.timeOfDay)}</Text>
+          {isFuture ? (
+            <TouchableOpacity
+              style={styles.summaryButton}
+              onPress={() => setPrepEditing(!prepEditing)}
+              hitSlop={{ top: 4, bottom: 4 }}
+              accessibilityRole="button"
+            >
+              <Ionicons
+                name="pencil-outline"
+                size={12}
+                color={colors.mutedForeground}
+              />
+              <Text style={styles.summaryButtonText}>
+                {prep ? 'Edit prep' : 'Add prep'}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
+
+      {prep && !prepEditing ? (
+        <View style={styles.prepRow}>
+          <Ionicons
+            name="document-text-outline"
+            size={14}
+            color={colors.mutedForeground}
+          />
+          <Text style={styles.prepText}>
+            <Text style={styles.prepLabel}>PREP: </Text>
+            {prep}
+          </Text>
+        </View>
+      ) : null}
+
+      {isFuture && prepEditing ? (
+        <MedicationNoteEditor
+          copy={PREP_COPY}
+          note={visit.prepNotes}
+          onCancel={() => setPrepEditing(false)}
+          onSave={async (text) => {
+            const saved = await onSavePrep(visit.id, text);
+            if (!saved) return 'failed';
+            setPrepEditing(false);
+            return 'saved';
+          }}
+        />
+      ) : null}
 
       {!isFuture ? (
         <>
@@ -368,6 +441,21 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 12,
     color: colors.mutedForeground,
+  },
+  timeBlock: { alignItems: 'flex-end', gap: 6 },
+  prepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  prepText: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: colors.mutedForeground,
+  },
+  prepLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    fontStyle: 'normal',
+    letterSpacing: 0.5,
   },
   summaryButton: {
     marginLeft: 'auto',

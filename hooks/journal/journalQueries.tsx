@@ -43,9 +43,11 @@ export const GET_DAY_VIEW = graphql(`
         outcome
         visitSummary
         logged
+        prepNotes
         appointment {
           id
           title
+          notes
         }
       }
       careRoutines {

@@ -29,6 +29,7 @@ import {
   useSaveJournalEntry,
 } from '../hooks/journal/useJournal';
 import { useLogVisitOutcome } from '../hooks/appointments/useLogVisitOutcome';
+import { useSetAppointmentPrepNotes } from '../hooks/appointments/useSetAppointmentPrepNotes';
 import { useSetCareRoutineDone } from '../hooks/careRoutines/useSetCareRoutineDone';
 import { useSetCareRoutineNote } from '../hooks/careRoutines/useSetCareRoutineNote';
 import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
@@ -147,6 +148,7 @@ export default function JournalScreen() {
   const { setDoseTaken } = useSetDoseTaken();
   const { setMedicationNote } = useSetMedicationNote();
   const { logVisitOutcome } = useLogVisitOutcome();
+  const { setPrepNotes } = useSetAppointmentPrepNotes();
   const { setCareRoutineDone } = useSetCareRoutineDone();
   const { setCareRoutineNote } = useSetCareRoutineNote();
   // The medication whose note editor is open, and the day it was opened on: switching day closes it.
@@ -452,6 +454,7 @@ export default function JournalScreen() {
               isFuture={isFuture}
               isToday={isToday}
               onLog={(args) => logVisitOutcome(args, 'journal')}
+              onSavePrep={setPrepNotes}
             />
 
             <CareTasksCard

@@ -39,6 +39,20 @@ export const LOG_APPOINTMENT_OUTCOME_MUTATION = graphql(`
   }
 `);
 
+// Sets the prep note of one visit. Returns the visit with its `prepNotes`, so the cache updates
+// the card wherever it is shown (Journal and Appointments tab).
+export const SET_APPOINTMENT_PREP_NOTES_MUTATION = graphql(`
+  mutation SetAppointmentPrepNotes($occurrenceId: ID!, $prepNotes: String) {
+    setAppointmentPrepNotes(
+      occurrenceId: $occurrenceId
+      prepNotes: $prepNotes
+    ) {
+      id
+      prepNotes
+    }
+  }
+`);
+
 export const UPDATE_APPOINTMENT_MUTATION = graphql(`
   mutation UpdateAppointment(
     $id: ID!
