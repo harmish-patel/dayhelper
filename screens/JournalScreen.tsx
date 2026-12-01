@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  AppState,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -89,6 +90,23 @@ export default function JournalScreen() {
     setToday(now);
     setSelectedDate(requestedDate ? parseDate(requestedDate) : now);
   }
+
+  // After midnight, "today" must move on when the app comes back to the front: otherwise the new
+  // day reads as the future (no ticking) and yesterday's unticked doses as pending. A selection
+  // that sat on the old today follows to the new one; any other day the person chose stays.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      const now = new Date();
+      const oldTodayISO = toISODateString(today);
+      if (toISODateString(now) === oldTodayISO) return;
+      setToday(now);
+      setSelectedDate((current) =>
+        toISODateString(current) === oldTodayISO ? now : current,
+      );
+    });
+    return () => subscription.remove();
+  }, [today]);
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
   const days = useMemo(
