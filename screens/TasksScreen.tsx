@@ -63,8 +63,13 @@ export default function TasksScreen() {
 
   async function handleRefresh() {
     setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
+    try {
+      await refetch();
+    } catch {
+      // The error view shows it; the spinner must still stop.
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   if (loading || !patientId) {
@@ -87,6 +92,7 @@ export default function TasksScreen() {
 
   return (
     <ScrollView
+      testID="routines-scroll"
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={

@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -262,6 +263,33 @@ describe('TasksScreen', () => {
     expect(background('r3')).toBe('rgba(232, 168, 124, 0.2)'); // Speech: orange
     expect(background('r5')).toBe('#E6E2DA'); // Self-care: grey
     expect(card('Skin check').getByText('Self-care')).toBeOnTheScreen();
+  });
+
+  it('stops the pull-to-refresh spinner when the refresh fails', async () => {
+    const failure = {
+      request: { query: CARE_ROUTINES_QUERY, variables: { today: TODAY } },
+      error: new Error('Network request failed'),
+    };
+    await renderScreen([
+      result([BREATHING], ['r1'], 0),
+      failure,
+      result([BREATHING], ['r1'], 0),
+    ]);
+    await screen.findByText('Diaphragmatic breathing');
+
+    await act(async () => {
+      screen
+        .getByTestId('routines-scroll')
+        .props.refreshControl.props.onRefresh();
+    });
+    await screen.findByText("Couldn't load your routines.");
+    await fireEvent.press(screen.getByText('Try again'));
+    await screen.findByText('Diaphragmatic breathing');
+
+    expect(
+      screen.getByTestId('routines-scroll').props.refreshControl.props
+        .refreshing,
+    ).toBe(false);
   });
 
   it('has no Add routine or Edit buttons yet', async () => {

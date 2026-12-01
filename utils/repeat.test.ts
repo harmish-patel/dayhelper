@@ -1,3 +1,4 @@
+import type { RepeatFrequency, Weekday } from '../gql/graphql';
 import { formatRepeatSummary, formatRoutineRepeat } from './repeat';
 
 describe('formatRepeatSummary', () => {
@@ -35,8 +36,11 @@ describe('formatRepeatSummary', () => {
 });
 
 describe('formatRoutineRepeat', () => {
-  const rule = (frequency: string, interval = 1, weekdays: string[] = []) =>
-    ({ frequency, interval, weekdays }) as never;
+  const rule = (
+    frequency: RepeatFrequency,
+    interval = 1,
+    weekdays: Weekday[] = [],
+  ) => ({ frequency, interval, weekdays });
   it('reads a care routine repeat as a card line', () => {
     expect(formatRoutineRepeat(rule('DAILY'))).toBe('Every day');
     expect(
