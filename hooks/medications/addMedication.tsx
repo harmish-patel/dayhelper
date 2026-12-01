@@ -80,7 +80,7 @@ export const END_MEDICATION_MUTATION = graphql(`
 
 // "Remove": deletes a medication that has no past days.
 export const DELETE_MEDICATION_MUTATION = graphql(`
-  mutation DeleteMedication($id: ID!) {
-    deleteMedication(id: $id)
+  mutation DeleteMedication($id: ID!, $today: Date!) {
+    deleteMedication(id: $id, today: $today)
   }
 `);

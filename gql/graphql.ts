@@ -670,6 +670,7 @@ export type EndMedicationMutation = {
 
 export type DeleteMedicationMutationVariables = Exact<{
   id: string | number;
+  today: string;
 }>;
 
 export type DeleteMedicationMutation = { deleteMedication: boolean };
@@ -3743,6 +3744,17 @@ export const DeleteMedicationDocument = {
             type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
           },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -3757,6 +3769,14 @@ export const DeleteMedicationDocument = {
                 value: {
                   kind: 'Variable',
                   name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
                 },
               },
             ],
