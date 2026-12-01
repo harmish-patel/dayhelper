@@ -9,14 +9,18 @@ import {
 // The cap, from the shared rule (not the package index, which pulls in Node-only code).
 import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
 
-import { MEDICATION_NOTE_SAVE_ERROR } from '../hooks/medications/useSetMedicationNote';
+import {
+  MEDICATION_NOTE_REFUSED_ERROR,
+  MEDICATION_NOTE_SAVE_ERROR,
+  type SetMedicationNoteResult,
+} from '../hooks/medications/useSetMedicationNote';
 import { colors, fonts, labelText, radii } from '../ui';
 
 type Props = {
   // The saved note, or null/undefined when the day has none. Shows "Clear note" when there is one.
   note: string | null | undefined;
-  // Resolves to true when saved, false when the save failed. A blank text clears the note.
-  onSave: (text: string) => Promise<boolean>;
+  // Resolves to 'saved' when saved, else why it failed. A blank text clears the note.
+  onSave: (text: string) => Promise<SetMedicationNoteResult>;
   onCancel: () => void;
 };
 
@@ -30,17 +34,17 @@ export default function MedicationNoteEditor({
 }: Props) {
   const [text, setText] = useState(note ?? '');
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'failed' | 'refused' | null>(null);
 
   async function submit(value: string) {
     if (saving) return;
     setSaving(true);
-    setFailed(false);
+    setFailed(null);
     const saved = await onSave(value);
     // A saved note closes the editor, so only a failure is shown here.
-    if (!saved) {
+    if (saved !== 'saved') {
       setSaving(false);
-      setFailed(true);
+      setFailed(saved);
     }
   }
 
@@ -58,9 +62,11 @@ export default function MedicationNoteEditor({
         onChangeText={setText}
         accessibilityLabel="Dose or tolerance note"
       />
-      {failed && (
+      {failed !== null && (
         <Text style={styles.error} accessibilityRole="alert">
-          {MEDICATION_NOTE_SAVE_ERROR}
+          {failed === 'refused'
+            ? MEDICATION_NOTE_REFUSED_ERROR
+            : MEDICATION_NOTE_SAVE_ERROR}
         </Text>
       )}
       <View style={styles.actions}>

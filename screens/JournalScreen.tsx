@@ -133,6 +133,12 @@ export default function JournalScreen() {
     date: string;
     medicationId: string;
   } | null>(null);
+  // Switching day closes the editor (and drops the draft), also when coming back to the same day.
+  const [noteDay, setNoteDay] = useState(selectedISO);
+  if (noteDay !== selectedISO) {
+    setNoteDay(selectedISO);
+    setNoteEditing(null);
+  }
 
   const journalEntry = day?.journalEntry;
   const medications = day?.medications ?? [];
@@ -404,7 +410,7 @@ export default function JournalScreen() {
                               date: selectedISO,
                               note: text,
                             });
-                            if (saved) setNoteEditing(null);
+                            if (saved === 'saved') setNoteEditing(null);
                             return saved;
                           }}
                         />

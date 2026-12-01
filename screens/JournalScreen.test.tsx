@@ -1,3 +1,4 @@
+import { GraphQLError } from 'graphql';
 import { StyleSheet } from 'react-native';
 import {
   act,
@@ -1364,5 +1365,47 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue(NOTE)).toBeOnTheScreen();
     expect(screen.getByText('Save note')).toBeOnTheScreen();
+  });
+
+  it('criterion 12: a refusal from the server keeps the editor but does not say to try again', async () => {
+    await openToday(undefined, [
+      {
+        request: {
+          query: SET_MEDICATION_NOTE_MUTATION,
+          variables: () => true,
+        },
+        result: { errors: [new GraphQLError('The date is after today.')] },
+      },
+    ]);
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await press(screen.getByText('Save note'));
+
+    expect(
+      await screen.findByText('This note could not be saved.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Could not save this note. Try again.'),
+    ).toBeNull();
+    expect(screen.getByDisplayValue(NOTE)).toBeOnTheScreen();
+  });
+
+  it('switching to another day closes the note editor and drops the draft', async () => {
+    await renderScreen([
+      dayMock(TODAY, NONE, NONE3),
+      dayMock(YESTERDAY, NONE, NONE3),
+      dayMock(YESTERDAY, NONE, NONE3),
+    ]);
+    await screen.findByText('0/5 taken');
+    await press(riluzoleButton('Add note'));
+    await type(screen.getByLabelText('Dose or tolerance note'), 'Draft');
+
+    await press(screen.getByText('27'));
+    await screen.findAllByText('Missed');
+    await press(screen.getByText('28'));
+    await screen.findByText('0/5 taken');
+
+    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.queryByDisplayValue('Draft')).toBeNull();
   });
 });
