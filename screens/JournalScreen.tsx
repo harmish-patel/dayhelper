@@ -20,6 +20,7 @@ import {
   startOfWeek,
   toISODateString,
 } from '../utils/date';
+import { DOT_LABELS, dayDots } from '../utils/dayDots';
 import { useSession } from '../context/SessionContext';
 import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
@@ -111,6 +112,9 @@ export default function JournalScreen() {
 
   const {
     entries: stripEntries,
+    visitDates: visitDateSet,
+    routineDates: routineDateSet,
+    loaded: stripLoaded,
     error: stripError,
     refetch: refetchStrip,
   } = useJournalWeekStrip(
@@ -243,12 +247,30 @@ export default function JournalScreen() {
             {days.map((date) => {
               const isSelected =
                 toISODateString(date) === toISODateString(selectedDate);
-              const feelingForDate = feelingByDate[toISODateString(date)];
+              const iso = toISODateString(date);
+              const feelingForDate = feelingByDate[iso];
+              const dots = dayDots({
+                date: iso,
+                today: todayISO,
+                feelingColor: feelingForDate && FEELING_COLORS[feelingForDate],
+                hasAppointment: visitDateSet.has(iso),
+                hasRoutine: routineDateSet.has(iso),
+                selected: isSelected,
+                loaded: stripLoaded,
+              });
               return (
                 <TouchableOpacity
                   key={toISODateString(date)}
                   style={styles.dayCell}
                   onPress={() => setSelectedDate(date)}
+                  accessibilityLabel={[
+                    date.toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                    }),
+                    ...dots.map((dot) => DOT_LABELS[dot.key]),
+                  ].join(', ')}
                 >
                   <View
                     style={[
@@ -274,15 +296,18 @@ export default function JournalScreen() {
                     >
                       {date.getDate()}
                     </Text>
-                    <View
-                      style={[
-                        styles.dayDot,
-                        feelingForDate && {
-                          backgroundColor: FEELING_COLORS[feelingForDate],
-                        },
-                        isSelected && styles.dayDotSelected,
-                      ]}
-                    />
+                    <View style={styles.dayDots}>
+                      {dots.map((dot) => (
+                        <View
+                          key={dot.key}
+                          testID={`day-dot-${iso}-${dot.key}`}
+                          style={[
+                            styles.dayDot,
+                            { backgroundColor: dot.color },
+                          ]}
+                        />
+                      ))}
+                    </View>
                   </View>
                 </TouchableOpacity>
               );
@@ -530,10 +555,8 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#ddd',
-    marginTop: 4,
   },
-  dayDotSelected: { backgroundColor: '#fff' },
+  dayDots: { flexDirection: 'row', gap: 2, marginTop: 4, height: 6 },
   selectedDateRow: {
     flexDirection: 'row',
     alignItems: 'center',

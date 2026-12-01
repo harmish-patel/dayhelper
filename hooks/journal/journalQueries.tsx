@@ -7,6 +7,14 @@ export const GET_CALENDAR_STRIP = graphql(`
       entryDate
       overallFeeling
     }
+    stripVisits: appointmentOccurrencesInRange(from: $from, to: $to) {
+      id
+      date
+    }
+    stripRoutines: careRoutineOccurrencesInRange(from: $from, to: $to) {
+      id
+      date
+    }
   }
 `);
 

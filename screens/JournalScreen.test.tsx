@@ -144,7 +144,7 @@ function dayView(
 
 const STRIP_MOCK = {
   request: { query: GET_CALENDAR_STRIP, variables: () => true },
-  result: { data: { calendarStrip: [] } },
+  result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
   maxUsageCount: Number.POSITIVE_INFINITY,
 };
 
