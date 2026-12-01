@@ -163,6 +163,7 @@ type MedicationForDate {
   doses: [MedicationDose!]!
   id: ID!
   medication: Medication!
+  note: String
 }
 
 input MedicationInput {
@@ -196,6 +197,12 @@ type Mutation {
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
   setDoseTaken(doseId: ID!, taken: Boolean!, today: Date!): MedicationDose!
+  setMedicationNote(
+    date: Date!
+    medicationId: ID!
+    note: String
+    today: Date!
+  ): MedicationForDate!
   updateAppointment(
     id: ID!
     input: AppointmentInput!

@@ -27,6 +27,7 @@ export const GET_DAY_VIEW = graphql(`
           id
           name
         }
+        note
         doses {
           id
           date

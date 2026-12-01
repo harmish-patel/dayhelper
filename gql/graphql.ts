@@ -176,6 +176,7 @@ export type JournalScreen_DayViewQuery = {
     } | null;
     medications: Array<{
       id: string;
+      note: string | null;
       medication: { id: string; name: string };
       doses: Array<{
         id: string;
@@ -341,6 +342,17 @@ export type SetDoseTakenMutation = {
     taken: boolean;
     takenAt: string | null;
   };
+};
+
+export type SetMedicationNoteMutationVariables = Exact<{
+  medicationId: string | number;
+  date: string;
+  today: string;
+  note?: string | null | undefined;
+}>;
+
+export type SetMedicationNoteMutation = {
+  setMedicationNote: { id: string; note: string | null };
 };
 
 export type HeaderPatientQueryVariables = Exact<{ [key: string]: never }>;
@@ -922,6 +934,7 @@ export const JournalScreen_DayViewDocument = {
                           ],
                         },
                       },
+                      { kind: 'Field', name: { kind: 'Name', value: 'note' } },
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'doses' },
@@ -1760,6 +1773,106 @@ export const SetDoseTakenDocument = {
 } as unknown as DocumentNode<
   SetDoseTakenMutation,
   SetDoseTakenMutationVariables
+>;
+export const SetMedicationNoteDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SetMedicationNote' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'medicationId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'date' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'note' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'String' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'setMedicationNote' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'medicationId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'medicationId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'date' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'note' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'note' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'note' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  SetMedicationNoteMutation,
+  SetMedicationNoteMutationVariables
 >;
 export const HeaderPatientDocument = {
   kind: 'Document',
