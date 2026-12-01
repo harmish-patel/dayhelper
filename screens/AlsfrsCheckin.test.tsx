@@ -75,6 +75,11 @@ const LATEST_DATE = addDays(TODAY, -26);
 function entry(date: string, bulbar: number) {
   return {
     __typename: 'FunctionalAssessment',
+    id: `fa-${date}`,
+    visitLabel: 'Clinic',
+    appointmentId: null,
+    appointmentDate: null,
+    notes: null,
     assessmentDate: date,
     bulbar,
     fineMotor: 5,

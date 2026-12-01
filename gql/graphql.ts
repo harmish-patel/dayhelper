@@ -165,6 +165,35 @@ export type CreateFunctionalAssessmentMutation = {
   };
 };
 
+export type UpdateFunctionalAssessmentMutationVariables = Exact<{
+  id: string | number;
+  input: FunctionalAssessmentInput;
+}>;
+
+export type UpdateFunctionalAssessmentMutation = {
+  updateFunctionalAssessment: {
+    id: string;
+    assessmentDate: string;
+    bulbar: number;
+    fineMotor: number;
+    grossMotor: number;
+    respiratory: number;
+    total: number;
+    visitLabel: string;
+    appointmentId: string | null;
+    appointmentDate: string | null;
+    notes: string | null;
+  };
+};
+
+export type DeleteFunctionalAssessmentMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+export type DeleteFunctionalAssessmentMutation = {
+  deleteFunctionalAssessment: boolean;
+};
+
 export type CreateAppointmentMutationVariables = Exact<{
   today: string;
   input: AppointmentInput;
@@ -671,12 +700,17 @@ export type ProfileScreenQuery = {
     physicianPhone: string;
   } | null;
   functionalAssessments: Array<{
+    id: string;
     assessmentDate: string;
     bulbar: number;
     fineMotor: number;
     grossMotor: number;
     respiratory: number;
     total: number;
+    visitLabel: string;
+    appointmentId: string | null;
+    appointmentDate: string | null;
+    notes: string | null;
   }>;
   upcomingAppointments: Array<{ id: string; date: string }>;
 };
@@ -975,6 +1009,137 @@ export const CreateFunctionalAssessmentDocument = {
 } as unknown as DocumentNode<
   CreateFunctionalAssessmentMutation,
   CreateFunctionalAssessmentMutationVariables
+>;
+export const UpdateFunctionalAssessmentDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateFunctionalAssessment' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'FunctionalAssessmentInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateFunctionalAssessment' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'assessmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'bulbar' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fineMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'grossMotor' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'respiratory' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'total' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'visitLabel' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateFunctionalAssessmentMutation,
+  UpdateFunctionalAssessmentMutationVariables
+>;
+export const DeleteFunctionalAssessmentDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'DeleteFunctionalAssessment' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'deleteFunctionalAssessment' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  DeleteFunctionalAssessmentMutation,
+  DeleteFunctionalAssessmentMutationVariables
 >;
 export const CreateAppointmentDocument = {
   kind: 'Document',
@@ -3678,6 +3843,7 @@ export const ProfileScreenDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'assessmentDate' },
@@ -3687,6 +3853,16 @@ export const ProfileScreenDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'grossMotor' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'respiratory' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'total' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'visitLabel' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentId' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'appointmentDate' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
               ],
             },
           },

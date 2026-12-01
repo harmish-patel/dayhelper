@@ -191,7 +191,7 @@ function drawChartCard(
   );
 }
 
-function drawFunctionCard(latest: Assessment) {
+function drawFunctionCard(latest: Assessment, onAdjustLatest: () => void) {
   const domains: { label: string; value: number; color: string }[] = [
     { label: 'BULBAR', value: latest.bulbar, color: '#2f5865' },
     { label: 'FINE MOTOR', value: latest.fineMotor, color: '#3f8f7c' },
@@ -201,7 +201,19 @@ function drawFunctionCard(latest: Assessment) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>Function by Domain</Text>
+      <View style={styles.functionHeaderRow}>
+        <Text style={[styles.cardTitle, styles.functionTitle]}>
+          Function by Domain
+        </Text>
+        <TouchableOpacity
+          style={styles.adjustButton}
+          onPress={onAdjustLatest}
+          accessibilityRole="button"
+        >
+          <Ionicons name="create-outline" size={14} color="#2f5865" />
+          <Text style={styles.adjustButtonText}>Adjust latest</Text>
+        </TouchableOpacity>
+      </View>
 
       {domains.map((domain, index) => (
         <View
@@ -265,6 +277,8 @@ export default function ProfileScreen() {
   // `sheetKey` changes on every open, so the sheet starts from the newest entry each time.
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [adjustKey, setAdjustKey] = useState(0);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -323,7 +337,11 @@ export default function ProfileScreen() {
             setSheetKey((k) => k + 1);
             setSheetOpen(true);
           })}
-        {latestAssessment && drawFunctionCard(latestAssessment)}
+        {latestAssessment &&
+          drawFunctionCard(latestAssessment, () => {
+            setAdjustKey((k) => k + 1);
+            setAdjustOpen(true);
+          })}
         {drawContactCard(patient)}
       </ScrollView>
       <AlsfrsCheckinSheet
@@ -332,6 +350,19 @@ export default function ProfileScreen() {
         latest={latestAssessment ?? null}
         onClose={() => setSheetOpen(false)}
       />
+      {latestAssessment && (
+        <AlsfrsCheckinSheet
+          key={`adjust-${adjustKey}`}
+          visible={adjustOpen}
+          edit={{
+            entry: latestAssessment,
+            previous:
+              functionalAssessments[functionalAssessments.length - 2] ?? null,
+            entryCount: functionalAssessments.length,
+          }}
+          onClose={() => setAdjustOpen(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -407,6 +438,24 @@ const styles = StyleSheet.create({
 
   //function card
   cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
+  functionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  functionTitle: { flexShrink: 1 },
+  adjustButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#2f5865',
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  adjustButtonText: { color: '#2f5865', fontSize: 13, fontWeight: '600' },
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',

@@ -19,6 +19,8 @@ type Documents = {
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n': typeof types.LoginDocument;
   '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n': typeof types.AlsfrsVisitsDocument;
   '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.CreateFunctionalAssessmentDocument;
+  '\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.UpdateFunctionalAssessmentDocument;
+  '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n': typeof types.DeleteFunctionalAssessmentDocument;
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n': typeof types.CreateAppointmentDocument;
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n': typeof types.LogAppointmentOutcomeDocument;
   '\n  mutation SetAppointmentPrepNotes($occurrenceId: ID!, $prepNotes: String) {\n    setAppointmentPrepNotes(\n      occurrenceId: $occurrenceId\n      prepNotes: $prepNotes\n    ) {\n      id\n      prepNotes\n    }\n  }\n': typeof types.SetAppointmentPrepNotesDocument;
@@ -48,7 +50,7 @@ type Documents = {
   '\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n': typeof types.SetDoseTakenDocument;
   '\n  mutation SetMedicationNote(\n    $medicationId: ID!\n    $date: Date!\n    $today: Date!\n    $note: String\n  ) {\n    setMedicationNote(\n      medicationId: $medicationId\n      date: $date\n      today: $today\n      note: $note\n    ) {\n      id\n      note\n    }\n  }\n': typeof types.SetMedicationNoteDocument;
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n': typeof types.HeaderPatientDocument;
-  '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n': typeof types.ProfileScreenDocument;
+  '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n': typeof types.ProfileScreenDocument;
 };
 const documents: Documents = {
   '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n':
@@ -61,6 +63,10 @@ const documents: Documents = {
     types.AlsfrsVisitsDocument,
   '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n':
     types.CreateFunctionalAssessmentDocument,
+  '\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n':
+    types.UpdateFunctionalAssessmentDocument,
+  '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n':
+    types.DeleteFunctionalAssessmentDocument,
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n':
     types.CreateAppointmentDocument,
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n':
@@ -119,7 +125,7 @@ const documents: Documents = {
     types.SetMedicationNoteDocument,
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n':
     types.HeaderPatientDocument,
-  '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n':
+  '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n':
     types.ProfileScreenDocument,
 };
 
@@ -167,6 +173,18 @@ export function graphql(
 export function graphql(
   source: '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n',
 ): (typeof documents)['\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n',
+): (typeof documents)['\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n',
+): (typeof documents)['\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -345,8 +363,8 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n',
-): (typeof documents)['\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n'];
+  source: '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n',
+): (typeof documents)['\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosedDate\n      physicianName\n      careCenterName\n      physicianPhone\n    }\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n'];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

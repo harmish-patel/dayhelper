@@ -15,12 +15,17 @@ export const LOAD_PROFILE_QUERY = graphql(`
       physicianPhone
     }
     functionalAssessments {
+      id
       assessmentDate
       bulbar
       fineMotor
       grossMotor
       respiratory
       total
+      visitLabel
+      appointmentId
+      appointmentDate
+      notes
     }
     upcomingAppointments(today: $today) {
       id
