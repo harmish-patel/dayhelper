@@ -1,0 +1,50 @@
+# Story alsli-lite-docs#14: add a daily care routine from the Tasks tab and see it in the Journal.
+# Smoke part only: sign in, open "Add routine", type a title, read the live line, save, see the
+# card ("Mobility", "Scheduled today", "10:00 AM · 15 min", "Every day"), then see it in today's Journal.
+#   maestro test e2e/14-add-care-routine.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: 'Care tasks'
+    timeout: 30000
+- tapOn: 'Tasks'
+- tapOn: 'Add routine'
+- assertVisible: 'Add a care routine'
+- tapOn: 'e.g. Seated leg exercises'
+- inputText: 'QA Daily'
+- hideKeyboard
+- assertVisible: 'Starts today: the first session is today at 10:00 AM.'
+- takeScreenshot: 14-add-sheet
+- tapOn: 'Save routine'
+# The new card is below the seeded routines, so scroll to it.
+- scrollUntilVisible:
+    element: 'QA Daily'
+    speed: 40
+- assertVisible:
+    text: 'Every day'
+    below: 'QA Daily'
+- assertVisible: '10:00 AM · 15 min'
+- takeScreenshot: 14-routine-card
+- tapOn: 'Journal'
+- scrollUntilVisible:
+    element: 'QA Daily'
+    speed: 40
+- takeScreenshot: 14-journal-today
