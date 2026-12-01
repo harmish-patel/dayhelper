@@ -1,0 +1,100 @@
+# Story alsli-lite-docs#18: log a visit's outcome and summary.
+# Smoke part only: sign in, add "QA outcome" for today, tap "Log visit outcome" on its card, keep
+# Attended, type a summary, save, and see the visit in the Past list with its Attended chip.
+#
+# Run it right after ./reseed.sh (the seed dates are measured from the day it runs):
+#   maestro test e2e/18-log-visit-outcome.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+# signin.yaml waits for "Care tasks", which the Journal no longer shows, so sign in here.
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- runScript: subflows/appointment-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+# subflows/add-appointment.yaml taps "Add", but the button now reads "Add appointment", so the form is filled here.
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'e.g. Neurology Follow-up'
+- inputText: 'QA outcome'
+- tapOn: 'e.g. Dr. Alicia Smith'
+- inputText: 'Dr. Test'
+- tapOn: 'e.g. Stanford Health Care, Lane 4B'
+- inputText: 'Test Clinic'
+- tapOn: 'Select date & time'
+- tapOn: ${output.todayCell}
+- tapOn: 'OK'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '9'
+      MIN: '00'
+      AMPM: 'AM'
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Log visit outcome'
+- tapOn: 'Log visit outcome'
+- extendedWaitUntil:
+    visible: 'Update visit summary'
+    timeout: 10000
+- assertVisible: 'COMPLETED VISIT RECORD'
+# A development-build error toast ("Encountered two children with the same key") can cover the Save
+# button, so dismiss it (its close mark, bottom right) before typing.
+- runFlow:
+    when:
+      visible: 'Encountered two children.*'
+    commands:
+      - tapOn:
+          point: 93%,92%
+- tapOn: 'Record test results.*'
+- inputText: 'Swallow study booked'
+- runFlow:
+    when:
+      notVisible: 'Save visit summary'
+    commands:
+      - hideKeyboard
+- takeScreenshot: 18-outcome-sheet
+- tapOn: 'Save visit summary'
+- extendedWaitUntil:
+    notVisible: 'Update visit summary'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Past appointments'
+    direction: UP
+- tapOn: 'Past appointments'
+- scrollUntilVisible:
+    element: 'QA outcome.*'
+- assertVisible: 'Logged today'
+- assertVisible: 'Swallow study booked'
+- takeScreenshot: 18-past
