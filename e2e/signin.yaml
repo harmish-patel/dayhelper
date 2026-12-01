@@ -28,8 +28,8 @@ env:
       - hideKeyboard
 - tapOn: 'Sign in'
 
-# The Journal is the default tab after a clean start. Its heading shows once the day's data
-# has loaded, so allow for the network round trips.
+# The Journal is the default tab after a clean start. Its Care tasks card shows once the day's data
+# has loaded (the reflection heading is below the first screen), so allow for the network round trips.
 - extendedWaitUntil:
-    visible: 'How was today?'
+    visible: 'Care tasks'
     timeout: 30000

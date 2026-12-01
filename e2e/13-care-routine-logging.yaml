@@ -1,7 +1,5 @@
 # Story alsli-lite-docs#13: tick a care routine in the Journal's Care tasks card and undo it.
 # Smoke part only: sign in, tick Diaphragmatic breathing (count goes 0/3 -> 1/3), tick again to undo.
-# Signs in here rather than through signin.yaml: that flow waits for "How was today?", which the
-# Care tasks card now pushes below the first screen.
 #   maestro test e2e/13-care-routine-logging.yaml
 appId: ${APP_ID}
 env:
