@@ -226,6 +226,12 @@ const isDisabled = (el: unknown) =>
   (el as { props: { accessibilityState?: { disabled?: boolean } } }).props
     .accessibilityState?.disabled === true;
 
+// Save stays disabled while the live line is awaited, so wait for it before pressing.
+async function pressSave() {
+  await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+  await fireEvent.press(saveButton());
+}
+
 async function pickStart(date: Date) {
   mockPicked = date;
   await fireEvent.press(screen.getByLabelText('Start date'));
@@ -254,6 +260,15 @@ describe('add medication (issue #6)', () => {
     for (const label of ['Disease-modifying', 'Symptom management', 'Sleep']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
+    expect(
+      screen.getByRole('button', {
+        name: 'Symptom management',
+        selected: true,
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Sleep', selected: false }),
+    ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Once daily')).toBeOnTheScreen();
     expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('8:00 AM')).toBeOnTheScreen();
@@ -279,7 +294,7 @@ describe('add medication (issue #6)', () => {
     expect(saved).toHaveLength(0);
 
     await fireEvent.changeText(nameField(), 'QA Today');
-    expect(isDisabled(saveButton())).toBe(false);
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
 
     await fireEvent.changeText(nameField(), '   ');
     expect(isDisabled(saveButton())).toBe(true);
@@ -300,7 +315,7 @@ describe('add medication (issue #6)', () => {
       ),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
@@ -336,7 +351,7 @@ describe('add medication (issue #6)', () => {
       ),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     const tag = localDate(start).toLocaleDateString('en-US', {
       month: 'short',
@@ -376,7 +391,7 @@ describe('add medication (issue #6)', () => {
       screen.getByDisplayValue('8:00 AM'),
       '8:00 AM, 2:00 PM, 8:00 PM',
     );
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].scheduleTimes).toEqual(['08:00', '14:00', '20:00']);
@@ -419,7 +434,7 @@ describe('add medication (issue #6)', () => {
     await fireEvent.press(screen.getByText('Clear refill date'));
     expect(screen.getByText('To be scheduled')).toBeOnTheScreen();
 
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].refillDate).toBeNull();
@@ -437,7 +452,7 @@ describe('add medication (issue #6)', () => {
       '',
     );
     await fireEvent.changeText(nameField(), 'QA Defaults');
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
@@ -496,12 +511,27 @@ describe('add medication (issue #6)', () => {
       await screen.findByText('Could not check when this change takes effect.'),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(saveButton());
+    await pressSave();
 
     expect(
       await screen.findByText('Could not save this medication. Try again.'),
     ).toBeOnTheScreen();
     expect(nameField().props.value).toBe('QA Offline');
     expect(saved).toHaveLength(0);
+  });
+
+  it('criterion 3: two quick taps on Save store the medication once', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(nameField(), 'QA Twice');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+
+    const button = saveButton();
+    await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
+
+    await waitFor(() =>
+      expect(screen.queryByText('Save medication')).toBeNull(),
+    );
+    expect(saved).toHaveLength(1);
   });
 });

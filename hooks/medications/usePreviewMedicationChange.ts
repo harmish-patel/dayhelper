@@ -11,8 +11,13 @@ const DEBOUNCE_MS = 250;
 // nothing), so the sheet can say it before the save. `input` null (the form cannot be sent yet)
 // asks nothing. A change of `input` is asked about once typing pauses. Supplies `today` from the
 // phone's local date. `error` is set when the request failed; always asked of the server, never
-// answered from the cache, so a lost connection shows.
-export function usePreviewMedicationChange(input: MedicationInput | null) {
+// answered from the cache, so a lost connection shows. `preview` is only ever the answer for the
+// current `input`; `pending` is true while that answer is awaited (typing, or the request).
+// `skip` holds everything back (the sheet is closed).
+export function usePreviewMedicationChange(
+  input: MedicationInput | null,
+  skip = false,
+) {
   const key = input ? JSON.stringify(input) : null;
   const [settled, setSettled] = useState(input);
   useEffect(() => {
@@ -28,12 +33,14 @@ export function usePreviewMedicationChange(input: MedicationInput | null) {
       today: toISODateString(new Date()),
       input: settled as MedicationInput,
     },
-    skip: !settled,
+    skip: !settled || skip,
     fetchPolicy: 'network-only',
   });
+  const current = settled !== null && JSON.stringify(settled) === key;
+  const active = current && !skip;
   return {
-    preview: settled ? data?.previewMedicationChange : undefined,
-    error: settled ? error : undefined,
-    loading,
+    preview: active ? data?.previewMedicationChange : undefined,
+    error: active ? error : undefined,
+    pending: key !== null && !skip && !error && (!current || loading),
   };
 }

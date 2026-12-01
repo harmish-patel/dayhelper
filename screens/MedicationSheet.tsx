@@ -85,7 +85,7 @@ type DateField = 'startDate' | 'refillDate';
 // it opens, so the fields start from the defaults every time.
 export default function MedicationSheet({ visible, onClose }: Props) {
   const today = toISODateString(new Date());
-  const physicianName = usePhysicianName();
+  const physicianName = usePhysicianName(!visible);
   const { createMedication, saving } = useCreateMedication();
 
   const [form, setForm] = useState<MedicationForm>({
@@ -108,12 +108,16 @@ export default function MedicationSheet({ visible, onClose }: Props) {
 
   const timesError = parseDoseTimes(form.times).error;
   const input = toMedicationInput({ ...form, prescriber });
-  const { preview, error: previewError } = usePreviewMedicationChange(input);
+  const {
+    preview,
+    error: previewError,
+    pending,
+  } = usePreviewMedicationChange(input, !visible);
 
   const line = previewError
     ? (badUserInputMessage(previewError) ?? PREVIEW_ERROR)
     : startLine(form.startDate, today, preview);
-  const canSave = form.name.trim() !== '' && !timesError && !saving;
+  const canSave = form.name.trim() !== '' && !timesError && !saving && !pending;
 
   function update(changes: Partial<MedicationForm>) {
     setError(null);
@@ -214,6 +218,7 @@ export default function MedicationSheet({ visible, onClose }: Props) {
               key={option.value}
               style={[styles.option, selected && styles.optionSelected]}
               onPress={() => update({ category: option.value })}
+              accessibilityRole="button"
               accessibilityState={{ selected }}
             >
               <Text
@@ -278,6 +283,14 @@ export default function MedicationSheet({ visible, onClose }: Props) {
           onPress={() => update({ refillDate: '' })}
         >
           <Text style={styles.clear}>Clear refill date</Text>
+        </TouchableOpacity>
+      ) : null}
+      {pickerFor ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => setPickerFor(null)}
+        >
+          <Text style={styles.clear}>Close date picker</Text>
         </TouchableOpacity>
       ) : null}
       {pickerFor ? (
