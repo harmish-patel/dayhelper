@@ -27,7 +27,9 @@ type Documents = {
   '\n  mutation CreateMedication($today: Date!, $input: MedicationInput!) {\n    createMedication(today: $today, input: $input) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n': typeof types.CreateMedicationDocument;
   '\n  query MedicationsTab_Physician {\n    myPatient {\n      id\n      physicianName\n    }\n  }\n': typeof types.MedicationsTab_PhysicianDocument;
   '\n  mutation UpdateMedication($id: ID!, $today: Date!, $input: MedicationInput!) {\n    updateMedication(id: $id, today: $today, input: $input) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n': typeof types.UpdateMedicationDocument;
-  '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n': typeof types.MedicationsTab_ListDocument;
+  '\n  mutation EndMedication($id: ID!, $today: Date!) {\n    endMedication(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n': typeof types.EndMedicationDocument;
+  '\n  mutation DeleteMedication($id: ID!) {\n    deleteMedication(id: $id)\n  }\n': typeof types.DeleteMedicationDocument;
+  '\n  query MedicationsTab_List($activeOn: Date) {\n    medications(activeOn: $activeOn) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n': typeof types.MedicationsTab_ListDocument;
   '\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n': typeof types.MedicationsTab_DosesForDayDocument;
   '\n  mutation SetDoseTaken($doseId: ID!, $today: Date!, $taken: Boolean!) {\n    setDoseTaken(doseId: $doseId, today: $today, taken: $taken) {\n      id\n      date\n      timeOfDay\n      dosage\n      taken\n      takenAt\n    }\n  }\n': typeof types.SetDoseTakenDocument;
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n': typeof types.HeaderPatientDocument;
@@ -60,7 +62,11 @@ const documents: Documents = {
     types.MedicationsTab_PhysicianDocument,
   '\n  mutation UpdateMedication($id: ID!, $today: Date!, $input: MedicationInput!) {\n    updateMedication(id: $id, today: $today, input: $input) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n':
     types.UpdateMedicationDocument,
-  '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n':
+  '\n  mutation EndMedication($id: ID!, $today: Date!) {\n    endMedication(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n':
+    types.EndMedicationDocument,
+  '\n  mutation DeleteMedication($id: ID!) {\n    deleteMedication(id: $id)\n  }\n':
+    types.DeleteMedicationDocument,
+  '\n  query MedicationsTab_List($activeOn: Date) {\n    medications(activeOn: $activeOn) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n':
     types.MedicationsTab_ListDocument,
   '\n  query MedicationsTab_DosesForDay($date: Date!) {\n    medicationsForDate(date: $date) {\n      id\n      doses {\n        id\n        taken\n      }\n    }\n  }\n':
     types.MedicationsTab_DosesForDayDocument,
@@ -168,8 +174,20 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n',
-): (typeof documents)['\n  query MedicationsTab_List {\n    medications {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n'];
+  source: '\n  mutation EndMedication($id: ID!, $today: Date!) {\n    endMedication(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n',
+): (typeof documents)['\n  mutation EndMedication($id: ID!, $today: Date!) {\n    endMedication(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation DeleteMedication($id: ID!) {\n    deleteMedication(id: $id)\n  }\n',
+): (typeof documents)['\n  mutation DeleteMedication($id: ID!) {\n    deleteMedication(id: $id)\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query MedicationsTab_List($activeOn: Date) {\n    medications(activeOn: $activeOn) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n',
+): (typeof documents)['\n  query MedicationsTab_List($activeOn: Date) {\n    medications(activeOn: $activeOn) {\n      id\n      name\n      category\n      dosage\n      frequencyLabel\n      scheduleTimes\n      startDate\n      instructions\n      refillDate\n      prescriber\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

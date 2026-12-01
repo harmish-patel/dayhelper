@@ -86,7 +86,7 @@ function plan(input: Input) {
 function client() {
   const link = new MockLink([
     {
-      request: { query: MEDICATIONS_LIST_QUERY },
+      request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
       result: { data: { medications: [BACLOFEN] } },
       ...forever,
     },
@@ -268,7 +268,7 @@ describe('edit medication (issue #7)', () => {
   it('criterion 14: a failed save keeps the sheet open with what was typed', async () => {
     const failing = new MockLink([
       {
-        request: { query: MEDICATIONS_LIST_QUERY },
+        request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
         result: { data: { medications: [BACLOFEN] } },
         ...forever,
       },

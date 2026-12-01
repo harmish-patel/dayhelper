@@ -70,7 +70,7 @@ function todayDoses(taken: number) {
 }
 
 const listMock = (medications: unknown[]) => ({
-  request: { query: MEDICATIONS_LIST_QUERY },
+  request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
   result: { data: { medications } },
 });
 const dosesMock = (medicationsForDate: unknown[]) => ({
@@ -100,7 +100,10 @@ describe('MedicationsScreen', () => {
 
   it('shows an error with a retry button when the query fails', async () => {
     await renderScreen([
-      { request: { query: MEDICATIONS_LIST_QUERY }, error: new Error('x') },
+      {
+        request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
+        error: new Error('x'),
+      },
       dosesMock([]),
     ]);
 

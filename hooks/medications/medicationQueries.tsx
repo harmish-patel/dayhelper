@@ -1,12 +1,12 @@
 // The Medications tab's GraphQL documents, in a .tsx file because codegen.ts only scans `**/*.tsx`.
 import { graphql } from '../../gql';
 
-// Every prescription the service returns, started earliest first (the service sorts them). The
-// app shows all of them and does not filter on `endDate`: "active" is a rule that belongs on the
-// server side (R37).
+// The prescriptions still active on `activeOn` (today), started earliest first. The service does
+// the filtering: a discontinued medication drops out from today on, one that starts later stays
+// (R37).
 export const MEDICATIONS_LIST_QUERY = graphql(`
-  query MedicationsTab_List {
-    medications {
+  query MedicationsTab_List($activeOn: Date) {
+    medications(activeOn: $activeOn) {
       id
       name
       category

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   StyleSheet,
   Text,
@@ -27,6 +28,7 @@ import {
   type MedicationForm,
 } from '../hooks/medications/medicationForm';
 import { useCreateMedication } from '../hooks/medications/useCreateMedication';
+import { useStopMedication } from '../hooks/medications/useStopMedication';
 import { useUpdateMedication } from '../hooks/medications/useUpdateMedication';
 import { usePhysicianName } from '../hooks/medications/usePhysicianName';
 import { usePreviewMedicationChange } from '../hooks/medications/usePreviewMedicationChange';
@@ -48,6 +50,7 @@ import {
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
 export const EDIT_SAVE_ERROR = 'Could not save these changes. Try again.';
+export const STOP_ERROR = 'Could not stop this medication. Try again.';
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
@@ -75,7 +78,8 @@ export default function MedicationSheet({
   const physicianName = usePhysicianName(!visible || editing);
   const { createMedication, saving: creating } = useCreateMedication();
   const { updateMedication, saving: updating } = useUpdateMedication();
-  const saving = creating || updating;
+  const { stopMedication, stopping } = useStopMedication();
+  const saving = creating || updating || stopping;
 
   const [form, setForm] = useState<MedicationForm>(() =>
     medication
@@ -154,6 +158,35 @@ export default function MedicationSheet({
     }
   }
 
+  // Discontinue (past days) or Remove (none): the phone's own confirmation, then the write.
+  function confirmStop() {
+    if (!medication || saving) return;
+    const removing = !fromToday;
+    const verb = removing ? 'Remove' : 'Discontinue';
+    Alert.alert(
+      `${verb} ${medication.name}?`,
+      removing
+        ? 'It has no past doses and will be deleted.'
+        : 'It stops from today. Doses already taken today and past days stay in your Journal.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: verb, style: 'destructive', onPress: handleStop },
+      ],
+    );
+  }
+
+  async function handleStop() {
+    if (!medication) return;
+    setError(null);
+    try {
+      await stopMedication(medication.id, !fromToday);
+      onClose();
+    } catch (err) {
+      console.error(err);
+      setError(STOP_ERROR);
+    }
+  }
+
   // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
   function handleClose() {
     if (saving) return;
@@ -188,6 +221,14 @@ export default function MedicationSheet({
       title={editing ? 'Edit prescription' : 'Add medication'}
       footer={
         <>
+          {editing ? (
+            <SheetButton
+              label={fromToday ? 'Discontinue' : 'Remove'}
+              variant="danger"
+              onPress={confirmStop}
+              disabled={saving}
+            />
+          ) : null}
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
             label={editing ? 'Save changes' : 'Save medication'}

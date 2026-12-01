@@ -171,7 +171,10 @@ export default function MedicationsScreen() {
   const showJournalToday = useJournalRequests((s) => s.showToday);
   // The same local date the Journal opens on, so the banner and the Journal read one cache entry.
   const today = toISODateString(new Date());
-  const { medications, loading, error, refetch } = useMedications(!patientId);
+  const { medications, loading, error, refetch } = useMedications(
+    today,
+    !patientId,
+  );
   const { counts, refetch: refetchDoses } = useMedicationsForDay(
     today,
     !patientId,
@@ -238,6 +241,25 @@ export default function MedicationsScreen() {
             onEdit={() => openSheet(item)}
           />
         )}
+        ListEmptyComponent={
+          <View style={styles.card}>
+            <Text style={styles.emptyTitle}>
+              No active prescriptions added yet
+            </Text>
+            <Text style={styles.emptyText}>
+              Add disease-modifying therapies or symptom medications to track
+              scheduled doses in your daily Journal.
+            </Text>
+            <TouchableOpacity
+              style={styles.addButton}
+              accessibilityRole="button"
+              onPress={() => openSheet()}
+            >
+              <Ionicons name="add" size={16} color={colors.primary} />
+              <Text style={styles.addButtonText}>Add first medication</Text>
+            </TouchableOpacity>
+          </View>
+        }
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -292,6 +314,17 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 12,
     color: colors.primary,
+  },
+  emptyTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
+    color: colors.foreground,
+  },
+  emptyText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.mutedForeground,
   },
   screen: { flex: 1, backgroundColor: colors.background },
   listContent: { padding: 16 },

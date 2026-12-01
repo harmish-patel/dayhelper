@@ -105,7 +105,7 @@ const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
 function mocks() {
   return [
     {
-      request: { query: MEDICATIONS_LIST_QUERY },
+      request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
       result: () => ({ data: { medications } }),
       ...forever,
     },
