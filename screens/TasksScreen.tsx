@@ -21,7 +21,7 @@ import type { TabName } from '../store/prefStore';
 import { colors, fonts, radii } from '../ui';
 import { formatTimeOfDay } from '../utils/date';
 import { formatRoutineRepeat } from '../utils/repeat';
-import CareRoutineSheet from './CareRoutineSheet';
+import CareRoutineSheet, { type EditableRoutine } from './CareRoutineSheet';
 
 type Category = 'BREATHING' | 'MOBILITY' | 'SPEECH' | 'SELF_CARE';
 
@@ -63,9 +63,11 @@ export default function TasksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
   // slides out, and it stays mounted until the next open.
-  const [sheet, setSheet] = useState<{ key: number; open: boolean } | null>(
-    null,
-  );
+  const [sheet, setSheet] = useState<{
+    key: number;
+    open: boolean;
+    routine?: EditableRoutine;
+  } | null>(null);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -78,8 +80,9 @@ export default function TasksScreen() {
     }
   }
 
-  function openSheet() {
-    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true }));
+  // Without a routine the sheet adds one; with one it edits it.
+  function openSheet(routine?: EditableRoutine) {
+    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true, routine }));
   }
   function closeSheet() {
     setSheet((prev) => (prev ? { ...prev, open: false } : prev));
@@ -120,7 +123,7 @@ export default function TasksScreen() {
         <TouchableOpacity
           style={styles.addButton}
           accessibilityRole="button"
-          onPress={openSheet}
+          onPress={() => openSheet()}
         >
           <Ionicons name="add" size={16} color={colors.primary} />
           <Text style={styles.addButtonText}>Add routine</Text>
@@ -228,6 +231,20 @@ export default function TasksScreen() {
                   </Text>
                 ) : null}
               </View>
+              <TouchableOpacity
+                style={styles.editButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${routine.title}`}
+                hitSlop={8}
+                onPress={() => openSheet(routine)}
+              >
+                <Ionicons
+                  name="create-outline"
+                  size={14}
+                  color={colors.primary}
+                />
+                <Text style={styles.editButtonText}>Edit</Text>
+              </TouchableOpacity>
             </View>
           );
         })}
@@ -236,6 +253,7 @@ export default function TasksScreen() {
         <CareRoutineSheet
           key={sheet.key}
           visible={sheet.open}
+          routine={sheet.routine}
           onClose={closeSheet}
         />
       ) : null}
@@ -361,6 +379,23 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
     flexShrink: 1,
+  },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  editButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
   },
   chip: { borderRadius: 12, paddingVertical: 2, paddingHorizontal: 8 },
   chipText: { fontFamily: fonts.mono, fontSize: 10 },

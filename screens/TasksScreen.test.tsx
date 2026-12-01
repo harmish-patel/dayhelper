@@ -292,10 +292,12 @@ describe('TasksScreen', () => {
     ).toBe(false);
   });
 
-  it('has an Add routine button but no Edit button yet', async () => {
+  it('has an Add routine button and an Edit button on each card', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
     await screen.findByText('Diaphragmatic breathing');
     expect(screen.getByText('Add routine')).toBeOnTheScreen();
-    expect(screen.queryByText('Edit')).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Edit Diaphragmatic breathing' }),
+    ).toBeOnTheScreen();
   });
 });

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   StyleSheet,
   Text,
@@ -13,24 +14,33 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
 import {
   CATEGORY_OPTIONS,
   digitsOnly,
+  formFromRoutine,
   FREQUENCY_OPTIONS,
   hasValidTitle,
   initialForm,
   selectedWeekdays,
   toCareRoutineInput,
+  toEditInput,
   WEEKDAYS,
+  YEARLY_UNIT,
   type CareRoutineForm,
+  type StoredRoutine,
 } from '../hooks/careRoutines/careRoutineForm';
 import {
+  editLine,
+  NO_CHANGE_YET,
   PREVIEW_ERROR,
   startLine,
 } from '../hooks/careRoutines/careRoutineLine';
 import { useCreateCareRoutine } from '../hooks/careRoutines/useCreateCareRoutine';
 import { usePreviewCareRoutineChange } from '../hooks/careRoutines/usePreviewCareRoutineChange';
+import { useStopCareRoutine } from '../hooks/careRoutines/useStopCareRoutine';
+import { useUpdateCareRoutine } from '../hooks/careRoutines/useUpdateCareRoutine';
 import { badUserInputMessage } from '../utils/apolloErrors';
 import {
   formatDate,
@@ -52,36 +62,83 @@ export const SAVE_ERROR = 'Could not save this routine. Try again.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
-type Props = { visible: boolean; onClose: () => void };
+export type EditableRoutine = StoredRoutine & { id: string; startDate: string };
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  // The routine to edit; without it the sheet adds one.
+  routine?: EditableRoutine;
+};
 type PickerField = 'startDate' | 'time';
 
-// The add form for a care routine, shown as a bottom sheet. The caller gives it a fresh `key`
-// each time it opens, so the fields start from the defaults every time.
-export default function CareRoutineSheet({ visible, onClose }: Props) {
+// The add and edit form for a care routine, shown as a bottom sheet. The caller gives it a fresh
+// `key` each time it opens, so the fields start from the defaults (or the routine) every time.
+export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
   // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
   const [today] = useState(() => toISODateString(new Date()));
-  const { createCareRoutine, saving } = useCreateCareRoutine(today);
-  const [form, setForm] = useState<CareRoutineForm>(() => initialForm(today));
+  const editing = routine !== undefined;
+  const { createCareRoutine, saving: creating } = useCreateCareRoutine(today);
+  const { updateCareRoutine, saving: updating } = useUpdateCareRoutine(today);
+  const { stopCareRoutine, stopping } = useStopCareRoutine(today);
+  const saving = creating || updating || stopping;
+  const [form, setForm] = useState<CareRoutineForm>(() =>
+    routine ? formFromRoutine(routine, today) : initialForm(today),
+  );
+  // The date the user chose for "EFFECTIVE FROM" in an edit; null until they do.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // True while the End/Remove confirmation is open, so a double tap opens one.
+  const confirming = useRef(false);
 
-  const input = toCareRoutineInput(form);
+  // A routine with past sessions keeps its start date: its "EFFECTIVE FROM" offers today or later.
+  const history = routine ? hasHistory(routine.startDate, today) : false;
+  const input = routine
+    ? toEditInput(form, routine, today, pickedDate)
+    : toCareRoutineInput(form);
+  const original = routine
+    ? toEditInput(formFromRoutine(routine, today), routine, today, null)
+    : null;
+  // Nothing differs from the stored routine: nothing to ask the server.
+  const unchanged =
+    original !== null &&
+    input !== null &&
+    JSON.stringify(input) === JSON.stringify(original);
   const {
     preview,
     error: previewError,
     pending,
-  } = usePreviewCareRoutineChange(input, today, !visible);
+    gone,
+  } = usePreviewCareRoutineChange(
+    input,
+    today,
+    !visible || unchanged,
+    routine?.id,
+  );
+  // The routine was removed elsewhere: nothing to edit, so close (the list is read again).
+  useEffect(() => {
+    if (gone) onClose();
+  }, [gone, onClose]);
   const refused = previewError ? badUserInputMessage(previewError) : null;
-  const line = previewError
-    ? (refused ?? PREVIEW_ERROR)
-    : startLine(form.startDate, today, preview);
+  const line = unchanged
+    ? NO_CHANGE_YET
+    : previewError
+      ? (refused ?? PREVIEW_ERROR)
+      : original && input
+        ? editLine(input, original, today, preview, {
+            hasHistory: history,
+            pickedDate,
+          })
+        : startLine(form.startDate, today, preview);
   const canSave =
     hasValidTitle(form.title) &&
     input !== null &&
     !saving &&
     !pending &&
-    !refused;
+    !refused &&
+    !(editing && unchanged);
 
   const weekdays = selectedWeekdays(form);
   const frequency = FREQUENCY_OPTIONS.find((f) => f.value === form.frequency);
@@ -106,11 +163,55 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
     if (!input || !canSave) return;
     setError(null);
     try {
-      await createCareRoutine(input);
+      if (routine) await updateCareRoutine(routine.id, input);
+      else await createCareRoutine(input);
       onClose();
     } catch (err) {
       console.error(err);
       setError(badUserInputMessage(err) ?? SAVE_ERROR);
+    }
+  }
+
+  // "End routine" (past sessions) or "Remove" (none): the phone's own confirmation, then the write.
+  function confirmStop() {
+    if (!routine || saving || confirming.current) return;
+    confirming.current = true;
+    const removing = !history;
+    const verb = removing ? 'Remove' : 'End routine';
+    Alert.alert(
+      removing ? `Remove ${routine.title}?` : `End ${routine.title}?`,
+      removing
+        ? 'It has no past sessions and will be deleted.'
+        : 'It stops from today. Past sessions stay in your Journal.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+          onPress: () => {
+            confirming.current = false;
+          },
+        },
+        { text: verb, style: 'destructive', onPress: handleStop },
+      ],
+      {
+        onDismiss: () => {
+          confirming.current = false;
+        },
+      },
+    );
+  }
+
+  async function handleStop() {
+    if (!routine) return;
+    setError(null);
+    try {
+      await stopCareRoutine(routine.id, !history);
+      onClose();
+    } catch (err) {
+      console.error(err);
+      setError(SAVE_ERROR);
+    } finally {
+      confirming.current = false;
     }
   }
 
@@ -122,7 +223,9 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
 
   function pick(field: PickerField, date: Date) {
     if (field === 'startDate') {
-      update({ startDate: toISODateString(date) });
+      const picked = toISODateString(date);
+      if (editing) setPickedDate(picked);
+      update({ startDate: picked });
     } else {
       update({ time: toTimeOfDay(date) });
     }
@@ -135,15 +238,16 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
     return value;
   }
 
+  function minimumStart(): Date {
+    return parseDate(history ? today : earliestStartDate(today));
+  }
+
   function openPicker(field: PickerField) {
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
         value: field === 'startDate' ? parseDate(form.startDate) : timeValue(),
         mode: field === 'startDate' ? 'date' : 'time',
-        minimumDate:
-          field === 'startDate'
-            ? parseDate(earliestStartDate(today))
-            : undefined,
+        minimumDate: field === 'startDate' ? minimumStart() : undefined,
         onValueChange: (_event, picked) => pick(field, picked),
       });
     } else {
@@ -156,12 +260,20 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
       visible={visible}
       onClose={handleClose}
       eyebrow="RECURRING CARE"
-      title="Add a care routine"
+      title={editing ? 'Edit care routine' : 'Add a care routine'}
       footer={
         <>
+          {editing ? (
+            <SheetButton
+              label={history ? 'End routine' : 'Remove'}
+              variant="danger"
+              onPress={confirmStop}
+              disabled={saving}
+            />
+          ) : null}
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
-            label="Save routine"
+            label={editing ? 'Save changes' : 'Save routine'}
             variant="primary"
             onPress={handleSubmit}
             disabled={!canSave}
@@ -215,7 +327,7 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
         })}
       </View>
 
-      <Text style={styles.label}>STARTS</Text>
+      <Text style={styles.label}>{editing ? 'EFFECTIVE FROM' : 'STARTS'}</Text>
       <TouchableOpacity
         style={styles.input}
         accessibilityRole="button"
@@ -251,11 +363,7 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
           }
           mode={pickerFor === 'startDate' ? 'date' : 'time'}
           display="inline"
-          minimumDate={
-            pickerFor === 'startDate'
-              ? parseDate(earliestStartDate(today))
-              : undefined
-          }
+          minimumDate={pickerFor === 'startDate' ? minimumStart() : undefined}
           onValueChange={(_event, date) => {
             setPickerFor(null);
             pick(pickerFor, date);
@@ -313,7 +421,7 @@ export default function CareRoutineSheet({ visible, onClose }: Props) {
             keyboardType="number-pad"
             accessibilityLabel="Repeat every"
           />
-          <Text style={styles.everyText}>{frequency?.unit}</Text>
+          <Text style={styles.everyText}>{frequency?.unit ?? YEARLY_UNIT}</Text>
         </View>
         {form.frequency === 'WEEKLY' ? (
           <View style={styles.weekdayRow}>

@@ -13,6 +13,8 @@ export const CARE_ROUTINES_QUERY = graphql(`
       timeOfDay
       durationMinutes
       instructions
+      startDate
+      scheduleFrom
       repeat {
         frequency
         interval

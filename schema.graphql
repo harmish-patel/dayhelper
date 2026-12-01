@@ -251,8 +251,10 @@ type Mutation {
   createMedication(input: MedicationInput!, today: Date!): Medication!
   createPatient(input: CreatePatientInput!): Patient!
   deleteAppointment(id: ID!): Boolean!
+  deleteCareRoutine(id: ID!): Boolean!
   deleteFunctionalAssessment(id: ID!): Boolean!
   deleteMedication(id: ID!): Boolean!
+  endCareRoutine(id: ID!, today: Date!): CareRoutine!
   endMedication(id: ID!, today: Date!): Medication!
   login(input: LoginInput!): AuthPayload!
   saveJournalEntry(input: SaveJournalEntryInput!, today: Date!): JournalEntry!
@@ -278,6 +280,11 @@ type Mutation {
     input: AppointmentInput!
     today: Date!
   ): Appointment!
+  updateCareRoutine(
+    id: ID!
+    input: CareRoutineInput!
+    today: Date!
+  ): CareRoutine!
   updateMedication(id: ID!, input: MedicationInput!, today: Date!): Medication!
   updatePatient(input: UpdatePatientInput!): Patient!
 }

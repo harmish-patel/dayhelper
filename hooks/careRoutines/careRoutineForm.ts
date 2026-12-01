@@ -1,3 +1,4 @@
+import { editScheduleFrom } from '@alsli-lite/shared/dist/occurrence/editScheduleFrom';
 import { normalizeCareRoutineInput } from '@alsli-lite/shared/dist/occurrence/careRoutineInput';
 
 import type {
@@ -15,6 +16,9 @@ export const CATEGORY_OPTIONS: { value: CareRoutineCategory; label: string }[] =
     { value: 'SPEECH', label: 'Speech' },
     { value: 'SELF_CARE', label: 'Self-care' },
   ];
+
+// The unit after "Every" for a frequency the buttons do not offer.
+export const YEARLY_UNIT = 'year(s)';
 
 export const FREQUENCY_OPTIONS: {
   value: Extract<RepeatFrequency, 'DAILY' | 'WEEKLY' | 'MONTHLY'>;
@@ -46,7 +50,8 @@ export type CareRoutineForm = {
   startDate: string;
   time: string;
   duration: string;
-  frequency: (typeof FREQUENCY_OPTIONS)[number]['value'];
+  // Wider than the buttons offer: a stored yearly routine keeps its frequency when edited.
+  frequency: RepeatFrequency;
   interval: string;
   weekdays: Weekday[] | null;
   instructions: string;
@@ -133,5 +138,77 @@ export function toCareRoutineInput(
       interval,
       weekdays: form.frequency === 'WEEKLY' ? selectedWeekdays(form) : null,
     },
+  };
+}
+
+// A stored routine as the edit sheet reads it.
+export type StoredRoutine = {
+  title: string;
+  category: CareRoutineCategory;
+  timeOfDay: string;
+  durationMinutes?: number | null;
+  instructions?: string | null;
+  scheduleFrom: string;
+  repeat: {
+    frequency: RepeatFrequency;
+    interval: number;
+    weekdays?: readonly Weekday[] | null;
+  };
+};
+
+// The edit sheet's starting fields: the routine's own, with "EFFECTIVE FROM" (`startDate`) set to
+// today. A frequency the buttons cannot show (yearly) is kept as stored, with none selected.
+export function formFromRoutine(
+  routine: StoredRoutine,
+  today: string,
+): CareRoutineForm {
+  return {
+    title: routine.title,
+    category: routine.category,
+    startDate: today,
+    time: routine.timeOfDay,
+    duration:
+      routine.durationMinutes != null ? String(routine.durationMinutes) : '',
+    frequency: routine.repeat.frequency,
+    interval: String(routine.repeat.interval),
+    weekdays:
+      routine.repeat.frequency === 'WEEKLY' && routine.repeat.weekdays?.length
+        ? [...routine.repeat.weekdays]
+        : null,
+    instructions: routine.instructions ?? '',
+  };
+}
+
+// Whether the sheet's frequency, interval or days differ from the stored routine's.
+export function repeatChanged(
+  form: CareRoutineForm,
+  routine: StoredRoutine,
+): boolean {
+  if (form.frequency !== routine.repeat.frequency) return true;
+  if (Number(form.interval) !== routine.repeat.interval) return true;
+  if (form.frequency !== 'WEEKLY') return false;
+  const days = (list: readonly string[]) => [...list].sort().join();
+  return days(selectedWeekdays(form)) !== days(routine.repeat.weekdays ?? []);
+}
+
+// The edit sheet's form as the API takes it. The anchor ("scheduleFrom") is shared's choice:
+// the date the user picked, else today if the repeat changed, else the routine's own. The same
+// input goes to the dry run and the save, so the live line and the save agree.
+export function toEditInput(
+  form: CareRoutineForm,
+  routine: StoredRoutine,
+  today: string,
+  pickedDate: string | null,
+): CareRoutineInput | null {
+  const input = toCareRoutineInput(form);
+  if (!input) return null;
+  return {
+    ...input,
+    scheduleFrom: editScheduleFrom({
+      storedScheduleFrom: routine.scheduleFrom,
+      today,
+      pickedDate,
+      repeatChanged: repeatChanged(form, routine),
+    }),
   };
 }

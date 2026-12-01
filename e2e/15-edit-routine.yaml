@@ -1,0 +1,56 @@
+# Story alsli-lite-docs#15: change a care routine's time from the Tasks tab.
+# Smoke part only: sign in, open "Edit" on Evening calf stretch, change the time to 6:00 PM, read the
+# live line ("Takes effect today: ..."), save, see the card at "6:00 PM · 10 min".
+#   maestro test e2e/15-edit-routine.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: 'Care tasks'
+    timeout: 30000
+- tapOn: 'Tasks'
+- scrollUntilVisible:
+    element: 'Edit Evening calf stretch'
+    speed: 40
+- tapOn: 'Edit Evening calf stretch'
+- assertVisible: 'Edit care routine'
+- assertVisible: 'No change to times or days yet. Past sessions keep what was prescribed then.'
+- takeScreenshot: 15-edit-sheet
+- tapOn: '7:00 PM'
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '6'
+      MIN: '00'
+      AMPM: 'PM'
+- extendedWaitUntil:
+    visible: "Takes effect today: today's session moves to 6:00 PM."
+    timeout: 8000
+- takeScreenshot: 15-live-line
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    notVisible: 'Edit care routine'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Evening calf stretch'
+    speed: 40
+- assertVisible: '6:00 PM · 10 min'
+- takeScreenshot: 15-routine-card

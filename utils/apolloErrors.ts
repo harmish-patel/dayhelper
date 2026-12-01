@@ -30,3 +30,15 @@ export function badUserInputMessage(error: unknown): string | null {
   );
   return refused ? refused.message : null;
 }
+
+// True when the service answered `extensions.code === 'NOT_FOUND'` (the thing is already gone).
+export function isNotFoundError(error: unknown): boolean {
+  return (
+    CombinedGraphQLErrors.is(error) &&
+    error.errors.some(
+      (gqlError) =>
+        (gqlError.extensions as { code?: string } | undefined)?.code ===
+        'NOT_FOUND',
+    )
+  );
+}

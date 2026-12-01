@@ -58,11 +58,15 @@ export const SET_CARE_ROUTINE_NOTE_MUTATION = graphql(`
   }
 `);
 
-// The dry run behind the add sheet's live line: the same planner as the save, nothing written.
-// Only adds are asked about from the app until editing exists (G26), so `id` is not sent.
+// The dry run behind the sheet's live line: the same planner as the save, nothing written. With
+// `id` it is the dry run of editing that routine; without, of adding one.
 export const PREVIEW_CARE_ROUTINE_CHANGE_QUERY = graphql(`
-  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {
-    previewCareRoutineChange(today: $today, input: $input) {
+  query PreviewCareRoutineChange(
+    $id: ID
+    $today: Date!
+    $input: CareRoutineInput!
+  ) {
+    previewCareRoutineChange(id: $id, today: $today, input: $input) {
       firstChangedDate
       backfillFrom
       nextOccurrence
@@ -92,5 +96,48 @@ export const CREATE_CARE_ROUTINE_MUTATION = graphql(`
         weekdays
       }
     }
+  }
+`);
+
+// Saves the edit sheet: the full snapshot of an existing routine. Selects what the Tasks tab's
+// cards read, so the card updates.
+export const UPDATE_CARE_ROUTINE_MUTATION = graphql(`
+  mutation UpdateCareRoutine(
+    $id: ID!
+    $today: Date!
+    $input: CareRoutineInput!
+  ) {
+    updateCareRoutine(id: $id, today: $today, input: $input) {
+      id
+      title
+      category
+      timeOfDay
+      durationMinutes
+      instructions
+      startDate
+      scheduleFrom
+      repeat {
+        frequency
+        interval
+        weekdays
+      }
+    }
+  }
+`);
+
+// "End routine": the routine stops from today, past sessions stay.
+export const END_CARE_ROUTINE_MUTATION = graphql(`
+  mutation EndCareRoutine($id: ID!, $today: Date!) {
+    endCareRoutine(id: $id, today: $today) {
+      id
+      endDate
+    }
+  }
+`);
+
+// "Remove": deletes a routine that has no past sessions. False for an unknown id.
+export const DELETE_CARE_ROUTINE_MUTATION = graphql(`
+  mutation DeleteCareRoutine($id: ID!) {
+    deleteCareRoutine(id: $id)
   }
 `);

@@ -245,6 +245,7 @@ export type SetCareRoutineNoteMutation = {
 };
 
 export type PreviewCareRoutineChangeQueryVariables = Exact<{
+  id?: string | number | null | undefined;
   today: string;
   input: CareRoutineInput;
 }>;
@@ -284,6 +285,45 @@ export type CreateCareRoutineMutation = {
   };
 };
 
+export type UpdateCareRoutineMutationVariables = Exact<{
+  id: string | number;
+  today: string;
+  input: CareRoutineInput;
+}>;
+
+export type UpdateCareRoutineMutation = {
+  updateCareRoutine: {
+    id: string;
+    title: string;
+    category: CareRoutineCategory;
+    timeOfDay: string;
+    durationMinutes: number | null;
+    instructions: string | null;
+    startDate: string;
+    scheduleFrom: string;
+    repeat: {
+      frequency: RepeatFrequency;
+      interval: number;
+      weekdays: Array<Weekday>;
+    };
+  };
+};
+
+export type EndCareRoutineMutationVariables = Exact<{
+  id: string | number;
+  today: string;
+}>;
+
+export type EndCareRoutineMutation = {
+  endCareRoutine: { id: string; endDate: string | null };
+};
+
+export type DeleteCareRoutineMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+export type DeleteCareRoutineMutation = { deleteCareRoutine: boolean };
+
 export type CareRoutinesQueryVariables = Exact<{
   today: string;
 }>;
@@ -296,6 +336,8 @@ export type CareRoutinesQuery = {
     timeOfDay: string;
     durationMinutes: number | null;
     instructions: string | null;
+    startDate: string;
+    scheduleFrom: string;
     repeat: {
       frequency: RepeatFrequency;
       interval: number;
@@ -1334,6 +1376,11 @@ export const PreviewCareRoutineChangeDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
             name: { kind: 'Name', value: 'today' },
@@ -1365,6 +1412,14 @@ export const PreviewCareRoutineChangeDocument = {
             kind: 'Field',
             name: { kind: 'Name', value: 'previewCareRoutineChange' },
             arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'today' },
@@ -1535,6 +1590,242 @@ export const CreateCareRoutineDocument = {
   CreateCareRoutineMutation,
   CreateCareRoutineMutationVariables
 >;
+export const UpdateCareRoutineDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateCareRoutine' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'CareRoutineInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateCareRoutine' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'category' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'durationMinutes' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'instructions' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'startDate' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'scheduleFrom' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'repeat' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'frequency' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'interval' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'weekdays' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateCareRoutineMutation,
+  UpdateCareRoutineMutationVariables
+>;
+export const EndCareRoutineDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'EndCareRoutine' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'endCareRoutine' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'endDate' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  EndCareRoutineMutation,
+  EndCareRoutineMutationVariables
+>;
+export const DeleteCareRoutineDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'DeleteCareRoutine' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'deleteCareRoutine' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  DeleteCareRoutineMutation,
+  DeleteCareRoutineMutationVariables
+>;
 export const CareRoutinesDocument = {
   kind: 'Document',
   definitions: [
@@ -1585,6 +1876,11 @@ export const CareRoutinesDocument = {
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'instructions' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'startDate' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'scheduleFrom' },
                 },
                 {
                   kind: 'Field',
