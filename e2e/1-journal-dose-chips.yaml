@@ -127,10 +127,10 @@ env:
 - inputText: ${PASSWORD}
 - runFlow:
     when:
-      notVisible: 'Sign in'
+      notVisible: 'Sign in →'
     commands:
       - hideKeyboard
-- tapOn: 'Sign in'
+- tapOn: 'Sign in →'
 - extendedWaitUntil:
     visible: 'Sign out'
     timeout: 30000

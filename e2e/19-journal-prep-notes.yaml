@@ -20,10 +20,10 @@ env:
 - inputText: ${PASSWORD}
 - runFlow:
     when:
-      notVisible: 'Sign in'
+      notVisible: 'Sign in →'
     commands:
       - hideKeyboard
-- tapOn: 'Sign in'
+- tapOn: 'Sign in →'
 - extendedWaitUntil:
     visible: '[0-9]/[0-9]+ logged'
     timeout: 30000

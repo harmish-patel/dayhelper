@@ -112,10 +112,10 @@ env:
 - inputText: ${PASSWORD}
 - runFlow:
     when:
-      notVisible: 'Sign in'
+      notVisible: 'Sign in →'
     commands:
       - hideKeyboard
-- tapOn: 'Sign in'
+- tapOn: 'Sign in →'
 # The app comes back on the tab that was open (Medications), not on the Journal.
 - extendedWaitUntil:
     visible: 'Sign out'
