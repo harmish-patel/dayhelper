@@ -5,6 +5,7 @@ const base = {
   hasAppointment: false,
   hasRoutine: false,
   selected: false,
+  loaded: true,
 };
 const keys = (dots: { key: string }[]) => dots.map((d) => d.key);
 
@@ -37,6 +38,10 @@ describe('dayDots', () => {
 
   it('today with nothing counts as past and shows the grey dot', () => {
     expect(keys(dayDots({ ...base, date: '2026-11-28' }))).toEqual(['none']);
+  });
+
+  it('while the strip has not loaded no day shows a dot', () => {
+    expect(dayDots({ ...base, date: '2026-09-01', loaded: false })).toEqual([]);
   });
 
   it('a future day with nothing shows no dot', () => {

@@ -20,7 +20,7 @@ import {
   startOfWeek,
   toISODateString,
 } from '../utils/date';
-import { dayDots } from '../utils/dayDots';
+import { DOT_LABELS, dayDots } from '../utils/dayDots';
 import { useSession } from '../context/SessionContext';
 import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
@@ -112,8 +112,9 @@ export default function JournalScreen() {
 
   const {
     entries: stripEntries,
-    visitDates,
-    routineDates,
+    visitDates: visitDateSet,
+    routineDates: routineDateSet,
+    loaded: stripLoaded,
     error: stripError,
     refetch: refetchStrip,
   } = useJournalWeekStrip(
@@ -131,9 +132,6 @@ export default function JournalScreen() {
     }
     return lookup;
   }, [stripEntries]);
-
-  const visitDateSet = useMemo(() => new Set(visitDates), [visitDates]);
-  const routineDateSet = useMemo(() => new Set(routineDates), [routineDates]);
 
   const {
     day,
@@ -258,12 +256,21 @@ export default function JournalScreen() {
                 hasAppointment: visitDateSet.has(iso),
                 hasRoutine: routineDateSet.has(iso),
                 selected: isSelected,
+                loaded: stripLoaded,
               });
               return (
                 <TouchableOpacity
                   key={toISODateString(date)}
                   style={styles.dayCell}
                   onPress={() => setSelectedDate(date)}
+                  accessibilityLabel={[
+                    date.toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                    }),
+                    ...dots.map((dot) => DOT_LABELS[dot.key]),
+                  ].join(', ')}
                 >
                   <View
                     style={[

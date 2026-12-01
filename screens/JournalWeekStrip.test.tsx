@@ -7,6 +7,8 @@ import {
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 
+import { colors } from '../ui/theme';
+import { SELECTED } from '../utils/dayDots';
 import JournalScreen from './JournalScreen';
 import {
   GET_CALENDAR_STRIP,
@@ -119,6 +121,9 @@ describe('JournalScreen week strip dots (issue #16)', () => {
     );
     await screen.findByTestId(`day-dot-${YESTERDAY}-routine`);
     expect(dotIds(YESTERDAY)).toEqual(['feeling', 'appointment', 'routine']);
+    expect(
+      screen.getByLabelText('Friday, November 27, reflection, visit, routine'),
+    ).toBeOnTheScreen();
   });
 
   it('criterion 4: a past day with no rows shows one grey dot, a future day none', async () => {
@@ -147,7 +152,7 @@ describe('JournalScreen week strip dots (issue #16)', () => {
     const dot = await screen.findByTestId(`day-dot-${YESTERDAY}-appointment`);
     expect(dot.props.style).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: '#4A9B8A' }),
+        expect.objectContaining({ backgroundColor: colors.accent }),
       ]),
     );
     fireEvent.press(screen.getByText('27'));
@@ -156,7 +161,7 @@ describe('JournalScreen week strip dots (issue #16)', () => {
         screen.getByTestId(`day-dot-${YESTERDAY}-appointment`).props.style,
       ).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ backgroundColor: 'rgba(255,255,255,0.5)' }),
+          expect.objectContaining({ backgroundColor: SELECTED.appointment }),
         ]),
       ),
     );
@@ -169,6 +174,7 @@ describe('JournalScreen week strip dots (issue #16)', () => {
     expect(
       await screen.findByText('Could not load the calendar dots.'),
     ).toBeOnTheScreen();
-    expect(dotIds(YESTERDAY)).toEqual(['none']);
+    expect(dotIds(YESTERDAY)).toEqual([]);
+    expect(dotIds(TODAY)).toEqual([]);
   });
 });

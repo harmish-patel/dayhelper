@@ -1,4 +1,5 @@
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
+import { useMemo } from 'react';
 import Toast from 'react-native-toast-message';
 // The reflection rules only (not the package index, which pulls in Node-only code).
 import {
@@ -23,10 +24,20 @@ export function useJournalWeekStrip(from: string, to: string, skip: boolean) {
     variables: { from, to },
     skip,
   });
+  const visitDates = useMemo(
+    () => new Set((data?.stripVisits ?? []).map((visit) => visit.date)),
+    [data],
+  );
+  const routineDates = useMemo(
+    () => new Set((data?.stripRoutines ?? []).map((routine) => routine.date)),
+    [data],
+  );
   return {
     entries: data?.calendarStrip ?? [],
-    visitDates: (data?.stripVisits ?? []).map((visit) => visit.date),
-    routineDates: (data?.stripRoutines ?? []).map((routine) => routine.date),
+    visitDates,
+    routineDates,
+    // False while loading and after an error: the strip then shows no dots at all.
+    loaded: data !== undefined,
     error,
     refetch: async () => {
       await refetch();
