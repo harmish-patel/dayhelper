@@ -166,3 +166,9 @@ export function parseDoseTimes(text: string): DoseTimesResult {
   }
   return { times, error: null };
 }
+
+// True when the "YYYY-MM-DD" `date` is after the "YYYY-MM-DD" `today` (both the phone's local
+// dates). The same rule the server applies to a save (`assertNotAfter`, issue #11).
+export function isAfterToday(date: string, today: string): boolean {
+  return date > today;
+}

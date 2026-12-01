@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   formatDate,
   formatTimeOfDay,
+  isAfterToday,
   startOfWeek,
   toISODateString,
 } from '../utils/date';
@@ -27,6 +28,7 @@ import { useSetDoseTaken } from '../hooks/medications/useSetDoseTaken';
 import JournalReflection, {
   FEELING_COLORS,
 } from '../components/JournalReflection';
+import FutureDayCard from '../components/FutureDayCard';
 import DoseChip, { type DoseChipState } from '../components/DoseChip';
 import { colors, fonts } from '../ui';
 import LoadingView from '../components/LoadingView';
@@ -82,8 +84,7 @@ export default function JournalScreen() {
 
   const selectedISO = toISODateString(selectedDate);
   const todayISO = toISODateString(today);
-  // "YYYY-MM-DD" strings compare in date order.
-  const isFuture = selectedISO > todayISO;
+  const isFuture = isAfterToday(selectedISO, todayISO);
   const isPast = selectedISO < todayISO;
 
   const {
@@ -374,13 +375,17 @@ export default function JournalScreen() {
               )}
             </View>
 
-            <JournalReflection
-              key={selectedISO}
-              date={selectedISO}
-              isToday={isToday}
-              entry={journalEntry}
-              onSave={(draft) => saveEntry(selectedISO, draft)}
-            />
+            {isFuture ? (
+              <FutureDayCard />
+            ) : (
+              <JournalReflection
+                key={selectedISO}
+                date={selectedISO}
+                isToday={isToday}
+                entry={journalEntry}
+                onSave={(draft) => saveEntry(selectedISO, draft)}
+              />
+            )}
           </>
         )}
       </ScrollView>
