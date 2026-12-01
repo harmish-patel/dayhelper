@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import { StyleSheet } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import {
   act,
   fireEvent,
@@ -1457,5 +1457,108 @@ describe('JournalScreen medication day note (issue #9)', () => {
 
     expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
     expect(screen.queryByDisplayValue('Draft')).toBeNull();
+  });
+});
+
+describe('JournalScreen after midnight (story #28)', () => {
+  // Captures the screen's AppState listener so a test can bring the app "back to the front".
+  let appStateHandler: (state: string) => void;
+  beforeEach(() => {
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_type, handler) => {
+        appStateHandler = handler as (state: string) => void;
+        return { remove: jest.fn() };
+      });
+  });
+  afterEach(() => {
+    jest.setSystemTime(new Date(2026, 10, 28, 12, 0, 0));
+    jest.restoreAllMocks();
+  });
+
+  // The Journal is open on Saturday 28 Nov, the clock passes midnight, the app returns.
+  async function openThenPassMidnight(mocks: readonly unknown[]) {
+    await renderScreen(mocks);
+    await screen.findByText('2/5 taken');
+    jest.setSystemTime(new Date(2026, 10, 29, 0, 5, 0));
+    await act(async () => appStateHandler('active'));
+  }
+
+  const NEW_DAY = [
+    dayMock(TODAY, [true, false], [true, false, false]),
+    dayMock(TOMORROW, [false, false], [false, false, false]),
+  ];
+
+  it('criterion 1: the date line and week strip treat the new day as today, and the Today button selects it', async () => {
+    await openThenPassMidnight(NEW_DAY);
+
+    expect(
+      await screen.findByText('Today — Sunday, November 29, 2026'),
+    ).toBeOnTheScreen();
+    // Sunday 29 starts a new week, so the strip now shows Nov 29 .. Dec 5.
+    expect(screen.getByLabelText(/^Sunday, November 29/)).toBeOnTheScreen();
+    // Go back a week and pick the old day, then "Today" returns to the new one.
+    fireEvent.press(screen.getByLabelText('Previous week'));
+    fireEvent.press(await screen.findByLabelText(/^Saturday, November 28/));
+    expect(
+      await screen.findByText('Saturday, November 28, 2026'),
+    ).toBeOnTheScreen();
+    fireEvent.press(screen.getByText('Today'));
+    expect(
+      await screen.findByText('Today — Sunday, November 29, 2026'),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 2: the new day has tappable pending chips and no Future tag or clock icon', async () => {
+    await openThenPassMidnight(NEW_DAY);
+
+    expect(await screen.findByText('0/5 taken')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(5);
+    expect(iconName(doseChip('Riluzole', '8:00 AM', false))).toBe(
+      'ellipse-outline',
+    );
+    expect(screen.queryByText('Future')).toBeNull();
+    expect(screen.queryByTestId('dose-chip-future')).toBeNull();
+  });
+
+  it('criterion 3: the day that just ended shows its unticked doses as missed', async () => {
+    await openThenPassMidnight(NEW_DAY);
+    await screen.findByText('0/5 taken');
+
+    fireEvent.press(screen.getByLabelText('Previous week'));
+    fireEvent.press(await screen.findByLabelText(/^Saturday, November 28/));
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('dose-chip-missed')).toHaveLength(3),
+    );
+    expect(screen.queryByTestId('dose-chip-pending')).toBeNull();
+  });
+
+  it('criterion 4: tapping a dose on the new day ticks it, sends the new date and raises the count', async () => {
+    const saved = jest.fn(() => ({
+      data: {
+        setDoseTaken: doseRow('ril-am', TOMORROW, '08:00', '50 mg', true),
+      },
+    }));
+    await openThenPassMidnight([
+      ...NEW_DAY,
+      {
+        request: {
+          query: SET_DOSE_TAKEN_MUTATION,
+          variables: {
+            doseId: doseId('ril-am', TOMORROW),
+            today: TOMORROW,
+            taken: true,
+          },
+        },
+        result: saved,
+      },
+    ]);
+    await screen.findByText('0/5 taken');
+
+    fireEvent.press(doseChip('Riluzole', '8:00 AM', false));
+
+    expect(await screen.findByText('1/5 taken')).toBeOnTheScreen();
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
   });
 });
