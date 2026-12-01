@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
 import type { MedicationInput } from '../../gql/graphql';
@@ -17,13 +17,16 @@ import {
 // result and sends nothing.
 export function useUpdateMedication() {
   const client = useApolloClient();
-  const [update, { loading }] = useMutation(UPDATE_MEDICATION_MUTATION);
+  const [update] = useMutation(UPDATE_MEDICATION_MUTATION);
   const inFlight = useRef<Promise<void> | null>(null);
+  const [saving, setSaving] = useState(false);
 
   function updateMedication(id: string, input: MedicationInput): Promise<void> {
     if (inFlight.current) return inFlight.current;
+    setSaving(true);
     const running = save(id, input).finally(() => {
       inFlight.current = null;
+      setSaving(false);
     });
     inFlight.current = running;
     return running;
@@ -46,5 +49,5 @@ export function useUpdateMedication() {
     }
   }
 
-  return { updateMedication, saving: loading };
+  return { updateMedication, saving };
 }

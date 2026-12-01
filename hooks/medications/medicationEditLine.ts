@@ -17,6 +17,28 @@ const WEEKDAY_DATE = {
   month: 'short',
   day: 'numeric',
 } as const;
+const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
+// The live line above the name: what saving now would do, from the server's dry run of the same
+// rule the save uses. Null until the dry run has answered.
+export function startLine(
+  startDate: string,
+  today: string,
+  preview: Preview | undefined,
+): string | null {
+  if (!preview) return null;
+  if (startDate === today) {
+    const first = preview.today[0];
+    return first
+      ? `Starts today: the ${formatTimeOfDay(first.timeOfDay)} dose is the first one.`
+      : 'Starts today.';
+  }
+  const start = `Starts ${formatDate(startDate, WEEKDAY_DATE)}.`;
+  if (startDate > today) return `${start} Nothing changes before then.`;
+  if (preview.backfillFrom) {
+    return `${start} Doses from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as not taken until you tick them.`;
+  }
+  return start;
+}
 
 // "7:00 AM", "7:00 AM and 1:00 PM", "7:00 AM, 1:00 PM and 7:00 PM".
 function list(times: string[]): string {
@@ -44,6 +66,10 @@ export function editLine(
   preview: Preview | undefined,
 ): string | null {
   if (!preview) return null;
+  // A medication that has not started can have its start date moved: say that, not the dose rules.
+  if (input.startDate !== original.startDate) {
+    return startLine(input.startDate, today, preview);
+  }
   const rows = sorted(preview.today);
   const of = (change: Planned['change']) =>
     rows.filter((row) => row.change === change);
@@ -57,6 +83,10 @@ export function editLine(
   const first = preview.firstChangedDate;
   if (first && first > today) {
     const date = formatDate(first, WEEKDAY_DATE);
+    // Nothing of this medication is due today (it has not started): nothing was taken.
+    if (rows.length === 0) {
+      return `Nothing changes today: the new dose and times start ${date}.`;
+    }
     if (removed.length > 0) {
       const n = kept.length;
       return `${n} ${n === 1 ? 'dose' : 'doses'} already taken today, so the new schedule starts tomorrow, ${date}. Today's ${list(times(removed))} ${removed.length === 1 ? 'dose is' : 'doses are'} removed.`;
@@ -66,6 +96,10 @@ export function editLine(
     const pinned = kept.filter(
       (row) => !input.scheduleTimes.includes(row.timeOfDay),
     );
+    // Every dose of today is taken and none moves: the new dose starts tomorrow.
+    if (moved.length === 0) {
+      return `Nothing changes today: the doses already taken stay as they were, and the new dose starts tomorrow, ${date}.`;
+    }
     const was = pinned.length > 0 ? pinned : kept;
     return `${list(times(was))} ${was.length === 1 ? 'was' : 'were'} already taken today, so ${list([...moved].sort())} ${moved.length === 1 ? 'starts' : 'start'} tomorrow, ${date}.`;
   }

@@ -14,13 +14,11 @@ import DateTimePicker, {
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
 import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
-import type {
-  MedicationsTab_ListQuery,
-  PreviewMedicationChangeQuery,
-} from '../gql/graphql';
+import type { MedicationsTab_ListQuery } from '../gql/graphql';
 import {
   editLine,
   NO_CHANGE_YET,
+  startLine,
 } from '../hooks/medications/medicationEditLine';
 import {
   CATEGORY_OPTIONS,
@@ -35,7 +33,6 @@ import { usePreviewMedicationChange } from '../hooks/medications/usePreviewMedic
 import { badUserInputMessage } from '../utils/apolloErrors';
 import {
   formatDate,
-  formatTimeOfDay,
   parseDate,
   parseDoseTimes,
   toISODateString,
@@ -53,39 +50,9 @@ export const SAVE_ERROR = 'Could not save this medication. Try again.';
 export const EDIT_SAVE_ERROR = 'Could not save these changes. Try again.';
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 
-type Preview = PreviewMedicationChangeQuery['previewMedicationChange'];
+const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 export type EditableMedication =
   MedicationsTab_ListQuery['medications'][number];
-
-const WEEKDAY_DATE = {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-} as const;
-const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
-const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
-
-// The live line above the name: what saving now would do, from the server's dry run of the same
-// rule the save uses. Null until the dry run has answered.
-export function startLine(
-  startDate: string,
-  today: string,
-  preview: Preview | undefined,
-): string | null {
-  if (!preview) return null;
-  if (startDate === today) {
-    const first = preview.today[0];
-    return first
-      ? `Starts today: the ${formatTimeOfDay(first.timeOfDay)} dose is the first one.`
-      : 'Starts today.';
-  }
-  const start = `Starts ${formatDate(startDate, WEEKDAY_DATE)}.`;
-  if (startDate > today) return `${start} Nothing changes before then.`;
-  if (preview.backfillFrom) {
-    return `${start} Doses from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as not taken until you tick them.`;
-  }
-  return start;
-}
 
 type Props = {
   visible: boolean;
@@ -160,7 +127,12 @@ export default function MedicationSheet({
       : original && input
         ? editLine(input, original, today, preview)
         : startLine(form.startDate, today, preview);
-  const canSave = form.name.trim() !== '' && !timesError && !saving && !pending;
+  const canSave =
+    form.name.trim() !== '' &&
+    !timesError &&
+    !saving &&
+    !pending &&
+    !(editing && unchanged);
 
   function update(changes: Partial<MedicationForm>) {
     setError(null);

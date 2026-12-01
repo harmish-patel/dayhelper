@@ -345,7 +345,7 @@ export default function JournalScreen() {
                                 : formatTimeOfDay(dose.timeOfDay)
                             }
                             state={doseState(dose.taken)}
-                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
+                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)}${dosageOnDay(item.doses) === null ? ` ${dose.dosage}` : ''} dose ${dose.taken ? 'not taken' : 'taken'}`}
                             onPress={() =>
                               setDoseTaken({ dose, taken: !dose.taken })
                             }
