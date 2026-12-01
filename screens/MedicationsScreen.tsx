@@ -19,6 +19,7 @@ import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
 import { formatDate, formatTimeOfDay, toISODateString } from '../utils/date';
 import { colors, fonts, labelText, radii } from '../ui';
+import MedicationSheet from './MedicationSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -32,7 +33,13 @@ const CATEGORY_COLORS: Record<Medication['category'], string> = {
   OTHER: colors.mutedForeground,
 };
 
-function MedicationCard({ medication }: { medication: Medication }) {
+function MedicationCard({
+  medication,
+  today,
+}: {
+  medication: Medication;
+  today: string;
+}) {
   // A category this app version does not know falls back to the OTHER colour.
   const color = CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER;
 
@@ -48,7 +55,20 @@ function MedicationCard({ medication }: { medication: Medication }) {
           />
         </View>
         <View style={styles.cardTitleBlock}>
-          <Text style={styles.medName}>{medication.name}</Text>
+          <View style={styles.nameRow}>
+            <Text style={styles.medName}>{medication.name}</Text>
+            {medication.startDate > today ? (
+              <View style={styles.startsTag}>
+                <Text style={styles.startsTagText}>
+                  Starts{' '}
+                  {formatDate(medication.startDate, {
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.medSubtitle}>
             {medication.dosage} · {medication.frequencyLabel}
           </Text>
@@ -72,16 +92,16 @@ function MedicationCard({ medication }: { medication: Medication }) {
       ) : null}
 
       <View style={styles.cardFooter}>
-        {medication.refillDate != null && (
-          <Text style={styles.footerText}>
-            Refill:{' '}
-            {formatDate(medication.refillDate, {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })}
-          </Text>
-        )}
+        <Text style={styles.footerText}>
+          Refill:{' '}
+          {medication.refillDate != null
+            ? formatDate(medication.refillDate, {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            : 'To be scheduled'}
+        </Text>
         {medication.prescriber != null && (
           <Text style={styles.footerText}>
             Prescriber: {medication.prescriber}
@@ -146,6 +166,11 @@ export default function MedicationsScreen() {
     !patientId,
   );
   const [refreshing, setRefreshing] = useState(false);
+  // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
+  // slides out, and it stays mounted until the next open.
+  const [sheet, setSheet] = useState<{ key: number; open: boolean } | null>(
+    null,
+  );
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -156,6 +181,12 @@ export default function MedicationsScreen() {
       setRefreshing(false);
     }
   }
+
+  function openSheet() {
+    setSheet((prev) => ({ key: (prev?.key ?? 0) + 1, open: true }));
+  }
+  const closeSheet = () =>
+    setSheet((prev) => (prev ? { ...prev, open: false } : prev));
 
   function openJournal() {
     showJournalToday();
@@ -186,7 +217,9 @@ export default function MedicationsScreen() {
         testID="medications-list"
         data={medications}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MedicationCard medication={item} />}
+        renderItem={({ item }) => (
+          <MedicationCard medication={item} today={today} />
+        )}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -201,10 +234,25 @@ export default function MedicationsScreen() {
             <Text style={styles.subtitle}>
               Manage active prescriptions, dosing schedules, and refills
             </Text>
+            <TouchableOpacity
+              style={styles.addButton}
+              accessibilityRole="button"
+              onPress={openSheet}
+            >
+              <Ionicons name="add" size={16} color={colors.primary} />
+              <Text style={styles.addButtonText}>Add medication</Text>
+            </TouchableOpacity>
             <JournalBanner counts={counts} onOpenJournal={openJournal} />
           </View>
         }
       />
+      {sheet ? (
+        <MedicationSheet
+          key={sheet.key}
+          visible={sheet.open}
+          onClose={closeSheet}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -223,7 +271,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 2,
+    marginBottom: 12,
+  },
+  addButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderColor: `${colors.primary}4D`,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     marginBottom: 16,
+  },
+  addButtonText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.primary,
   },
   banner: {
     backgroundColor: `${colors.primary}0D`,
@@ -299,6 +364,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardTitleBlock: { flex: 1 },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  startsTag: {
+    backgroundColor: `${colors.primary}1A`,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  startsTagText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.primary,
+  },
   medName: {
     fontFamily: fonts.sansMedium,
     fontSize: 16,

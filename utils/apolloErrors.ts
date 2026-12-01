@@ -16,3 +16,17 @@ export function isUnauthenticatedError(error: unknown): boolean {
     )
   );
 }
+
+// The server's message when it refused the input (`extensions.code === 'BAD_USER_INPUT'`, for
+// example "The start date can be at most one year before today."), or null for anything else, a
+// network failure included. Callers show the message when there is one and their own wording
+// otherwise.
+export function badUserInputMessage(error: unknown): string | null {
+  if (!CombinedGraphQLErrors.is(error)) return null;
+  const refused = error.errors.find(
+    (gqlError) =>
+      (gqlError.extensions as { code?: string } | undefined)?.code ===
+      'BAD_USER_INPUT',
+  );
+  return refused ? refused.message : null;
+}

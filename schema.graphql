@@ -72,6 +72,14 @@ ISO 8601 date-time string, e.g. 2026-07-05T14:30:00.000Z
 """
 scalar DateTime
 
+enum DoseChange {
+  ADDED
+  KEPT_LOGGED
+  REMOVED
+  REPLACED
+  UNCHANGED
+}
+
 type FunctionalAssessment {
   assessmentDate: Date!
   bulbar: Int!
@@ -133,6 +141,12 @@ enum MedicationCategory {
   SYMPTOM_MANAGEMENT
 }
 
+type MedicationChangePreview {
+  backfillFrom: Date
+  firstChangedDate: Date
+  today: [PlannedDose!]!
+}
+
 type MedicationDose {
   date: Date!
   dosage: String!
@@ -151,6 +165,18 @@ type MedicationForDate {
   medication: Medication!
 }
 
+input MedicationInput {
+  category: MedicationCategory!
+  dosage: String!
+  frequencyLabel: String!
+  instructions: String
+  name: String!
+  prescriber: String
+  refillDate: Date
+  scheduleTimes: [String!]!
+  startDate: Date!
+}
+
 enum Modality {
   IN_PERSON
   TELEHEALTH
@@ -161,6 +187,7 @@ type Mutation {
   createFunctionalAssessment(
     input: CreateFunctionalAssessmentInput!
   ): FunctionalAssessment!
+  createMedication(input: MedicationInput!, today: Date!): Medication!
   createPatient(input: CreatePatientInput!): Patient!
   deleteAppointment(id: ID!): Boolean!
   deleteFunctionalAssessment(id: ID!): Boolean!
@@ -197,6 +224,13 @@ type Patient {
   userId: ID!
 }
 
+type PlannedDose {
+  change: DoseChange!
+  dosage: String!
+  taken: Boolean!
+  timeOfDay: String!
+}
+
 type Query {
   appointments: [Appointment!]!
   appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
@@ -209,6 +243,10 @@ type Query {
   medications: [Medication!]!
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
+  previewMedicationChange(
+    input: MedicationInput!
+    today: Date!
+  ): MedicationChangePreview!
   upcomingAppointments(today: Date!): [AppointmentOccurrence!]!
 }
 
