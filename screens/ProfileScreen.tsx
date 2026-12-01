@@ -19,7 +19,12 @@ import { getInitials } from '../utils/initials';
 import { colors, fonts, labelText } from '../ui';
 import type { ProfileScreenQuery } from '../gql/graphql';
 import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
-import { computeTrendPerMonth } from '../utils/assessmentTrend';
+import {
+  computeTrendPerMonth,
+  formatSignedChange,
+  type AssessmentChange,
+} from '../utils/assessmentTrend';
+import { useAlsfrsChart } from '../hooks/alsfrs/useAlsfrsChart';
 import AlsfrsLog from '../components/AlsfrsLog';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
@@ -28,6 +33,11 @@ import PatientProfileSheet, { RELATION_LABELS } from './PatientProfileSheet';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
+const SHORT_DATE: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+};
 type UpcomingVisit = ProfileScreenQuery['upcomingAppointments'][number];
 
 // The next visit is the first of the upcoming visits: the server picks and orders them, the
@@ -132,9 +142,42 @@ function drawProfileCard(
   );
 }
 
+// The red / green / grey chip next to the chart title. Nothing with fewer than two entries.
+function drawChangeChip(change: AssessmentChange | null) {
+  if (!change) return null;
+  const delta = change.total;
+  const tone = delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down';
+  return (
+    <View
+      style={[
+        styles.changeChip,
+        tone === 'up' && { backgroundColor: colors.accentTint },
+        tone === 'down' && { backgroundColor: colors.destructiveTint },
+        tone === 'flat' && { backgroundColor: colors.muted },
+      ]}
+    >
+      <Text
+        style={[
+          styles.changeChipText,
+          tone === 'up' && { color: colors.accent },
+          tone === 'down' && { color: colors.destructive },
+        ]}
+      >
+        {delta === 0
+          ? 'Stable vs prior visit'
+          : `${formatSignedChange(delta)} vs prior visit`}
+      </Text>
+    </View>
+  );
+}
+
 function drawChartCard(
   assessments: Assessment[],
   trendPerMonth: number | null,
+  change: AssessmentChange | null,
+  selected: Assessment | null,
+  onSelect: (id: string) => void,
+  onClear: () => void,
   onUpdateAfterVisit: () => void,
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
@@ -143,6 +186,12 @@ function drawChartCard(
   const scoreData = assessments.map((a) => ({
     value: a.total,
     label: formatShortMonthYear(a.assessmentDate),
+    onPress: () => onSelect(a.id),
+    // The tapped point is bigger and in the accent colour.
+    ...(a.id === selected?.id && {
+      dataPointColor: colors.accent,
+      dataPointRadius: 6,
+    }),
   }));
   const latestScore = assessments[assessments.length - 1]?.total ?? 0;
 
@@ -160,7 +209,12 @@ function drawChartCard(
   return (
     <View style={styles.card}>
       <View style={styles.chartHeaderRow}>
-        <Text style={styles.cardTitle}>ALS Functional Rating Scale</Text>
+        <View style={styles.chartTitleGroup}>
+          <Text style={[styles.cardTitle, styles.chartTitle]}>
+            ALS Functional Rating Scale
+          </Text>
+          {drawChangeChip(change)}
+        </View>
         {trendPerMonth !== null && (
           <View style={styles.trendPill}>
             <Ionicons
@@ -212,6 +266,8 @@ function drawChartCard(
         color="#2f5865"
         thickness={2}
         dataPointsColor="#2f5865"
+        dataPointsRadius={4}
+        onBackgroundPress={onClear}
         yAxisColor="#ddd"
         xAxisColor="#ddd"
         rulesType="solid"
@@ -229,6 +285,21 @@ function drawChartCard(
         }}
       />
 
+      {selected && (
+        <View style={styles.pointBox} testID="chart-point-box">
+          <View style={styles.pointBoxRow}>
+            <Text style={styles.pointBoxDate}>
+              {formatDate(selected.assessmentDate, SHORT_DATE)}
+            </Text>
+            <Text style={styles.pointBoxScore}>{selected.total}/48</Text>
+          </View>
+          <Text style={styles.pointBoxLabel}>{selected.visitLabel}</Text>
+          <Text style={styles.pointBoxDomains}>
+            {`B ${selected.bulbar} · FM ${selected.fineMotor} · GM ${selected.grossMotor} · R ${selected.respiratory}`}
+          </Text>
+        </View>
+      )}
+
       <Text style={styles.chartCaption}>
         Dashed line = moderate-severe threshold (24)
       </Text>
@@ -239,22 +310,53 @@ function drawChartCard(
 function drawFunctionCard(
   latest: Assessment,
   assessments: Assessment[],
+  change: AssessmentChange | null,
   onAdjustLatest: () => void,
   onEditEntry: (entry: Assessment) => void,
 ) {
-  const domains: { label: string; value: number; color: string }[] = [
-    { label: 'BULBAR', value: latest.bulbar, color: '#2f5865' },
-    { label: 'FINE MOTOR', value: latest.fineMotor, color: '#3f8f7c' },
-    { label: 'GROSS MOTOR', value: latest.grossMotor, color: '#7fc9a0' },
-    { label: 'RESPIRATORY', value: latest.respiratory, color: '#e0925a' },
+  const domains: {
+    label: string;
+    value: number;
+    delta: number | null;
+    color: string;
+  }[] = [
+    {
+      label: 'BULBAR',
+      value: latest.bulbar,
+      delta: change?.bulbar ?? null,
+      color: '#2f5865',
+    },
+    {
+      label: 'FINE MOTOR',
+      value: latest.fineMotor,
+      delta: change?.fineMotor ?? null,
+      color: '#3f8f7c',
+    },
+    {
+      label: 'GROSS MOTOR',
+      value: latest.grossMotor,
+      delta: change?.grossMotor ?? null,
+      color: '#7fc9a0',
+    },
+    {
+      label: 'RESPIRATORY',
+      value: latest.respiratory,
+      delta: change?.respiratory ?? null,
+      color: '#e0925a',
+    },
   ];
 
   return (
     <View style={styles.card}>
       <View style={styles.functionHeaderRow}>
-        <Text style={[styles.cardTitle, styles.functionTitle]}>
-          Function by Domain
-        </Text>
+        <View style={styles.functionTitle}>
+          <Text style={[styles.cardTitle, styles.functionTitleText]}>
+            Function by Domain
+          </Text>
+          <Text style={styles.asOf}>
+            {`As of ${formatDate(latest.assessmentDate, SHORT_DATE)} · ${latest.visitLabel}`}
+          </Text>
+        </View>
         <TouchableOpacity
           style={styles.adjustButton}
           onPress={onAdjustLatest}
@@ -275,7 +377,34 @@ function drawFunctionCard(
         >
           <View style={styles.domainLabelRow}>
             <Text style={styles.domainLabel}>{domain.label}</Text>
-            <Text style={styles.domainValue}>{domain.value}/12</Text>
+            <View style={styles.domainValueRow}>
+              {domain.delta !== null && domain.delta !== 0 && (
+                <View
+                  style={[
+                    styles.deltaBadge,
+                    {
+                      backgroundColor:
+                        domain.delta > 0
+                          ? colors.accentTint
+                          : colors.destructiveTint,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.deltaBadgeText,
+                      {
+                        color:
+                          domain.delta > 0 ? colors.accent : colors.destructive,
+                      },
+                    ]}
+                  >
+                    {formatSignedChange(domain.delta)}
+                  </Text>
+                </View>
+              )}
+              <Text style={styles.domainValue}>{domain.value}/12</Text>
+            </View>
           </View>
           <View style={styles.progressTrack}>
             <View
@@ -367,6 +496,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
 export default function ProfileScreen() {
   const { patientId } = useSession();
   const { data, loading, error, refetch } = useProfile(!patientId);
+  const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
   // `sheetKey` changes on every open, so the sheet starts from the newest entry each time.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -446,14 +576,23 @@ export default function ProfileScreen() {
       >
         {drawProfileCard(patient, initials, nextVisitLabel, openEdit)}
         {functionalAssessments.length > 0 &&
-          drawChartCard(functionalAssessments, trendPerMonth, () => {
-            setSheetKey((k) => k + 1);
-            setSheetOpen(true);
-          })}
+          drawChartCard(
+            functionalAssessments,
+            trendPerMonth,
+            chart.change,
+            chart.selected,
+            chart.select,
+            chart.clear,
+            () => {
+              setSheetKey((k) => k + 1);
+              setSheetOpen(true);
+            },
+          )}
         {latestAssessment &&
           drawFunctionCard(
             latestAssessment,
             functionalAssessments,
+            chart.change,
             () => openAdjust(latestAssessment.id),
             (entry) => openAdjust(entry.id),
           )}
@@ -595,6 +734,56 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   functionTitle: { flexShrink: 1 },
+  functionTitleText: { marginBottom: 2 },
+  asOf: { fontSize: 12, color: colors.mutedForeground, marginBottom: 16 },
+  chartTitleGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+  },
+  chartTitle: { flexShrink: 1 },
+  changeChip: {
+    borderRadius: 12,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    marginBottom: 16,
+  },
+  changeChipText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  pointBox: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 8,
+    gap: 6,
+  },
+  pointBoxRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  pointBoxDate: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  pointBoxScore: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 12,
+    color: colors.foreground,
+  },
+  pointBoxLabel: { fontSize: 12, color: colors.foreground },
+  pointBoxDomains: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.mutedForeground,
+  },
+  domainValueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  deltaBadge: { borderRadius: 4, paddingVertical: 1, paddingHorizontal: 6 },
+  deltaBadgeText: { fontFamily: fonts.mono, fontSize: 11 },
   adjustButton: {
     flexDirection: 'row',
     alignItems: 'center',
