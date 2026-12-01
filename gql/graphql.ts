@@ -215,6 +215,7 @@ export type SaveJournalEntryMutation = {
 
 export type PreviewMedicationChangeQueryVariables = Exact<{
   today: string;
+  id?: string | number | null | undefined;
   input: MedicationInput;
 }>;
 
@@ -257,6 +258,27 @@ export type MedicationsTab_PhysicianQueryVariables = Exact<{
 
 export type MedicationsTab_PhysicianQuery = {
   myPatient: { id: string; physicianName: string } | null;
+};
+
+export type UpdateMedicationMutationVariables = Exact<{
+  id: string | number;
+  today: string;
+  input: MedicationInput;
+}>;
+
+export type UpdateMedicationMutation = {
+  updateMedication: {
+    id: string;
+    name: string;
+    category: MedicationCategory;
+    dosage: string;
+    frequencyLabel: string;
+    scheduleTimes: Array<string>;
+    startDate: string;
+    instructions: string | null;
+    refillDate: string | null;
+    prescriber: string | null;
+  };
 };
 
 export type MedicationsTab_ListQueryVariables = Exact<{ [key: string]: never }>;
@@ -1066,6 +1088,11 @@ export const PreviewMedicationChangeDocument = {
         },
         {
           kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
             name: { kind: 'Name', value: 'input' },
@@ -1092,6 +1119,14 @@ export const PreviewMedicationChangeDocument = {
                 value: {
                   kind: 'Variable',
                   name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
                 },
               },
               {
@@ -1269,6 +1304,113 @@ export const MedicationsTab_PhysicianDocument = {
 } as unknown as DocumentNode<
   MedicationsTab_PhysicianQuery,
   MedicationsTab_PhysicianQueryVariables
+>;
+export const UpdateMedicationDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateMedication' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'input' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'MedicationInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateMedication' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'input' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'category' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'dosage' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'frequencyLabel' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'scheduleTimes' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'startDate' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'instructions' },
+                },
+                { kind: 'Field', name: { kind: 'Name', value: 'refillDate' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'prescriber' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UpdateMedicationMutation,
+  UpdateMedicationMutationVariables
 >;
 export const MedicationsTab_ListDocument = {
   kind: 'Document',
