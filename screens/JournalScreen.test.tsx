@@ -1026,3 +1026,70 @@ describe('JournalScreen reflection (issue #10)', () => {
     ).toBeNull();
   });
 });
+
+describe('JournalScreen future day (issue #11)', () => {
+  const MESSAGE = 'Journal entries can only be made for today or past dates.';
+
+  function expectNoReflectionForm() {
+    expect(screen.queryByText('NEW REFLECTION')).toBeNull();
+    expect(screen.queryByText('Save entry')).toBeNull();
+    expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
+    expect(screen.queryByPlaceholderText(/^Start writing/)).toBeNull();
+  }
+
+  it('criterion 1: tomorrow shows the shaded message and the Future tag, with no reflection form', async () => {
+    await openReflectionDay(TODAY, { entry: null }, [
+      reflectionDay(TOMORROW, { entry: null }),
+    ]);
+    fireEvent.press(screen.getByLabelText('Next week'));
+    await settle();
+    await press(screen.getByText('29'));
+
+    expect(await screen.findByText(MESSAGE)).toBeOnTheScreen();
+    expect(screen.getByTestId('journal-future-card')).toBeOnTheScreen();
+    expect(screen.getByText('Future')).toBeOnTheScreen();
+    expectNoReflectionForm();
+  });
+
+  it('criterion 2: a day in the next week shows the same message and nothing to type or save', async () => {
+    await openReflectionDay(TODAY, { entry: null }, [
+      reflectionDay('2026-12-02', { entry: null }),
+      reflectionDay('2026-12-05', { entry: null }),
+    ]);
+    fireEvent.press(screen.getByLabelText('Next week'));
+    await settle();
+    await press(screen.getByText('2'));
+    expect(await screen.findByText(MESSAGE)).toBeOnTheScreen();
+    expect(screen.getByText('Future')).toBeOnTheScreen();
+    expectNoReflectionForm();
+    expect(screen.queryByRole('button', { name: 'Save entry' })).toBeNull();
+  });
+
+  it('criterion 3: today shows the reflection form, not the message', async () => {
+    await openReflectionDay(TODAY, { entry: null });
+    expect(await screen.findByText('How was today?')).toBeOnTheScreen();
+    expect(screen.getByText('Save entry')).toBeOnTheScreen();
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    expect(screen.queryByText('Future')).toBeNull();
+  });
+
+  it("criterion 3: today's saved reflection shows in the read view, not the message", async () => {
+    await renderScreen([reflectionDay(TODAY, { entry: SAVED })]);
+    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+  });
+
+  it('criterion 4: yesterday shows the reflection form, not the message', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    expect(screen.getByText('Write about November 27')).toBeOnTheScreen();
+    expect(screen.getByText('Save entry')).toBeOnTheScreen();
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    expect(screen.queryByText('Future')).toBeNull();
+  });
+
+  it("criterion 4: yesterday's saved reflection shows in the read view, not the message", async () => {
+    await openReflectionDay(YESTERDAY, { entry: SAVED });
+    expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+  });
+});
