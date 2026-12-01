@@ -42,7 +42,7 @@ export type LoggableVisit = {
   prepNotes: string | null;
   outcome?: VisitOutcome | null;
   visitSummary?: string | null;
-  appointment: { title: string; notes?: string | null };
+  appointment: { id: string; title: string; notes?: string | null };
 };
 
 const MODALITY_LABELS: Record<Modality, string> = {
@@ -59,13 +59,20 @@ type Props = {
   visible: boolean;
   visit: LoggableVisit;
   onClose: () => void;
+  // Called after the visit is saved from "Update ALSFRS-R" in the box under the summary.
+  onUpdateAlsfrs: (visit: LoggableVisit) => void;
 };
 
 // "Update visit summary": logs the outcome and summary of one visit from the Appointments tab. The
 // caller gives it a fresh `key` each time it opens, so the fields start from the visit's log
 // ("Attended" when it has no outcome yet). A failed save keeps the sheet open with what was
 // entered.
-export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
+export default function VisitOutcomeSheet({
+  visible,
+  visit,
+  onClose,
+  onUpdateAlsfrs,
+}: Props) {
   const { logVisitOutcome, saving } = useLogVisitOutcome();
   // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
   // user picks one, so editing its summary never sets one.
@@ -78,8 +85,9 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
   const notHeld = isClosedWithoutVisit(outcome);
   const prepNotes = visit.prepNotes ?? visit.appointment.notes;
 
-  async function handleSave() {
-    if (savingRef.current) return;
+  // Saves the outcome and summary; on failure the sheet stays open with what was entered.
+  async function save(): Promise<boolean> {
+    if (savingRef.current) return false;
     savingRef.current = true;
     setError(null);
     let saved = false;
@@ -91,8 +99,20 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
     } finally {
       savingRef.current = false;
     }
-    if (saved) onClose();
-    else setError(VISIT_SAVE_ERROR);
+    if (!saved) setError(VISIT_SAVE_ERROR);
+    return saved;
+  }
+
+  async function handleSave() {
+    if (await save()) onClose();
+  }
+
+  // "Update ALSFRS-R": the outcome is saved first; a failed save keeps this sheet and opens nothing.
+  async function handleUpdateAlsfrs() {
+    if (await save()) {
+      onClose();
+      onUpdateAlsfrs(visit);
+    }
   }
 
   // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
@@ -205,6 +225,29 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
         accessibilityLabel="Visit summary"
       />
 
+      {outcome === 'ATTENDED' && (
+        <View style={styles.alsfrsBox}>
+          <View style={styles.alsfrsText}>
+            <Text style={styles.alsfrsTitle}>
+              Did your care team score ALSFRS-R at this visit?
+            </Text>
+            <Text style={styles.alsfrsHint}>
+              Pre-filled with your last check-in so you only adjust changed
+              domains.
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.alsfrsButton}
+            onPress={handleUpdateAlsfrs}
+            disabled={saving}
+            accessibilityRole="button"
+            accessibilityLabel="Update ALSFRS-R"
+          >
+            <Text style={styles.alsfrsButtonText}>Update ALSFRS-R</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {error && (
         <Text style={styles.error} accessibilityRole="alert">
           {error}
@@ -298,6 +341,41 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 16,
     color: colors.foreground,
+  },
+  alsfrsBox: {
+    marginTop: 16,
+    gap: 10,
+    padding: 14,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.2)',
+    backgroundColor: colors.primaryTint,
+  },
+  alsfrsText: { gap: 2 },
+  alsfrsTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.foreground,
+  },
+  alsfrsHint: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  alsfrsButton: {
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.3)',
+    backgroundColor: colors.card,
+  },
+  alsfrsButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
   },
   error: { color: colors.destructive, marginTop: 12 },
 });

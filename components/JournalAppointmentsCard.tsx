@@ -20,6 +20,7 @@ import {
   VISIT_OUTCOME_LABELS,
   isClosedWithoutVisit,
 } from '../utils/visitOutcome';
+import CarePlanFollowUp from './CarePlanFollowUp';
 import MedicationNoteEditor, {
   type NoteEditorCopy,
 } from './MedicationNoteEditor';
@@ -69,6 +70,11 @@ type Props = {
   onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
   // Saves one visit's prep note; resolves to false when the save failed.
   onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
+  onManageAppointments: () => void;
+  // The links under a saved summary.
+  onUpdateMedications: () => void;
+  onUpdateRoutines: () => void;
+  onUpdateAlsfrs: (visit: JournalVisit) => void;
 };
 
 // The Journal's "Appointments" card for the selected day. Mount it with `key` set to the day, so
@@ -81,6 +87,10 @@ export default function JournalAppointmentsCard({
   isToday,
   onLog,
   onSavePrep,
+  onManageAppointments,
+  onUpdateMedications,
+  onUpdateRoutines,
+  onUpdateAlsfrs,
 }: Props) {
   const allLogged = summary ? summary.logged === summary.scheduled : false;
   const pill = isFuture
@@ -95,15 +105,24 @@ export default function JournalAppointmentsCard({
           <Ionicons name="calendar-outline" size={16} color={colors.primary} />
           <Text style={styles.title}>Appointments</Text>
         </View>
-        {visits.length > 0 && (isFuture || summary) ? (
-          <View style={[styles.pill, { backgroundColor: pill.background }]}>
-            <Text style={[styles.pillText, { color: pill.color }]}>
-              {isFuture
-                ? `${visits.length} scheduled`
-                : `${summary?.logged}/${summary?.scheduled} logged`}
-            </Text>
-          </View>
-        ) : null}
+        <View style={styles.headerRight}>
+          {visits.length > 0 && (isFuture || summary) ? (
+            <View style={[styles.pill, { backgroundColor: pill.background }]}>
+              <Text style={[styles.pillText, { color: pill.color }]}>
+                {isFuture
+                  ? `${visits.length} scheduled`
+                  : `${summary?.logged}/${summary?.scheduled} logged`}
+              </Text>
+            </View>
+          ) : null}
+          <TouchableOpacity
+            onPress={onManageAppointments}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.manage}>Manage appointments</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {visits.length === 0 ? (
@@ -119,6 +138,9 @@ export default function JournalAppointmentsCard({
             isToday={isToday}
             onLog={onLog}
             onSavePrep={onSavePrep}
+            onUpdateMedications={onUpdateMedications}
+            onUpdateRoutines={onUpdateRoutines}
+            onUpdateAlsfrs={() => onUpdateAlsfrs(visit)}
           />
         ))
       )}
@@ -132,12 +154,18 @@ function VisitRow({
   isToday,
   onLog,
   onSavePrep,
+  onUpdateMedications,
+  onUpdateRoutines,
+  onUpdateAlsfrs,
 }: {
   visit: JournalVisit;
   isFuture: boolean;
   isToday: boolean;
   onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
   onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
+  onUpdateMedications: () => void;
+  onUpdateRoutines: () => void;
+  onUpdateAlsfrs: () => void;
 }) {
   // The outcome tapped while its save runs, shown at once; it goes away when the save ends, and
   // the saved outcome (or, after a failure, the old one) shows again.
@@ -342,6 +370,11 @@ function VisitRow({
         <View style={styles.summaryBox}>
           <Text style={styles.summaryLabel}>VISIT SUMMARY & TAKEAWAYS</Text>
           <Text style={styles.summaryText}>{summary}</Text>
+          <CarePlanFollowUp
+            onUpdateMedications={onUpdateMedications}
+            onUpdateRoutines={onUpdateRoutines}
+            onUpdateAlsfrs={onUpdateAlsfrs}
+          />
         </View>
       ) : null}
 
@@ -384,6 +417,8 @@ const styles = StyleSheet.create({
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontFamily: fonts.serif, fontSize: 16 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  manage: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
   pill: { borderRadius: 12, paddingVertical: 4, paddingHorizontal: 10 },
   pillText: { fontFamily: fonts.mono, fontSize: 12 },
   empty: {

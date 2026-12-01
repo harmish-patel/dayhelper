@@ -21,6 +21,7 @@ type Documents = {
   '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.CreateFunctionalAssessmentDocument;
   '\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.UpdateFunctionalAssessmentDocument;
   '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n': typeof types.DeleteFunctionalAssessmentDocument;
+  '\n  query LatestAlsfrs {\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n    }\n  }\n': typeof types.LatestAlsfrsDocument;
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n': typeof types.CreateAppointmentDocument;
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n': typeof types.LogAppointmentOutcomeDocument;
   '\n  mutation SetAppointmentPrepNotes($occurrenceId: ID!, $prepNotes: String) {\n    setAppointmentPrepNotes(\n      occurrenceId: $occurrenceId\n      prepNotes: $prepNotes\n    ) {\n      id\n      prepNotes\n    }\n  }\n': typeof types.SetAppointmentPrepNotesDocument;
@@ -69,6 +70,8 @@ const documents: Documents = {
     types.UpdateFunctionalAssessmentDocument,
   '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n':
     types.DeleteFunctionalAssessmentDocument,
+  '\n  query LatestAlsfrs {\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n    }\n  }\n':
+    types.LatestAlsfrsDocument,
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n':
     types.CreateAppointmentDocument,
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n':
@@ -191,6 +194,12 @@ export function graphql(
 export function graphql(
   source: '\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n',
 ): (typeof documents)['\n  mutation DeleteFunctionalAssessment($id: ID!) {\n    deleteFunctionalAssessment(id: $id)\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query LatestAlsfrs {\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n    }\n  }\n',
+): (typeof documents)['\n  query LatestAlsfrs {\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

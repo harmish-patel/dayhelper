@@ -25,6 +25,14 @@ const SHARED_OUTCOME: Record<
   MISSED: 'missed',
 };
 
+// What an entry stores as its visit label: "<title> · <provider>", capped at the stored length.
+export function alsfrsVisitLabel(title: string, providerName: string): string {
+  return `${title} · ${providerName}`.slice(
+    0,
+    FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
+  );
+}
+
 // The visits an entry can be linked to, newest first: today's and past ones that were not
 // cancelled or missed (the shared rule, so the list is the same in every client). Empty while
 // loading or when the read failed, so the sheet still works through "Other clinic visit".
@@ -50,10 +58,7 @@ export function useAlsfrsVisits(today: string, skip = false) {
     outcome: visit.outcome ? SHARED_OUTCOME[visit.outcome] : null,
     key: visit.id,
     appointmentId: visit.appointment.id,
-    label: `${visit.appointment.title} · ${visit.providerName}`.slice(
-      0,
-      FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
-    ),
+    label: alsfrsVisitLabel(visit.appointment.title, visit.providerName),
   }));
   const visits: AlsfrsVisit[] = alsfrsVisitChoices(all, today).map((v) => ({
     key: v.key,
