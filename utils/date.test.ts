@@ -1,4 +1,7 @@
 import {
+  combineDateAndTime,
+  formatVisitDateTime,
+  toTimeOfDay,
   calculateAge,
   formatDate,
   formatDateTime,
@@ -160,5 +163,34 @@ describe('formatTimeOfDay', () => {
   it('accepts seconds and leaves other strings alone', () => {
     expect(formatTimeOfDay('08:00:00')).toBe('8:00 AM');
     expect(formatTimeOfDay('7:00 AM')).toBe('7:00 AM');
+  });
+});
+
+describe('a visit day and time of day', () => {
+  it('combineDateAndTime and toTimeOfDay: a day and "HH:MM" make a local Date that gives them back, in every zone', () => {
+    const picked = combineDateAndTime('2026-12-08', '14:05');
+    expect(toISODateString(picked)).toBe('2026-12-08');
+    expect(toTimeOfDay(picked)).toBe('14:05');
+    expect(toTimeOfDay(new Date(2026, 0, 1, 9, 0))).toBe('09:00');
+  });
+
+  it('combineDateAndTime: a time that is not "HH:MM", or an impossible day, gives an invalid Date, not noon', () => {
+    expect(Number.isNaN(combineDateAndTime('2026-12-08', '').getTime())).toBe(
+      true,
+    );
+    expect(
+      Number.isNaN(combineDateAndTime('2026-12-08', 'noon').getTime()),
+    ).toBe(true);
+    expect(
+      Number.isNaN(combineDateAndTime('2026-02-30', '10:00').getTime()),
+    ).toBe(true);
+  });
+
+  it('formatVisitDateTime: the day and the local time on two lines, never shifted by the zone', () => {
+    const [day, time] = formatVisitDateTime('2026-12-11', '14:00')
+      .replace(/\u202f/g, ' ')
+      .split('\n');
+    expect(day).toBe('Friday, December 11, 2026');
+    expect(time).toBe('2:00 PM');
   });
 });

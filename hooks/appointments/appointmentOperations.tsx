@@ -2,37 +2,35 @@
 import { graphql } from '../../gql';
 
 export const CREATE_APPOINTMENT_MUTATION = graphql(`
-  mutation CreateAppointment($input: CreateAppointmentInput!) {
-    createAppointment(input: $input) {
+  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {
+    createAppointment(today: $today, input: $input) {
       id
-      patientId
       title
-      providerName
-      modality
-      scheduledAt
-      location
       notes
-      actionRequired
-      createdAt
-      updatedAt
+      scheduleFrom
+      timeOfDay
+      providerName
+      location
+      modality
     }
   }
 `);
 
 export const UPDATE_APPOINTMENT_MUTATION = graphql(`
-  mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {
-    updateAppointment(id: $id, input: $input) {
+  mutation UpdateAppointment(
+    $id: ID!
+    $today: Date!
+    $input: AppointmentInput!
+  ) {
+    updateAppointment(id: $id, today: $today, input: $input) {
       id
-      patientId
       title
-      providerName
-      modality
-      scheduledAt
-      location
       notes
-      actionRequired
-      createdAt
-      updatedAt
+      scheduleFrom
+      timeOfDay
+      providerName
+      location
+      modality
     }
   }
 `);

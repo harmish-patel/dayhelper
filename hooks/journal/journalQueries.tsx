@@ -35,8 +35,11 @@ export const GET_DAY_VIEW = graphql(`
       }
       appointments {
         id
-        title
-        scheduledAt
+        timeOfDay
+        appointment {
+          id
+          title
+        }
       }
     }
   }

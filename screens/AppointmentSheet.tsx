@@ -14,7 +14,7 @@ import DateTimePicker, {
 
 import { useSession } from '../context/SessionContext';
 import { useSaveAppointment } from '../hooks/appointments/useSaveAppointment';
-import { formatDateTime, toISODateString } from '../utils/date';
+import { combineDateAndTime, formatDateTime } from '../utils/date';
 import {
   BottomSheet,
   SheetButton,
@@ -31,16 +31,24 @@ const MODALITY_OPTIONS = [
 
 type Modality = (typeof MODALITY_OPTIONS)[number]['value'];
 
-// Passed in when the sheet opens from an appointment card (edit); absent for "Add".
+// Passed in when the sheet opens from an appointment card (edit); absent for "Add". `id` is the
+// appointment's id, not the visit's.
 export type EditableAppointment = {
   id: string;
   title: string;
   providerName: string;
   modality: Modality;
-  scheduledAt: string;
+  // The visit's day ("YYYY-MM-DD") and local time ("HH:MM"), kept apart as the server has them.
+  date: string;
+  timeOfDay: string;
   location: string;
   notes?: string | null;
+  // A repeating appointment opens read-only until the Repeat field exists (G30): saving it from
+  // here would turn the series into a one-off.
+  isSeries?: boolean;
 };
+
+export const SAVE_ERROR = 'Could not save this appointment. Try again.';
 
 type Props = {
   visible: boolean;
@@ -58,6 +66,7 @@ export default function AppointmentSheet({
   const { patientId } = useSession();
   const { save, saving } = useSaveAppointment();
   const isEditing = Boolean(appointment);
+  const readOnly = Boolean(appointment?.isSeries);
 
   const [title, setTitle] = useState(appointment?.title ?? '');
   const [providerName, setProviderName] = useState(
@@ -66,9 +75,12 @@ export default function AppointmentSheet({
   const [modality, setModality] = useState<Modality>(
     appointment?.modality ?? 'IN_PERSON',
   );
-  const [scheduledAt, setScheduledAt] = useState<Date | null>(
-    appointment ? new Date(appointment.scheduledAt) : null,
-  );
+  // A stored day or time that cannot be read leaves the field unset: the user picks one.
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(() => {
+    if (!appointment) return null;
+    const stored = combineDateAndTime(appointment.date, appointment.timeOfDay);
+    return Number.isNaN(stored.getTime()) ? null : stored;
+  });
   const [showPicker, setShowPicker] = useState(false);
   const [location, setLocation] = useState(appointment?.location ?? '');
   const [notes, setNotes] = useState(appointment?.notes ?? '');
@@ -85,21 +97,13 @@ export default function AppointmentSheet({
 
     try {
       await save(
-        {
-          title,
-          providerName,
-          modality,
-          scheduledAt: scheduledAt.toISOString(),
-          scheduledDate: toISODateString(scheduledAt),
-          location,
-          notes: notes || undefined,
-        },
+        { title, providerName, modality, scheduledAt, location, notes },
         appointment?.id,
       );
       onClose();
     } catch (err) {
       console.error(err);
-      setError('Could not save this appointment. Please try again.');
+      setError(SAVE_ERROR);
     }
   }
 
@@ -134,16 +138,18 @@ export default function AppointmentSheet({
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
-          <SheetButton
-            label={isEditing ? 'Save changes' : 'Save appointment'}
-            variant="primary"
-            onPress={handleSubmit}
-            disabled={saving}
-          >
-            {saving ? (
-              <ActivityIndicator color={colors.primaryForeground} />
-            ) : undefined}
-          </SheetButton>
+          {readOnly ? null : (
+            <SheetButton
+              label={isEditing ? 'Save changes' : 'Save appointment'}
+              variant="primary"
+              onPress={handleSubmit}
+              disabled={saving}
+            >
+              {saving ? (
+                <ActivityIndicator color={colors.primaryForeground} />
+              ) : undefined}
+            </SheetButton>
+          )}
         </>
       }
     >
@@ -152,6 +158,8 @@ export default function AppointmentSheet({
         style={styles.input}
         value={title}
         onChangeText={setTitle}
+        editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Neurology Follow-up"
       />
 
@@ -160,6 +168,8 @@ export default function AppointmentSheet({
         style={styles.input}
         value={providerName}
         onChangeText={setProviderName}
+        editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Dr. Alicia Smith"
       />
 
@@ -173,6 +183,11 @@ export default function AppointmentSheet({
               modality === option.value && styles.modalityOptionSelected,
             ]}
             onPress={() => setModality(option.value)}
+            disabled={readOnly}
+            accessibilityState={{
+              disabled: readOnly,
+              selected: modality === option.value,
+            }}
           >
             <Text
               style={[
@@ -189,6 +204,8 @@ export default function AppointmentSheet({
       <Text style={styles.label}>DATE & TIME</Text>
       <TouchableOpacity
         style={styles.input}
+        disabled={readOnly}
+        accessibilityState={{ disabled: readOnly }}
         onPress={() => {
           if (Platform.OS === 'android') {
             openAndroidPicker();
@@ -224,6 +241,8 @@ export default function AppointmentSheet({
         style={styles.input}
         value={location}
         onChangeText={setLocation}
+        editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         placeholder="e.g. Stanford Health Care, Lane 4B"
       />
 
@@ -232,6 +251,8 @@ export default function AppointmentSheet({
         style={[styles.input, styles.notesInput]}
         value={notes}
         onChangeText={setNotes}
+        editable={!readOnly}
+        accessibilityState={{ disabled: readOnly }}
         multiline
         placeholder="Optional notes..."
       />

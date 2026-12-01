@@ -1,0 +1,20 @@
+# Sets the Android time dialog (typing mode): HOUR, MIN, AMPM ("AM" or "PM"), then OK.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible: 'Switch to text input mode for the time input.'
+    commands:
+      - tapOn: 'Switch to text input mode for the time input.'
+- tapOn:
+    id: 'android:id/input_hour'
+- eraseText: 5
+- inputText: ${HOUR}
+- tapOn:
+    id: 'android:id/input_minute'
+- eraseText: 5
+- inputText: ${MIN}
+- tapOn:
+    id: 'android:id/am_pm_spinner'
+- tapOn: ${AMPM}
+- tapOn: 'OK'

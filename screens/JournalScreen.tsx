@@ -469,15 +469,11 @@ export default function JournalScreen() {
               ) : (
                 appointments.map((appointment) => (
                   <View key={appointment.id} style={styles.medRow}>
-                    <Text style={styles.medName}>{appointment.title}</Text>
+                    <Text style={styles.medName}>
+                      {appointment.appointment.title}
+                    </Text>
                     <Text style={styles.medDosage}>
-                      {new Date(appointment.scheduledAt).toLocaleTimeString(
-                        'en-US',
-                        {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        },
-                      )}
+                      {formatTimeOfDay(appointment.timeOfDay)}
                     </Text>
                   </View>
                 ))

@@ -26,7 +26,7 @@ Five screens, all wired to the gateway via Apollo Client:
 | Profile      | Identity card, ALSFRS-R trend chart, per-domain function bars, physician contact              |
 | Journal      | Week calendar strip with per-day feeling dots, composed day view, "How was today?" entry form |
 | Medications  | Per-day doses with mark-taken/untake                                                          |
-| Appointments | List + a nested stack screen for creating one                                                 |
+| Appointments | Upcoming visits and a sheet to add or edit a one-off (series open read-only)                  |
 
 Navigation is a 4-item bottom tab bar, with a native stack nested inside the Appointments tab.
 
