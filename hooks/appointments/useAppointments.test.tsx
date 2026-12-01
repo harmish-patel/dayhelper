@@ -45,6 +45,9 @@ function visit(id: string, date: string) {
       id: 'a1',
       title: 'Neurology follow-up',
       notes: null,
+      scheduleFrom: date,
+      startDate: date,
+      visitsRemaining: null,
       repeat: null,
     },
   };

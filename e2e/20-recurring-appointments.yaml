@@ -1,0 +1,101 @@
+# Story alsli-lite-docs#20: recurring appointments.
+# Smoke part only: sign in, open the Appointments tab, add "QA Weekly PT" (next Tuesday, 2:00 PM, weekly
+# on Tuesday, ending eight weeks later), read the live line above the title, save, and see the Upcoming
+# card with "Recurring", "NEXT OCCURRENCE" and "Weekly on Tue · until <date>".
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/20-recurring-appointments.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- runScript: subflows/recurring-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'Appointment title'
+- inputText: 'QA Weekly PT'
+- hideKeyboard
+
+# Date: the sheet opens on today. The picker opens on today's month.
+- tapOn: ${output.todayShort}
+- runFlow:
+    when:
+      true: ${output.tueMonths >= 1}
+    commands:
+      - tapOn: 'Next month'
+- tapOn: ${output.tueCell}
+- tapOn: 'OK'
+
+# Time: 2:00 PM.
+- tapOn: '9:00 AM'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '2'
+      MIN: '00'
+      AMPM: 'PM'
+
+# Repeat weekly (the date's weekday, Tuesday, is selected), ending on a date eight weeks later.
+- tapOn: 'Repeat Weekly'
+- scrollUntilVisible:
+    element: 'Ends On'
+- tapOn: 'Ends On'
+- tapOn: ${output.endDefault}
+- runFlow:
+    when:
+      true: ${output.endMonths >= 1}
+    commands:
+      - tapOn: 'Next month'
+- runFlow:
+    when:
+      true: ${output.endMonths >= 2}
+    commands:
+      - tapOn: 'Next month'
+- tapOn: ${output.endCell}
+- tapOn: 'OK'
+
+# The live line above the title says when the series starts and until when.
+- scrollUntilVisible:
+    element: 'Starts .*: weekly on Tuesday until ${output.endShort}.'
+    direction: UP
+- takeScreenshot: 20-live-line
+
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Weekly on Tue · until ${output.endShort}'
+- assertVisible: 'Recurring'
+- assertVisible: 'NEXT OCCURRENCE'
+- takeScreenshot: 20-weekly-card

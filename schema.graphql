@@ -12,6 +12,15 @@ type Appointment {
   timeOfDay: String!
   title: String!
   updatedAt: DateTime!
+  visitsRemaining(today: Date!): Int
+}
+
+type AppointmentChangePreview {
+  backfillFrom: Date
+  firstChangedDate: Date
+  nextOccurrence: Date
+  prepNotesMoves: [PrepNotesMove!]!
+  today: PlannedOccurrence
 }
 
 type AppointmentDaySummary {
@@ -386,8 +395,17 @@ type PlannedOccurrence {
   timeOfDay: String!
 }
 
+type PrepNotesMove {
+  fromDate: Date!
+  toDate: Date
+}
+
 type Query {
   appointmentDaySummary(date: Date!): AppointmentDaySummary!
+  appointmentOccurrencesInRange(
+    from: Date!
+    to: Date!
+  ): [AppointmentOccurrence!]!
   appointments: [Appointment!]!
   appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
   careRoutineDaySummary(date: Date!): CareRoutineDaySummary!
@@ -407,6 +425,11 @@ type Query {
   medicationsForDate(date: Date!): [MedicationForDate!]!
   myPatient: Patient
   pastAppointmentOccurrences(today: Date!): [AppointmentOccurrence!]!
+  previewAppointmentChange(
+    id: ID
+    input: AppointmentInput!
+    today: Date!
+  ): AppointmentChangePreview!
   previewCareRoutineChange(
     id: ID
     input: CareRoutineInput!
