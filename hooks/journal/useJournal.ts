@@ -16,7 +16,8 @@ import {
 
 export type Feeling = 'GOOD' | 'MODERATE' | 'DIFFICULT';
 
-// The week strip's entries (one feeling per day) for `from`..`to`, "YYYY-MM-DD".
+// The week strip's three reads for `from`..`to`, "YYYY-MM-DD": the reflections (one feeling per
+// day), and the dates that have a visit or a care routine. One operation, so one error.
 export function useJournalWeekStrip(from: string, to: string, skip: boolean) {
   const { data, error, refetch } = useQuery(GET_CALENDAR_STRIP, {
     variables: { from, to },
@@ -24,6 +25,8 @@ export function useJournalWeekStrip(from: string, to: string, skip: boolean) {
   });
   return {
     entries: data?.calendarStrip ?? [],
+    visitDates: (data?.stripVisits ?? []).map((visit) => visit.date),
+    routineDates: (data?.stripRoutines ?? []).map((routine) => routine.date),
     error,
     refetch: async () => {
       await refetch();

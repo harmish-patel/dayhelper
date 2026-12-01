@@ -505,6 +505,8 @@ export type JournalScreen_CalendarStripQueryVariables = Exact<{
 
 export type JournalScreen_CalendarStripQuery = {
   calendarStrip: Array<{ entryDate: string; overallFeeling: OverallFeeling }>;
+  stripVisits: Array<{ id: string; date: string }>;
+  stripRoutines: Array<{ id: string; date: string }>;
 };
 
 export type JournalScreen_DayViewQueryVariables = Exact<{
@@ -2854,6 +2856,66 @@ export const JournalScreen_CalendarStripDocument = {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'overallFeeling' },
                 },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'stripVisits' },
+            name: { kind: 'Name', value: 'appointmentOccurrencesInRange' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'from' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'from' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'to' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'to' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'stripRoutines' },
+            name: { kind: 'Name', value: 'careRoutineOccurrencesInRange' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'from' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'from' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'to' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'to' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
               ],
             },
           },
