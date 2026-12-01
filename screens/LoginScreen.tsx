@@ -2,12 +2,25 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
+  View,
 } from 'react-native';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
+
 import { useSession } from '../context/SessionContext';
+import { colors, fonts, labelText, radii } from '../ui';
+
+// The gateway answered and refused the sign-in, as opposed to no answer at all (offline,
+// timeout), which gets its own message.
+function loginErrorMessage(err: unknown): string {
+  return CombinedGraphQLErrors.is(err)
+    ? 'Invalid username or password'
+    : 'Could not reach the server. Check your connection and try again.';
+}
 
 export default function LoginScreen() {
   const { login } = useSession();
@@ -22,7 +35,7 @@ export default function LoginScreen() {
     try {
       await login(username, password);
     } catch (err) {
-      setError('Invalid username or password');
+      setError(loginErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -30,6 +43,10 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <View style={styles.brand}>
+        <Ionicons name="heart-outline" size={24} color={colors.primary} />
+        <Text style={styles.brandText}>ALSLI</Text>
+      </View>
       <Text style={styles.heading}>Welcome back</Text>
       <Text style={styles.subheading}>Sign in to your care dashboard</Text>
       <Text style={styles.label}>USERNAME</Text>
@@ -50,17 +67,18 @@ export default function LoginScreen() {
         accessibilityLabel="Password"
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <TouchableOpacity
+      <Pressable
         style={styles.button}
         onPress={handleSubmit}
         disabled={submitting}
+        accessibilityRole="button"
       >
         {submitting ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={colors.primaryForeground} />
         ) : (
-          <Text style={styles.buttonText}>Sign in</Text>
+          <Text style={styles.buttonText}>Sign in →</Text>
         )}
-      </TouchableOpacity>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -68,50 +86,55 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#f2ede4',
+    backgroundColor: colors.background,
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: 20,
+  },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandText: {
+    fontFamily: fonts.serif,
+    fontSize: 18,
+    color: colors.foreground,
   },
   heading: {
-    fontSize: 28,
-    fontWeight: '700',
-    marginBottom: 4,
+    fontFamily: fonts.serif,
+    fontSize: 30,
+    color: colors.foreground,
+    marginTop: 32,
   },
   subheading: {
+    fontFamily: fonts.sans,
     fontSize: 14,
-    color: '#666',
-    marginBottom: 24,
+    color: colors.mutedForeground,
+    marginTop: 8,
+    marginBottom: 16,
   },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#888',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-    marginTop: 16,
-  },
+  label: { ...labelText, marginBottom: 8, marginTop: 16 },
   input: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontFamily: fonts.sans,
     fontSize: 16,
+    color: colors.foreground,
   },
   error: {
-    color: '#b3261e',
-    marginTop: 12,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.destructive,
+    marginTop: 16,
   },
   button: {
-    backgroundColor: '#2f5865',
-    borderRadius: 8,
+    backgroundColor: colors.primary,
+    borderRadius: radii.lg,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: 32,
   },
   buttonText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: colors.primaryForeground,
+    fontFamily: fonts.sansMedium,
     fontSize: 16,
   },
 });
