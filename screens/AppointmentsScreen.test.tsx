@@ -488,6 +488,30 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByDisplayValue('Neurology follow-up')).toBeOnTheScreen();
   });
 
+  it('criterion 7: Edit on the second card opens the edit sheet for that appointment', async () => {
+    await renderScreen([upcoming([NEUROLOGY, PHYSICAL_THERAPY])]);
+    await screen.findByText('Physical Therapy');
+
+    const editButtons = screen.getAllByText('Edit');
+    expect(editButtons).toHaveLength(2);
+    await fireEvent.press(editButtons[1]);
+
+    expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Physical Therapy')).toBeOnTheScreen();
+    expect(
+      screen.queryByDisplayValue('Neurology follow-up'),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('criterion 7: Prep notes on the second card opens the sheet for that appointment', async () => {
+    await renderScreen([upcoming([NEUROLOGY, PHYSICAL_THERAPY])]);
+    await screen.findByText('Physical Therapy');
+
+    await fireEvent.press(screen.getAllByText('Prep notes')[1]);
+
+    expect(screen.getByDisplayValue('Physical Therapy')).toBeOnTheScreen();
+  });
+
   it('criterion 8: Past appointments lists the past visits as the server gives them, newest first', async () => {
     await renderScreen(
       [upcoming([NEUROLOGY])],
