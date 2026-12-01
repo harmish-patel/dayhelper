@@ -22,6 +22,7 @@ import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
 import { computeTrendPerMonth } from '../utils/assessmentTrend';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
+import AlsfrsCheckinSheet from './AlsfrsCheckinSheet';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
@@ -89,6 +90,7 @@ function drawProfileCard(
 function drawChartCard(
   assessments: Assessment[],
   trendPerMonth: number | null,
+  onUpdateAfterVisit: () => void,
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 32;
@@ -141,6 +143,15 @@ function drawChartCard(
         18-month trajectory — current score:{' '}
         <Text style={styles.chartSubtitleBold}>{latestScore}/48</Text>
       </Text>
+
+      <TouchableOpacity
+        style={styles.updateButton}
+        onPress={onUpdateAfterVisit}
+        accessibilityRole="button"
+      >
+        <Ionicons name="clipboard-outline" size={14} color="#fff" />
+        <Text style={styles.updateButtonText}>Update after visit</Text>
+      </TouchableOpacity>
 
       <LineChart
         data={scoreData}
@@ -251,6 +262,9 @@ export default function ProfileScreen() {
   const { patientId } = useSession();
   const { data, loading, error, refetch } = useProfile(!patientId);
   const [refreshing, setRefreshing] = useState(false);
+  // `sheetKey` changes on every open, so the sheet starts from the newest entry each time.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetKey, setSheetKey] = useState(0);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -305,10 +319,19 @@ export default function ProfileScreen() {
       >
         {drawProfileCard(patient, initials, nextVisitLabel)}
         {functionalAssessments.length > 0 &&
-          drawChartCard(functionalAssessments, trendPerMonth)}
+          drawChartCard(functionalAssessments, trendPerMonth, () => {
+            setSheetKey((k) => k + 1);
+            setSheetOpen(true);
+          })}
         {latestAssessment && drawFunctionCard(latestAssessment)}
         {drawContactCard(patient)}
       </ScrollView>
+      <AlsfrsCheckinSheet
+        key={sheetKey}
+        visible={sheetOpen}
+        latest={latestAssessment ?? null}
+        onClose={() => setSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -367,6 +390,18 @@ const styles = StyleSheet.create({
   trendText: { fontSize: 12, fontWeight: '700', color: '#c0392b' },
   chartSubtitle: { fontSize: 13, color: '#666', marginBottom: 12 },
   chartSubtitleBold: { fontWeight: '700', color: '#333' },
+  updateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: '#2f5865',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  updateButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   chartCaption: { fontSize: 11, color: '#999', marginTop: 8 },
   axisText: { fontSize: 10, color: '#999' },
 

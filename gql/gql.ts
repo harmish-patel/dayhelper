@@ -17,6 +17,8 @@ type Documents = {
   '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n': typeof types.RestoreSessionDocument;
   '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n': typeof types.GetPatientDocument;
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n': typeof types.LoginDocument;
+  '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n': typeof types.AlsfrsVisitsDocument;
+  '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.CreateFunctionalAssessmentDocument;
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n': typeof types.CreateAppointmentDocument;
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n': typeof types.LogAppointmentOutcomeDocument;
   '\n  mutation SetAppointmentPrepNotes($occurrenceId: ID!, $prepNotes: String) {\n    setAppointmentPrepNotes(\n      occurrenceId: $occurrenceId\n      prepNotes: $prepNotes\n    ) {\n      id\n      prepNotes\n    }\n  }\n': typeof types.SetAppointmentPrepNotesDocument;
@@ -55,6 +57,10 @@ const documents: Documents = {
     types.GetPatientDocument,
   '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n':
     types.LoginDocument,
+  '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n':
+    types.AlsfrsVisitsDocument,
+  '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n':
+    types.CreateFunctionalAssessmentDocument,
   '\n  mutation CreateAppointment($today: Date!, $input: AppointmentInput!) {\n    createAppointment(today: $today, input: $input) {\n      id\n      title\n      notes\n      scheduleFrom\n      timeOfDay\n      providerName\n      location\n      modality\n    }\n  }\n':
     types.CreateAppointmentDocument,
   '\n  mutation LogAppointmentOutcome(\n    $occurrenceId: ID!\n    $today: Date!\n    $outcome: VisitOutcome\n    $visitSummary: String\n  ) {\n    logAppointmentOutcome(\n      occurrenceId: $occurrenceId\n      today: $today\n      outcome: $outcome\n      visitSummary: $visitSummary\n    ) {\n      id\n      outcome\n      visitSummary\n      logged\n    }\n  }\n':
@@ -149,6 +155,18 @@ export function graphql(
 export function graphql(
   source: '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n',
 ): (typeof documents)['\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n',
+): (typeof documents)['\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n',
+): (typeof documents)['\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
