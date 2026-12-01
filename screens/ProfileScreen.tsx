@@ -294,7 +294,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
       <View style={[styles.card, styles.contactCard, styles.contactEmpty]}>
         <View style={styles.contactInfo}>
           <View style={styles.contactIcon}>
-            <Ionicons name="medkit-outline" size={18} color="#2f5865" />
+            <Ionicons name="medkit-outline" size={18} color={colors.primary} />
           </View>
           <View style={styles.contactText}>
             <Text style={styles.contactName}>
@@ -310,7 +310,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
           onPress={onEdit}
           accessibilityRole="button"
         >
-          <Ionicons name="add" size={14} color="#2f5865" />
+          <Ionicons name="add" size={14} color={colors.primary} />
           <Text style={styles.callButtonText}>Add care team</Text>
         </TouchableOpacity>
       </View>
@@ -322,7 +322,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
     <View style={[styles.card, styles.contactCard]}>
       <View style={styles.contactInfo}>
         <View style={styles.contactIcon}>
-          <Ionicons name="medkit-outline" size={18} color="#2f5865" />
+          <Ionicons name="medkit-outline" size={18} color={colors.primary} />
         </View>
         <View>
           <Text style={styles.contactName}>
@@ -340,7 +340,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
           onPress={() => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
           accessibilityRole="button"
         >
-          <Ionicons name="call-outline" size={14} color="#2f5865" />
+          <Ionicons name="call-outline" size={14} color={colors.primary} />
           <Text style={styles.callButtonText}>{phone}</Text>
         </TouchableOpacity>
       ) : (
@@ -508,6 +508,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
+    minHeight: 44,
     paddingVertical: 4,
     paddingHorizontal: 10,
     marginTop: 8,
@@ -637,8 +638,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ddd',
     borderRadius: 8,
+    minHeight: 44,
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  callButtonText: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
+  callButtonText: { fontSize: 13, fontWeight: '600', color: colors.primary },
 });

@@ -111,6 +111,7 @@ export default function PatientProfileSheet({
     key: K,
     value: PatientProfileForm[K],
   ) {
+    setError(null);
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -120,6 +121,7 @@ export default function PatientProfileSheet({
   }
 
   function chooseMonth(month: string) {
+    setError(null);
     setForm((prev) => ({
       ...prev,
       diagnosisMonth: month,
@@ -129,6 +131,7 @@ export default function PatientProfileSheet({
   }
 
   function chooseYear(year: string) {
+    setError(null);
     setForm((prev) => {
       const month = prev.diagnosisMonth ?? '01';
       const clamped =
@@ -431,7 +434,11 @@ export default function PatientProfileSheet({
       </View>
 
       {error && (
-        <Text style={styles.error} accessibilityRole="alert">
+        <Text
+          style={styles.error}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       )}

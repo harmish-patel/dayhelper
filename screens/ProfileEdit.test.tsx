@@ -389,4 +389,18 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     ).toBeOnTheScreen();
     expect(field('Full name').props.value).toBe('Margaret Q Chen');
   });
+
+  it('criterion 12: editing a field clears the save error', async () => {
+    await renderScreen({ network: true });
+    await openSheet();
+    await fireEvent.changeText(field('Full name'), 'Margaret Q Chen');
+    await save();
+    await screen.findByText('Could not save your profile. Try again.');
+
+    await fireEvent.changeText(field('Full name'), 'Margaret Chen');
+
+    expect(
+      screen.queryByText('Could not save your profile. Try again.'),
+    ).not.toBeOnTheScreen();
+  });
 });
