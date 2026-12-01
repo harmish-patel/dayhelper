@@ -287,7 +287,7 @@ type Mutation {
   deleteAppointment(id: ID!): Boolean!
   deleteCareRoutine(id: ID!): Boolean!
   deleteFunctionalAssessment(id: ID!): Boolean!
-  deleteMedication(id: ID!): Boolean!
+  deleteMedication(id: ID!, today: Date!): Boolean!
   endCareRoutine(id: ID!, today: Date!): CareRoutine!
   endMedication(id: ID!, today: Date!): Medication!
   logAppointmentOutcome(

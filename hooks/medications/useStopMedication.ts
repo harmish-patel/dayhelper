@@ -54,13 +54,9 @@ export function useStopMedication() {
       cache.evict({ fieldName: 'medicationsForDate' });
     };
     try {
-      if (removing) await remove({ variables: { id }, update });
-      else {
-        await end({
-          variables: { id, today: toISODateString(new Date()) },
-          update,
-        });
-      }
+      const today = toISODateString(new Date());
+      if (removing) await remove({ variables: { id, today }, update });
+      else await end({ variables: { id, today }, update });
     } catch (err) {
       if (!isNotFound(err)) throw err;
       update(client.cache);

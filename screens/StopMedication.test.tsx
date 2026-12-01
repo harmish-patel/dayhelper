@@ -72,7 +72,7 @@ const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
 
 let listed: (typeof MELATONIN)[];
 let ended: { id: string; today: string }[];
-let deleted: string[];
+let deleted: { id: string; today: string }[];
 let writeFails: boolean;
 let alertSpy: jest.SpyInstance;
 
@@ -111,9 +111,9 @@ function client() {
     },
     {
       request: { query: DELETE_MEDICATION_MUTATION, variables: anyVariables },
-      result: ({ id }: { id: string }) => {
+      result: ({ id, today }: { id: string; today: string }) => {
         if (writeFails) return { errors: [new GraphQLError('Unavailable')] };
-        deleted.push(id);
+        deleted.push({ id, today });
         listed = listed.filter((m) => m.id !== id);
         return { data: { deleteMedication: true } };
       },
@@ -239,7 +239,12 @@ describe('discontinue or remove a medication (issue #8)', () => {
     );
     await pressDialog('Remove');
 
-    await waitFor(() => expect(deleted).toEqual(['m9']));
+    // Issue #38 criterion 3: Remove sends today with the id, so the service can refuse past days.
+    await waitFor(() =>
+      expect(deleted).toEqual([
+        { id: 'm9', today: toISODateString(new Date()) },
+      ]),
+    );
     expect(ended).toHaveLength(0);
     await waitFor(() =>
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
