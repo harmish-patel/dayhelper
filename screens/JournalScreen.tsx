@@ -498,6 +498,7 @@ export default function JournalScreen() {
                 alsfrs.open({
                   id: visit.id,
                   date: selectedISO,
+                  providerName: visit.providerName,
                   appointment: visit.appointment,
                 })
               }

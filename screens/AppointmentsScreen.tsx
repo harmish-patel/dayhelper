@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -443,6 +443,15 @@ export default function AppointmentsScreen() {
     setOutcomeSheet((prev) => (prev ? { ...prev, open: false } : prev));
 
   const alsfrs = useVisitAlsfrsCheckin();
+  // "Update ALSFRS-R" in the outcome sheet: the ALSFRS-R sheet opens only after the outcome sheet
+  // has slid away, because a second Modal opened while the first is still showing may not present
+  // on iOS.
+  const pendingAlsfrs = useRef<LoggableVisit | null>(null);
+  function openPendingAlsfrs() {
+    const visit = pendingAlsfrs.current;
+    pendingAlsfrs.current = null;
+    if (visit) alsfrs.open(visit);
+  }
 
   function openJournalOn(date: string) {
     showJournalDate(date);
@@ -633,7 +642,10 @@ export default function AppointmentsScreen() {
           visible={outcomeSheet.open}
           visit={outcomeSheet.visit}
           onClose={closeOutcomeSheet}
-          onUpdateAlsfrs={alsfrs.open}
+          onUpdateAlsfrs={(visit) => {
+            pendingAlsfrs.current = visit;
+          }}
+          onDismissed={openPendingAlsfrs}
         />
       ) : null}
       {alsfrs.sheet}

@@ -61,6 +61,8 @@ type Props = {
   onClose: () => void;
   // Called after the visit is saved from "Update ALSFRS-R" in the box under the summary.
   onUpdateAlsfrs: (visit: LoggableVisit) => void;
+  // Called once the sheet has slid away, so the caller can open another sheet then.
+  onDismissed?: () => void;
 };
 
 // "Update visit summary": logs the outcome and summary of one visit from the Appointments tab. The
@@ -72,6 +74,7 @@ export default function VisitOutcomeSheet({
   visit,
   onClose,
   onUpdateAlsfrs,
+  onDismissed,
 }: Props) {
   const { logVisitOutcome, saving } = useLogVisitOutcome();
   // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
@@ -125,6 +128,7 @@ export default function VisitOutcomeSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
+      onDismissed={onDismissed}
       eyebrow="COMPLETED VISIT RECORD"
       title="Update visit summary"
       footer={

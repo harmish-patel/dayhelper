@@ -113,6 +113,8 @@ type Props = {
   // not offer it (a cancelled visit).
   visit?: AlsfrsVisit;
   onClose: () => void;
+  // Called once the sheet has slid away.
+  onDismissed?: () => void;
 };
 
 const CURRENT = 'current';
@@ -127,6 +129,7 @@ export default function AlsfrsCheckinSheet({
   edit,
   visit,
   onClose,
+  onDismissed,
 }: Props) {
   const entry = edit?.entry ?? null;
   // What the summary and the "Prev" values compare with.
@@ -308,6 +311,7 @@ export default function AlsfrsCheckinSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
+      onDismissed={onDismissed}
       eyebrow="ALSFRS-R POST-VISIT CHECK-IN"
       title={
         entry ? 'Edit visit ALSFRS-R scores' : 'Update scores after a visit'

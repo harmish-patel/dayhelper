@@ -552,6 +552,7 @@ export type JournalScreen_DayViewQuery = {
     appointments: Array<{
       id: string;
       timeOfDay: string;
+      providerName: string;
       outcome: VisitOutcome | null;
       visitSummary: string | null;
       logged: boolean;
@@ -3108,6 +3109,10 @@ export const JournalScreen_DayViewDocument = {
                       {
                         kind: 'Field',
                         name: { kind: 'Name', value: 'timeOfDay' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'providerName' },
                       },
                       {
                         kind: 'Field',

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -48,5 +54,29 @@ describe('BottomSheet', () => {
     const onClose = await renderSheet(true);
     await fireEvent.press(target());
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onDismissed only after the closing slide has finished', async () => {
+    const onDismissed = jest.fn();
+    const sheet = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <BottomSheet
+          visible={visible}
+          onClose={jest.fn()}
+          onDismissed={onDismissed}
+          eyebrow="CARE CALENDAR"
+          title="New appointment"
+        >
+          <Text>Body</Text>
+        </BottomSheet>
+      </SafeAreaProvider>
+    );
+    const { rerender } = await render(sheet(true));
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    await act(async () => rerender(sheet(false)));
+
+    await waitFor(() => expect(onDismissed).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Body')).not.toBeOnTheScreen();
   });
 });

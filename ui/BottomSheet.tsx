@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -25,6 +25,8 @@ type Props = {
   children: ReactNode;
   // Pinned below the body, e.g. Cancel and Save buttons.
   footer?: ReactNode;
+  // Called once the closing animation has finished and the sheet is gone from the screen.
+  onDismissed?: () => void;
 };
 
 const SLIDE_MS = 250;
@@ -38,6 +40,7 @@ export default function BottomSheet({
   title,
   children,
   footer,
+  onDismissed,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -47,6 +50,11 @@ export default function BottomSheet({
   // Opening: mount in the same render (the documented way to adjust state to a prop), then the
   // effect below runs the slide-in.
   if (visible && !mounted) setMounted(true);
+
+  const onDismissedRef = useRef(onDismissed);
+  useEffect(() => {
+    onDismissedRef.current = onDismissed;
+  });
 
   useEffect(() => {
     if (visible) {
@@ -61,7 +69,10 @@ export default function BottomSheet({
         duration: SLIDE_MS,
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (finished) setMounted(false);
+        if (finished) {
+          setMounted(false);
+          onDismissedRef.current?.();
+        }
       });
     }
   }, [visible, progress]);

@@ -86,6 +86,7 @@ function journalDay(visitSummary: string | null, outcome: string | null) {
           appointments: [
             {
               __typename: 'AppointmentOccurrence',
+              providerName: 'Dr. Test',
               id: 'v1',
               timeOfDay: '10:00',
               outcome,

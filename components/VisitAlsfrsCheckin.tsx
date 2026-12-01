@@ -34,9 +34,11 @@ type Request = { key: number; open: boolean; visit: AlsfrsVisit };
 function Sheet({
   request,
   onClose,
+  onDismissed,
 }: {
   request: Request;
   onClose: () => void;
+  onDismissed: () => void;
 }) {
   const { latest, loading } = useLatestAlsfrs();
   // The sheet starts from the newest entry when it mounts, so it waits for that read.
@@ -48,6 +50,7 @@ function Sheet({
       latest={latest}
       visit={request.visit}
       onClose={onClose}
+      onDismissed={onDismissed}
     />
   );
 }
@@ -72,10 +75,22 @@ export function useVisitAlsfrsCheckin(): {
     () => setRequest((prev) => (prev ? { ...prev, open: false } : prev)),
     [],
   );
+  // Once the sheet has slid away it is unmounted, so its LatestAlsfrs read stops refetching on
+  // later saves. A newer request (a different key) is left alone.
+  const dismissed = useCallback(
+    (key: number) =>
+      setRequest((prev) => (prev && prev.key === key ? null : prev)),
+    [],
+  );
   return {
     open,
     sheet: request ? (
-      <Sheet key={request.key} request={request} onClose={close} />
+      <Sheet
+        key={request.key}
+        request={request}
+        onClose={close}
+        onDismissed={() => dismissed(request.key)}
+      />
     ) : null,
   };
 }

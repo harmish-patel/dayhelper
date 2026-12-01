@@ -48,6 +48,7 @@ export const GET_DAY_VIEW = graphql(`
       appointments {
         id
         timeOfDay
+        providerName
         outcome
         visitSummary
         logged

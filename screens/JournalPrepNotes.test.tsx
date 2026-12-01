@@ -75,6 +75,7 @@ function dayMock(date: string, stored: Stored, seriesNotes: string | null) {
           appointments: [
             {
               __typename: 'AppointmentOccurrence',
+              providerName: 'Dr. Test',
               id: 'v1',
               timeOfDay: '10:00',
               outcome: null,
