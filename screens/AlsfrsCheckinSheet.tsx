@@ -16,6 +16,7 @@ import DateTimePicker, {
 import {
   FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH,
   functionalAssessmentTotal,
+  FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
 } from '@alsli-lite/shared/dist/alsfrs/assessment';
 
 import { useAlsfrsVisits } from '../hooks/alsfrs/useAlsfrsVisits';
@@ -95,7 +96,11 @@ export default function AlsfrsCheckinSheet({
   onClose,
 }: Props) {
   const today = toISODateString(new Date());
-  const { visits } = useAlsfrsVisits(today, !visible);
+  // Stay enabled after the first open: `visible` turns false during the slide-out and the list
+  // must not vanish then.
+  const [opened, setOpened] = useState(visible);
+  if (visible && !opened) setOpened(true);
+  const { visits } = useAlsfrsVisits(today, !opened);
   const { create, saving } = useCreateFunctionalAssessment();
   const savingRef = useRef(false);
 
@@ -285,6 +290,7 @@ export default function AlsfrsCheckinSheet({
             style={styles.input}
             value={customLabel}
             onChangeText={setCustomLabel}
+            maxLength={FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH}
             placeholder="e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu"
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Clinic or provider label"

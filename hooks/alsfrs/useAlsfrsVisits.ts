@@ -1,6 +1,9 @@
 import { useQuery } from '@apollo/client/react';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { alsfrsVisitChoices } from '@alsli-lite/shared/dist/alsfrs/assessment';
+import {
+  alsfrsVisitChoices,
+  FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
+} from '@alsli-lite/shared/dist/alsfrs/assessment';
 
 import type { VisitOutcome } from '../../gql/graphql';
 import { ALSFRS_VISITS_QUERY } from './alsfrsOperations';
@@ -32,17 +35,26 @@ export function useAlsfrsVisits(today: string, skip = false) {
     // Read again on every open: an appointment added since the last one must be offered.
     fetchPolicy: 'cache-and-network',
   });
-  const all = [...(data?.todayVisits ?? []), ...(data?.pastVisits ?? [])].map(
-    (visit) => ({
-      title: visit.appointment.title,
-      date: visit.date,
-      timeOfDay: visit.timeOfDay,
-      outcome: visit.outcome ? SHARED_OUTCOME[visit.outcome] : null,
-      key: visit.id,
-      appointmentId: visit.appointment.id,
-      label: `${visit.appointment.title} · ${visit.providerName}`,
-    }),
+  // A visit logged today is in both lists: keep it once.
+  const seen = new Set<string>();
+  const raw = [
+    ...(data?.todayVisits ?? []),
+    ...(data?.pastVisits ?? []),
+  ].filter((visit) =>
+    seen.has(visit.id) ? false : (seen.add(visit.id), true),
   );
+  const all = raw.map((visit) => ({
+    title: visit.appointment.title,
+    date: visit.date,
+    timeOfDay: visit.timeOfDay,
+    outcome: visit.outcome ? SHARED_OUTCOME[visit.outcome] : null,
+    key: visit.id,
+    appointmentId: visit.appointment.id,
+    label: `${visit.appointment.title} · ${visit.providerName}`.slice(
+      0,
+      FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
+    ),
+  }));
   const visits: AlsfrsVisit[] = alsfrsVisitChoices(all, today).map((v) => ({
     key: v.key,
     date: v.date,

@@ -121,12 +121,16 @@ async function renderScreen(
     assessments?: ReturnType<typeof entry>[];
     sent?: Sent[];
     mutationResult?: 'ok' | 'duplicate' | 'network';
+    todayVisits?: typeof TODAY_VISITS;
+    pastVisits?: typeof PAST_VISITS;
   } = {},
 ) {
   const {
     assessments = [entry(LATEST_DATE, 6)],
     sent = [],
     mutationResult = 'ok',
+    todayVisits = TODAY_VISITS,
+    pastVisits = PAST_VISITS,
   } = options;
   const mocks = [
     {
@@ -143,7 +147,7 @@ async function renderScreen(
     {
       request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
       result: () => ({
-        data: { todayVisits: TODAY_VISITS, pastVisits: PAST_VISITS },
+        data: { todayVisits, pastVisits },
       }),
       maxUsageCount: FOREVER,
     },
@@ -408,5 +412,66 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
       await screen.findByText('Could not save these scores. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Update scores after a visit')).toBeOnTheScreen();
+  });
+
+  it('criterion 3: a visit logged today with an outcome is listed once', async () => {
+    const logged = visit('v9', 'Logged Today', TODAY, 'ATTENDED');
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderScreen({ todayVisits: [logged], pastVisits: [logged] });
+    await openSheet();
+    await screen.findByText(/Logged Today/);
+    await fireEvent.press(await screen.findByLabelText('Clinic visit'));
+    expect(screen.getAllByText(/Logged Today/)).toHaveLength(2); // the field and one list row
+    expect(
+      errors.mock.calls.some((c) => String(c[0]).includes('same key')),
+    ).toBe(false);
+    errors.mockRestore();
+  });
+
+  it('criterion 8: saving with "Other clinic visit" sends the typed label and no visit link', async () => {
+    const sent: Sent[] = [];
+    await renderScreen({ sent });
+    await openSheet();
+    await screen.findByText(/QA ALSFRS visit/);
+    await fireEvent.press(await screen.findByLabelText('Clinic visit'));
+    await fireEvent.press(
+      await screen.findByText('Other clinic visit / after-visit summary'),
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText('Clinic or provider label'),
+      'Private Neurology',
+    );
+    await fireEvent.press(screen.getByText('Save post-visit scores'));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].input).toMatchObject({
+      assessmentDate: TODAY,
+      visitLabel: 'Private Neurology',
+      appointmentId: null,
+      appointmentDate: null,
+    });
+  });
+
+  it('criterion 5: the label field stops at 200 characters', async () => {
+    await renderScreen();
+    await openSheet();
+    await screen.findByText(/QA ALSFRS visit/);
+    await fireEvent.press(await screen.findByLabelText('Clinic visit'));
+    await fireEvent.press(
+      await screen.findByText('Other clinic visit / after-visit summary'),
+    );
+    expect(
+      screen.getByLabelText('Clinic or provider label').props.maxLength,
+    ).toBe(200);
+  });
+
+  it('criterion 8: a visit label over 200 characters is cut and still saves', async () => {
+    const sent: Sent[] = [];
+    const long = visit('v8', 'T'.repeat(250), TODAY, null);
+    await renderScreen({ sent, todayVisits: [long], pastVisits: [] });
+    await openSheet();
+    await screen.findByText(/TTTT/);
+    await fireEvent.press(screen.getByText('Save post-visit scores'));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect((sent[0].input.visitLabel as string).length).toBe(200);
   });
 });

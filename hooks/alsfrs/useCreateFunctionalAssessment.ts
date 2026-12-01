@@ -2,7 +2,10 @@ import { useCallback } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { normalizeFunctionalAssessmentInput } from '@alsli-lite/shared/dist/alsfrs/assessment';
+import {
+  FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
+  normalizeFunctionalAssessmentInput,
+} from '@alsli-lite/shared/dist/alsfrs/assessment';
 
 import { CREATE_FUNCTIONAL_ASSESSMENT_MUTATION } from './alsfrsOperations';
 
@@ -45,7 +48,13 @@ export function useCreateFunctionalAssessment() {
     async (entry: NewAssessment): Promise<CreateAssessmentResult> => {
       let input;
       try {
-        input = normalizeFunctionalAssessmentInput(entry);
+        // A label over the cap could never be saved, so it is cut to fit.
+        input = normalizeFunctionalAssessmentInput({
+          ...entry,
+          visitLabel: entry.visitLabel
+            .trim()
+            .slice(0, FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH),
+        });
       } catch {
         return 'failed';
       }
