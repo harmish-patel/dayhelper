@@ -2,7 +2,12 @@ import type {
   MedicationInput,
   PreviewMedicationChangeQuery,
 } from '../../gql/graphql';
-import { formatDate, formatTimeOfDay } from '../../utils/date';
+import {
+  formatDate,
+  formatTimeOfDay,
+  parseDate,
+  toISODateString,
+} from '../../utils/date';
 
 type Preview = PreviewMedicationChangeQuery['previewMedicationChange'];
 type Planned = Preview['today'][number];
@@ -18,6 +23,11 @@ const WEEKDAY_DATE = {
   day: 'numeric',
 } as const;
 const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
+function removedLine(taken: number, removed: Planned[], date: string): string {
+  const gone = list(removed.map((row) => row.timeOfDay));
+  return `${taken} ${taken === 1 ? 'dose' : 'doses'} already taken today, so the new schedule starts tomorrow, ${date}. Today's ${gone} ${removed.length === 1 ? 'dose is' : 'doses are'} removed.`;
+}
+
 // The live line above the name: what saving now would do, from the server's dry run of the same
 // rule the save uses. Null until the dry run has answered.
 export function startLine(
@@ -88,8 +98,7 @@ export function editLine(
       return `Nothing changes today: the new dose and times start ${date}.`;
     }
     if (removed.length > 0) {
-      const n = kept.length;
-      return `${n} ${n === 1 ? 'dose' : 'doses'} already taken today, so the new schedule starts tomorrow, ${date}. Today's ${list(times(removed))} ${removed.length === 1 ? 'dose is' : 'doses are'} removed.`;
+      return removedLine(kept.length, removed, date);
     }
     const known = rows.map((row) => row.timeOfDay);
     const moved = input.scheduleTimes.filter((time) => !known.includes(time));
@@ -102,6 +111,22 @@ export function editLine(
     }
     const was = pinned.length > 0 ? pinned : kept;
     return `${list(times(was))} ${was.length === 1 ? 'was' : 'were'} already taken today, so ${list([...moved].sort())} ${moved.length === 1 ? 'starts' : 'start'} tomorrow, ${date}.`;
+  }
+
+  // Doses already taken today and the rest of today's doses go away: the new schedule starts
+  // tomorrow (today + 1), whether or not the server dates the first change as today.
+  if (
+    kept.length > 0 &&
+    removed.length > 0 &&
+    replaced.length + added.length === 0
+  ) {
+    const next = parseDate(today);
+    next.setDate(next.getDate() + 1);
+    return removedLine(
+      kept.length,
+      removed,
+      formatDate(toISODateString(next), WEEKDAY_DATE),
+    );
   }
 
   const parts: string[] = [];

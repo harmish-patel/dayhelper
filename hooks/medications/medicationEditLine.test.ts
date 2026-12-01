@@ -94,6 +94,30 @@ describe('editLine', () => {
     );
   });
 
+  it('criterion 6: same line when the server dates the first change as today', () => {
+    const input = {
+      ...ORIGINAL,
+      frequencyLabel: 'Once daily',
+      scheduleTimes: ['19:00'],
+    };
+    const line = editLine(
+      input,
+      ORIGINAL,
+      TODAY,
+      preview(
+        [
+          ['07:00', true, 'KEPT_LOGGED', '10 mg'],
+          ['13:00', true, 'KEPT_LOGGED', '10 mg'],
+          ['19:00', false, 'REMOVED', '10 mg'],
+        ],
+        TODAY,
+      ),
+    );
+    expect(line).toBe(
+      "2 doses already taken today, so the new schedule starts tomorrow, Mon, Nov 30. Today's 7:00 PM dose is removed.",
+    );
+  });
+
   it('criterion 7: doses added today next to a taken one', () => {
     const original = { ...ORIGINAL, scheduleTimes: ['09:00'] };
     const input = { ...original, scheduleTimes: ['09:00', '13:00', '21:00'] };

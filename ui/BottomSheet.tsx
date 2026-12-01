@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     marginTop: 2,
   },
-  body: { flexGrow: 0 },
+  body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },
   footer: {
     flexDirection: 'row',
