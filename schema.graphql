@@ -311,6 +311,10 @@ type Mutation {
     input: CareRoutineInput!
     today: Date!
   ): CareRoutine!
+  updateFunctionalAssessment(
+    id: ID!
+    input: FunctionalAssessmentInput!
+  ): FunctionalAssessment!
   updateMedication(id: ID!, input: MedicationInput!, today: Date!): Medication!
   updatePatient(input: UpdatePatientInput!): Patient!
 }

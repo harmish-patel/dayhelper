@@ -47,3 +47,30 @@ export const CREATE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
     }
   }
 `);
+
+export const UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
+  mutation UpdateFunctionalAssessment(
+    $id: ID!
+    $input: FunctionalAssessmentInput!
+  ) {
+    updateFunctionalAssessment(id: $id, input: $input) {
+      id
+      assessmentDate
+      bulbar
+      fineMotor
+      grossMotor
+      respiratory
+      total
+      visitLabel
+      appointmentId
+      appointmentDate
+      notes
+    }
+  }
+`);
+
+export const DELETE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
+  mutation DeleteFunctionalAssessment($id: ID!) {
+    deleteFunctionalAssessment(id: $id)
+  }
+`);

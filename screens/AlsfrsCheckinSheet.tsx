@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Platform,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
+  canRemoveFunctionalAssessment,
   FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH,
   functionalAssessmentTotal,
   FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
@@ -21,6 +23,8 @@ import {
 
 import { useAlsfrsVisits } from '../hooks/alsfrs/useAlsfrsVisits';
 import { useCreateFunctionalAssessment } from '../hooks/alsfrs/useCreateFunctionalAssessment';
+import { useDeleteFunctionalAssessment } from '../hooks/alsfrs/useDeleteFunctionalAssessment';
+import { useUpdateFunctionalAssessment } from '../hooks/alsfrs/useUpdateFunctionalAssessment';
 import { formatDate, parseDate, toISODateString } from '../utils/date';
 import {
   BottomSheet,
@@ -81,50 +85,102 @@ function signed(delta: number): string {
   return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
 }
 
+// An entry the sheet edits: everything it stores.
+export type EditableAssessment = LatestAssessment & {
+  id: string;
+  visitLabel: string;
+  appointmentId?: string | null;
+  appointmentDate?: string | null;
+  notes?: string | null;
+};
+
 type Props = {
   visible: boolean;
-  latest: LatestAssessment | null;
+  // New-entry mode: the newest entry, which the sheet starts from and compares with.
+  latest?: LatestAssessment | null;
+  // Edit mode: the entry to change, the one before it (what "Prev", the change and "Reset" use)
+  // and how many entries exist (the last one cannot be removed).
+  edit?: {
+    entry: EditableAssessment;
+    previous: LatestAssessment | null;
+    entryCount: number;
+  };
   onClose: () => void;
 };
+
+const CURRENT = 'current';
 
 // "Update scores after a visit": enters the four domain totals from an after-visit summary and
 // links them to the visit. The caller gives it a fresh `key` each time it opens, so it starts
 // from the newest entry every time. A failed save keeps the sheet open with what was entered.
+// With `edit` it changes (or removes) an existing entry instead of adding one.
 export default function AlsfrsCheckinSheet({
   visible,
-  latest,
+  latest = null,
+  edit,
   onClose,
 }: Props) {
+  const entry = edit?.entry ?? null;
+  // What the summary and the "Prev" values compare with.
+  const baseline = edit ? edit.previous : latest;
+  const start = entry ?? latest;
   const today = toISODateString(new Date());
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const { visits } = useAlsfrsVisits(today, !opened);
-  const { create, saving } = useCreateFunctionalAssessment();
+  const { create, saving: creating } = useCreateFunctionalAssessment();
+  const { update, saving: updating } = useUpdateFunctionalAssessment();
+  const { remove, removing } = useDeleteFunctionalAssessment();
+  const saving = creating || updating || removing;
   const savingRef = useRef(false);
 
   const [scores, setScores] = useState<DomainScores>({
-    bulbar: latest?.bulbar ?? 0,
-    fineMotor: latest?.fineMotor ?? 0,
-    grossMotor: latest?.grossMotor ?? 0,
-    respiratory: latest?.respiratory ?? 0,
+    bulbar: start?.bulbar ?? 0,
+    fineMotor: start?.fineMotor ?? 0,
+    grossMotor: start?.grossMotor ?? 0,
+    respiratory: start?.respiratory ?? 0,
   });
   // Until the user picks, the newest visit is chosen (or "Other" when there is none).
   const [chosenKey, setChosenKey] = useState<string | null>(null);
-  const [dateOverride, setDateOverride] = useState<string | null>(null);
+  const [dateOverride, setDateOverride] = useState<string | null>(
+    entry?.assessmentDate ?? null,
+  );
   const [listOpen, setListOpen] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
-  const [customLabel, setCustomLabel] = useState('');
-  const [notes, setNotes] = useState('');
+  const [customLabel, setCustomLabel] = useState(
+    entry && !entry.appointmentId ? entry.visitLabel : '',
+  );
+  const [notes, setNotes] = useState(entry?.notes ?? '');
   const [error, setError] = useState<string | null>(null);
 
-  const selectedKey = chosenKey ?? visits[0]?.key ?? OTHER;
-  const selectedVisit = visits.find((v) => v.key === selectedKey) ?? null;
+  // An entry linked to a visit keeps that visit in the list, even once the visit no longer
+  // qualifies (it was cancelled since) or has not loaded yet.
+  const ownVisit =
+    entry?.appointmentId && entry.appointmentDate
+      ? (visits.find(
+          (v) =>
+            v.appointmentId === entry.appointmentId &&
+            v.date === entry.appointmentDate,
+        ) ?? {
+          key: CURRENT,
+          date: entry.appointmentDate,
+          label: entry.visitLabel,
+          appointmentId: entry.appointmentId,
+        })
+      : null;
+  const choices =
+    ownVisit && !visits.some((v) => v.key === ownVisit.key)
+      ? [ownVisit, ...visits]
+      : visits;
+  const selectedKey =
+    chosenKey ?? (entry ? (ownVisit?.key ?? OTHER) : (visits[0]?.key ?? OTHER));
+  const selectedVisit = choices.find((v) => v.key === selectedKey) ?? null;
   const date = dateOverride ?? selectedVisit?.date ?? today;
 
   const total = functionalAssessmentTotal(scores);
-  const previous = latest ? functionalAssessmentTotal(latest) : null;
+  const previous = baseline ? functionalAssessmentTotal(baseline) : null;
   const totalDelta = previous === null ? null : total - previous;
 
   function visitText(visit: { date: string; label: string }) {
@@ -137,6 +193,16 @@ export default function AlsfrsCheckinSheet({
 
   function setScore(key: DomainKey, value: number) {
     setScores((prev) => ({ ...prev, [key]: Math.max(0, Math.min(12, value)) }));
+  }
+
+  function resetToPrevious() {
+    if (!baseline) return;
+    setScores({
+      bulbar: baseline.bulbar,
+      fineMotor: baseline.fineMotor,
+      grossMotor: baseline.grossMotor,
+      respiratory: baseline.respiratory,
+    });
   }
 
   function chooseVisit(key: string) {
@@ -171,14 +237,15 @@ export default function AlsfrsCheckinSheet({
     setError(null);
     let result;
     try {
-      result = await create({
+      const values = {
         assessmentDate: date,
         ...scores,
         visitLabel: label,
         appointmentId: selectedVisit?.appointmentId ?? null,
         appointmentDate: selectedVisit?.date ?? null,
         notes,
-      });
+      };
+      result = entry ? await update(entry.id, values) : await create(values);
     } finally {
       savingRef.current = false;
     }
@@ -187,6 +254,32 @@ export default function AlsfrsCheckinSheet({
       setError(
         `There is already an entry for ${formatDate(date, SHORT_YEAR)}. Edit that entry instead.`,
       );
+    else setError(SAVE_ERROR);
+  }
+
+  function confirmRemove() {
+    if (!entry || savingRef.current) return;
+    Alert.alert(
+      'Remove this entry?',
+      `The ${formatDate(entry.assessmentDate, SHORT_YEAR)} scores will be deleted from your history.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: handleRemove },
+      ],
+    );
+  }
+
+  async function handleRemove() {
+    if (!entry || savingRef.current) return;
+    savingRef.current = true;
+    setError(null);
+    let result;
+    try {
+      result = await remove(entry.id);
+    } finally {
+      savingRef.current = false;
+    }
+    if (result === 'removed') onClose();
     else setError(SAVE_ERROR);
   }
 
@@ -201,12 +294,22 @@ export default function AlsfrsCheckinSheet({
       visible={visible}
       onClose={handleClose}
       eyebrow="ALSFRS-R POST-VISIT CHECK-IN"
-      title="Update scores after a visit"
+      title={
+        entry ? 'Edit visit ALSFRS-R scores' : 'Update scores after a visit'
+      }
       footer={
         <>
+          {edit && canRemoveFunctionalAssessment(edit.entryCount) && (
+            <SheetButton
+              label="Remove entry"
+              variant="danger"
+              onPress={confirmRemove}
+              disabled={saving}
+            />
+          )}
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
-            label="Save post-visit scores"
+            label={entry ? 'Save changes' : 'Save post-visit scores'}
             variant="primary"
             onPress={handleSave}
             disabled={saving}
@@ -237,7 +340,7 @@ export default function AlsfrsCheckinSheet({
       {listOpen && (
         <View style={styles.options}>
           {[
-            ...visits.map((v) => ({ key: v.key, text: visitText(v) })),
+            ...choices.map((v) => ({ key: v.key, text: visitText(v) })),
             { key: OTHER, text: OTHER_LABEL },
           ].map((option) => (
             <TouchableOpacity
@@ -318,16 +421,26 @@ export default function AlsfrsCheckinSheet({
             </Text>
           )}
         </View>
-        {latest && (
+        {baseline && (
           <Text style={styles.summaryNote}>
-            {`Pre-filled from ${formatDate(latest.assessmentDate, SHORT_YEAR)} — only adjust values that changed at this visit.`}
+            {`Pre-filled from ${formatDate(baseline.assessmentDate, SHORT_YEAR)} — only adjust values that changed at this visit.`}
           </Text>
+        )}
+        {edit && baseline && (
+          <TouchableOpacity
+            style={styles.reset}
+            onPress={resetToPrevious}
+            accessibilityRole="button"
+          >
+            <Ionicons name="refresh" size={14} color={colors.foreground} />
+            <Text style={styles.resetText}>{`Reset to ${previous}/48`}</Text>
+          </TouchableOpacity>
         )}
       </View>
 
       {DOMAINS.map((domain) => {
         const value = scores[domain.key];
-        const prev = latest ? latest[domain.key] : null;
+        const prev = baseline ? baseline[domain.key] : null;
         const delta = prev === null ? 0 : value - prev;
         return (
           <View key={domain.key} style={styles.domain}>
@@ -498,6 +611,24 @@ const styles = StyleSheet.create({
   pillDown: {
     color: colors.destructive,
     backgroundColor: colors.destructiveTint,
+  },
+  reset: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    backgroundColor: colors.card,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  resetText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.foreground,
   },
   summaryNote: {
     fontFamily: fonts.sans,
