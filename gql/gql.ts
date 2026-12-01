@@ -24,9 +24,12 @@ type Documents = {
   '\n  query VisitsNeedingOutcomeCount($today: Date!) {\n    visitsNeedingOutcomeCount(today: $today)\n  }\n': typeof types.VisitsNeedingOutcomeCountDocument;
   '\n  mutation SetCareRoutineDone(\n    $occurrenceId: ID!\n    $today: Date!\n    $done: Boolean!\n  ) {\n    setCareRoutineDone(\n      occurrenceId: $occurrenceId\n      today: $today\n      done: $done\n    ) {\n      id\n      date\n      timeOfDay\n      durationMinutes\n      done\n      note\n      routine {\n        id\n        title\n        category\n      }\n    }\n  }\n': typeof types.SetCareRoutineDoneDocument;
   '\n  mutation SetCareRoutineNote(\n    $occurrenceId: ID!\n    $today: Date!\n    $note: String\n  ) {\n    setCareRoutineNote(\n      occurrenceId: $occurrenceId\n      today: $today\n      note: $note\n    ) {\n      id\n      date\n      timeOfDay\n      durationMinutes\n      done\n      note\n      routine {\n        id\n        title\n        category\n      }\n    }\n  }\n': typeof types.SetCareRoutineNoteDocument;
-  '\n  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {\n    previewCareRoutineChange(today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n': typeof types.PreviewCareRoutineChangeDocument;
+  '\n  query PreviewCareRoutineChange(\n    $id: ID\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    previewCareRoutineChange(id: $id, today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n': typeof types.PreviewCareRoutineChangeDocument;
   '\n  mutation CreateCareRoutine($today: Date!, $input: CareRoutineInput!) {\n    createCareRoutine(today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n': typeof types.CreateCareRoutineDocument;
-  '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n': typeof types.CareRoutinesDocument;
+  '\n  mutation UpdateCareRoutine(\n    $id: ID!\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    updateCareRoutine(id: $id, today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n': typeof types.UpdateCareRoutineDocument;
+  '\n  mutation EndCareRoutine($id: ID!, $today: Date!) {\n    endCareRoutine(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n': typeof types.EndCareRoutineDocument;
+  '\n  mutation DeleteCareRoutine($id: ID!) {\n    deleteCareRoutine(id: $id)\n  }\n': typeof types.DeleteCareRoutineDocument;
+  '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n': typeof types.CareRoutinesDocument;
   '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n': typeof types.JournalScreen_CalendarStripDocument;
   '\n  query JournalScreen_DayView($date: Date!) {\n    dayView: journalDayView(date: $date) {\n      journalEntry {\n        id\n        overallFeeling\n        notes\n        energyLevel\n        symptoms\n        topics\n      }\n      medications {\n        id\n        medication {\n          id\n          name\n        }\n        note\n        doses {\n          id\n          date\n          timeOfDay\n          dosage\n          taken\n          takenAt\n        }\n      }\n      appointments {\n        id\n        timeOfDay\n        appointment {\n          id\n          title\n        }\n      }\n      careRoutines {\n        id\n        date\n        timeOfDay\n        durationMinutes\n        done\n        note\n        routine {\n          id\n          title\n          category\n        }\n      }\n    }\n  }\n': typeof types.JournalScreen_DayViewDocument;
   '\n  mutation SaveJournalEntry($input: SaveJournalEntryInput!, $today: Date!) {\n    saveJournalEntry(input: $input, today: $today) {\n      id\n      entryDate\n      overallFeeling\n      notes\n      energyLevel\n      symptoms\n      topics\n      createdAt\n      updatedAt\n    }\n  }\n': typeof types.SaveJournalEntryDocument;
@@ -64,11 +67,17 @@ const documents: Documents = {
     types.SetCareRoutineDoneDocument,
   '\n  mutation SetCareRoutineNote(\n    $occurrenceId: ID!\n    $today: Date!\n    $note: String\n  ) {\n    setCareRoutineNote(\n      occurrenceId: $occurrenceId\n      today: $today\n      note: $note\n    ) {\n      id\n      date\n      timeOfDay\n      durationMinutes\n      done\n      note\n      routine {\n        id\n        title\n        category\n      }\n    }\n  }\n':
     types.SetCareRoutineNoteDocument,
-  '\n  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {\n    previewCareRoutineChange(today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n':
+  '\n  query PreviewCareRoutineChange(\n    $id: ID\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    previewCareRoutineChange(id: $id, today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n':
     types.PreviewCareRoutineChangeDocument,
   '\n  mutation CreateCareRoutine($today: Date!, $input: CareRoutineInput!) {\n    createCareRoutine(today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n':
     types.CreateCareRoutineDocument,
-  '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n':
+  '\n  mutation UpdateCareRoutine(\n    $id: ID!\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    updateCareRoutine(id: $id, today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n':
+    types.UpdateCareRoutineDocument,
+  '\n  mutation EndCareRoutine($id: ID!, $today: Date!) {\n    endCareRoutine(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n':
+    types.EndCareRoutineDocument,
+  '\n  mutation DeleteCareRoutine($id: ID!) {\n    deleteCareRoutine(id: $id)\n  }\n':
+    types.DeleteCareRoutineDocument,
+  '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n':
     types.CareRoutinesDocument,
   '\n  query JournalScreen_CalendarStrip($from: Date!, $to: Date!) {\n    calendarStrip: journalEntriesInRange(from: $from, to: $to) {\n      entryDate\n      overallFeeling\n    }\n  }\n':
     types.JournalScreen_CalendarStripDocument,
@@ -180,8 +189,8 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {\n    previewCareRoutineChange(today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n',
-): (typeof documents)['\n  query PreviewCareRoutineChange($today: Date!, $input: CareRoutineInput!) {\n    previewCareRoutineChange(today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n'];
+  source: '\n  query PreviewCareRoutineChange(\n    $id: ID\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    previewCareRoutineChange(id: $id, today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n',
+): (typeof documents)['\n  query PreviewCareRoutineChange(\n    $id: ID\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    previewCareRoutineChange(id: $id, today: $today, input: $input) {\n      firstChangedDate\n      backfillFrom\n      nextOccurrence\n      today {\n        date\n        timeOfDay\n        logged\n        change\n      }\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -192,8 +201,26 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n',
-): (typeof documents)['\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n'];
+  source: '\n  mutation UpdateCareRoutine(\n    $id: ID!\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    updateCareRoutine(id: $id, today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n',
+): (typeof documents)['\n  mutation UpdateCareRoutine(\n    $id: ID!\n    $today: Date!\n    $input: CareRoutineInput!\n  ) {\n    updateCareRoutine(id: $id, today: $today, input: $input) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation EndCareRoutine($id: ID!, $today: Date!) {\n    endCareRoutine(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n',
+): (typeof documents)['\n  mutation EndCareRoutine($id: ID!, $today: Date!) {\n    endCareRoutine(id: $id, today: $today) {\n      id\n      endDate\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation DeleteCareRoutine($id: ID!) {\n    deleteCareRoutine(id: $id)\n  }\n',
+): (typeof documents)['\n  mutation DeleteCareRoutine($id: ID!) {\n    deleteCareRoutine(id: $id)\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n',
+): (typeof documents)['\n  query CareRoutines($today: Date!) {\n    careRoutines(activeOn: $today) {\n      id\n      title\n      category\n      timeOfDay\n      durationMinutes\n      instructions\n      startDate\n      scheduleFrom\n      repeat {\n        frequency\n        interval\n        weekdays\n      }\n    }\n    careRoutinesForDate(date: $today) {\n      id\n      routine {\n        id\n      }\n    }\n    careRoutineDaySummary(date: $today) {\n      date\n      scheduled\n      logged\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

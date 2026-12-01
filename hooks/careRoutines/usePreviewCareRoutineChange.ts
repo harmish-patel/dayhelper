@@ -12,11 +12,12 @@ const DEBOUNCE_MS = 250;
 // from the phone's local date. `error` is set when the request failed; always asked of the
 // server, never answered from the cache, so a lost connection shows. `preview` is only ever the
 // answer for the current `input`; `pending` is true while that answer is awaited. `skip` holds
-// everything back (the sheet is closed).
+// everything back (the sheet is closed). With `id` the dry run is of editing that routine.
 export function usePreviewCareRoutineChange(
   input: CareRoutineInput | null,
   today: string,
   skip = false,
+  id?: string,
 ) {
   const key = input ? JSON.stringify(input) : null;
   const [settled, setSettled] = useState(input);
@@ -31,6 +32,7 @@ export function usePreviewCareRoutineChange(
   const { data, error, loading } = useQuery(PREVIEW_CARE_ROUTINE_CHANGE_QUERY, {
     variables: {
       today,
+      id: id ?? null,
       input: settled as CareRoutineInput,
     },
     skip: !settled || skip,
