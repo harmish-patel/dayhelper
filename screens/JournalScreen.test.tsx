@@ -16,6 +16,7 @@ import { useJournalRequests } from '../store/journalStore';
 import {
   GET_CALENDAR_STRIP,
   GET_DAY_VIEW,
+  SAVE_DAY_FEELING,
 } from '../hooks/journal/journalQueries';
 import { SET_DOSE_TAKEN_MUTATION } from '../hooks/medications/setDoseTaken';
 
@@ -584,5 +585,397 @@ describe('JournalScreen appointments card (issue #4)', () => {
     expect(
       screen.queryByText('No appointments scheduled for this day.'),
     ).not.toBeOnTheScreen();
+  });
+});
+
+// Issue #10: the daily reflection form and read view.
+type Entry = {
+  overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
+  notes: string | null;
+  energyLevel: number | null;
+  symptoms: string[];
+  topics: string[];
+};
+
+function entryRow(entry: Entry) {
+  return { __typename: 'JournalEntry', id: 'e1', ...entry };
+}
+
+// A day whose reflection is whatever `store.entry` holds when the query runs, so a save (which
+// refetches the day) shows up in the read view.
+function reflectionDay(date: string, store: { entry: Entry | null }) {
+  return {
+    request: { query: GET_DAY_VIEW, variables: { date } },
+    result: () => {
+      const base = dayView(date, [true, true], [true, true, true]);
+      return {
+        data: {
+          dayView: {
+            ...base.dayView,
+            journalEntry: store.entry ? entryRow(store.entry) : null,
+          },
+        },
+      };
+    },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+  };
+}
+
+const SAVED: Entry = {
+  overallFeeling: 'DIFFICULT',
+  notes: 'Cramps after lunch',
+  energyLevel: 2,
+  symptoms: ['Fatigue', 'Cramping'],
+  topics: ['Family', 'nutrition', 'breathing'],
+};
+
+async function openReflectionDay(
+  date: string,
+  store: { entry: Entry | null },
+  extra: readonly unknown[] = [],
+) {
+  await renderScreen([
+    reflectionDay(TODAY, { entry: null }),
+    reflectionDay(date, store),
+    ...extra,
+  ]);
+  await screen.findByText('5/5 taken');
+  if (date !== TODAY) {
+    await press(screen.getByText(String(Number(date.slice(8)))));
+    // The day's own form or read view (today's form is on screen until this day has loaded).
+    await screen.findByText(
+      store.entry
+        ? 'WRITTEN REFLECTION'
+        : `Write about November ${Number(date.slice(8))}`,
+    );
+  }
+}
+
+// Fire the event, then let React and Apollo settle (their updates land outside act otherwise).
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+async function press(element: ReturnType<typeof screen.getByText>) {
+  fireEvent.press(element);
+  await settle();
+}
+async function type(
+  element: ReturnType<typeof screen.getByText>,
+  text: string,
+) {
+  fireEvent.changeText(element, text);
+  await settle();
+}
+
+function button(name: string) {
+  return screen.getByRole('button', { name });
+}
+
+function selected(element: ReturnType<typeof screen.getByText>) {
+  expect(element).toBeSelected();
+}
+
+describe('JournalScreen reflection (issue #10)', () => {
+  it('criterion 1: a past day with no reflection shows the whole new-reflection form', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+
+    expect(await screen.findByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('Write about November 27')).toBeOnTheScreen();
+    for (const text of [
+      'OVERALL FEELING',
+      'Good Day',
+      'Moderate',
+      'Difficult',
+      'ENERGY',
+      '3 / 5',
+      'SYMPTOMS NOTICED',
+      '+ Fatigue',
+      '+ Hand weakness',
+      '+ Cramping',
+      '+ Dysphagia',
+      '+ Breathlessness',
+      '+ Pain',
+      'Saved to your private care timeline',
+      'Save entry',
+    ]) {
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    }
+    for (let level = 1; level <= 5; level++) {
+      expect(screen.getByLabelText(`Energy level ${level}`)).toBeOnTheScreen();
+    }
+    expect(
+      screen.getByPlaceholderText(
+        'Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/TOPICS/)).toBeOnTheScreen();
+    expect(screen.getByText('(separate with commas)')).toBeOnTheScreen();
+    expect(
+      screen.getByPlaceholderText('Family, nutrition, breathing'),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 2: "Save entry" is disabled until a feeling is chosen, then enabled and the feeling highlighted', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+
+    expect(screen.getByText('Save entry')).toBeDisabled();
+    await press(button('Moderate'));
+
+    selected(button('Moderate'));
+    expect(screen.getByText('Save entry')).toBeEnabled();
+    expect(button('Good Day')).not.toBeSelected();
+  });
+
+  it('criterion 3: tapping an energy level highlights that button and every one below it and updates the label', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+    const level = (n: number) => screen.getByLabelText(`Energy level ${n}`);
+
+    await press(level(2));
+    expect(screen.getByText('2 / 5')).toBeOnTheScreen();
+    selected(level(1));
+    selected(level(2));
+    expect(level(3)).not.toBeSelected();
+
+    await press(level(4));
+    expect(screen.getByText('4 / 5')).toBeOnTheScreen();
+    [1, 2, 3, 4].forEach((n) => selected(level(n)));
+    expect(level(5)).not.toBeSelected();
+  });
+
+  it('criterion 4: a symptom chip turns solid with a tick and goes back when tapped again', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+
+    await press(button('+ Fatigue'));
+    await press(button('+ Pain'));
+    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Pain')).toBeOnTheScreen();
+    selected(button('✓ Pain'));
+
+    await press(button('✓ Pain'));
+    expect(screen.getByText('+ Pain')).toBeOnTheScreen();
+    expect(screen.queryByText('✓ Pain')).toBeNull();
+    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
+  });
+
+  it("saving sends the cleaned values with the phone's today, then shows the read view (criterion 5 on the screen)", async () => {
+    const store: { entry: Entry | null } = { entry: null };
+    const saved = jest.fn(() => {
+      store.entry = SAVED;
+      return {
+        data: {
+          saveJournalEntry: {
+            ...entryRow(SAVED),
+            entryDate: YESTERDAY,
+            createdAt: '2026-11-28T12:00:00.000Z',
+            updatedAt: '2026-11-28T12:00:00.000Z',
+          },
+        },
+      };
+    });
+    await openReflectionDay(YESTERDAY, store, [
+      {
+        request: {
+          query: SAVE_DAY_FEELING,
+          variables: {
+            today: TODAY,
+            input: {
+              entryDate: YESTERDAY,
+              overallFeeling: 'DIFFICULT',
+              notes: 'Cramps after lunch',
+              energyLevel: 2,
+              symptoms: ['Fatigue', 'Cramping'],
+              topics: ['Family', 'nutrition', 'breathing'],
+            },
+          },
+        },
+        result: saved,
+      },
+    ]);
+    await screen.findByText('NEW REFLECTION');
+
+    await press(button('Difficult'));
+    await press(screen.getByLabelText('Energy level 2'));
+    await press(button('+ Fatigue'));
+    await press(button('+ Cramping'));
+    await type(
+      screen.getByPlaceholderText(/Start writing/),
+      'Cramps after lunch',
+    );
+    await type(
+      screen.getByPlaceholderText('Family, nutrition, breathing'),
+      'Family, nutrition , , breathing',
+    );
+    await press(button('Save entry'));
+
+    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Daily log')).toBeOnTheScreen();
+    expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
+    expect(screen.getByText('Edit entry')).toBeOnTheScreen();
+    expect(screen.getByText('SYMPTOMS')).toBeOnTheScreen();
+    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
+    expect(screen.getByText('Cramping')).toBeOnTheScreen();
+    expect(screen.getByText('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('#Family')).toBeOnTheScreen();
+    expect(screen.getByText('#nutrition')).toBeOnTheScreen();
+    expect(screen.getByText('#breathing')).toBeOnTheScreen();
+    expect(screen.queryByText('#')).toBeNull();
+    expect(screen.queryByText('NEW REFLECTION')).toBeNull();
+  });
+
+  it('criterion 6: "Edit entry" opens the form prefilled, with Cancel and Update entry', async () => {
+    await openReflectionDay(YESTERDAY, { entry: SAVED });
+    await press(await screen.findByRole('button', { name: 'Edit entry' }));
+
+    expect(screen.getByText('EDITING SAVED ENTRY')).toBeOnTheScreen();
+    selected(button('Difficult'));
+    expect(screen.getByText('2 / 5')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Cramping')).toBeOnTheScreen();
+    expect(screen.getByText('+ Pain')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Cramps after lunch')).toBeOnTheScreen();
+    expect(
+      screen.getByDisplayValue('Family, nutrition, breathing'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Cancel')).toBeOnTheScreen();
+    expect(screen.getByText('Update entry')).toBeOnTheScreen();
+  });
+
+  it('criterion 7: Cancel drops the changes and the read view shows the saved note', async () => {
+    await openReflectionDay(YESTERDAY, { entry: SAVED });
+    await press(await screen.findByRole('button', { name: 'Edit entry' }));
+
+    await type(
+      screen.getByDisplayValue('Cramps after lunch'),
+      'Something else',
+    );
+    await press(button('Cancel'));
+
+    expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.queryByText('Something else')).toBeNull();
+  });
+
+  it('updating sends the changed values and the read view shows them (criterion 8 on the screen)', async () => {
+    const store: { entry: Entry | null } = { entry: SAVED };
+    const updated: Entry = {
+      ...SAVED,
+      energyLevel: 3,
+      symptoms: ['Fatigue'],
+    };
+    const sent = jest.fn(() => {
+      store.entry = updated;
+      return {
+        data: {
+          saveJournalEntry: {
+            ...entryRow(updated),
+            entryDate: YESTERDAY,
+            createdAt: '2026-11-28T12:00:00.000Z',
+            updatedAt: '2026-11-28T12:00:00.000Z',
+          },
+        },
+      };
+    });
+    await openReflectionDay(YESTERDAY, store, [
+      {
+        request: {
+          query: SAVE_DAY_FEELING,
+          variables: {
+            today: TODAY,
+            input: {
+              entryDate: YESTERDAY,
+              overallFeeling: 'DIFFICULT',
+              notes: 'Cramps after lunch',
+              energyLevel: 3,
+              symptoms: ['Fatigue'],
+              topics: ['Family', 'nutrition', 'breathing'],
+            },
+          },
+        },
+        result: sent,
+      },
+    ]);
+    await press(await screen.findByRole('button', { name: 'Edit entry' }));
+
+    await press(screen.getByLabelText('Energy level 3'));
+    await press(button('✓ Cramping'));
+    await press(button('Update entry'));
+
+    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Difficult · Energy 3 / 5')).toBeOnTheScreen();
+    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
+    expect(screen.queryByText('Cramping')).toBeNull();
+  });
+
+  it('criterion 9: on today the form title reads "How was today?"', async () => {
+    await renderScreen([reflectionDay(TODAY, { entry: SAVED })]);
+    await press(await screen.findByRole('button', { name: 'Edit entry' }));
+
+    expect(screen.getByText('EDITING SAVED ENTRY')).toBeOnTheScreen();
+    expect(screen.getByText('How was today?')).toBeOnTheScreen();
+    expect(screen.queryByText(/Write about/)).toBeNull();
+  });
+
+  it('criterion 10: the form has no Dictate or Voice note button', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+
+    expect(screen.queryByText(/dictate/i)).toBeNull();
+    expect(screen.queryByText(/voice note/i)).toBeNull();
+  });
+
+  it('criterion 11: a reflection with no symptoms and no topics shows the line, with no SYMPTOMS label or tag row', async () => {
+    await openReflectionDay(YESTERDAY, {
+      entry: {
+        overallFeeling: 'GOOD',
+        notes: 'Quiet day',
+        energyLevel: 4,
+        symptoms: [],
+        topics: [],
+      },
+    });
+
+    expect(
+      await screen.findByText('Good Day · Energy 4 / 5'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('SYMPTOMS')).toBeNull();
+    expect(screen.queryByText(/^#/)).toBeNull();
+  });
+
+  it('a reflection saved before the energy field shows the feeling alone and edits with energy 3', async () => {
+    await openReflectionDay(YESTERDAY, {
+      entry: { ...SAVED, energyLevel: null },
+    });
+
+    expect(await screen.findByText('Difficult')).toBeOnTheScreen();
+    expect(screen.queryByText(/Energy/)).toBeNull();
+    await press(button('Edit entry'));
+    expect(screen.getByText('3 / 5')).toBeOnTheScreen();
+  });
+
+  it('criterion 12: when the save fails the form stays filled in and a message says so', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null }, [
+      {
+        request: { query: SAVE_DAY_FEELING, variables: () => true },
+        error: new Error('Network request failed'),
+      },
+    ]);
+    await screen.findByText('NEW REFLECTION');
+    await press(button('Moderate'));
+    await type(screen.getByPlaceholderText(/Start writing/), 'Tired today');
+    await press(button('+ Pain'));
+
+    await press(button('Save entry'));
+
+    expect(
+      await screen.findByText('Could not save your reflection. Try again.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Tired today')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Pain')).toBeOnTheScreen();
+    selected(button('Moderate'));
+    expect(screen.getByText('Save entry')).toBeEnabled();
+    expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
   });
 });

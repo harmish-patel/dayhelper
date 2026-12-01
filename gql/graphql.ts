@@ -42,9 +42,12 @@ export type RepeatRuleInput = {
 };
 
 export type SaveJournalEntryInput = {
+  energyLevel?: number | null | undefined;
   entryDate: string;
   notes?: string | null | undefined;
   overallFeeling: OverallFeeling;
+  symptoms?: Array<string> | null | undefined;
+  topics?: Array<string> | null | undefined;
 };
 
 export type Weekday =
@@ -152,6 +155,9 @@ export type JournalScreen_DayViewQuery = {
       id: string;
       overallFeeling: OverallFeeling;
       notes: string | null;
+      energyLevel: number | null;
+      symptoms: Array<string>;
+      topics: Array<string>;
     } | null;
     medications: Array<{
       id: string;
@@ -175,6 +181,7 @@ export type JournalScreen_DayViewQuery = {
 
 export type SaveJournalEntryMutationVariables = Exact<{
   input: SaveJournalEntryInput;
+  today: string;
 }>;
 
 export type SaveJournalEntryMutation = {
@@ -183,6 +190,9 @@ export type SaveJournalEntryMutation = {
     entryDate: string;
     overallFeeling: OverallFeeling;
     notes: string | null;
+    energyLevel: number | null;
+    symptoms: Array<string>;
+    topics: Array<string>;
     createdAt: string;
     updatedAt: string;
   };
@@ -772,6 +782,18 @@ export const JournalScreen_DayViewDocument = {
                         name: { kind: 'Name', value: 'overallFeeling' },
                       },
                       { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'energyLevel' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'symptoms' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'topics' },
+                      },
                     ],
                   },
                 },
@@ -899,6 +921,17 @@ export const SaveJournalEntryDocument = {
             },
           },
         },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
       ],
       selectionSet: {
         kind: 'SelectionSet',
@@ -915,6 +948,14 @@ export const SaveJournalEntryDocument = {
                   name: { kind: 'Name', value: 'input' },
                 },
               },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'today' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
             ],
             selectionSet: {
               kind: 'SelectionSet',
@@ -926,6 +967,9 @@ export const SaveJournalEntryDocument = {
                   name: { kind: 'Name', value: 'overallFeeling' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'energyLevel' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'symptoms' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'topics' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
               ],
