@@ -1,0 +1,36 @@
+# Story alsli-lite-docs#28: the Journal moves to the new day at midnight.
+# Smoke part only: sign in, and tick and untick today's 1:00 PM dose. The midnight check itself
+# needs the emulator clock moved with adb (adb shell cmd alarm set-time <epoch millis>), which a
+# flow cannot do; QA did it by hand: open the Journal, move the clock past midnight, bring the app
+# back, and see the new date as Today with empty, tappable chips and yesterday's doses Missed.
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/28-journal-midnight.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 30000
+- assertVisible: 'Today — .*'
+- tapOn: '1:00 PM'
+- assertVisible: '1/7 taken'
+- tapOn: '1:00 PM'
+- assertVisible: '0/7 taken'
