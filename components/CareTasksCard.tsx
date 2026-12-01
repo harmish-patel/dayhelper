@@ -89,11 +89,13 @@ export default function CareTasksCard({
           <Text style={styles.title}>Care tasks</Text>
         </View>
         <View style={styles.headerRight}>
-          <Text style={styles.count}>
-            {isFuture
-              ? `${sessions.length} scheduled`
-              : `${doneCount}/${sessions.length} complete`}
-          </Text>
+          {sessions.length > 0 && (
+            <Text style={styles.count}>
+              {isFuture
+                ? `${sessions.length} scheduled`
+                : `${doneCount}/${sessions.length} complete`}
+            </Text>
+          )}
           <TouchableOpacity
             onPress={onManageRoutines}
             hitSlop={8}
@@ -150,46 +152,49 @@ export default function CareTasksCard({
                   )}
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.rowText}
-                  disabled={isFuture}
-                  onPress={toggle}
-                  accessibilityRole="button"
-                >
-                  <View style={styles.titleLine}>
-                    <Text
-                      style={[
-                        styles.routineTitle,
-                        session.done && styles.routineTitleDone,
-                      ]}
-                    >
-                      {title}
-                    </Text>
-                    {isPast && (
-                      <View
+                <View style={styles.rowText}>
+                  {/* Tapping the title or detail also toggles; the circle is the one accessible
+                      control, so a screen reader does not meet the same action twice. */}
+                  <TouchableOpacity
+                    accessible={false}
+                    disabled={isFuture}
+                    onPress={toggle}
+                  >
+                    <View style={styles.titleLine}>
+                      <Text
                         style={[
-                          styles.chip,
-                          session.done ? styles.chipDone : styles.chipSkipped,
+                          styles.routineTitle,
+                          session.done && styles.routineTitleDone,
                         ]}
                       >
-                        <Text
+                        {title}
+                      </Text>
+                      {isPast && (
+                        <View
                           style={[
-                            styles.chipText,
-                            session.done
-                              ? styles.chipTextDone
-                              : styles.chipTextSkipped,
+                            styles.chip,
+                            session.done ? styles.chipDone : styles.chipSkipped,
                           ]}
                         >
-                          {session.done ? 'Completed' : 'Skipped'}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.detail}>{detailLine(session)}</Text>
+                          <Text
+                            style={[
+                              styles.chipText,
+                              session.done
+                                ? styles.chipTextDone
+                                : styles.chipTextSkipped,
+                            ]}
+                          >
+                            {session.done ? 'Completed' : 'Skipped'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.detail}>{detailLine(session)}</Text>
+                  </TouchableOpacity>
                   {!editing && !!session.note && (
                     <Text style={styles.noteText}>{session.note}</Text>
                   )}
-                </TouchableOpacity>
+                </View>
 
                 {isFuture ? (
                   <Ionicons
@@ -263,9 +268,9 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   manage: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
-  empty: { fontSize: 13, color: '#888', fontStyle: 'italic' },
+  empty: { fontSize: 13, color: colors.mutedForeground, fontStyle: 'italic' },
   row: {
-    backgroundColor: 'rgba(230, 226, 218, 0.4)',
+    backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -280,13 +285,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginTop: 2,
     borderWidth: 1,
-    borderColor: 'rgba(107, 114, 128, 0.4)',
+    borderColor: colors.mutedForeground,
     alignItems: 'center',
     justifyContent: 'center',
   },
   circleFuture: {
     borderColor: colors.border,
-    backgroundColor: 'rgba(230, 226, 218, 0.6)',
+    backgroundColor: colors.muted,
   },
   circleDone: { backgroundColor: colors.accent, borderColor: colors.accent },
   rowText: { flex: 1 },
@@ -306,7 +311,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   chip: { borderRadius: 10, paddingVertical: 2, paddingHorizontal: 8 },
-  chipDone: { backgroundColor: 'rgba(74, 155, 138, 0.15)' },
+  chipDone: { backgroundColor: colors.secondary },
   chipSkipped: { backgroundColor: colors.muted },
   chipText: { fontFamily: fonts.mono, fontSize: 10 },
   chipTextDone: { color: colors.accent },

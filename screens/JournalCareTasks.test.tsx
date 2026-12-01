@@ -260,7 +260,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       dayMock(YESTERDAY, [session(CALF, YESTERDAY, { done: false })]),
       doneMock(CALF, YESTERDAY, true),
     ]);
-    await screen.findByText('0/0 complete');
+    await screen.findByText('No care tasks scheduled.');
     await press(screen.getByText('27'));
 
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
@@ -284,7 +284,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       doneMock(BREATHING, THREE_WEEKS_AGO, true, ticked),
       doneMock(BREATHING, THREE_WEEKS_AGO, false),
     ]);
-    await screen.findByText('0/0 complete');
+    await screen.findByText('No care tasks scheduled.');
     await goBackThreeWeeks();
     await screen.findByText('Skipped');
 
@@ -371,7 +371,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
         session(CALF, '2026-11-29', { done: false }),
       ]),
     ]);
-    await screen.findByText('0/0 complete');
+    await screen.findByText('No care tasks scheduled.');
     fireEvent.press(screen.getByLabelText('Next week'));
     await press(await screen.findByText('29'));
 
@@ -494,7 +494,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
           query: SET_CARE_ROUTINE_NOTE_MUTATION,
           variables: () => true,
         },
-        result: { errors: [new GraphQLError('The date is after today.')] },
+        result: {
+          errors: [
+            new GraphQLError('The date is after today.', {
+              extensions: { code: 'BAD_USER_INPUT' },
+            }),
+          ],
+        },
       },
     ]);
     await press(
@@ -507,5 +513,49 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       await screen.findByText('This note could not be saved.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Tired')).toBeOnTheScreen();
+  });
+
+  it('a GraphQL error with another code (a server fault) says to try again, not refused', async () => {
+    await renderScreen([
+      dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
+      {
+        request: {
+          query: SET_CARE_ROUTINE_NOTE_MUTATION,
+          variables: () => true,
+        },
+        result: {
+          errors: [
+            new GraphQLError('Boom', {
+              extensions: { code: 'INTERNAL_SERVER_ERROR' },
+            }),
+          ],
+        },
+      },
+    ]);
+    await press(
+      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
+    );
+    await type(screen.getByLabelText('Session note'), 'Tired');
+    await press(screen.getByText('Save note'));
+
+    expect(
+      await screen.findByText('Could not save this routine. Try again.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('tapping a saved note does not tick the routine', async () => {
+    await renderScreen([
+      dayMock(TODAY, [
+        session(BREATHING, TODAY, { done: false, note: 'Felt fine' }),
+      ]),
+    ]);
+    await press(await screen.findByText('Felt fine'));
+    expect(screen.getByText('0/1 complete')).toBeOnTheScreen();
+  });
+
+  it('a day with no sessions shows no "0/0 complete" count', async () => {
+    await renderScreen([dayMock(TODAY, [])]);
+    await screen.findByText('No care tasks scheduled.');
+    expect(screen.queryByText(/complete/)).toBeNull();
   });
 });

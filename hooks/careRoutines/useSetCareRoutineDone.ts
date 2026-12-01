@@ -59,13 +59,9 @@ export function useSetCareRoutineDone() {
         Toast.show({ type: 'error', text1: CARE_ROUTINE_SAVE_ERROR });
         return false;
       }
-      // Saved. A failed refresh must not report a failed save: the Tasks tab catches up on its
-      // next load.
-      try {
-        await client.refetchQueries({ include: ['CareRoutines'] });
-      } catch {
-        // ignored on purpose
-      }
+      // Saved. The refresh is not awaited and a failed one is ignored: the Tasks tab catches up on
+      // its next load.
+      client.refetchQueries({ include: ['CareRoutines'] }).catch(() => {});
       return true;
     },
     [client, mutate],

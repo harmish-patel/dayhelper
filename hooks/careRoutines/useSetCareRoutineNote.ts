@@ -12,6 +12,20 @@ export const CARE_ROUTINE_NOTE_SAVE_ERROR = CARE_ROUTINE_SAVE_ERROR;
 // The server refused the note (unknown session, a day after today): retrying will not help.
 export const CARE_ROUTINE_NOTE_REFUSED_ERROR = 'This note could not be saved.';
 
+// The service codes that mean "no": retrying the same note cannot succeed.
+const REFUSED_CODES = ['BAD_USER_INPUT', 'NOT_FOUND', 'FORBIDDEN'];
+
+function isRefused(err: unknown): boolean {
+  return (
+    CombinedGraphQLErrors.is(err) &&
+    err.errors.some((e) =>
+      REFUSED_CODES.includes(
+        (e.extensions as { code?: string } | undefined)?.code ?? '',
+      ),
+    )
+  );
+}
+
 export type SetCareRoutineNoteResult = 'saved' | 'failed' | 'refused';
 
 export type SetCareRoutineNoteArgs = {
@@ -22,7 +36,8 @@ export type SetCareRoutineNoteArgs = {
 
 // Saves the note of one care routine session (today or a past day), cleaned by the shared rule.
 // Supplies `today` from the phone's local date on every call. Resolves to 'saved' (a blank note
-// counts: it clears), 'failed' (network or other, try again) or 'refused' (the server said no);
+// counts: it clears), 'failed' (network or other, try again) or 'refused' (the server said BAD_USER_INPUT, NOT_FOUND
+// or FORBIDDEN);
 // the caller keeps its editor open on both failures. No optimistic result: the editor only closes
 // on a saved note. Once saved, the Tasks tab's "logged today" count is read again (a session with
 // a note counts as logged).
@@ -44,13 +59,11 @@ export function useSetCareRoutineNote() {
           },
         });
       } catch (err) {
-        return CombinedGraphQLErrors.is(err) ? 'refused' : 'failed';
+        return isRefused(err) ? 'refused' : 'failed';
       }
-      try {
-        await client.refetchQueries({ include: ['CareRoutines'] });
-      } catch {
-        // ignored on purpose
-      }
+      // Not awaited: a slow refresh must not keep the editor open. A failed one is ignored; the
+      // Tasks tab catches up on its next load.
+      client.refetchQueries({ include: ['CareRoutines'] }).catch(() => {});
       return 'saved';
     },
     [client, mutate],
