@@ -39,6 +39,9 @@ export function useJournalDay(date: string, skip: boolean) {
   });
   return {
     day: data?.dayView,
+    // How many of the day's visits are logged, counted by the server: the Appointments card's
+    // "<logged>/<scheduled> logged".
+    appointmentSummary: data?.appointmentSummary,
     loading,
     error,
     refetch: async () => {

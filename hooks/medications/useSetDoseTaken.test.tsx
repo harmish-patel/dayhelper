@@ -122,6 +122,12 @@ describe('useSetDoseTaken', () => {
       variables: { date: '2026-11-28' },
       // Generated result types leave out __typename, which the cache needs to normalise.
       data: {
+        appointmentSummary: {
+          __typename: 'AppointmentDaySummary',
+          date: '2026-11-28',
+          scheduled: 0,
+          logged: 0,
+        },
         dayView: {
           __typename: 'JournalDayView',
           journalEntry: null,

@@ -1,0 +1,407 @@
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import type { JournalScreen_DayViewQuery, VisitOutcome } from '../gql/graphql';
+import {
+  VISIT_SAVE_ERROR,
+  VISIT_SUMMARY_MAX_LENGTH,
+  type LogVisitOutcomeArgs,
+} from '../hooks/appointments/useLogVisitOutcome';
+import { formatTimeOfDay } from '../utils/date';
+import {
+  VISIT_OUTCOMES,
+  VISIT_OUTCOME_CHIP_COLORS,
+  VISIT_OUTCOME_LABELS,
+  isClosedWithoutVisit,
+} from '../utils/visitOutcome';
+import MedicationNoteEditor, {
+  type NoteEditorCopy,
+} from './MedicationNoteEditor';
+import { colors, fonts, labelText, radii } from '../ui';
+
+export type JournalVisit =
+  JournalScreen_DayViewQuery['dayView']['appointments'][number];
+
+// The summary editor's wording: takeaways after a visit, a reason when it did not take place.
+function summaryCopy(notHeld: boolean): NoteEditorCopy {
+  return {
+    label: notHeld
+      ? 'REASON OR REBOOKING NOTE'
+      : 'POST-VISIT SUMMARY & CLINICAL TAKEAWAYS',
+    placeholder: notHeld
+      ? 'Record why the visit did not happen and any rescheduling details...'
+      : 'Capture clinician recommendations, test values, medication or equipment changes...',
+    accessibilityLabel: 'Visit summary',
+    maxLength: VISIT_SUMMARY_MAX_LENGTH,
+    saveError: VISIT_SAVE_ERROR,
+    refusedError: VISIT_SAVE_ERROR,
+    clearLabel: 'Clear summary',
+    saveLabel: 'Save summary',
+  };
+}
+
+type Props = {
+  visits: readonly JournalVisit[];
+  // The server's count of the day's logged visits; absent until the day has loaded.
+  summary: { logged: number; scheduled: number } | undefined;
+  isFuture: boolean;
+  isToday: boolean;
+  // Saves both logged fields of a visit; resolves to false when the save failed.
+  onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
+};
+
+// The Journal's "Appointments" card for the selected day. Mount it with `key` set to the day, so
+// switching day closes an open editor and drops its draft. A future day lists its visits and
+// offers no logging.
+export default function JournalAppointmentsCard({
+  visits,
+  summary,
+  isFuture,
+  isToday,
+  onLog,
+}: Props) {
+  const allLogged = summary ? summary.logged === summary.scheduled : false;
+  const pill = isFuture
+    ? { background: colors.muted, color: colors.mutedForeground }
+    : allLogged
+      ? { background: colors.accentTint, color: colors.accent }
+      : { background: colors.warningTint, color: colors.warning };
+  return (
+    <View style={styles.card}>
+      <View style={styles.headerRow}>
+        <View style={styles.titleRow}>
+          <Ionicons name="calendar-outline" size={16} color={colors.primary} />
+          <Text style={styles.title}>Appointments</Text>
+        </View>
+        {visits.length > 0 && (isFuture || summary) ? (
+          <View style={[styles.pill, { backgroundColor: pill.background }]}>
+            <Text style={[styles.pillText, { color: pill.color }]}>
+              {isFuture
+                ? `${visits.length} scheduled`
+                : `${summary?.logged}/${summary?.scheduled} logged`}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {visits.length === 0 ? (
+        <Text style={styles.empty}>
+          No appointments scheduled for this day.
+        </Text>
+      ) : (
+        visits.map((visit) => (
+          <VisitRow
+            key={visit.id}
+            visit={visit}
+            isFuture={isFuture}
+            isToday={isToday}
+            onLog={onLog}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+function VisitRow({
+  visit,
+  isFuture,
+  isToday,
+  onLog,
+}: {
+  visit: JournalVisit;
+  isFuture: boolean;
+  isToday: boolean;
+  onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
+}) {
+  // The outcome tapped while its save runs, shown at once; it goes away when the save ends, and
+  // the saved outcome (or, after a failure, the old one) shows again.
+  const [pending, setPending] = useState<{ value: VisitOutcome | null } | null>(
+    null,
+  );
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // One save at a time per visit: each save sends the other field's current value, so two saves
+  // in flight could write one field back to its old value. A ref, so a double tap in the same
+  // render is caught too.
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
+  const outcome = pending ? pending.value : visit.outcome;
+  const logged = pending
+    ? pending.value !== null || summary !== null
+    : visit.logged;
+  const notHeld = isClosedWithoutVisit(outcome);
+
+  async function pressOutcome(value: VisitOutcome) {
+    if (busyRef.current) return;
+    const next = outcome === value ? null : value;
+    setError(null);
+    setPending({ value: next });
+    const saved = await locked(() =>
+      onLog({
+        occurrenceId: visit.id,
+        outcome: next,
+        visitSummary: visit.visitSummary ?? null,
+      }),
+    );
+    setPending(null);
+    if (!saved) setError(VISIT_SAVE_ERROR);
+  }
+
+  async function locked(save: () => Promise<boolean>): Promise<boolean> {
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      return await save();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.visit}>
+      <View style={styles.visitHeader}>
+        <View style={styles.visitTitleBlock}>
+          <View style={styles.chipRow}>
+            <Text style={styles.visitTitle}>{visit.appointment.title}</Text>
+            {!isFuture && outcome ? (
+              <View
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor:
+                      VISIT_OUTCOME_CHIP_COLORS[outcome].background,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: VISIT_OUTCOME_CHIP_COLORS[outcome].color },
+                  ]}
+                >
+                  {VISIT_OUTCOME_LABELS[outcome]}
+                </Text>
+              </View>
+            ) : null}
+            {!isFuture && !logged ? (
+              <View
+                style={[styles.chip, { backgroundColor: colors.warningTint }]}
+              >
+                <Text style={[styles.chipText, { color: colors.warning }]}>
+                  {isToday ? 'Today · Log outcome' : 'Outcome unlogged'}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <Text style={styles.time}>{formatTimeOfDay(visit.timeOfDay)}</Text>
+      </View>
+
+      {!isFuture ? (
+        <>
+          <View style={styles.outcomeRow}>
+            {VISIT_OUTCOMES.map((value) => {
+              const active = outcome === value;
+              return (
+                <TouchableOpacity
+                  key={value}
+                  style={[
+                    styles.outcomeButton,
+                    active && {
+                      borderColor: VISIT_OUTCOME_CHIP_COLORS[value].color,
+                      backgroundColor:
+                        VISIT_OUTCOME_CHIP_COLORS[value].background,
+                    },
+                  ]}
+                  onPress={() => pressOutcome(value)}
+                  disabled={busy}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
+                  accessibilityState={{ selected: active, disabled: busy }}
+                >
+                  <Text
+                    style={[
+                      styles.outcomeText,
+                      active && {
+                        color: VISIT_OUTCOME_CHIP_COLORS[value].color,
+                      },
+                    ]}
+                  >
+                    {VISIT_OUTCOME_LABELS[value]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            <TouchableOpacity
+              style={styles.summaryButton}
+              onPress={() => setEditing(!editing)}
+              hitSlop={{ top: 4, bottom: 4 }}
+              accessibilityRole="button"
+            >
+              <Ionicons
+                name="pencil-outline"
+                size={12}
+                color={colors.mutedForeground}
+              />
+              <Text style={styles.summaryButtonText}>
+                {summary ? 'Edit summary' : 'Add summary'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {logged ? (
+            <Text style={styles.synced}>Synced with Appointments history</Text>
+          ) : null}
+          {error ? (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      {!isFuture && !editing && summary ? (
+        <View style={styles.summaryBox}>
+          <Text style={styles.summaryLabel}>VISIT SUMMARY & TAKEAWAYS</Text>
+          <Text style={styles.summaryText}>{summary}</Text>
+        </View>
+      ) : null}
+
+      {!isFuture && editing ? (
+        <MedicationNoteEditor
+          copy={summaryCopy(notHeld)}
+          note={summary}
+          onCancel={() => setEditing(false)}
+          onSave={async (text) => {
+            if (busyRef.current) return 'failed';
+            const saved = await locked(() =>
+              onLog({
+                occurrenceId: visit.id,
+                outcome: visit.outcome,
+                visitSummary: text,
+              }),
+            );
+            if (!saved) return 'failed';
+            setEditing(false);
+            return 'saved';
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontFamily: fonts.serif, fontSize: 16 },
+  pill: { borderRadius: 12, paddingVertical: 4, paddingHorizontal: 10 },
+  pillText: { fontFamily: fonts.mono, fontSize: 12 },
+  empty: {
+    fontSize: 13,
+    color: colors.mutedForeground,
+    fontStyle: 'italic',
+    marginTop: 10,
+  },
+  visit: {
+    marginTop: 12,
+    padding: 12,
+    gap: 10,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.mutedTint,
+  },
+  visitHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  visitTitleBlock: { flex: 1 },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  visitTitle: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  chip: { borderRadius: 12, paddingVertical: 2, paddingHorizontal: 8 },
+  chipText: { fontFamily: fonts.mono, fontSize: 10 },
+  time: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  outcomeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+  },
+  outcomeButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    backgroundColor: colors.card,
+    paddingHorizontal: 12,
+  },
+  outcomeText: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  summaryButton: {
+    marginLeft: 'auto',
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: 10,
+  },
+  summaryButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  synced: {
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    color: colors.mutedForeground,
+  },
+  error: { fontSize: 12, color: colors.destructive },
+  summaryBox: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 8,
+  },
+  summaryLabel: { ...labelText, fontSize: 10, color: colors.accent },
+  summaryText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.foreground,
+    marginTop: 2,
+  },
+});

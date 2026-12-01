@@ -1,0 +1,303 @@
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import type { Modality, VisitOutcome } from '../gql/graphql';
+import {
+  VISIT_SAVE_ERROR,
+  VISIT_SUMMARY_MAX_LENGTH,
+  useLogVisitOutcome,
+} from '../hooks/appointments/useLogVisitOutcome';
+import { formatDate, formatTimeOfDay } from '../utils/date';
+import {
+  VISIT_OUTCOMES,
+  VISIT_OUTCOME_LABELS,
+  isClosedWithoutVisit,
+} from '../utils/visitOutcome';
+import {
+  BottomSheet,
+  SheetButton,
+  colors,
+  fonts,
+  labelText,
+  radii,
+} from '../ui';
+
+// The visit the sheet logs, with the details it shows locked. Both cards (Upcoming and Past)
+// hand their visit over in this shape; an upcoming visit has nothing logged yet.
+export type LoggableVisit = {
+  id: string;
+  date: string;
+  timeOfDay: string;
+  providerName: string;
+  location: string;
+  modality: Modality;
+  prepNotes: string | null;
+  outcome?: VisitOutcome | null;
+  visitSummary?: string | null;
+  appointment: { title: string; notes?: string | null };
+};
+
+const MODALITY_LABELS: Record<Modality, string> = {
+  IN_PERSON: 'In-person',
+  TELEHEALTH: 'Telehealth',
+};
+
+const PLACEHOLDER_ATTENDED =
+  'Record test results, clinician guidance, medication or BiPAP adjustments, and next steps...';
+const PLACEHOLDER_NOT_HELD =
+  'Note why the visit did not occur and whether it needs to be rebooked...';
+
+type Props = {
+  visible: boolean;
+  visit: LoggableVisit;
+  onClose: () => void;
+};
+
+// "Update visit summary": logs the outcome and summary of one visit from the Appointments tab. The
+// caller gives it a fresh `key` each time it opens, so the fields start from the visit's log
+// ("Attended" when it has no outcome yet). A failed save keeps the sheet open with what was
+// entered.
+export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
+  const { logVisitOutcome, saving } = useLogVisitOutcome();
+  // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
+  // user picks one, so editing its summary never sets one.
+  const [outcome, setOutcome] = useState<VisitOutcome | null>(
+    visit.outcome ?? (visit.visitSummary?.trim() ? null : 'ATTENDED'),
+  );
+  const savingRef = useRef(false);
+  const [summary, setSummary] = useState(visit.visitSummary ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const notHeld = isClosedWithoutVisit(outcome);
+  const prepNotes = visit.prepNotes ?? visit.appointment.notes;
+
+  async function handleSave() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setError(null);
+    let saved = false;
+    try {
+      saved = await logVisitOutcome(
+        { occurrenceId: visit.id, outcome, visitSummary: summary },
+        'appointments',
+      );
+    } finally {
+      savingRef.current = false;
+    }
+    if (saved) onClose();
+    else setError(VISIT_SAVE_ERROR);
+  }
+
+  // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
+  function handleClose() {
+    if (saving) return;
+    onClose();
+  }
+
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={handleClose}
+      eyebrow="COMPLETED VISIT RECORD"
+      title="Update visit summary"
+      footer={
+        <>
+          <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
+          <SheetButton
+            label="Save visit summary"
+            variant="primary"
+            onPress={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color={colors.primaryForeground} />
+            ) : undefined}
+          </SheetButton>
+        </>
+      }
+    >
+      <View style={styles.locked}>
+        <View style={styles.lockedHeader}>
+          <View style={styles.lockedTitleRow}>
+            <Ionicons
+              name="lock-closed-outline"
+              size={14}
+              color={colors.primary}
+            />
+            <Text style={styles.smallLabel}>LOCKED APPOINTMENT DETAILS</Text>
+          </View>
+          <Text style={styles.modality}>{MODALITY_LABELS[visit.modality]}</Text>
+        </View>
+        <Text style={styles.visitTitle}>{visit.appointment.title}</Text>
+        <Text style={styles.provider}>{visit.providerName}</Text>
+        <View style={styles.lockedRow}>
+          <View style={styles.lockedCell}>
+            <Text style={styles.cellLabel}>Occurred</Text>
+            <Text style={styles.cellValue}>
+              {`${formatDate(visit.date, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })} · ${formatTimeOfDay(visit.timeOfDay)}`}
+            </Text>
+          </View>
+          <View style={styles.lockedCell}>
+            <Text style={styles.cellLabel}>Location</Text>
+            <Text style={styles.cellValue}>{visit.location}</Text>
+          </View>
+        </View>
+        {prepNotes ? (
+          <View style={styles.prep}>
+            <Text style={styles.cellLabel}>Original pre-visit prep notes</Text>
+            <Text style={styles.prepText}>{prepNotes}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Text style={styles.label}>ATTENDANCE STATUS</Text>
+      <View style={styles.outcomeRow}>
+        {VISIT_OUTCOMES.map((value) => (
+          <TouchableOpacity
+            key={value}
+            style={[
+              styles.outcomeOption,
+              outcome === value && styles.outcomeOptionSelected,
+            ]}
+            onPress={() => setOutcome(value)}
+            hitSlop={{ top: 4, bottom: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
+            accessibilityState={{ selected: outcome === value }}
+          >
+            <Text
+              style={[
+                styles.outcomeText,
+                outcome === value && styles.outcomeTextSelected,
+              ]}
+            >
+              {VISIT_OUTCOME_LABELS[value]}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={styles.label}>
+        {notHeld
+          ? 'REASON OR FOLLOW-UP PLAN'
+          : 'POST-VISIT SUMMARY & TAKEAWAYS'}
+      </Text>
+      <TextInput
+        style={styles.input}
+        value={summary}
+        onChangeText={setSummary}
+        multiline
+        maxLength={VISIT_SUMMARY_MAX_LENGTH}
+        placeholder={notHeld ? PLACEHOLDER_NOT_HELD : PLACEHOLDER_ATTENDED}
+        placeholderTextColor={colors.mutedForeground}
+        accessibilityLabel="Visit summary"
+      />
+
+      {error && (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      )}
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  locked: {
+    backgroundColor: colors.mutedTint,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    padding: 14,
+    gap: 6,
+  },
+  lockedHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  lockedTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  smallLabel: { ...labelText, fontSize: 10 },
+  modality: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  visitTitle: { fontFamily: fonts.serif, fontSize: 16 },
+  provider: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.mutedForeground,
+  },
+  lockedRow: {
+    flexDirection: 'row',
+    gap: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 8,
+    marginTop: 4,
+  },
+  lockedCell: { flex: 1 },
+  cellLabel: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.mutedForeground,
+  },
+  cellValue: { fontFamily: fonts.sans, fontSize: 12, marginTop: 2 },
+  prep: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 8,
+  },
+  prepText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: colors.mutedForeground,
+    marginTop: 2,
+  },
+  label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  outcomeRow: { flexDirection: 'row', gap: 8 },
+  outcomeOption: {
+    flex: 1,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  outcomeOptionSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryTint,
+  },
+  outcomeText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.mutedForeground,
+  },
+  outcomeTextSelected: { color: colors.primary },
+  input: {
+    backgroundColor: colors.inputBackground,
+    borderRadius: radii.lg,
+    padding: 12,
+    minHeight: 120,
+    textAlignVertical: 'top',
+    fontFamily: fonts.sans,
+    fontSize: 16,
+    color: colors.foreground,
+  },
+  error: { color: colors.destructive, marginTop: 12 },
+});

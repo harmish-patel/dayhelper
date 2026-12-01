@@ -66,6 +66,7 @@ const NEUROLOGY = {
   location: 'City Clinic, Room 4',
   modality: 'IN_PERSON',
   prepNotes: null,
+  logged: false,
   appointment: {
     id: 'a1',
     title: 'Neurology follow-up',
@@ -82,6 +83,7 @@ const PHYSICAL_THERAPY = {
   location: 'Video link sent by email',
   modality: 'TELEHEALTH',
   prepNotes: null,
+  logged: false,
   appointment: {
     id: 'a2',
     title: 'Physical Therapy',
@@ -140,6 +142,7 @@ const LAB_WORK = {
   outcome: 'ATTENDED',
   visitSummary: 'Liver enzymes normal.',
   prepNotes: 'Fast for 8 hours',
+  logged: true,
   needsOutcome: false,
   appointment: {
     id: 'a3',
@@ -157,6 +160,7 @@ const PULMONARY = {
   outcome: null,
   visitSummary: null,
   prepNotes: null,
+  logged: false,
   needsOutcome: true,
   appointment: {
     id: 'a4',

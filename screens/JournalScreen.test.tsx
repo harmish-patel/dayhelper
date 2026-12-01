@@ -96,6 +96,12 @@ function dayView(
   notes: { riluzole?: string | null; baclofen?: string | null } = {},
 ) {
   return {
+    appointmentSummary: {
+      __typename: 'AppointmentDaySummary',
+      date,
+      scheduled: 0,
+      logged: 0,
+    },
     dayView: {
       __typename: 'JournalDayView',
       journalEntry: null,
@@ -630,6 +636,9 @@ describe('JournalScreen appointments card (issue #4)', () => {
                   __typename: 'AppointmentOccurrence',
                   id: 'v1',
                   timeOfDay: '10:00',
+                  outcome: null,
+                  visitSummary: null,
+                  logged: false,
                   appointment: {
                     __typename: 'Appointment',
                     id: 'a1',
@@ -674,6 +683,7 @@ function reflectionDay(date: string, store: { entry: Entry | null }) {
       const base = dayView(date, [true, true], [true, true, true]);
       return {
         data: {
+          appointmentSummary: base.appointmentSummary,
           dayView: {
             ...base.dayView,
             journalEntry: store.entry ? entryRow(store.entry) : null,

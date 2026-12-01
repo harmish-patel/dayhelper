@@ -21,8 +21,14 @@ import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
 import { formatVisitDateTime } from '../utils/date';
 import { formatRepeatSummary } from '../utils/repeat';
+import {
+  VISIT_OUTCOME_CHIP_COLORS,
+  VISIT_OUTCOME_LABELS,
+  isClosedWithoutVisit,
+} from '../utils/visitOutcome';
 import { colors, fonts, labelText, radii } from '../ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
+import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 
@@ -30,18 +36,9 @@ type UpcomingVisit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
 type PastVisit = PastAppointmentsQuery['pastAppointmentOccurrences'][number];
 type Mode = 'upcoming' | 'past';
 
-const ORANGE_TEXT = '#9A582C';
-const ORANGE_BACKGROUND = 'rgba(232, 168, 124, 0.2)';
-
 const MODALITY_LABELS = {
   IN_PERSON: 'In-person',
   TELEHEALTH: 'Telehealth',
-} as const;
-
-const OUTCOME_LABELS = {
-  ATTENDED: 'Attended',
-  CANCELLED: 'Cancelled',
-  MISSED: 'Missed',
 } as const;
 
 // The visit as the sheet edits it: the appointment's own id, and whether it is a series. Provider,
@@ -148,11 +145,13 @@ function UpcomingCard({
   visit,
   isToday,
   onViewJournal,
+  onLogOutcome,
   onEdit,
 }: {
   visit: UpcomingVisit;
   isToday: boolean;
   onViewJournal: () => void;
+  onLogOutcome: () => void;
   onEdit: () => void;
 }) {
   const notes = prepNotesOf(visit);
@@ -208,12 +207,21 @@ function UpcomingCard({
       ) : null}
 
       <View style={styles.actionRow}>
-        <ActionButton
-          label="View in Journal"
-          icon="book-outline"
-          color={colors.mutedForeground}
-          onPress={onViewJournal}
-        />
+        {isToday && !visit.logged ? (
+          <ActionButton
+            label="Log visit outcome"
+            icon="checkmark-circle-outline"
+            color={colors.accent}
+            onPress={onLogOutcome}
+          />
+        ) : (
+          <ActionButton
+            label="View in Journal"
+            icon="book-outline"
+            color={colors.mutedForeground}
+            onPress={onViewJournal}
+          />
+        )}
         <View style={styles.actionDivider} />
         <ActionButton
           label="Prep notes"
@@ -234,16 +242,20 @@ function UpcomingCard({
 
 function PastCard({
   visit,
+  isToday,
   onViewJournal,
+  onLogOutcome,
 }: {
   visit: PastVisit;
+  // The visit is today's: it is in this list because it was logged.
+  isToday: boolean;
   onViewJournal: () => void;
+  onLogOutcome: () => void;
 }) {
   const notes = prepNotesOf(visit);
   const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
   const isSeries = visit.appointment.repeat != null;
-  const closedWithoutVisit =
-    visit.outcome === 'CANCELLED' || visit.outcome === 'MISSED';
+  const closedWithoutVisit = isClosedWithoutVisit(visit.outcome);
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
@@ -253,14 +265,21 @@ function PastCard({
             {visit.needsOutcome ? (
               <Chip
                 label="Needs outcome log"
-                background={ORANGE_BACKGROUND}
-                color={ORANGE_TEXT}
+                background={colors.warningTint}
+                color={colors.warning}
               />
             ) : visit.outcome ? (
               <Chip
-                label={OUTCOME_LABELS[visit.outcome]}
-                background="rgba(74, 155, 138, 0.1)"
-                color={colors.accent}
+                label={VISIT_OUTCOME_LABELS[visit.outcome]}
+                background={VISIT_OUTCOME_CHIP_COLORS[visit.outcome].background}
+                color={VISIT_OUTCOME_CHIP_COLORS[visit.outcome].color}
+              />
+            ) : null}
+            {isToday ? (
+              <Chip
+                label="Logged today"
+                background={colors.primaryTint}
+                color={colors.primary}
               />
             ) : null}
             {isSeries ? (
@@ -329,6 +348,16 @@ function PastCard({
           <Ionicons name="book-outline" size={14} color={colors.primary} />
           <Text style={styles.journalLinkText}>View day in Journal</Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.logButton}
+          onPress={onLogOutcome}
+          accessibilityRole="button"
+        >
+          <Ionicons name="pencil-outline" size={14} color={colors.primary} />
+          <Text style={styles.logButtonText}>
+            {visit.logged ? 'Edit visit log' : 'Log outcome & summary'}
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -342,6 +371,9 @@ type SheetState = {
   appointment?: EditableAppointment;
 };
 
+// The visit whose outcome sheet is open; `key` and `open` work as for SheetState.
+type OutcomeSheetState = { key: number; open: boolean; visit: LoggableVisit };
+
 export default function AppointmentsScreen() {
   const { patientId } = useSession();
   const navigation =
@@ -352,6 +384,9 @@ export default function AppointmentsScreen() {
   const [mode, setMode] = useState<Mode>('upcoming');
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [outcomeSheet, setOutcomeSheet] = useState<OutcomeSheetState | null>(
+    null,
+  );
 
   function openSheet(appointment?: EditableAppointment) {
     setSheet((prev) => ({
@@ -362,6 +397,16 @@ export default function AppointmentsScreen() {
   }
   const closeSheet = () =>
     setSheet((prev) => (prev ? { ...prev, open: false } : prev));
+
+  function openOutcomeSheet(visit: LoggableVisit) {
+    setOutcomeSheet((prev) => ({
+      key: (prev?.key ?? 0) + 1,
+      open: true,
+      visit,
+    }));
+  }
+  const closeOutcomeSheet = () =>
+    setOutcomeSheet((prev) => (prev ? { ...prev, open: false } : prev));
 
   function openJournalOn(date: string) {
     showJournalDate(date);
@@ -510,6 +555,7 @@ export default function AppointmentsScreen() {
               visit={item}
               isToday={item.date === today}
               onViewJournal={() => openJournalOn(item.date)}
+              onLogOutcome={() => openOutcomeSheet(item)}
               onEdit={() => openSheet(toEditable(item))}
             />
           )}
@@ -525,7 +571,9 @@ export default function AppointmentsScreen() {
           renderItem={({ item }) => (
             <PastCard
               visit={item}
+              isToday={item.date === today}
               onViewJournal={() => openJournalOn(item.date)}
+              onLogOutcome={() => openOutcomeSheet(item)}
             />
           )}
         />
@@ -536,6 +584,14 @@ export default function AppointmentsScreen() {
           visible={sheet.open}
           appointment={sheet.appointment}
           onClose={closeSheet}
+        />
+      ) : null}
+      {outcomeSheet ? (
+        <VisitOutcomeSheet
+          key={outcomeSheet.key}
+          visible={outcomeSheet.open}
+          visit={outcomeSheet.visit}
+          onClose={closeOutcomeSheet}
         />
       ) : null}
     </SafeAreaView>
@@ -613,13 +669,17 @@ const styles = StyleSheet.create({
   },
   bannerTag: {
     alignSelf: 'flex-start',
-    backgroundColor: ORANGE_BACKGROUND,
+    backgroundColor: colors.warningTint,
     borderRadius: 12,
     paddingVertical: 2,
     paddingHorizontal: 8,
     marginTop: 6,
   },
-  bannerTagText: { fontFamily: fonts.mono, fontSize: 11, color: ORANGE_TEXT },
+  bannerTagText: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.warning,
+  },
   bannerBody: {
     fontFamily: fonts.sans,
     fontSize: 12,
@@ -819,6 +879,22 @@ const styles = StyleSheet.create({
   },
   journalLinkText: {
     fontFamily: fonts.mono,
+    fontSize: 12,
+    color: colors.primary,
+  },
+  logButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 90, 107, 0.25)',
+    borderRadius: radii.lg,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  logButtonText: {
+    fontFamily: fonts.sans,
     fontSize: 12,
     color: colors.primary,
   },
