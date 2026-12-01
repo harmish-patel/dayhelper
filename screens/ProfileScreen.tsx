@@ -20,6 +20,7 @@ import { colors, fonts, labelText } from '../ui';
 import type { ProfileScreenQuery } from '../gql/graphql';
 import { calculateAge, formatDate, formatShortMonthYear } from '../utils/date';
 import { computeTrendPerMonth } from '../utils/assessmentTrend';
+import AlsfrsLog from '../components/AlsfrsLog';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
 import AlsfrsCheckinSheet from './AlsfrsCheckinSheet';
@@ -235,7 +236,12 @@ function drawChartCard(
   );
 }
 
-function drawFunctionCard(latest: Assessment, onAdjustLatest: () => void) {
+function drawFunctionCard(
+  latest: Assessment,
+  assessments: Assessment[],
+  onAdjustLatest: () => void,
+  onEditEntry: (entry: Assessment) => void,
+) {
   const domains: { label: string; value: number; color: string }[] = [
     { label: 'BULBAR', value: latest.bulbar, color: '#2f5865' },
     { label: 'FINE MOTOR', value: latest.fineMotor, color: '#3f8f7c' },
@@ -284,6 +290,8 @@ function drawFunctionCard(latest: Assessment, onAdjustLatest: () => void) {
           </View>
         </View>
       ))}
+
+      <AlsfrsLog assessments={assessments} onEdit={onEditEntry} />
     </View>
   );
 }
@@ -365,6 +373,8 @@ export default function ProfileScreen() {
   const [sheetKey, setSheetKey] = useState(0);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustKey, setAdjustKey] = useState(0);
+  // The entry the edit sheet opens: the newest ('Adjust latest') or the one whose pencil was tapped.
+  const [adjustId, setAdjustId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editKey, setEditKey] = useState(0);
 
@@ -412,6 +422,16 @@ export default function ProfileScreen() {
     setEditOpen(true);
   }
 
+  function openAdjust(id: string) {
+    setAdjustId(id);
+    setAdjustKey((k) => k + 1);
+    setAdjustOpen(true);
+  }
+  const found = functionalAssessments.findIndex((a) => a.id === adjustId);
+  // An entry that is gone (just removed) falls back to the newest while the sheet slides out.
+  const adjustIndex = found >= 0 ? found : functionalAssessments.length - 1;
+  const adjustEntry = functionalAssessments[adjustIndex];
+
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView
@@ -431,10 +451,12 @@ export default function ProfileScreen() {
             setSheetOpen(true);
           })}
         {latestAssessment &&
-          drawFunctionCard(latestAssessment, () => {
-            setAdjustKey((k) => k + 1);
-            setAdjustOpen(true);
-          })}
+          drawFunctionCard(
+            latestAssessment,
+            functionalAssessments,
+            () => openAdjust(latestAssessment.id),
+            (entry) => openAdjust(entry.id),
+          )}
         {drawContactCard(patient, openEdit)}
       </ScrollView>
       <PatientProfileSheet
@@ -449,14 +471,13 @@ export default function ProfileScreen() {
         latest={latestAssessment ?? null}
         onClose={() => setSheetOpen(false)}
       />
-      {latestAssessment && (
+      {adjustEntry && (
         <AlsfrsCheckinSheet
           key={`adjust-${adjustKey}`}
           visible={adjustOpen}
           edit={{
-            entry: latestAssessment,
-            previous:
-              functionalAssessments[functionalAssessments.length - 2] ?? null,
+            entry: adjustEntry,
+            previous: functionalAssessments[adjustIndex - 1] ?? null,
             entryCount: functionalAssessments.length,
           }}
           onClose={() => setAdjustOpen(false)}
