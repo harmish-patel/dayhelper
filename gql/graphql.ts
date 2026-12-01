@@ -19,6 +19,9 @@ export type AppointmentInput = {
   title: string;
 };
 
+export type CareRoutineCategory =
+  'BREATHING' | 'MOBILITY' | 'SELF_CARE' | 'SPEECH';
+
 export type DoseChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
 
@@ -190,6 +193,28 @@ export type VisitsNeedingOutcomeCountQueryVariables = Exact<{
 
 export type VisitsNeedingOutcomeCountQuery = {
   visitsNeedingOutcomeCount: number;
+};
+
+export type CareRoutinesQueryVariables = Exact<{
+  today: string;
+}>;
+
+export type CareRoutinesQuery = {
+  careRoutines: Array<{
+    id: string;
+    title: string;
+    category: CareRoutineCategory;
+    timeOfDay: string;
+    durationMinutes: number | null;
+    instructions: string | null;
+    repeat: {
+      frequency: RepeatFrequency;
+      interval: number;
+      weekdays: Array<Weekday>;
+    };
+  }>;
+  careRoutinesForDate: Array<{ id: string; routine: { id: string } }>;
+  careRoutineDaySummary: { date: string; scheduled: number; logged: number };
 };
 
 export type JournalScreen_CalendarStripQueryVariables = Exact<{
@@ -983,6 +1008,138 @@ export const VisitsNeedingOutcomeCountDocument = {
   VisitsNeedingOutcomeCountQuery,
   VisitsNeedingOutcomeCountQueryVariables
 >;
+export const CareRoutinesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CareRoutines' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'today' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Date' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'careRoutines' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'activeOn' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'category' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timeOfDay' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'durationMinutes' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'instructions' },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'repeat' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'frequency' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'interval' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'weekdays' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'careRoutinesForDate' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'routine' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'careRoutineDaySummary' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'date' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'today' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'date' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduled' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'logged' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CareRoutinesQuery, CareRoutinesQueryVariables>;
 export const JournalScreen_CalendarStripDocument = {
   kind: 'Document',
   definitions: [

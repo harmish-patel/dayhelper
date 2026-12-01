@@ -44,6 +44,46 @@ type AuthPayload {
   user: User!
 }
 
+enum CareRoutineCategory {
+  BREATHING
+  MOBILITY
+  SELF_CARE
+  SPEECH
+}
+
+type CareRoutine {
+  category: CareRoutineCategory!
+  createdAt: DateTime!
+  durationMinutes: Int
+  endDate: Date
+  id: ID!
+  instructions: String
+  patientId: ID!
+  repeat: RepeatRule!
+  scheduleFrom: Date!
+  startDate: Date!
+  timeOfDay: String!
+  title: String!
+  updatedAt: DateTime!
+}
+
+type CareRoutineDaySummary {
+  date: Date!
+  logged: Int!
+  scheduled: Int!
+}
+
+type CareRoutineOccurrence {
+  date: Date!
+  done: Boolean!
+  durationMinutes: Int
+  id: ID!
+  instructions: String
+  note: String
+  routine: CareRoutine!
+  timeOfDay: String!
+}
+
 input CreateFunctionalAssessmentInput {
   assessmentDate: Date!
   bulbar: Int!
@@ -244,6 +284,9 @@ type PlannedDose {
 type Query {
   appointments: [Appointment!]!
   appointmentsForDate(date: Date!): [AppointmentOccurrence!]!
+  careRoutineDaySummary(date: Date!): CareRoutineDaySummary!
+  careRoutines(activeOn: Date): [CareRoutine!]!
+  careRoutinesForDate(date: Date!): [CareRoutineOccurrence!]!
   functionalAssessments: [FunctionalAssessment!]!
   health: String!
   journalDayView(date: Date!): JournalDayView!
