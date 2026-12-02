@@ -365,7 +365,12 @@ export default function JournalScreen() {
         ) : (
           <>
             <View style={styles.card}>
-              <View style={styles.cardHeaderRow}>
+              <View
+                style={[
+                  styles.cardHeaderRow,
+                  (isFuture || totalDoses === 0) && styles.cardHeaderGap,
+                ]}
+              >
                 <View style={styles.cardTitleRow}>
                   <Ionicons name="medkit-outline" size={16} color="#2f5865" />
                   <Text style={styles.cardTitle}>Medications</Text>
@@ -638,10 +643,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    rowGap: 6,
+    columnGap: 8,
   },
+  cardHeaderGap: { marginBottom: 14 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardTitle: { fontFamily: fonts.serif, fontSize: 16 },
-  cardHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    flexShrink: 1,
+    rowGap: 4,
+    columnGap: 12,
+  },
   manageLink: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
   takenPill: {
     backgroundColor: '#f5f2ec',
