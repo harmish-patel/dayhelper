@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -298,6 +299,21 @@ describe('add medication (issue #6)', () => {
 
     await fireEvent.changeText(nameField(), '   ');
     expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it('issue #51: a fresh form asks the server nothing and shows no error until a name is typed', async () => {
+    await renderScreen();
+    await openSheet();
+    // Longer than the debounce before the dry run is sent.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+
+    expect(previews).toHaveLength(0);
+    expect(screen.queryByText('The name must not be blank.')).toBeNull();
+    await fireEvent.changeText(nameField(), 'QA Today');
+    await waitFor(() => expect(previews).toHaveLength(1));
+    expect(previews[0].name).toBe('QA Today');
   });
 
   it('criterion 3: the live line names the first dose, and saving lists the card', async () => {
