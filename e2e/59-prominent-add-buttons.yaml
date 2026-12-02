@@ -1,0 +1,27 @@
+# Story alsli-lite-docs#59: the add buttons are prominent.
+# Smoke part only: sign in, open the Appointments tab, tap "Add appointment" and see the New appointment sheet.
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/59-prominent-add-buttons.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: '(?i)New appointment'
+    timeout: 10000
+- back

@@ -86,18 +86,14 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
             <View
               style={
                 {
-                  "alignItems": "flex-start",
-                  "flexDirection": "row",
-                  "gap": 12,
-                  "justifyContent": "space-between",
-                  "marginBottom": 16,
+                  "marginBottom": 0,
                 }
               }
             >
               <View
                 style={
                   {
-                    "flex": 1,
+                    "marginBottom": 16,
                   }
                 }
               >
@@ -156,28 +152,31 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 style={
                   {
                     "alignItems": "center",
-                    "borderColor": "rgba(45, 90, 107, 0.3)",
+                    "alignSelf": "stretch",
+                    "backgroundColor": "#2D5A6B",
                     "borderRadius": 8,
-                    "borderWidth": 1,
                     "flexDirection": "row",
-                    "gap": 4,
+                    "gap": 8,
+                    "justifyContent": "center",
+                    "marginBottom": 16,
+                    "minHeight": 48,
                     "opacity": 1,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 8,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 12,
                   }
                 }
               >
                 <Ionicons
-                  color="#2D5A6B"
+                  color="#FFFFFF"
                   name="add"
-                  size={16}
+                  size={20}
                 />
                 <Text
                   style={
                     {
-                      "color": "#2D5A6B",
+                      "color": "#FFFFFF",
                       "fontFamily": "Inter_500Medium",
-                      "fontSize": 13,
+                      "fontSize": 16,
                     }
                   }
                 >

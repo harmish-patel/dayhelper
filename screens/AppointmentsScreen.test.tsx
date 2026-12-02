@@ -9,6 +9,7 @@ import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { expectPrimaryAddButton } from '../test-utils/primaryAddButton';
 import { snapshotTree } from '../test-utils/snapshotTree';
 import { GET_DAY_VIEW } from '../hooks/journal/journalQueries';
 import {
@@ -283,6 +284,13 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByDisplayValue('Neurology follow-up')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
+  });
+
+  it('criterion 1: Add appointment is the primary button and opens the New appointment sheet', async () => {
+    await renderScreen([upcoming([])]);
+    await screen.findByText('Add appointment');
+    await fireEvent.press(expectPrimaryAddButton('Add appointment'));
+    expect(screen.getByText('New appointment')).toBeOnTheScreen();
   });
 
   it('opens the add sheet from the Add button', async () => {

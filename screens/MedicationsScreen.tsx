@@ -18,7 +18,7 @@ import { useSession } from '../context/SessionContext';
 import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
 import { formatDate, formatTimeOfDay, toISODateString } from '../utils/date';
-import { colors, fonts, labelText, radii } from '../ui';
+import { PrimaryAddButton, colors, fonts, labelText, radii } from '../ui';
 import MedicationSheet from './MedicationSheet';
 import LoadingView from '../components/LoadingView';
 import ErrorView from '../components/ErrorView';
@@ -250,14 +250,10 @@ export default function MedicationsScreen() {
               Add disease-modifying therapies or symptom medications to track
               scheduled doses in your daily Journal.
             </Text>
-            <TouchableOpacity
-              style={styles.addButton}
-              accessibilityRole="button"
+            <PrimaryAddButton
+              label="Add first medication"
               onPress={() => openSheet()}
-            >
-              <Ionicons name="add" size={16} color={colors.primary} />
-              <Text style={styles.addButtonText}>Add first medication</Text>
-            </TouchableOpacity>
+            />
           </View>
         }
         contentContainerStyle={styles.listContent}
@@ -274,14 +270,10 @@ export default function MedicationsScreen() {
             <Text style={styles.subtitle}>
               Manage active prescriptions, dosing schedules, and refills
             </Text>
-            <TouchableOpacity
-              style={styles.addButton}
-              accessibilityRole="button"
+            <PrimaryAddButton
+              label="Add medication"
               onPress={() => openSheet()}
-            >
-              <Ionicons name="add" size={16} color={colors.primary} />
-              <Text style={styles.addButtonText}>Add medication</Text>
-            </TouchableOpacity>
+            />
             <JournalBanner counts={counts} onOpenJournal={openJournal} />
           </View>
         }
@@ -340,23 +332,6 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 2,
     marginBottom: 12,
-  },
-  addButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderColor: `${colors.primary}4D`,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 16,
-  },
-  addButtonText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.primary,
   },
   banner: {
     backgroundColor: `${colors.primary}0D`,
