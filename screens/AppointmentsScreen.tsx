@@ -27,7 +27,7 @@ import {
   VISIT_OUTCOME_LABELS,
   isClosedWithoutVisit,
 } from '../utils/visitOutcome';
-import { colors, fonts, labelText, radii } from '../ui';
+import { PrimaryAddButton, colors, fonts, labelText, radii } from '../ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
 import CarePlanFollowUp from '../components/CarePlanFollowUp';
@@ -485,21 +485,14 @@ export default function AppointmentsScreen() {
   const header = (
     <View>
       <View style={styles.header}>
-        <View style={styles.flex}>
+        <View style={styles.headerText}>
           <Text style={styles.headerTitle}>Appointments</Text>
           <Text style={styles.headerSubtitle}>
             Schedule upcoming visits and review clinical takeaways across your
             care history
           </Text>
         </View>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => openSheet()}
-          accessibilityRole="button"
-        >
-          <Ionicons name="add" size={16} color={colors.primary} />
-          <Text style={styles.addButtonText}>Add appointment</Text>
-        </TouchableOpacity>
+        <PrimaryAddButton label="Add appointment" onPress={() => openSheet()} />
       </View>
 
       <View style={styles.banner}>
@@ -670,34 +663,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   listContent: { padding: 16 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 16,
-  },
+  header: { marginBottom: 0 },
+  headerText: { marginBottom: 16 },
   headerTitle: { fontFamily: fonts.serif, fontSize: 24 },
   headerSubtitle: {
     fontFamily: fonts.sans,
     fontSize: 13,
     color: colors.mutedForeground,
     marginTop: 2,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.3)',
-    borderRadius: radii.lg,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  addButtonText: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.primary,
   },
   banner: {
     flexDirection: 'row',

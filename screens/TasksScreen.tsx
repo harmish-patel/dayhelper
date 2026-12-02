@@ -18,7 +18,7 @@ import { useSession } from '../context/SessionContext';
 import { useCareRoutines } from '../hooks/careRoutines/useCareRoutines';
 import { useJournalRequests } from '../store/journalStore';
 import type { TabName } from '../store/prefStore';
-import { colors, fonts, radii } from '../ui';
+import { PrimaryAddButton, colors, fonts, radii } from '../ui';
 import { formatTimeOfDay } from '../utils/date';
 import { formatRoutineRepeat } from '../utils/repeat';
 import CareRoutineSheet, { type EditableRoutine } from './CareRoutineSheet';
@@ -120,14 +120,7 @@ export default function TasksScreen() {
         <Text style={styles.subtitle}>
           Manage exercises and recurring schedules prescribed by your care team
         </Text>
-        <TouchableOpacity
-          style={styles.addButton}
-          accessibilityRole="button"
-          onPress={() => openSheet()}
-        >
-          <Ionicons name="add" size={16} color={colors.primary} />
-          <Text style={styles.addButtonText}>Add routine</Text>
-        </TouchableOpacity>
+        <PrimaryAddButton label="Add routine" onPress={() => openSheet()} />
 
         <View style={styles.banner}>
           <View style={styles.bannerIcon}>
@@ -273,24 +266,6 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 6,
     marginBottom: 20,
-  },
-  addButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderColor: `${colors.primary}4D`,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginTop: -8,
-    marginBottom: 16,
-  },
-  addButtonText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.primary,
   },
   banner: {
     flexDirection: 'row',

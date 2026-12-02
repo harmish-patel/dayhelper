@@ -11,6 +11,7 @@ import { StyleSheet } from 'react-native';
 
 import { CARE_ROUTINES_QUERY } from '../hooks/careRoutines/careRoutineQueries';
 import { useJournalRequests } from '../store/journalStore';
+import { expectPrimaryAddButton } from '../test-utils/primaryAddButton';
 import { toISODateString } from '../utils/date';
 import TasksScreen from './TasksScreen';
 
@@ -290,6 +291,13 @@ describe('TasksScreen', () => {
       screen.getByTestId('routines-scroll').props.refreshControl.props
         .refreshing,
     ).toBe(false);
+  });
+
+  it('criterion 3: Add routine is the primary button and opens the new routine sheet', async () => {
+    await renderScreen([result([BREATHING], ['r1'], 0)]);
+    await screen.findByText('Diaphragmatic breathing');
+    await fireEvent.press(expectPrimaryAddButton('Add routine'));
+    expect(await screen.findByText('Save routine')).toBeOnTheScreen();
   });
 
   it('has an Add routine button and an Edit button on each card', async () => {

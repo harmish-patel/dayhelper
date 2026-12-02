@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+
 import {
   act,
   fireEvent,
@@ -21,6 +22,7 @@ import {
   MEDICATION_DOSES_FOR_DAY_QUERY,
   MEDICATIONS_LIST_QUERY,
 } from '../hooks/medications/medicationQueries';
+import { expectPrimaryAddButton } from '../test-utils/primaryAddButton';
 import { toISODateString } from '../utils/date';
 
 // Discontinue and Remove (issue #8) through the Medications tab: the screen and the sheet are
@@ -283,6 +285,8 @@ describe('discontinue or remove a medication (issue #8)', () => {
         'Add disease-modifying therapies or symptom medications to track scheduled doses in your daily Journal.',
       ),
     ).toBeOnTheScreen();
+    // criterion 4: the empty-state button has the shared primary look.
+    expectPrimaryAddButton('Add first medication');
     await fireEvent.press(
       screen.getByRole('button', { name: 'Add first medication' }),
     );

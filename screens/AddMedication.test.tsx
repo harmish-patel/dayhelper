@@ -13,6 +13,7 @@ import {
 } from '@apollo/client';
 import { ApolloProvider } from '@apollo/client/react';
 import { MockLink } from '@apollo/client/testing';
+import { expectPrimaryAddButton } from '../test-utils/primaryAddButton';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -249,6 +250,12 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('add medication (issue #6)', () => {
+  it('criterion 2: Add medication is the primary button and opens the Add medication sheet', async () => {
+    await renderScreen();
+    await fireEvent.press(expectPrimaryAddButton('Add medication'));
+    expect(await screen.findByText('Save medication')).toBeOnTheScreen();
+  });
+
   it('criterion 1: the sheet opens with its labels, defaults and footer', async () => {
     await renderScreen();
     await openSheet();
