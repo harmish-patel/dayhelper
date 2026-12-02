@@ -30,16 +30,18 @@ export function usePreviewMedicationChange(
     return () => clearTimeout(timer);
   }, [key]);
 
+  const current = settled !== null && JSON.stringify(settled) === key;
+  // Only the settled input that is also the current one is asked: a stale one (typing, or the
+  // sheet just stopped skipping) would be answered for something the form no longer holds.
   const { data, error, loading } = useQuery(PREVIEW_MEDICATION_CHANGE_QUERY, {
     variables: {
       today: toISODateString(new Date()),
       id: id ?? null,
       input: settled as MedicationInput,
     },
-    skip: !settled || skip,
+    skip: !current || skip,
     fetchPolicy: 'network-only',
   });
-  const current = settled !== null && JSON.stringify(settled) === key;
   const active = current && !skip;
   return {
     preview: active ? data?.previewMedicationChange : undefined,

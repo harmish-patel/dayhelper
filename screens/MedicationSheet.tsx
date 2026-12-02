@@ -122,7 +122,13 @@ export default function MedicationSheet({
     preview,
     error: previewError,
     pending,
-  } = usePreviewMedicationChange(input, !visible || unchanged, medication?.id);
+  } = usePreviewMedicationChange(
+    input,
+    // A blank name is not yet a medication the server can plan (it would answer "The name must
+    // not be blank."), so a fresh form asks nothing until the user types a name.
+    !visible || unchanged || form.name.trim() === '',
+    medication?.id,
+  );
 
   const line = unchanged
     ? NO_CHANGE_YET
