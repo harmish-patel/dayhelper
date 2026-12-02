@@ -628,7 +628,7 @@ export default function AppointmentsScreen() {
       )}
       {sheet ? (
         <AppointmentSheet
-          key={sheet.key}
+          key={`appointment-${sheet.key}`}
           visible={sheet.open}
           today={sheet.today}
           appointment={sheet.appointment}
@@ -638,7 +638,7 @@ export default function AppointmentsScreen() {
       ) : null}
       {outcomeSheet ? (
         <VisitOutcomeSheet
-          key={outcomeSheet.key}
+          key={`outcome-${outcomeSheet.key}`}
           visible={outcomeSheet.open}
           visit={outcomeSheet.visit}
           onClose={closeOutcomeSheet}

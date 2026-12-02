@@ -86,7 +86,7 @@ export function useVisitAlsfrsCheckin(): {
     open,
     sheet: request ? (
       <Sheet
-        key={request.key}
+        key={`alsfrs-${request.key}`}
         request={request}
         onClose={close}
         onDismissed={() => dismissed(request.key)}
