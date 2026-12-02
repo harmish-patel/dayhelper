@@ -197,6 +197,28 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.queryByText('Log visit outcome')).not.toBeOnTheScreen();
   });
 
+  it('issue #52: opening the outcome sheet after the Edit sheet does not warn about duplicate keys', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderScreen(
+      server({
+        upcoming: [QA_OUTCOME],
+        stored: { outcome: null, visitSummary: null },
+        calls: [],
+      }),
+    );
+
+    // Both sheets count their opens from 1, so their keys must not collide in the same parent.
+    await fireEvent.press(await screen.findByText('Edit'));
+    await fireEvent.press(await screen.findByText('Log visit outcome'));
+
+    expect(screen.getByText('Update visit summary')).toBeOnTheScreen();
+    const duplicateKeyWarnings = errors.mock.calls.filter((call) =>
+      String(call[0]).includes('two children with the same key'),
+    );
+    errors.mockRestore();
+    expect(duplicateKeyWarnings).toEqual([]);
+  });
+
   it('criterion 2: "Log visit outcome" opens the sheet with the locked details, Attended selected, the summary field and both buttons', async () => {
     await renderScreen(
       server({
