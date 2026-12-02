@@ -244,6 +244,10 @@ export function toAppointmentInput(
   };
 }
 
+function futureOneOffDate(stored: StoredAppointment, today: string) {
+  return stored.repeat === null && stored.date > today ? stored.date : null;
+}
+
 function schedule(
   form: AppointmentForm,
   today: string,
@@ -259,8 +263,13 @@ function schedule(
       nextVisit: stored.date,
       today,
       todayLogged: edit.todayLogged,
-      // A one-off has no anchor to keep: its date is the form's.
-      pickedDate: form.frequency === 'NEVER' ? form.date : edit.pickedDate,
+      // A one-off has no anchor to keep: its date is the form's. A one-off that is made to repeat
+      // keeps its future visit's date as the first occurrence (alsli-lite-docs#56) rather than
+      // restarting today; "changes start today" applies to a series whose repeat changes.
+      pickedDate:
+        form.frequency === 'NEVER'
+          ? form.date
+          : (edit.pickedDate ?? futureOneOffDate(stored, today)),
       repeatChanged: repeatChanged(form, stored),
       shownCount,
       endsOn,
