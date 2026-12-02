@@ -1,0 +1,62 @@
+# Bug alsli-lite-docs#52: opening "Log visit outcome" showed a dev toast "Encountered two children
+# with the same key". Add an appointment for today, open the outcome sheet, and see no such toast.
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/52-visit-outcome-duplicate-key.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+# signin.yaml waits for "Care tasks", which the Journal no longer shows, so sign in here.
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in →'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in →'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+# subflows/add-appointment.yaml taps "Add", but the button now reads "Add appointment", so the form is filled here.
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+# The form defaults to today at 9:00 AM, so only the title is needed.
+- tapOn: 'Appointment title'
+- inputText: 'QA outcome'
+- runFlow:
+    when:
+      notVisible: 'Save appointment'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Log visit outcome'
+- tapOn: 'Log visit outcome'
+- extendedWaitUntil:
+    visible: 'Update visit summary'
+    timeout: 10000
+- assertVisible: 'COMPLETED VISIT RECORD'
+# The toast appears a moment after the sheet opens.
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: 'Encountered two children.*'
+- takeScreenshot: 52-outcome-sheet
