@@ -87,7 +87,9 @@ function drawProfileCard(
           <Text style={styles.avatarInitials}>{initials}</Text>
         </View>
         <View style={styles.identityText}>
-          <Text style={styles.name}>{patient.name}</Text>
+          <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+            {patient.name}
+          </Text>
           <Text style={styles.meta}>{birthLine}</Text>
         </View>
       </View>
