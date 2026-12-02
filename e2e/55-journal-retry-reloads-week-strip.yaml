@@ -1,0 +1,43 @@
+# Bug alsli-lite-docs#55: after a failed Journal load, 'Try again' must also reload the week strip
+# (the "Could not load the calendar dots." line used to stay, with the dots missing).
+# Run: maestro test e2e/55-journal-retry-reloads-week-strip.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in →'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in →'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- setAirplaneMode: enabled
+# Pull to refresh while offline: the day and the week strip both fail to load.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: 'Could not load the calendar dots.'
+    timeout: 30000
+- assertVisible: "Couldn't load this day."
+- takeScreenshot: 55-offline-errors
+- setAirplaneMode: disabled
+- tapOn: 'Try again'
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged'
+    timeout: 30000
+- assertNotVisible: 'Could not load the calendar dots.'
+- takeScreenshot: 55-after-retry

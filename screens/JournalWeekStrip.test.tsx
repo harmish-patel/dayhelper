@@ -177,4 +177,51 @@ describe('JournalScreen week strip dots (issue #16)', () => {
     expect(dotIds(YESTERDAY)).toEqual([]);
     expect(dotIds(TODAY)).toEqual([]);
   });
+
+  it('bug #55: Try again on a failed day also reloads the failed week strip dots', async () => {
+    const failOnce = (request: object) => ({
+      request,
+      error: new Error('Network request failed'),
+    });
+    const stripRequest = { query: GET_CALENDAR_STRIP, variables: () => true };
+    const mocks = [
+      failOnce({ query: GET_DAY_VIEW, variables: { date: TODAY } }),
+      dayMock(TODAY),
+      failOnce(stripRequest),
+      {
+        request: stripRequest,
+        result: {
+          data: {
+            calendarStrip: [],
+            stripVisits: [
+              {
+                __typename: 'AppointmentOccurrence',
+                id: 'v1',
+                date: YESTERDAY,
+              },
+            ],
+            stripRoutines: [],
+          },
+        },
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      },
+    ];
+    await render(
+      <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
+        <JournalScreen />
+      </MockedProvider>,
+    );
+    await screen.findByText("Couldn't load this day.");
+    expect(
+      await screen.findByText('Could not load the calendar dots.'),
+    ).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByText('Try again'));
+
+    await screen.findByTestId(`day-dot-${YESTERDAY}-appointment`);
+    expect(
+      screen.queryByText('Could not load the calendar dots.'),
+    ).not.toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load this day.")).not.toBeOnTheScreen();
+  });
 });

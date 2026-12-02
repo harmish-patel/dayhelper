@@ -356,7 +356,10 @@ export default function JournalScreen() {
         ) : dayError ? (
           <ErrorView
             message="Couldn't load this day."
-            onRetry={() => refetchDay()}
+            onRetry={() =>
+              // The week strip may have failed in the same outage; read it again too.
+              Promise.all([refetchDay(), stripError && refetchStrip()])
+            }
             fullScreen={false}
           />
         ) : (
