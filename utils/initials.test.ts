@@ -11,4 +11,14 @@ describe('getInitials', () => {
   it('is empty for an empty name', () => {
     expect(getInitials('  ')).toBe('');
   });
+  it('never cuts an emoji in half and skips a leading emoji word', () => {
+    expect(
+      getInitials('🦄 Bartholomew Maximilian Montgomery-Featherstonehaugh III'),
+    ).toBe('BI');
+    expect(getInitials('🦄 Bartholomew')).toBe('BA');
+    expect(getInitials('Zoë 🦄')).toBe('ZO');
+  });
+  it('is empty when no word starts with a letter', () => {
+    expect(getInitials('🦄 🦄')).toBe('');
+  });
 });
