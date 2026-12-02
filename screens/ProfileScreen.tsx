@@ -24,6 +24,7 @@ import {
   formatSignedChange,
   type AssessmentChange,
 } from '../utils/assessmentTrend';
+import { labelStep, showsLabel } from '../utils/chartLabels';
 import { useAlsfrsChart } from '../hooks/alsfrs/useAlsfrsChart';
 import AlsfrsLog from '../components/AlsfrsLog';
 import LoadingView from '../components/LoadingView';
@@ -173,6 +174,8 @@ function drawChangeChip(change: AssessmentChange | null) {
   );
 }
 
+const X_LABEL_WIDTH = 46; // room for "Mar '25" at the axis font size
+
 function drawChartCard(
   assessments: Assessment[],
   trendPerMonth: number | null,
@@ -185,9 +188,36 @@ function drawChartCard(
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 32;
 
-  const scoreData = assessments.map((a) => ({
+  // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
+  // plot area passed as `width` must already have that column's space carved out.
+  const plotAreaWidth = chartWidth - yAxisLabelWidth;
+  const initialSpacing = 20;
+  const rightLabelReserve = 24; // room for the last point's label so it doesn't overflow the card
+  const spacing =
+    assessments.length > 1
+      ? (plotAreaWidth - initialSpacing - rightLabelReserve) /
+        (assessments.length - 1)
+      : plotAreaWidth;
+  // Only some points get a month label, so each one has room and is not cut off.
+  const step = labelStep(spacing, X_LABEL_WIDTH);
+
+  const scoreData = assessments.map((a, index) => ({
     value: a.total,
     label: formatShortMonthYear(a.assessmentDate),
+    ...(showsLabel(index, assessments.length, step)
+      ? {
+          labelComponent: () => (
+            <View style={{ width: spacing, alignItems: 'center' }}>
+              <Text
+                style={[styles.axisText, { width: X_LABEL_WIDTH }]}
+                numberOfLines={1}
+              >
+                {formatShortMonthYear(a.assessmentDate)}
+              </Text>
+            </View>
+          ),
+        }
+      : { label: '' }),
     onPress: () => onSelect(a.id),
     // The tapped point is bigger and in the accent colour.
     ...(a.id === selected?.id && {
@@ -196,17 +226,6 @@ function drawChartCard(
     }),
   }));
   const latestScore = assessments[assessments.length - 1]?.total ?? 0;
-
-  // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
-  // plot area passed as `width` must already have that column's space carved out.
-  const plotAreaWidth = chartWidth - yAxisLabelWidth;
-  const initialSpacing = 20;
-  const rightLabelReserve = 24; // room for the last point's label so it doesn't overflow the card
-  const spacing =
-    scoreData.length > 1
-      ? (plotAreaWidth - initialSpacing - rightLabelReserve) /
-        (scoreData.length - 1)
-      : plotAreaWidth;
 
   return (
     <View style={styles.card}>
