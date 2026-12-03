@@ -1,0 +1,28 @@
+# Story alsli-lite-docs#64: sheets and screens stop animating when the phone asks.
+# Smoke part only (animations on, the default): sign in, open the add-medication sheet from the
+# Medications tab, see it, close it with Cancel and see the tab again. The reduced-motion checks
+# need the emulator's animation scales set to 0 (adb shell settings put global animator_duration_scale 0,
+# also transition_animation_scale and window_animation_scale) and are done by hand, with a video.
+#
+# Run it right after ./reseed.sh (or ./reset-doses.sh):
+#   maestro test e2e/64-reduced-motion.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: '0/7 taken'
+- tapOn: '.*, Medications'
+- tapOn: 'Add medication'
+- assertVisible: 'PRESCRIPTION REGIMEN'
+- tapOn: 'Cancel'
+- assertNotVisible: 'PRESCRIPTION REGIMEN'
+- assertVisible: 'Add medication'
