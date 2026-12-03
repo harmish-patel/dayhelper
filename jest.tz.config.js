@@ -1,5 +1,5 @@
-// Jest for the two extra time-zone runs in CI (TZ=America/Chicago and TZ=Pacific/Auckland, after
-// the full run in UTC). A calendar date such as "2026-03-14" must not shift with the phone's zone
+// Jest for the two extra time-zone runs in the pre-push hook (TZ=America/Chicago and
+// TZ=Pacific/Auckland, after the full run in UTC; .githooks/pre-push). A calendar date such as "2026-03-14" must not shift with the phone's zone
 // (#35), and UTC is the one zone where that fault can't show.
 //
 // Only test files that can catch a time-zone fault run here; every other test runs once, in UTC.

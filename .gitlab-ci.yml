@@ -27,12 +27,10 @@ test:
       fi
     - npm run format:check
     - npm run typecheck
-    # Dates without a time must not shift with the phone's zone (#35). The full suite runs in UTC,
-    # where that fault cannot show; the tests that can catch it (jest.tz.config.js) also run west
-    # of UTC and east of UTC.
+    # Only UTC here. The date-sensitive tests also run in America/Chicago and Pacific/Auckland (#35),
+    # but in the pre-push hook (.githooks/pre-push), not in CI: they were about 3 of the 8 minutes
+    # of every main pipeline.
     - echo "TZ=UTC" && TZ=UTC npm test
-    - echo "TZ=America/Chicago" && TZ=America/Chicago npm run test:tz
-    - echo "TZ=Pacific/Auckland" && TZ=Pacific/Auckland npm run test:tz
 
 # Shared by the EAS build jobs below. Each one is manual (a button in the pipeline) because the
 # free Expo plan allows only ~15 Android builds a month, and only on the default branch: EXPO_TOKEN
