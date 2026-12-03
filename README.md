@@ -150,19 +150,32 @@ file fresh is a manual step.
 
 ## Scripts
 
-| Script                                              | Purpose                                           |
-| --------------------------------------------------- | ------------------------------------------------- |
-| `npm start`                                         | Metro for the dev client (`--dev-client`)         |
-| `npm run start:preview`                             | Same, flavor `preview` (AWS backend), `--clear`   |
-| `npm run start:production`                          | Same, flavor `production`, `--clear`              |
-| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/` for that flavor (`--clean`) |
-| `npm run android` / `ios`                           | Build and install the dev client (`expo run:*`)   |
-| `npm run lint`                                      | ESLint                                            |
-| `npm run format` / `format:check`                   | Prettier                                          |
-| `npm run typecheck`                                 | TypeScript check (`tsc --noEmit`)                 |
-| `npm test`                                          | Jest                                              |
-| `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`           |
-| `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)   |
+| Script                                              | Purpose                                               |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| `npm start`                                         | Metro for the dev client (`--dev-client`)             |
+| `npm run start:preview`                             | Same, flavor `preview` (AWS backend), `--clear`       |
+| `npm run start:production`                          | Same, flavor `production`, `--clear`                  |
+| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/` for that flavor (`--clean`)     |
+| `npm run android` / `ios`                           | Build and install the dev client (`expo run:*`)       |
+| `npm run lint`                                      | ESLint                                                |
+| `npm run format` / `format:check`                   | Prettier                                              |
+| `npm run typecheck`                                 | TypeScript check (`tsc --noEmit`)                     |
+| `npm test`                                          | Jest                                                  |
+| `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`) |
+| `npm run e2e`                                       | Every Maestro flow in `e2e/` (see below)              |
+| `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`               |
+| `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)       |
+
+## Checks before push, and CI
+
+`git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, format, typecheck and
+`npm test` (about 30 seconds). A failure stops the push. `npm install` turns the hook on (the
+`prepare` script sets `core.hooksPath`); don't skip it with `--no-verify`.
+
+CI (`.gitlab-ci.yml`, rules from alsli-infra's `ci/test-rules.yml`) runs the same checks
+automatically only on `main`, after a merge that changes code. On other branches the test job is a
+manual button. On `main` the suite runs in UTC, then the date-sensitive tests again in
+America/Chicago and Pacific/Auckland. This keeps the group under GitLab's free compute minutes.
 
 ## End-to-end tests (Maestro)
 
