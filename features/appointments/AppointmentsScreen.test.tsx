@@ -55,6 +55,30 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
+// The fixtures below are fixed days in December 2026, and the screen styles the visit on today's
+// date differently ("Today" chip, highlighted card), so on 3 or 11 December the tests failed.
+// Pin the clock to 1 December 2026, local noon. Only Date is faked; timers stay real, so
+// waitFor and Apollo's async work behave as before.
+jest.useFakeTimers({
+  now: new Date(2026, 11, 1, 12),
+  doNotFake: [
+    'nextTick',
+    'setImmediate',
+    'clearImmediate',
+    'setTimeout',
+    'clearTimeout',
+    'setInterval',
+    'clearInterval',
+    'queueMicrotask',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+    'requestIdleCallback',
+    'cancelIdleCallback',
+    'hrtime',
+    'performance',
+  ],
+});
+
 const TODAY = toISODateString(new Date());
 
 // A one-off visit and a weekly series, as the server returns them: a day and a time of day
