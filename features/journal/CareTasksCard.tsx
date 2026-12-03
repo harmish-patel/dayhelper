@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SESSION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/occurrence/sessionNote';
 
@@ -96,13 +97,13 @@ export default function CareTasksCard({
                 : `${doneCount}/${sessions.length} complete`}
             </Text>
           )}
-          <TouchableOpacity
+          <Touchable
             onPress={onManageRoutines}
             hitSlop={8}
             accessibilityRole="button"
           >
             <Text style={styles.manage}>Manage routines</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
 
@@ -116,10 +117,9 @@ export default function CareTasksCard({
           return (
             <View key={session.id} style={styles.row}>
               <View style={styles.rowMain}>
-                <TouchableOpacity
+                <Touchable
                   disabled={isFuture}
                   onPress={toggle}
-                  hitSlop={6}
                   accessibilityRole="button"
                   accessibilityLabel={
                     session.done
@@ -137,25 +137,29 @@ export default function CareTasksCard({
                         ? 'care-circle-done'
                         : 'care-circle-open'
                   }
-                  style={[
-                    styles.circle,
-                    isFuture && styles.circleFuture,
-                    !isFuture && session.done && styles.circleDone,
-                  ]}
+                  style={styles.circleHit}
                 >
-                  {!isFuture && session.done && (
-                    <Ionicons
-                      name="checkmark"
-                      size={14}
-                      color={colors.primaryForeground}
-                    />
-                  )}
-                </TouchableOpacity>
+                  <View
+                    style={[
+                      styles.circle,
+                      isFuture && styles.circleFuture,
+                      !isFuture && session.done && styles.circleDone,
+                    ]}
+                  >
+                    {!isFuture && session.done && (
+                      <Ionicons
+                        name="checkmark"
+                        size={14}
+                        color={colors.primaryForeground}
+                      />
+                    )}
+                  </View>
+                </Touchable>
 
                 <View style={styles.rowText}>
                   {/* Tapping the title or detail also toggles; the circle is the one accessible
                       control, so a screen reader does not meet the same action twice. */}
-                  <TouchableOpacity
+                  <Touchable
                     accessible={false}
                     disabled={isFuture}
                     onPress={toggle}
@@ -190,7 +194,7 @@ export default function CareTasksCard({
                       )}
                     </View>
                     <Text style={styles.detail}>{detailLine(session)}</Text>
-                  </TouchableOpacity>
+                  </Touchable>
                   {!editing && !!session.note && (
                     <Text style={styles.noteText}>{session.note}</Text>
                   )}
@@ -205,7 +209,7 @@ export default function CareTasksCard({
                     style={styles.repeat}
                   />
                 ) : (
-                  <TouchableOpacity
+                  <Touchable
                     style={styles.noteButton}
                     onPress={() => setEditingId(editing ? null : session.id)}
                     hitSlop={8}
@@ -220,7 +224,7 @@ export default function CareTasksCard({
                     <Text style={styles.noteButtonText}>
                       {session.note ? 'Edit note' : 'Add note'}
                     </Text>
-                  </TouchableOpacity>
+                  </Touchable>
                 )}
               </View>
 
@@ -264,11 +268,11 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   count: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
-  manage: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
-  empty: { fontSize: 13, color: colors.mutedForeground, fontStyle: 'italic' },
+  manage: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
+  empty: { fontSize: 14, color: colors.mutedForeground, fontStyle: 'italic' },
   row: {
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
@@ -279,6 +283,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  // The 44 dp tap area; the 20 dp circle is drawn inside it.
+  circleHit: { width: 44, alignItems: 'center' },
   circle: {
     width: 20,
     height: 20,
@@ -313,17 +319,17 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 10, paddingVertical: 2, paddingHorizontal: 8 },
   chipDone: { backgroundColor: colors.secondary },
   chipSkipped: { backgroundColor: colors.muted },
-  chipText: { fontFamily: fonts.mono, fontSize: 10 },
+  chipText: { fontFamily: fonts.mono, fontSize: 14 },
   chipTextDone: { color: colors.accent },
   chipTextSkipped: { color: colors.mutedForeground },
   detail: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 2,
   },
   noteText: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
     marginTop: 6,
     paddingTop: 6,
@@ -343,7 +349,7 @@ const styles = StyleSheet.create({
   },
   noteButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
 });

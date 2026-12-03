@@ -1,0 +1,29 @@
+# Story alsli-lite-docs#63: text at least 14 sp, touch targets at least 44.
+# Smoke part only: sign in, tick a dose chip on the Journal, see it counted, and visit the five tabs.
+#
+# Run it right after ./reseed.sh (or ./reset-doses.sh):
+#   maestro test e2e/63-text-and-touch-sizes.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: 'Today — .*'
+- assertVisible: '0/7 taken'
+- tapOn: 'Mark Riluzole 8:00 AM dose taken'
+- assertVisible: '1/7 taken'
+- tapOn: 'Tab 3 of 5, Medications'
+- tapOn: 'Tab 4 of 5, Tasks'
+- tapOn: 'Tab 5 of 5, Appointments'
+- tapOn: 'Tab 1 of 5, Profile'
+- extendedWaitUntil:
+    visible: 'Margaret Chen'
+    timeout: 15000

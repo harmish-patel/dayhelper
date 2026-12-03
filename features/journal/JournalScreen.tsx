@@ -5,9 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -38,7 +38,11 @@ import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote';
 import JournalReflection, { FEELING_COLORS } from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
-import DoseChip, { type DoseChipState } from '../medications/DoseChip';
+import DoseChip, {
+  DOSE_CHIP_COLUMN_GAP,
+  DOSE_CHIP_ROW_GAP,
+  type DoseChipState,
+} from '../medications/DoseChip';
 import { useVisitAlsfrsCheckin } from '../alsfrs/VisitAlsfrsCheckin';
 import CareTasksCard from './CareTasksCard';
 import JournalAppointmentsCard from './JournalAppointmentsCard';
@@ -241,23 +245,23 @@ export default function JournalScreen() {
           <View style={styles.monthHeaderRow}>
             <Text style={styles.monthLabel}>{monthLabel}</Text>
             <View style={styles.monthNav}>
-              <TouchableOpacity
+              <Touchable
                 onPress={goToPreviousWeek}
                 hitSlop={16}
                 accessibilityLabel="Previous week"
               >
                 <Ionicons name="chevron-back" size={18} color="#2f5865" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={goToToday} hitSlop={16}>
+              </Touchable>
+              <Touchable onPress={goToToday} hitSlop={16}>
                 <Text style={styles.todayLink}>Today</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </Touchable>
+              <Touchable
                 onPress={goToNextWeek}
                 hitSlop={16}
                 accessibilityLabel="Next week"
               >
                 <Ionicons name="chevron-forward" size={18} color="#2f5865" />
-              </TouchableOpacity>
+              </Touchable>
             </View>
           </View>
 
@@ -277,7 +281,7 @@ export default function JournalScreen() {
                 loaded: stripLoaded,
               });
               return (
-                <TouchableOpacity
+                <Touchable
                   key={toISODateString(date)}
                   style={styles.dayCell}
                   onPress={() => setSelectedDate(date)}
@@ -297,6 +301,8 @@ export default function JournalScreen() {
                     ]}
                   >
                     <Text
+                      maxFontSizeMultiplier={1.2}
+                      numberOfLines={1}
                       style={[
                         styles.dayWeekday,
                         isSelected && styles.dayTextSelected,
@@ -307,6 +313,7 @@ export default function JournalScreen() {
                         .toUpperCase()}
                     </Text>
                     <Text
+                      maxFontSizeMultiplier={1.2}
                       style={[
                         styles.dayNumber,
                         isSelected && styles.dayTextSelected,
@@ -327,7 +334,7 @@ export default function JournalScreen() {
                       ))}
                     </View>
                   </View>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
           </View>
@@ -381,13 +388,13 @@ export default function JournalScreen() {
                         : `${takenDoses}/${totalDoses} taken`}
                     </Text>
                   </View>
-                  <TouchableOpacity
+                  <Touchable
                     onPress={() => navigation.navigate('Medications')}
                     hitSlop={8}
                     accessibilityRole="button"
                   >
                     <Text style={styles.manageLink}>Manage medications</Text>
-                  </TouchableOpacity>
+                  </Touchable>
                 </View>
               </View>
               {!isFuture && totalDoses > 0 && (
@@ -438,7 +445,7 @@ export default function JournalScreen() {
                           </View>
                         )}
                         {!isFuture && (
-                          <TouchableOpacity
+                          <Touchable
                             style={styles.noteButton}
                             onPress={() =>
                               setNoteEditing(
@@ -463,7 +470,7 @@ export default function JournalScreen() {
                             <Text style={styles.noteButtonText}>
                               {item.note ? 'Edit note' : 'Add note'}
                             </Text>
-                          </TouchableOpacity>
+                          </Touchable>
                         )}
                       </View>
                       <View style={styles.doseChips}>
@@ -580,13 +587,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   monthLabel: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  todayLink: { fontSize: 13, fontWeight: '600', color: colors.accent },
+  todayLink: { fontSize: 14, fontWeight: '600', color: colors.accent },
   stripRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -596,7 +603,7 @@ const styles = StyleSheet.create({
   dayCellInner: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   dayCellInnerSelected: { backgroundColor: colors.accent },
   dayWeekday: {
-    fontSize: 10,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontWeight: '600',
   },
@@ -628,12 +635,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   futureTagText: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '600',
     color: colors.mutedForeground,
   },
   stripErrorText: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#c0392b',
     paddingHorizontal: 16,
     marginTop: 6,
@@ -664,7 +671,7 @@ const styles = StyleSheet.create({
     rowGap: 4,
     columnGap: 12,
   },
-  manageLink: { fontFamily: fonts.mono, fontSize: 12, color: colors.accent },
+  manageLink: { fontFamily: fonts.mono, fontSize: 14, color: colors.accent },
   takenPill: {
     backgroundColor: '#f5f2ec',
     borderRadius: 12,
@@ -672,7 +679,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   takenPillText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     color: colors.mutedForeground,
   },
@@ -694,14 +701,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   medName: { fontSize: 14, fontWeight: '700' },
-  medDosage: { fontSize: 12, color: colors.mutedForeground },
+  medDosage: { fontSize: 14, color: colors.mutedForeground },
   missedTag: {
     backgroundColor: '#fbeceb',
     borderRadius: 10,
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  missedTagText: { fontSize: 10, fontWeight: '600', color: '#c0392b' },
+  missedTagText: { fontSize: 14, fontWeight: '600', color: '#c0392b' },
   noteButton: {
     marginLeft: 'auto',
     flexDirection: 'row',
@@ -715,20 +722,25 @@ const styles = StyleSheet.create({
   },
   noteButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   noteText: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  doseChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  doseChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: DOSE_CHIP_COLUMN_GAP,
+    rowGap: DOSE_CHIP_ROW_GAP,
+  },
   emptyState: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontStyle: 'italic',
     marginTop: 10,

@@ -5,9 +5,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -285,7 +285,7 @@ export default function AppointmentSheet({
       <View style={styles.pairRow}>
         <View style={styles.pairCell}>
           <Text style={styles.label}>DATE</Text>
-          <TouchableOpacity
+          <Touchable
             style={styles.input}
             accessibilityRole="button"
             accessibilityLabel="Date"
@@ -294,29 +294,29 @@ export default function AppointmentSheet({
             <Text style={styles.valueText}>
               {formatDate(form.date, FIELD_DATE)}
             </Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
         <View style={styles.pairCell}>
           <Text style={styles.label}>TIME</Text>
-          <TouchableOpacity
+          <Touchable
             style={styles.input}
             accessibilityRole="button"
             accessibilityLabel="Time"
             onPress={() => openPicker('time')}
           >
             <Text style={styles.valueText}>{formatTimeOfDay(form.time)}</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
 
       {pickerFor ? (
         <>
-          <TouchableOpacity
+          <Touchable
             accessibilityRole="button"
             onPress={() => setPickerFor(null)}
           >
             <Text style={styles.clear}>Close picker</Text>
-          </TouchableOpacity>
+          </Touchable>
           <DateTimePicker
             value={valueFor(pickerFor)}
             mode={pickerFor === 'time' ? 'time' : 'date'}
@@ -334,7 +334,7 @@ export default function AppointmentSheet({
         {MODALITY_OPTIONS.map((option) => {
           const selected = form.modality === option.value;
           return (
-            <TouchableOpacity
+            <Touchable
               key={option.value}
               style={[
                 styles.option,
@@ -353,7 +353,7 @@ export default function AppointmentSheet({
               >
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           );
         })}
       </View>
@@ -384,7 +384,7 @@ export default function AppointmentSheet({
           {REPEAT_OPTIONS.map((option) => {
             const selected = form.frequency === option.value;
             return (
-              <TouchableOpacity
+              <Touchable
                 key={option.value}
                 style={[styles.option, selected && styles.optionSelected]}
                 onPress={() => update({ frequency: option.value })}
@@ -400,7 +400,7 @@ export default function AppointmentSheet({
                 >
                   {option.label}
                 </Text>
-              </TouchableOpacity>
+              </Touchable>
             );
           })}
         </View>
@@ -426,27 +426,30 @@ export default function AppointmentSheet({
                   {WEEKDAYS.map((weekday) => {
                     const selected = weekdays.includes(weekday.value);
                     return (
-                      <TouchableOpacity
+                      <Touchable
                         key={weekday.value}
-                        style={[
-                          styles.weekday,
-                          selected && styles.weekdaySelected,
-                        ]}
+                        style={styles.weekdayHit}
                         onPress={() => toggleWeekday(weekday.value)}
-                        hitSlop={4}
                         accessibilityRole="button"
                         accessibilityLabel={weekday.name}
                         accessibilityState={{ selected }}
                       >
-                        <Text
+                        <View
                           style={[
-                            styles.weekdayText,
-                            selected && styles.optionTextSelected,
+                            styles.weekday,
+                            selected && styles.weekdaySelected,
                           ]}
                         >
-                          {weekday.letter}
-                        </Text>
-                      </TouchableOpacity>
+                          <Text
+                            style={[
+                              styles.weekdayText,
+                              selected && styles.optionTextSelected,
+                            ]}
+                          >
+                            {weekday.letter}
+                          </Text>
+                        </View>
+                      </Touchable>
                     );
                   })}
                 </View>
@@ -459,7 +462,7 @@ export default function AppointmentSheet({
                 const selected = form.endType === option.value;
                 return (
                   <View key={option.value} style={styles.endRow}>
-                    <TouchableOpacity
+                    <Touchable
                       style={styles.endChoice}
                       onPress={() => update({ endType: option.value })}
                       accessibilityRole="radio"
@@ -474,9 +477,9 @@ export default function AppointmentSheet({
                         }
                       />
                       <Text style={styles.endLabel}>{option.label}</Text>
-                    </TouchableOpacity>
+                    </Touchable>
                     {option.value === 'DATE' ? (
-                      <TouchableOpacity
+                      <Touchable
                         style={[styles.endField, !selected && styles.dimmed]}
                         accessibilityRole="button"
                         accessibilityLabel="End date"
@@ -485,7 +488,7 @@ export default function AppointmentSheet({
                         <Text style={styles.endFieldText}>
                           {formatDate(form.endsOn, FIELD_DATE)}
                         </Text>
-                      </TouchableOpacity>
+                      </Touchable>
                     ) : null}
                     {option.value === 'COUNT' ? (
                       <View style={styles.countField}>
@@ -532,7 +535,7 @@ export default function AppointmentSheet({
 const styles = StyleSheet.create({
   line: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.primary,
     backgroundColor: `${colors.primary}0D`,
@@ -542,12 +545,13 @@ const styles = StyleSheet.create({
   },
   lineError: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.destructive,
     marginBottom: 14,
   },
   titleInput: {
+    minHeight: 44,
     fontFamily: fonts.serif,
     fontSize: 20,
     color: colors.foreground,
@@ -558,10 +562,10 @@ const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
   subLabel: { ...labelText, marginBottom: 8 },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
-    minHeight: 44,
     fontFamily: fonts.sans,
     fontSize: 16,
     color: colors.foreground,
@@ -576,7 +580,7 @@ const styles = StyleSheet.create({
   },
   clear: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
     marginTop: 6,
   },
@@ -607,18 +611,18 @@ const styles = StyleSheet.create({
   repeatTitle: { fontFamily: fonts.sansMedium, fontSize: 14 },
   repeatSubtitle: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   everyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   everyText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   intervalInput: {
-    width: 56,
     minHeight: 44,
+    width: 56,
     textAlign: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -628,7 +632,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 14,
   },
-  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Seven 44 dp tap areas fit one row; the 36 dp circle is drawn inside each.
+  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekdayHit: { width: 44, height: 44, alignItems: 'center' },
   weekday: {
     width: 36,
     height: 36,
@@ -640,7 +646,7 @@ const styles = StyleSheet.create({
   weekdaySelected: { backgroundColor: colors.primary },
   weekdayText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   endRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -674,8 +680,8 @@ const styles = StyleSheet.create({
   countField: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dimmed: { opacity: 0.5 },
   notesInput: {
-    marginTop: 16,
     minHeight: 80,
+    marginTop: 16,
     textAlignVertical: 'top',
   },
   error: { color: colors.destructive, marginTop: 8 },

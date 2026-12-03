@@ -111,6 +111,7 @@ const styles = StyleSheet.create({
   },
   label: { ...labelText, marginBottom: 8, marginTop: 16 },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     paddingHorizontal: 16,
@@ -126,6 +127,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   button: {
+    minHeight: 44,
     backgroundColor: colors.primary,
     borderRadius: radii.lg,
     paddingVertical: 14,

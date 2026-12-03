@@ -112,7 +112,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     {
                       "color": "#525866",
                       "fontFamily": "Inter_400Regular",
-                      "fontSize": 13,
+                      "fontSize": 14,
                       "marginTop": 2,
                     }
                   }
@@ -160,6 +160,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "justifyContent": "center",
                     "marginBottom": 16,
                     "minHeight": 48,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingHorizontal": 16,
                     "paddingVertical": 12,
@@ -239,7 +240,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     {
                       "color": "#525866",
                       "fontFamily": "Inter_400Regular",
-                      "fontSize": 12,
+                      "fontSize": 14,
                       "lineHeight": 18,
                       "marginTop": 6,
                     }
@@ -298,6 +299,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "flexDirection": "row",
                     "gap": 8,
                     "justifyContent": "center",
+                    "minHeight": 44,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingVertical": 8,
                   }
@@ -309,7 +312,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                       {
                         "color": "#525866",
                         "fontFamily": "Inter_400Regular",
-                        "fontSize": 12,
+                        "fontSize": 14,
                       },
                       {
                         "color": "#2D5A6B",
@@ -340,7 +343,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                         {
                           "color": "#525866",
                           "fontFamily": "DMMono_400Regular",
-                          "fontSize": 11,
+                          "fontSize": 14,
                         },
                         {
                           "color": "#2D5A6B",
@@ -389,6 +392,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "flexDirection": "row",
                     "gap": 8,
                     "justifyContent": "center",
+                    "minHeight": 44,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingVertical": 8,
                   }
@@ -400,7 +405,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                       {
                         "color": "#525866",
                         "fontFamily": "Inter_400Regular",
-                        "fontSize": 12,
+                        "fontSize": 14,
                       },
                       false,
                     ]
@@ -427,7 +432,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                         {
                           "color": "#525866",
                           "fontFamily": "DMMono_400Regular",
-                          "fontSize": 11,
+                          "fontSize": 14,
                         },
                         false,
                       ]
@@ -505,7 +510,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     {
                       "color": "#525866",
                       "fontFamily": "Inter_400Regular",
-                      "fontSize": 13,
+                      "fontSize": 14,
                       "marginTop": 4,
                     }
                   }
@@ -535,7 +540,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "fontFamily": "DMMono_400Regular",
-                        "fontSize": 11,
+                        "fontSize": 14,
                       },
                       {
                         "color": "#2D5A6B",
@@ -570,7 +575,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     {
                       "color": "#525866",
                       "fontFamily": "DMMono_400Regular",
-                      "fontSize": 10,
+                      "fontSize": 14,
                       "letterSpacing": 1.2,
                       "textTransform": "uppercase",
                     }
@@ -606,7 +611,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     {
                       "color": "#525866",
                       "fontFamily": "DMMono_400Regular",
-                      "fontSize": 10,
+                      "fontSize": 14,
                       "letterSpacing": 1.2,
                       "textTransform": "uppercase",
                     }
@@ -646,7 +651,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "color": "#525866",
                     "flex": 1,
                     "fontFamily": "Inter_400Regular",
-                    "fontSize": 13,
+                    "fontSize": 14,
                     "fontStyle": "italic",
                   }
                 }
@@ -701,6 +706,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "flexDirection": "row",
                     "gap": 6,
                     "justifyContent": "center",
+                    "minHeight": 44,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingVertical": 8,
                   }
@@ -716,7 +723,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "fontFamily": "Inter_400Regular",
-                        "fontSize": 12,
+                        "fontSize": 14,
                       },
                       {
                         "color": "#525866",
@@ -772,6 +779,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "flexDirection": "row",
                     "gap": 6,
                     "justifyContent": "center",
+                    "minHeight": 44,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingVertical": 8,
                   }
@@ -782,7 +791,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "fontFamily": "Inter_400Regular",
-                        "fontSize": 12,
+                        "fontSize": 14,
                       },
                       {
                         "color": "#525866",
@@ -838,6 +847,8 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     "flexDirection": "row",
                     "gap": 6,
                     "justifyContent": "center",
+                    "minHeight": 44,
+                    "minWidth": 44,
                     "opacity": 1,
                     "paddingVertical": 8,
                   }
@@ -853,7 +864,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "fontFamily": "Inter_400Regular",
-                        "fontSize": 12,
+                        "fontSize": 14,
                       },
                       {
                         "color": "#2D5A6B",

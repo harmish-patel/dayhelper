@@ -6,7 +6,7 @@ import { colors, fonts } from './theme';
 export const tabBarOptions: BottomTabNavigationOptions = {
   tabBarActiveTintColor: colors.accent,
   tabBarInactiveTintColor: colors.mutedForeground,
-  tabBarLabelStyle: { fontFamily: fonts.mono, fontSize: 10 },
+  tabBarLabelStyle: { fontFamily: fonts.mono, fontSize: 14 },
   tabBarStyle: {
     backgroundColor: colors.card,
     borderTopColor: colors.border,

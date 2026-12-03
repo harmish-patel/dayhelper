@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -224,7 +224,7 @@ export default function PatientProfileSheet({
 
       <Text style={styles.label}>DATE OF BIRTH</Text>
       <View style={styles.row}>
-        <TouchableOpacity
+        <Touchable
           style={[styles.select, styles.grow]}
           onPress={openPicker}
           accessibilityRole="button"
@@ -244,9 +244,9 @@ export default function PatientProfileSheet({
             size={16}
             color={colors.mutedForeground}
           />
-        </TouchableOpacity>
+        </Touchable>
         {form.dateOfBirth !== null && (
-          <TouchableOpacity
+          <Touchable
             onPress={() => set('dateOfBirth', null)}
             accessibilityRole="button"
             accessibilityLabel="Clear date of birth"
@@ -257,7 +257,7 @@ export default function PatientProfileSheet({
               size={22}
               color={colors.mutedForeground}
             />
-          </TouchableOpacity>
+          </Touchable>
         )}
       </View>
       {showPicker && (
@@ -296,7 +296,7 @@ export default function PatientProfileSheet({
         </Pressable>
       </View>
       <View style={[styles.row, pickersOff && styles.off]}>
-        <TouchableOpacity
+        <Touchable
           style={[styles.select, styles.grow]}
           disabled={pickersOff}
           onPress={() => setOpenList(openList === 'month' ? null : 'month')}
@@ -310,8 +310,8 @@ export default function PatientProfileSheet({
             size={16}
             color={colors.mutedForeground}
           />
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Touchable>
+        <Touchable
           style={[styles.select, styles.grow]}
           disabled={pickersOff}
           onPress={() => setOpenList(openList === 'year' ? null : 'year')}
@@ -325,7 +325,7 @@ export default function PatientProfileSheet({
             size={16}
             color={colors.mutedForeground}
           />
-        </TouchableOpacity>
+        </Touchable>
       </View>
       {!pickersOff && openList === 'month' && (
         <View style={styles.options}>
@@ -333,7 +333,7 @@ export default function PatientProfileSheet({
             const value = String(i + 1).padStart(2, '0');
             const allowed = monthAllowed(form.diagnosisYear, i + 1);
             return (
-              <TouchableOpacity
+              <Touchable
                 key={value}
                 style={[
                   styles.option,
@@ -349,7 +349,7 @@ export default function PatientProfileSheet({
                 }}
               >
                 <Text style={styles.optionText}>{label}</Text>
-              </TouchableOpacity>
+              </Touchable>
             );
           })}
         </View>
@@ -357,7 +357,7 @@ export default function PatientProfileSheet({
       {!pickersOff && openList === 'year' && (
         <View style={styles.options}>
           {years.map((year) => (
-            <TouchableOpacity
+            <Touchable
               key={year}
               style={[
                 styles.option,
@@ -368,7 +368,7 @@ export default function PatientProfileSheet({
               accessibilityState={{ selected: year === form.diagnosisYear }}
             >
               <Text style={styles.optionText}>{year}</Text>
-            </TouchableOpacity>
+            </Touchable>
           ))}
         </View>
       )}
@@ -422,7 +422,7 @@ export default function PatientProfileSheet({
         {RELATIONS.map((relation) => {
           const selected = form.carePartnerRelation === relation;
           return (
-            <TouchableOpacity
+            <Touchable
               key={relation}
               style={[styles.chip, selected && styles.chipSelected]}
               onPress={() => set('carePartnerRelation', relation)}
@@ -432,7 +432,7 @@ export default function PatientProfileSheet({
               <Text style={[styles.chipText, selected && styles.chipTextOn]}>
                 {RELATION_LABELS[relation]}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           );
         })}
       </View>
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 10,
     marginBottom: 4,
@@ -476,10 +476,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sectionLabel: { ...labelText },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  checkRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   checkText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   select: {
@@ -512,6 +517,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
@@ -529,14 +535,14 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.primary },
   chipText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   chipTextOn: { color: colors.primaryForeground },
   error: {
     marginTop: 16,
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.destructive,
   },
 });

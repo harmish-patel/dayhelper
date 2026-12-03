@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -342,7 +342,7 @@ export default function AlsfrsCheckinSheet({
       }
     >
       <Text style={styles.label}>CLINIC VISIT</Text>
-      <TouchableOpacity
+      <Touchable
         style={styles.select}
         onPress={() => setListOpen((open) => !open)}
         accessibilityRole="button"
@@ -356,14 +356,14 @@ export default function AlsfrsCheckinSheet({
           size={16}
           color={colors.mutedForeground}
         />
-      </TouchableOpacity>
+      </Touchable>
       {listOpen && (
         <View style={styles.options}>
           {[
             ...choices.map((v) => ({ key: v.key, text: visitText(v) })),
             { key: OTHER, text: OTHER_LABEL },
           ].map((option) => (
-            <TouchableOpacity
+            <Touchable
               key={option.key}
               style={[
                 styles.option,
@@ -374,13 +374,13 @@ export default function AlsfrsCheckinSheet({
               accessibilityState={{ selected: option.key === selectedKey }}
             >
               <Text style={styles.optionText}>{option.text}</Text>
-            </TouchableOpacity>
+            </Touchable>
           ))}
         </View>
       )}
 
       <Text style={styles.label}>VISIT DATE</Text>
-      <TouchableOpacity
+      <Touchable
         style={styles.select}
         onPress={openPicker}
         accessibilityRole="button"
@@ -392,7 +392,7 @@ export default function AlsfrsCheckinSheet({
           size={16}
           color={colors.mutedForeground}
         />
-      </TouchableOpacity>
+      </Touchable>
       {showPicker && (
         <DateTimePicker
           value={parseDate(date)}
@@ -447,14 +447,14 @@ export default function AlsfrsCheckinSheet({
           </Text>
         )}
         {edit && baseline && (
-          <TouchableOpacity
+          <Touchable
             style={styles.reset}
             onPress={resetToPrevious}
             accessibilityRole="button"
           >
             <Ionicons name="refresh" size={14} color={colors.foreground} />
             <Text style={styles.resetText}>{`Reset to ${previous}/48`}</Text>
-          </TouchableOpacity>
+          </Touchable>
         )}
       </View>
 
@@ -488,31 +488,31 @@ export default function AlsfrsCheckinSheet({
                 <Text style={styles.subtitle}>{domain.subtitle}</Text>
               </View>
               <View style={styles.stepper}>
-                <TouchableOpacity
+                <Touchable
                   style={[styles.step, value <= 0 && styles.stepDisabled]}
                   onPress={() => setScore(domain.key, value - 1)}
                   accessibilityRole="button"
                   accessibilityLabel={`Decrease ${domain.label} score`}
                 >
                   <Ionicons name="remove" size={18} color={colors.foreground} />
-                </TouchableOpacity>
+                </Touchable>
                 <Text style={styles.value}>
                   {value}
                   <Text style={styles.valueOf}>/12</Text>
                 </Text>
-                <TouchableOpacity
+                <Touchable
                   style={[styles.step, value >= 12 && styles.stepDisabled]}
                   onPress={() => setScore(domain.key, value + 1)}
                   accessibilityRole="button"
                   accessibilityLabel={`Increase ${domain.label} score`}
                 >
                   <Ionicons name="add" size={18} color={colors.foreground} />
-                </TouchableOpacity>
+                </Touchable>
               </View>
             </View>
             <View style={styles.scale}>
               {Array.from({ length: 13 }, (_, n) => (
-                <TouchableOpacity
+                <Touchable
                   key={n}
                   style={[
                     styles.cell,
@@ -533,7 +533,7 @@ export default function AlsfrsCheckinSheet({
                   >
                     {n}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               ))}
             </View>
           </View>
@@ -593,6 +593,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
@@ -619,7 +620,7 @@ const styles = StyleSheet.create({
   },
   pill: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     backgroundColor: colors.mutedTint,
     borderRadius: 10,
@@ -647,12 +648,12 @@ const styles = StyleSheet.create({
   },
   resetText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
   },
   summaryNote: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   domain: {
@@ -675,19 +676,19 @@ const styles = StyleSheet.create({
   domainName: { fontFamily: fonts.sansMedium, fontSize: 14 },
   prev: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   tag: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     borderRadius: 4,
     paddingHorizontal: 5,
     overflow: 'hidden',
   },
   subtitle: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -707,11 +708,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 14,
   },
-  valueOf: { fontSize: 11, color: colors.mutedForeground },
-  scale: { flexDirection: 'row', gap: 2 },
+  valueOf: { fontSize: 14, color: colors.mutedForeground },
+  // 13 cells of 44 dp wrap onto several rows instead of overflowing the sheet.
+  scale: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   cell: {
-    flex: 1,
-    height: 30,
+    width: 44,
+    height: 44,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: colors.border,
@@ -720,7 +722,7 @@ const styles = StyleSheet.create({
   },
   cellText: {
     fontFamily: fonts.mono,
-    fontSize: 10,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   cellSelected: { color: '#fff' },

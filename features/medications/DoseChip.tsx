@@ -9,6 +9,13 @@ import { colors } from '../../shared/ui';
 //   future  - a day after today (clock, not tappable)
 export type DoseChipState = 'taken' | 'pending' | 'missed' | 'future';
 
+// The pill is about 30 dp tall; this slop brings the tap area to 44 or more (story #63). Chips sit
+// DOSE_CHIP_COLUMN_GAP apart across and DOSE_CHIP_ROW_GAP apart down (JournalScreen), and each slop
+// is at most half its gap, so the tap areas of two chips never overlap.
+export const DOSE_CHIP_COLUMN_GAP = 6;
+export const DOSE_CHIP_ROW_GAP = 14;
+export const DOSE_CHIP_HIT_SLOP = { top: 7, bottom: 7, left: 3, right: 3 };
+
 const TAKEN_COLOR = '#2f7a5c';
 const MISSED_COLOR = '#c0392b';
 const MUTED_COLOR = colors.mutedForeground;
@@ -46,7 +53,7 @@ export default function DoseChip({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isFuture, checked: state === 'taken' }}
       testID={`dose-chip-${state}`}
-      hitSlop={6}
+      hitSlop={DOSE_CHIP_HIT_SLOP}
     >
       {state === 'taken' && (
         <Ionicons
@@ -100,5 +107,5 @@ const styles = StyleSheet.create({
   chipTaken: { borderColor: '#a9cbbd', backgroundColor: '#e3efe9' },
   chipMissed: { borderColor: '#e8bdb7', backgroundColor: '#fbeceb' },
   chipFuture: { backgroundColor: '#f7f5f0' },
-  label: { fontSize: 13, fontWeight: '600' },
+  label: { fontSize: 14, fontWeight: '600' },
 });

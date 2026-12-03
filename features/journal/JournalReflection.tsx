@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
 import {
@@ -115,7 +110,7 @@ function ReadView({
             {summary}
           </Text>
         </View>
-        <TouchableOpacity
+        <Touchable
           style={styles.editButton}
           onPress={onEdit}
           hitSlop={8}
@@ -123,7 +118,7 @@ function ReadView({
         >
           <Ionicons name="pencil-outline" size={14} color={colors.primary} />
           <Text style={styles.editButtonText}>Edit entry</Text>
-        </TouchableOpacity>
+        </Touchable>
       </View>
 
       {entry.symptoms.length > 0 && (
@@ -227,7 +222,7 @@ function Form({
               const selected = feeling === option.value;
               const tint = FEELING_COLORS[option.value];
               return (
-                <TouchableOpacity
+                <Touchable
                   key={option.value}
                   style={[
                     styles.feelingButton,
@@ -243,7 +238,7 @@ function Form({
                   <Text style={[styles.feelingText, { color: tint }]}>
                     {option.label}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
           </View>
@@ -258,7 +253,7 @@ function Form({
             {[1, 2, 3, 4, 5].map((level) => {
               const selected = energy >= level;
               return (
-                <TouchableOpacity
+                <Touchable
                   key={level}
                   style={[
                     styles.energyButton,
@@ -277,7 +272,7 @@ function Form({
                   >
                     {level}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
           </View>
@@ -289,7 +284,7 @@ function Form({
             {SYMPTOM_OPTIONS.map((symptom) => {
               const active = symptoms.includes(symptom);
               return (
-                <TouchableOpacity
+                <Touchable
                   key={symptom}
                   style={[styles.chip, active && styles.chipActive]}
                   onPress={() => toggleSymptom(symptom)}
@@ -301,7 +296,7 @@ function Form({
                   >
                     {`${active ? '✓ ' : '+ '}${symptom}`}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
           </View>
@@ -336,15 +331,15 @@ function Form({
         </Text>
         <View style={styles.actions}>
           {entry && (
-            <TouchableOpacity
+            <Touchable
               style={styles.cancelButton}
               onPress={onCancel}
               accessibilityRole="button"
             >
               <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
+            </Touchable>
           )}
-          <TouchableOpacity
+          <Touchable
             style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
             disabled={!canSave}
             onPress={handleSave}
@@ -354,7 +349,7 @@ function Form({
             <Text style={styles.saveText}>
               {entry ? 'Update entry' : 'Save entry'}
             </Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
     </View>
@@ -386,7 +381,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerText: { flex: 1, gap: 2 },
-  kicker: { ...labelText, fontSize: 10, color: colors.accent },
+  kicker: { ...labelText, fontSize: 14, color: colors.accent },
   title: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
   formTitle: {
     fontFamily: fonts.serif,
@@ -394,7 +389,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     marginTop: 2,
   },
-  summary: { fontFamily: fonts.mono, fontSize: 12, marginTop: 4 },
+  summary: { fontFamily: fonts.mono, fontSize: 14, marginTop: 4 },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -407,7 +402,7 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   section: { gap: 8 },
@@ -422,7 +417,7 @@ const styles = StyleSheet.create({
   },
   readChipText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   note: {
@@ -442,7 +437,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
-  tagText: { fontFamily: fonts.mono, fontSize: 12, color: colors.accent },
+  tagText: { fontFamily: fonts.mono, fontSize: 14, color: colors.accent },
 
   feelingRow: { flexDirection: 'row', gap: 8 },
   feelingButton: {
@@ -453,13 +448,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     alignItems: 'center',
   },
-  feelingText: { fontFamily: fonts.sansMedium, fontSize: 12 },
+  feelingText: { fontFamily: fonts.sansMedium, fontSize: 14 },
   energyHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  energyValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
+  energyValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
   energyRow: { flexDirection: 'row', gap: 8 },
   energyButton: {
     flex: 1,
@@ -476,7 +471,7 @@ const styles = StyleSheet.create({
   },
   energyText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   energyTextSelected: { color: colors.accent },
@@ -490,15 +485,15 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   chipTextActive: { color: colors.primaryForeground },
   noteInput: {
+    minHeight: 160,
     backgroundColor: `${colors.inputBackground}99`,
     borderRadius: radii.xl,
     padding: 16,
-    minHeight: 160,
     textAlignVertical: 'top',
     fontFamily: fonts.serif,
     fontSize: 15,
@@ -506,6 +501,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   topicsInput: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     paddingHorizontal: 12,
@@ -516,12 +512,12 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.destructive,
   },
   privateLine: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   actions: {
