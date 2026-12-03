@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
@@ -50,6 +50,9 @@ type Props = {
   entry: ReflectionEntry | null | undefined;
   // Resolves to true when the entry was saved, false when the save failed.
   onSave: (draft: ReflectionDraft) => Promise<boolean>;
+  // Called with true while the form holds changes that are not saved (a started new reflection,
+  // or an entry being edited), so the one-tap card can wait instead of saving over them.
+  onUnsavedChange?: (unsaved: boolean) => void;
 };
 
 // The day's reflection: a form when there is none, a read view once there is one, and the form
@@ -60,6 +63,7 @@ export default function JournalReflection({
   isToday,
   entry,
   onSave,
+  onUnsavedChange,
 }: Props) {
   const [editing, setEditing] = useState(false);
 
@@ -72,6 +76,7 @@ export default function JournalReflection({
       isToday={isToday}
       entry={entry}
       onCancel={() => setEditing(false)}
+      onUnsavedChange={onUnsavedChange}
       onSave={async (draft) => {
         const saved = await onSave(draft);
         if (saved) setEditing(false);
@@ -155,12 +160,14 @@ function Form({
   entry,
   onCancel,
   onSave,
+  onUnsavedChange,
 }: {
   date: string;
   isToday: boolean;
   entry: ReflectionEntry | null | undefined;
   onCancel: () => void;
   onSave: (draft: ReflectionDraft) => Promise<boolean>;
+  onUnsavedChange?: (unsaved: boolean) => void;
 }) {
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
@@ -175,6 +182,19 @@ function Form({
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  // An open edit always counts; a new form counts once anything was typed or picked.
+  const unsaved =
+    !!entry ||
+    feeling !== null ||
+    energy !== DEFAULT_ENERGY ||
+    symptoms.length > 0 ||
+    note !== '' ||
+    topicsLine !== '';
+  useEffect(() => {
+    onUnsavedChange?.(unsaved);
+    return () => onUnsavedChange?.(false);
+  }, [unsaved, onUnsavedChange]);
 
   const title = isToday
     ? 'How was today?'

@@ -414,6 +414,81 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
       expect(textStyle.fontSize).toBeGreaterThanOrEqual(14);
     }
   });
+
+  it('criterion 12: the medication and routine note preset buttons are at least 44 high and their text at least 14 sp', async () => {
+    const store: Store = {};
+    await renderScreen([dayMock(TODAY, store)]);
+    const groups = [
+      [
+        'Add note for Riluzole',
+        ['Held dose', 'Swallowing difficulty', 'Took late', 'Need refill'],
+      ],
+      [
+        'Add note for Diaphragmatic breathing',
+        ['Completed with assistance', 'Fatigue - modified', 'Skipped today'],
+      ],
+    ] as const;
+    for (const [opener, labels] of groups) {
+      await press(await screen.findByLabelText(opener));
+      for (const label of labels) {
+        const style = StyleSheet.flatten(button(label).props.style);
+        expect(style.minHeight).toBeGreaterThanOrEqual(MIN_TOUCH_SIZE);
+        const textStyle = StyleSheet.flatten(
+          screen.getByText(label).props.style,
+        );
+        expect(textStyle.fontSize).toBeGreaterThanOrEqual(14);
+      }
+      await press(button('Cancel'));
+    }
+  });
+});
+
+describe('JournalScreen one-tap card and open reflection (issue #68 review)', () => {
+  it('review: typing in the new reflection disables the presets, so a tap cannot drop the text', async () => {
+    const store: Store = {};
+    const save = saveMock(store);
+    await renderScreen([dayMock(TODAY, store), save.mock]);
+    await screen.findByText('ONE-TAP CHECK-IN');
+    expect(button('Fatigue higher than usual')).toBeEnabled();
+
+    fireEvent.changeText(
+      screen.getByPlaceholderText(/Start writing/),
+      'Slept badly',
+    );
+    await settle();
+
+    await press(button('Fatigue higher than usual'));
+    expect(save.sent).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Save or cancel your reflection below to use a preset.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Slept badly')).toBeOnTheScreen();
+  });
+
+  it('review: while an entry is being edited the presets are disabled, and come back after Cancel', async () => {
+    const store: Store = {
+      [TODAY]: {
+        overallFeeling: 'GOOD',
+        notes: 'Slept badly',
+        energyLevel: 3,
+        symptoms: [],
+        topics: [],
+      },
+    };
+    const save = saveMock(store);
+    await renderScreen([dayMock(TODAY, store), save.mock]);
+    await screen.findByText('ONE-TAP CHECK-IN');
+    expect(button('Fatigue higher than usual')).toBeEnabled();
+
+    await press(button('Edit entry'));
+    await press(button('Fatigue higher than usual'));
+    expect(save.sent).not.toHaveBeenCalled();
+
+    await press(button('Cancel'));
+    expect(button('Fatigue higher than usual')).toBeEnabled();
+    await press(button('Fatigue higher than usual'));
+    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
+  });
 });
 
 describe('JournalScreen preset notes (issue #68)', () => {

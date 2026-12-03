@@ -164,6 +164,8 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useJournalDay(selectedISO, !patientId);
   const [refreshing, setRefreshing] = useState(false);
+  // True while the reflection form holds unsaved changes; the one-tap card waits for it.
+  const [reflectionUnsaved, setReflectionUnsaved] = useState(false);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -559,6 +561,7 @@ export default function JournalScreen() {
                 <QuickCheckInCard
                   key={`quick-${selectedISO}`}
                   note={journalEntry?.notes}
+                  disabled={reflectionUnsaved}
                   onApply={(presetId) => applyPreset(selectedISO, presetId)}
                 />
                 <JournalReflection
@@ -566,6 +569,7 @@ export default function JournalScreen() {
                   date={selectedISO}
                   isToday={isToday}
                   entry={journalEntry}
+                  onUnsavedChange={setReflectionUnsaved}
                   onSave={(draft) => saveEntry(selectedISO, draft)}
                 />
               </>

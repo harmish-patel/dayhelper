@@ -13,6 +13,8 @@ type Props = {
   // The saved entry's note, or null/undefined when the day has none. A preset shows as logged
   // while its line is in it, so the marker comes from what is saved and never from a tap alone.
   note: string | null | undefined;
+  // True while the reflection below has unsaved changes: a tap would save over them.
+  disabled?: boolean;
   // Resolves to true when saved, false when it failed.
   onApply: (
     presetId: (typeof QUICK_CHECK_IN_PRESETS)[number]['id'],
@@ -21,13 +23,17 @@ type Props = {
 
 // "One-tap check-in": six presets that save the day's entry at once. Mount it with `key` set to
 // the day so the error and the busy state do not follow a day switch.
-export default function QuickCheckInCard({ note, onApply }: Props) {
+export default function QuickCheckInCard({
+  note,
+  onApply,
+  disabled = false,
+}: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
   async function tap(preset: (typeof QUICK_CHECK_IN_PRESETS)[number]) {
     // Already logged today: nothing to do, not even a save that would reset the feeling.
-    if (busy || note?.includes(preset.noteLine)) return;
+    if (busy || disabled || note?.includes(preset.noteLine)) return;
     setBusy(true);
     setFailed(false);
     const saved = await onApply(preset.id);
@@ -40,6 +46,11 @@ export default function QuickCheckInCard({ note, onApply }: Props) {
       <Text style={styles.kicker}>ONE-TAP CHECK-IN</Text>
       <Text style={styles.title}>Quick-action presets</Text>
       <Text style={styles.hint}>Tap once to log without typing</Text>
+      {disabled && (
+        <Text style={styles.hint}>
+          Save or cancel your reflection below to use a preset.
+        </Text>
+      )}
       <View style={styles.list}>
         {QUICK_CHECK_IN_PRESETS.map((preset) => {
           const logged = !!note?.includes(preset.noteLine);
@@ -48,9 +59,12 @@ export default function QuickCheckInCard({ note, onApply }: Props) {
               key={preset.id}
               style={[styles.button, logged && styles.buttonLogged]}
               onPress={() => tap(preset)}
-              disabled={busy}
+              disabled={busy || disabled}
               accessibilityRole="button"
-              accessibilityState={{ selected: logged, disabled: busy }}
+              accessibilityState={{
+                selected: logged,
+                disabled: busy || disabled,
+              }}
             >
               <Text style={styles.buttonText}>{preset.label}</Text>
               {logged && (
