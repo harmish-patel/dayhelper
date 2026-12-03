@@ -168,14 +168,16 @@ file fresh is a manual step.
 
 ## Checks before push, and CI
 
-`git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, format, typecheck and
-`npm test` (about 30 seconds). A failure stops the push. `npm install` turns the hook on (the
-`prepare` script sets `core.hooksPath`); don't skip it with `--no-verify`.
+`git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, format, typecheck,
+`npm test` in UTC, then the date-sensitive tests (`npm run test:tz`) in America/Chicago and
+Pacific/Auckland, where a date without a time would shift (#35). About 50 seconds. A failure stops
+the push. `npm install` turns the hook on (the `prepare` script sets `core.hooksPath`); don't skip
+it with `--no-verify`.
 
-CI (`.gitlab-ci.yml`, rules from alsli-infra's `ci/test-rules.yml`) runs the same checks
-automatically only on `main`, after a merge that changes code. On other branches the test job is a
-manual button. On `main` the suite runs in UTC, then the date-sensitive tests again in
-America/Chicago and Pacific/Auckland. This keeps the group under GitLab's free compute minutes.
+CI (`.gitlab-ci.yml`, rules from alsli-infra's `ci/test-rules.yml`) runs lint, the codegen check,
+format, typecheck and the tests in UTC, automatically only on `main` after a merge that changes
+code. On other branches the test job is a manual button. This keeps the group under GitLab's free
+compute minutes.
 
 ## End-to-end tests (Maestro)
 
