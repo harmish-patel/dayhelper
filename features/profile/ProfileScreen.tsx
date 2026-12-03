@@ -733,7 +733,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   trendText: { fontSize: 12, fontWeight: '700', color: '#c0392b' },
-  chartSubtitle: { fontSize: 13, color: colors.mutedForeground, marginBottom: 12 },
+  chartSubtitle: {
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginBottom: 12,
+  },
   chartSubtitleBold: { fontWeight: '700', color: '#333' },
   updateButton: {
     flexDirection: 'row',

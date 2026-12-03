@@ -595,7 +595,11 @@ const styles = StyleSheet.create({
   dayCell: { flex: 1, alignItems: 'center' },
   dayCellInner: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
   dayCellInnerSelected: { backgroundColor: colors.accent },
-  dayWeekday: { fontSize: 10, color: colors.mutedForeground, fontWeight: '600' },
+  dayWeekday: {
+    fontSize: 10,
+    color: colors.mutedForeground,
+    fontWeight: '600',
+  },
   dayNumber: { fontSize: 16, fontWeight: '700', marginTop: 2, color: '#222' },
   dayTextSelected: { color: '#fff' },
   dayDot: {
@@ -623,7 +627,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  futureTagText: { fontSize: 11, fontWeight: '600', color: colors.mutedForeground },
+  futureTagText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.mutedForeground,
+  },
   stripErrorText: {
     fontSize: 12,
     color: '#c0392b',
@@ -663,7 +671,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
-  takenPillText: { fontSize: 12, fontWeight: '600', color: colors.mutedForeground },
+  takenPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.mutedForeground,
+  },
   progressTrack: {
     height: 6,
     backgroundColor: '#ddd',
