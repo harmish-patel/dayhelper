@@ -9,8 +9,12 @@ import { colors } from '../../shared/ui';
 //   future  - a day after today (clock, not tappable)
 export type DoseChipState = 'taken' | 'pending' | 'missed' | 'future';
 
-// The pill is about 30 dp tall; this slop brings the tap area to 44 or more (story #63).
-export const DOSE_CHIP_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
+// The pill is about 30 dp tall; this slop brings the tap area to 44 or more (story #63). Chips sit
+// DOSE_CHIP_COLUMN_GAP apart across and DOSE_CHIP_ROW_GAP apart down (JournalScreen), and each slop
+// is at most half its gap, so the tap areas of two chips never overlap.
+export const DOSE_CHIP_COLUMN_GAP = 6;
+export const DOSE_CHIP_ROW_GAP = 14;
+export const DOSE_CHIP_HIT_SLOP = { top: 7, bottom: 7, left: 3, right: 3 };
 
 const TAKEN_COLOR = '#2f7a5c';
 const MISSED_COLOR = '#c0392b';

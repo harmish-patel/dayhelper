@@ -38,7 +38,11 @@ import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote';
 import JournalReflection, { FEELING_COLORS } from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
-import DoseChip, { type DoseChipState } from '../medications/DoseChip';
+import DoseChip, {
+  DOSE_CHIP_COLUMN_GAP,
+  DOSE_CHIP_ROW_GAP,
+  type DoseChipState,
+} from '../medications/DoseChip';
 import { useVisitAlsfrsCheckin } from '../alsfrs/VisitAlsfrsCheckin';
 import CareTasksCard from './CareTasksCard';
 import JournalAppointmentsCard from './JournalAppointmentsCard';
@@ -729,7 +733,12 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  doseChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  doseChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: DOSE_CHIP_COLUMN_GAP,
+    rowGap: DOSE_CHIP_ROW_GAP,
+  },
   emptyState: {
     fontSize: 14,
     color: colors.mutedForeground,

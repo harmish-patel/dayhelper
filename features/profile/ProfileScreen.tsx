@@ -178,7 +178,7 @@ function drawChangeChip(change: AssessmentChange | null) {
   );
 }
 
-const X_LABEL_WIDTH = 46; // room for "Mar '25" at the axis font size
+const X_LABEL_WIDTH = 64; // room for "Mar '25" at the axis font size
 
 function drawChartCard(
   assessments: Assessment[],
@@ -190,13 +190,13 @@ function drawChartCard(
   onUpdateAfterVisit: () => void,
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
-  const yAxisLabelWidth = 32;
+  const yAxisLabelWidth = 36;
 
   // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
   // plot area passed as `width` must already have that column's space carved out.
   const plotAreaWidth = chartWidth - yAxisLabelWidth;
   const initialSpacing = 20;
-  const rightLabelReserve = 24; // room for the last point's label so it doesn't overflow the card
+  const rightLabelReserve = X_LABEL_WIDTH / 2; // room for the last point's label so it doesn't overflow the card
   const spacing =
     assessments.length > 1
       ? (plotAreaWidth - initialSpacing - rightLabelReserve) /

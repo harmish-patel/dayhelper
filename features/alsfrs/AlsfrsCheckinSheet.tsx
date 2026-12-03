@@ -709,10 +709,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   valueOf: { fontSize: 14, color: colors.mutedForeground },
-  scale: { flexDirection: 'row', gap: 2 },
+  // 13 cells of 44 dp wrap onto several rows instead of overflowing the sheet.
+  scale: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   cell: {
-    flex: 1,
-    height: 30,
+    width: 44,
+    height: 44,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: colors.border,

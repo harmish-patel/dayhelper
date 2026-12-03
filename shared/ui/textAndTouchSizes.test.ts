@@ -31,7 +31,7 @@ describe('text and touch sizes (story 63)', () => {
       readFileSync(file, 'utf8')
         .split('\n')
         .forEach((line, i) => {
-          const m = line.match(/fontSize:\s*(\d+(?:\.\d+)?)/);
+          const m = line.match(/fontSize(?::|=\{?)\s*(\d+(?:\.\d+)?)/);
           if (m && Number(m[1]) < 14) small.push(`${file}:${i + 1} ${m[1]}`);
         });
     }
@@ -42,6 +42,10 @@ describe('text and touch sizes (story 63)', () => {
     expect(tabBarOptions.tabBarLabelStyle).toMatchObject({ fontSize: 14 });
   });
 
+  it('criterion 7: tab labels follow the phone text size (scaling is not switched off)', () => {
+    expect(tabBarOptions.tabBarAllowFontScaling).not.toBe(false);
+  });
+
   it('criterion 2: no screen uses react-native TouchableOpacity directly except the dose chip', () => {
     const direct = files
       .filter(
@@ -49,5 +53,16 @@ describe('text and touch sizes (story 63)', () => {
       )
       .filter((f) => /\bTouchableOpacity\b/.test(readFileSync(f, 'utf8')));
     expect(direct).toEqual([]);
+  });
+
+  it('criterion 2: files using Pressable or other touchables declare a 44 dp minimum size', () => {
+    const missing = files
+      .map((f) => ({ f, src: readFileSync(f, 'utf8') }))
+      .filter(({ src }) =>
+        /\b(Pressable|TouchableHighlight|TouchableWithoutFeedback)\b/.test(src),
+      )
+      .filter(({ src }) => !/min(Width|Height):\s*44/.test(src))
+      .map(({ f }) => f);
+    expect(missing).toEqual([]);
   });
 });

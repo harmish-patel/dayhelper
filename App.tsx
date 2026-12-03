@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './features/session/SessionContext';
@@ -51,8 +51,19 @@ function TabNavigator() {
           screenOptions={({ route }) => ({
             ...tabBarOptions,
             header: () => <TabHeader />,
-            tabBarLabel: TAB_LABELS[route.name] ?? route.name,
-            tabBarAccessibilityLabel: route.name,
+            // Custom label so the text follows the phone's text size but cannot outgrow its tab.
+            tabBarLabel: ({ color }) => (
+              <Text
+                maxFontSizeMultiplier={1.3}
+                numberOfLines={1}
+                style={[tabBarOptions.tabBarLabelStyle, { color }]}
+              >
+                {TAB_LABELS[route.name] ?? route.name}
+              </Text>
+            ),
+            // Keeps the full name and the position ("Tab 3 of 5, Medications"); the e2e selectors
+            // '.*, Medications' match it.
+            tabBarAccessibilityLabel: `Tab ${Object.keys(TAB_ICONS).indexOf(route.name) + 1} of ${Object.keys(TAB_ICONS).length}, ${route.name}`,
             tabBarIcon: ({ color, size }) => (
               <Ionicons
                 name={TAB_ICONS[route.name]}

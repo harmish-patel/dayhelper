@@ -428,24 +428,27 @@ export default function AppointmentSheet({
                     return (
                       <Touchable
                         key={weekday.value}
-                        style={[
-                          styles.weekday,
-                          selected && styles.weekdaySelected,
-                        ]}
+                        style={styles.weekdayHit}
                         onPress={() => toggleWeekday(weekday.value)}
-                        hitSlop={4}
                         accessibilityRole="button"
                         accessibilityLabel={weekday.name}
                         accessibilityState={{ selected }}
                       >
-                        <Text
+                        <View
                           style={[
-                            styles.weekdayText,
-                            selected && styles.optionTextSelected,
+                            styles.weekday,
+                            selected && styles.weekdaySelected,
                           ]}
                         >
-                          {weekday.letter}
-                        </Text>
+                          <Text
+                            style={[
+                              styles.weekdayText,
+                              selected && styles.optionTextSelected,
+                            ]}
+                          >
+                            {weekday.letter}
+                          </Text>
+                        </View>
                       </Touchable>
                     );
                   })}
@@ -629,7 +632,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 14,
   },
-  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Seven 44 dp tap areas fit one row; the 36 dp circle is drawn inside each.
+  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekdayHit: { width: 44, height: 44, alignItems: 'center' },
   weekday: {
     width: 36,
     height: 36,

@@ -120,7 +120,6 @@ export default function CareTasksCard({
                 <Touchable
                   disabled={isFuture}
                   onPress={toggle}
-                  hitSlop={6}
                   accessibilityRole="button"
                   accessibilityLabel={
                     session.done
@@ -138,19 +137,23 @@ export default function CareTasksCard({
                         ? 'care-circle-done'
                         : 'care-circle-open'
                   }
-                  style={[
-                    styles.circle,
-                    isFuture && styles.circleFuture,
-                    !isFuture && session.done && styles.circleDone,
-                  ]}
+                  style={styles.circleHit}
                 >
-                  {!isFuture && session.done && (
-                    <Ionicons
-                      name="checkmark"
-                      size={14}
-                      color={colors.primaryForeground}
-                    />
-                  )}
+                  <View
+                    style={[
+                      styles.circle,
+                      isFuture && styles.circleFuture,
+                      !isFuture && session.done && styles.circleDone,
+                    ]}
+                  >
+                    {!isFuture && session.done && (
+                      <Ionicons
+                        name="checkmark"
+                        size={14}
+                        color={colors.primaryForeground}
+                      />
+                    )}
+                  </View>
                 </Touchable>
 
                 <View style={styles.rowText}>
@@ -280,6 +283,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  // The 44 dp tap area; the 20 dp circle is drawn inside it.
+  circleHit: { width: 44, alignItems: 'center' },
   circle: {
     width: 20,
     height: 20,

@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import DoseChip, { DOSE_CHIP_HIT_SLOP } from './DoseChip';
+import DoseChip, {
+  DOSE_CHIP_COLUMN_GAP,
+  DOSE_CHIP_HIT_SLOP,
+  DOSE_CHIP_ROW_GAP,
+} from './DoseChip';
 
 describe('DoseChip', () => {
   it('criterion 8: the tap area reaches 44 by 44 beyond the drawn pill, but no further than 8', async () => {
@@ -22,7 +26,31 @@ describe('DoseChip', () => {
     expect(DOSE_CHIP_HIT_SLOP.left).toBeLessThan(10);
   });
 
-  it('ticks when pressed and not when in the future', async () => {
+  it('criterion 8: the tap areas of neighbouring chips never overlap', () => {
+    // Each slop is at most half the gap to the next chip, so a tap near one chip cannot tick another.
+    expect(
+      DOSE_CHIP_HIT_SLOP.left + DOSE_CHIP_HIT_SLOP.right,
+    ).toBeLessThanOrEqual(DOSE_CHIP_COLUMN_GAP);
+    expect(
+      DOSE_CHIP_HIT_SLOP.top + DOSE_CHIP_HIT_SLOP.bottom,
+    ).toBeLessThanOrEqual(DOSE_CHIP_ROW_GAP);
+  });
+
+  it('does not tick a future chip when pressed', async () => {
+    const onPress = jest.fn();
+    await render(
+      <DoseChip
+        label="8:00 AM"
+        state="future"
+        accessibilityLabel="a"
+        onPress={onPress}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('dose-chip-future'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('ticks when pressed', async () => {
     const onPress = jest.fn();
     await render(
       <DoseChip

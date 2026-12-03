@@ -7,7 +7,6 @@ export const tabBarOptions: BottomTabNavigationOptions = {
   tabBarActiveTintColor: colors.accent,
   tabBarInactiveTintColor: colors.mutedForeground,
   tabBarLabelStyle: { fontFamily: fonts.mono, fontSize: 14 },
-  tabBarAllowFontScaling: false,
   tabBarStyle: {
     backgroundColor: colors.card,
     borderTopColor: colors.border,

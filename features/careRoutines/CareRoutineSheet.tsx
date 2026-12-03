@@ -430,20 +430,24 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
               return (
                 <Touchable
                   key={day.value}
-                  style={[styles.weekday, selected && styles.weekdaySelected]}
+                  style={styles.weekdayHit}
                   onPress={() => toggleWeekday(day.value)}
                   accessibilityRole="button"
                   accessibilityLabel={day.name}
                   accessibilityState={{ selected }}
                 >
-                  <Text
-                    style={[
-                      styles.weekdayText,
-                      selected && styles.optionTextSelected,
-                    ]}
+                  <View
+                    style={[styles.weekday, selected && styles.weekdaySelected]}
                   >
-                    {day.letter}
-                  </Text>
+                    <Text
+                      style={[
+                        styles.weekdayText,
+                        selected && styles.optionTextSelected,
+                      ]}
+                    >
+                      {day.letter}
+                    </Text>
+                  </View>
                 </Touchable>
               );
             })}
@@ -567,7 +571,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 14,
   },
-  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // Seven 44 dp tap areas fit one row; the 36 dp circle is drawn inside each.
+  weekdayRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekdayHit: { width: 44, height: 44, alignItems: 'center' },
   weekday: {
     width: 36,
     height: 36,
