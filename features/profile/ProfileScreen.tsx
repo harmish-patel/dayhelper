@@ -11,7 +11,7 @@ import {
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LineChart } from 'react-native-gifted-charts';
+import { LineChart, type yAxisSides } from 'react-native-gifted-charts';
 
 import { useSession } from '../session/SessionContext';
 import { useProfile } from './hooks/useProfile';
@@ -31,7 +31,13 @@ import {
 import { labelStep, showsLabel } from '../../shared/utils/chartLabels';
 import { useAlsfrsChart } from '../alsfrs/hooks/useAlsfrsChart';
 import AlsfrsLog from '../alsfrs/AlsfrsLog';
+import { ChartLegend, SCORE_COLOR, WEIGHT_COLOR } from '../alsfrs/ChartLegend';
 import { weightLine } from '../alsfrs/weightLine';
+import {
+  buildWeightChart,
+  weightBoxText,
+  WEIGHT_AXIS_SECTIONS,
+} from '../alsfrs/weightChart';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
@@ -195,7 +201,10 @@ function drawChartCard(
 
   // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
   // plot area passed as `width` must already have that column's space carved out.
-  const plotAreaWidth = chartWidth - yAxisLabelWidth;
+  const weightChart = buildWeightChart(assessments);
+  // The weight axis, when there is one, takes a second label column on the right.
+  const plotAreaWidth =
+    chartWidth - yAxisLabelWidth - (weightChart ? yAxisLabelWidth : 0);
   const initialSpacing = 20;
   const rightLabelReserve = X_LABEL_WIDTH / 2; // room for the last point's label so it doesn't overflow the card
   const spacing =
@@ -291,10 +300,29 @@ function drawChartCard(
         endSpacing={0}
         disableScroll
         yAxisLabelWidth={yAxisLabelWidth}
-        color="#2f5865"
+        color={SCORE_COLOR}
         thickness={2}
-        dataPointsColor="#2f5865"
+        dataPointsColor={SCORE_COLOR}
         dataPointsRadius={4}
+        {...(weightChart && {
+          secondaryData: weightChart.data,
+          secondaryYAxis: {
+            yAxisOffset: weightChart.low,
+            maxValue: weightChart.high - weightChart.low,
+            noOfSections: WEIGHT_AXIS_SECTIONS,
+            yAxisSide: 1 as yAxisSides, // RIGHT; the enum itself is a runtime import the tests' chart mock lacks
+            yAxisLabelWidth,
+            yAxisColor: '#ddd',
+            yAxisTextStyle: styles.axisText,
+          },
+          secondaryLineConfig: {
+            color: WEIGHT_COLOR,
+            thickness: 2,
+            strokeDashArray: [6, 4],
+            dataPointsColor: WEIGHT_COLOR,
+            dataPointsRadius: 3,
+          },
+        })}
         onBackgroundPress={onClear}
         yAxisColor="#ddd"
         xAxisColor="#ddd"
@@ -322,11 +350,18 @@ function drawChartCard(
             <Text style={styles.pointBoxScore}>{selected.total}/48</Text>
           </View>
           <Text style={styles.pointBoxLabel}>{selected.visitLabel}</Text>
+          {weightBoxText(selected.weightLbs) !== null && (
+            <Text style={styles.pointBoxLabel}>
+              {weightBoxText(selected.weightLbs)}
+            </Text>
+          )}
           <Text style={styles.pointBoxDomains}>
             {`B ${selected.bulbar} · FM ${selected.fineMotor} · GM ${selected.grossMotor} · R ${selected.respiratory}`}
           </Text>
         </View>
       )}
+
+      <ChartLegend showWeight={weightChart !== null} />
 
       <Text style={styles.chartCaption}>
         Dashed line = moderate-severe threshold (24)
