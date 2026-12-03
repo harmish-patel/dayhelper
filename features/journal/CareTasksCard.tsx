@@ -38,6 +38,12 @@ function detailLine(session: CareSession): string {
     .join(' · ');
 }
 
+const CARE_NOTE_PRESETS = [
+  'Completed with assistance',
+  'Fatigue - modified',
+  'Skipped today',
+] as const;
+
 // The note editor's wording: a done session has a "session note", a past one nobody ticked a
 // "reason skipped", today's untouched one a "session or status note".
 function noteCopy(done: boolean, isPast: boolean): NoteEditorCopy {
@@ -54,6 +60,7 @@ function noteCopy(done: boolean, isPast: boolean): NoteEditorCopy {
     maxLength: SESSION_NOTE_MAX_LENGTH,
     saveError: CARE_ROUTINE_NOTE_SAVE_ERROR,
     refusedError: CARE_ROUTINE_NOTE_REFUSED_ERROR,
+    presets: CARE_NOTE_PRESETS,
   };
 }
 

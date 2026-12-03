@@ -28,6 +28,7 @@ import type { TabName } from '../../shared/store/prefStore';
 import {
   useJournalDay,
   useJournalWeekStrip,
+  useQuickCheckIn,
   useSaveJournalEntry,
 } from './hooks/useJournal';
 import { useLogVisitOutcome } from '../appointments/hooks/useLogVisitOutcome';
@@ -38,6 +39,7 @@ import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote';
 import JournalReflection, { FEELING_COLORS } from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
+import QuickCheckInCard from './QuickCheckInCard';
 import DoseChip, {
   DOSE_CHIP_COLUMN_GAP,
   DOSE_CHIP_ROW_GAP,
@@ -162,6 +164,8 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useJournalDay(selectedISO, !patientId);
   const [refreshing, setRefreshing] = useState(false);
+  // True while the reflection form holds unsaved changes; the one-tap card waits for it.
+  const [reflectionUnsaved, setReflectionUnsaved] = useState(false);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -170,6 +174,7 @@ export default function JournalScreen() {
   }
 
   const { saveEntry } = useSaveJournalEntry();
+  const { applyPreset } = useQuickCheckIn();
   const { setDoseTaken } = useSetDoseTaken();
   const { setMedicationNote } = useSetMedicationNote();
   const { logVisitOutcome } = useLogVisitOutcome();
@@ -552,13 +557,22 @@ export default function JournalScreen() {
             {isFuture ? (
               <FutureDayCard />
             ) : (
-              <JournalReflection
-                key={selectedISO}
-                date={selectedISO}
-                isToday={isToday}
-                entry={journalEntry}
-                onSave={(draft) => saveEntry(selectedISO, draft)}
-              />
+              <>
+                <QuickCheckInCard
+                  key={`quick-${selectedISO}`}
+                  note={journalEntry?.notes}
+                  disabled={reflectionUnsaved}
+                  onApply={(presetId) => applyPreset(selectedISO, presetId)}
+                />
+                <JournalReflection
+                  key={selectedISO}
+                  date={selectedISO}
+                  isToday={isToday}
+                  entry={journalEntry}
+                  onUnsavedChange={setReflectionUnsaved}
+                  onSave={(draft) => saveEntry(selectedISO, draft)}
+                />
+              </>
             )}
           </>
         )}
