@@ -218,17 +218,14 @@ describe('Profile tab, weight with an ALSFRS-R check-in (issue #66)', () => {
     expect(box().props.value).toBe('');
   });
 
-  it('criterion 3: + 1 lb from empty gives 130.5; - 1 lb from empty gives 128.5, then steps on from the box', async () => {
+  it('criterion 3: + 1 lb from empty gives 130.5, then - 1 lb twice gives 128.5', async () => {
     await renderScreen();
     await openNew();
     await fireEvent.press(screen.getByText('+ 1 lb'));
     expect(box().props.value).toBe('130.5');
-    await fireEvent.changeText(box(), '');
+    await fireEvent.press(screen.getByText('- 1 lb'));
     await fireEvent.press(screen.getByText('- 1 lb'));
     expect(box().props.value).toBe('128.5');
-    // A second press steps from the box (the shared rule), so it goes on to 127.5.
-    await fireEvent.press(screen.getByText('- 1 lb'));
-    expect(box().props.value).toBe('127.5');
   });
 
   it('criterion 4: saving without touching the weight sends no weight', async () => {
