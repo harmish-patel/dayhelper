@@ -294,8 +294,9 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         </Text>
       ) : null}
 
+      <Text style={[styles.label, styles.firstLabel]}>ROUTINE TITLE</Text>
       <TextInput
-        style={styles.titleInput}
+        style={styles.input}
         value={form.title}
         onChangeText={(title) => update({ title })}
         placeholder="e.g. Seated leg exercises"
@@ -339,8 +340,9 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         </Text>
       </Touchable>
 
+      <Text style={styles.label}>TIME</Text>
       <Touchable
-        style={[styles.input, styles.fieldGap]}
+        style={styles.input}
         accessibilityRole="button"
         accessibilityLabel="Time"
         onPress={() => openPicker('time')}
@@ -371,7 +373,8 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         />
       ) : null}
 
-      <View style={[styles.input, styles.durationRow, styles.fieldGap]}>
+      <Text style={styles.label}>DURATION</Text>
+      <View style={[styles.input, styles.durationRow]}>
         <TextInput
           style={styles.durationInput}
           value={form.duration}
@@ -455,6 +458,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         ) : null}
       </View>
 
+      <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         style={[styles.input, styles.instructionsInput]}
         value={form.instructions}
@@ -487,16 +491,8 @@ const styles = StyleSheet.create({
     color: colors.destructive,
     marginBottom: 14,
   },
-  titleInput: {
-    minHeight: 44,
-    fontFamily: fonts.serif,
-    fontSize: 20,
-    color: colors.foreground,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 8,
-  },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  firstLabel: { marginTop: 0 },
   input: {
     minHeight: 44,
     backgroundColor: colors.inputBackground,
@@ -505,7 +501,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 16,
   },
-  fieldGap: { marginTop: 10 },
   valueText: {
     fontFamily: fonts.sans,
     fontSize: 16,
@@ -590,7 +585,6 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
-    marginTop: 16,
     textAlignVertical: 'top',
   },
   error: { color: colors.destructive, marginTop: 8 },

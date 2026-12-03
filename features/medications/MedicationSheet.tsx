@@ -254,8 +254,9 @@ export default function MedicationSheet({
         </Text>
       ) : null}
 
+      <Text style={[styles.label, styles.firstLabel]}>MEDICATION NAME</Text>
       <TextInput
-        style={styles.nameInput}
+        style={styles.input}
         value={form.name}
         onChangeText={(name) => update({ name })}
         placeholder="e.g. Dextromethorphan-quinidine"
@@ -393,6 +394,7 @@ export default function MedicationSheet({
         placeholder="Dr. Osei-Bonsu"
       />
 
+      <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         style={[styles.input, styles.instructionsInput]}
         value={form.instructions}
@@ -424,16 +426,8 @@ const styles = StyleSheet.create({
     color: colors.destructive,
     marginBottom: 14,
   },
-  nameInput: {
-    minHeight: 44,
-    fontFamily: fonts.serif,
-    fontSize: 20,
-    color: colors.foreground,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 8,
-  },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  firstLabel: { marginTop: 0 },
   input: {
     minHeight: 44,
     backgroundColor: colors.inputBackground,
@@ -444,7 +438,6 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
-    marginTop: 16,
     textAlignVertical: 'top',
   },
   valueText: {

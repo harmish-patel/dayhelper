@@ -265,6 +265,27 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.getByText('Save visit summary')).toBeOnTheScreen();
   });
 
+  it('criterion 6: the visit-outcome sheet labels its attendance and summary fields, also when the visit was not held', async () => {
+    await renderScreen(
+      server({
+        upcoming: [QA_OUTCOME],
+        stored: { outcome: null, visitSummary: null },
+        calls: [],
+      }),
+    );
+    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
+    expect(
+      screen.getByText('POST-VISIT SUMMARY & TAKEAWAYS'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Visit outcome: Cancelled' }),
+    );
+    expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
+    expect(screen.getByText('REASON OR FOLLOW-UP PLAN')).toBeOnTheScreen();
+  });
+
   it('criterion 4: choosing Cancelled or Missed changes the summary placeholder, and Attended brings it back', async () => {
     await renderScreen(
       server({

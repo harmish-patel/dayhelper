@@ -1,3 +1,4 @@
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
   render,
@@ -317,5 +318,16 @@ describe('edit medication (issue #7)', () => {
       await screen.findByText('Could not save these changes. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('20 mg')).toBeOnTheScreen();
+  });
+});
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 5: the edit sheet shows the name and instructions labels', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+    expect(screen.getByText('INSTRUCTIONS')).toBeOnTheScreen();
+    expect(isBox(screen.getByDisplayValue('Baclofen'))).toBe(true);
   });
 });

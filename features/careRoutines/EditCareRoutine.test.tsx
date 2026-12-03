@@ -1,3 +1,4 @@
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
   render,
@@ -610,5 +611,15 @@ describe('editLine', () => {
     expect(editLine(base, base, TODAY, replaced, opts)).toBe(
       'Takes effect today.',
     );
+  });
+});
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 5: the edit sheet shows the ROUTINE TITLE label over the title', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
+    expect(isBox(screen.getByDisplayValue('Evening calf stretch'))).toBe(true);
   });
 });

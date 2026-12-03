@@ -218,6 +218,20 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
     expect(screen.getByText('Update after visit')).toBeOnTheScreen();
   });
 
+  it('criterion 6: every field of the ALSFRS-R check-in sheet has a visible label', async () => {
+    await renderScreen();
+    await openSheet();
+    await screen.findByText(/Today \(.*QA ALSFRS visit/);
+    expect(screen.getByText('CLINIC VISIT')).toBeOnTheScreen();
+    expect(screen.getByText('VISIT DATE')).toBeOnTheScreen();
+    expect(screen.getByText('OPTIONAL VISIT NOTE')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Clinic visit'));
+    await fireEvent.press(
+      await screen.findByText('Other clinic visit / after-visit summary'),
+    );
+    expect(screen.getByText('CLINIC / PROVIDER LABEL')).toBeOnTheScreen();
+  });
+
   it('criterion 3: the visit list holds today and past visits, newest first, without cancelled or missed ones, and "Other" last', async () => {
     await renderScreen();
     await openSheet();
