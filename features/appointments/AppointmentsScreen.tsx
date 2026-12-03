@@ -1,12 +1,6 @@
 import { useRef, useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  FlatList,
-  RefreshControl,
-} from 'react-native';
+import { StyleSheet, Text, View, FlatList, RefreshControl } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -136,14 +130,14 @@ function ActionButton({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <Touchable
       style={styles.action}
       onPress={onPress}
       accessibilityRole="button"
     >
       {icon ? <Ionicons name={icon} size={14} color={color} /> : null}
       <Text style={[styles.actionText, { color }]}>{label}</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -360,15 +354,15 @@ function PastCard({
             locked
           </Text>
         </View>
-        <TouchableOpacity
+        <Touchable
           style={styles.journalLink}
           onPress={onViewJournal}
           accessibilityRole="button"
         >
           <Ionicons name="book-outline" size={14} color={colors.primary} />
           <Text style={styles.journalLinkText}>View day in Journal</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </Touchable>
+        <Touchable
           style={styles.logButton}
           onPress={onLogOutcome}
           accessibilityRole="button"
@@ -377,7 +371,7 @@ function PastCard({
           <Text style={styles.logButtonText}>
             {visit.logged ? 'Edit visit log' : 'Log outcome & summary'}
           </Text>
-        </TouchableOpacity>
+        </Touchable>
       </View>
     </View>
   );
@@ -524,13 +518,13 @@ export default function AppointmentsScreen() {
             Journal entry.
           </Text>
           {needsOutcomeCount > 0 && mode !== 'past' ? (
-            <TouchableOpacity
+            <Touchable
               style={styles.bannerLink}
               onPress={() => setMode('past')}
               accessibilityRole="button"
             >
               <Text style={styles.bannerLinkText}>Review past visits →</Text>
-            </TouchableOpacity>
+            </Touchable>
           ) : null}
         </View>
       </View>
@@ -542,7 +536,7 @@ export default function AppointmentsScreen() {
             ['past', 'Past appointments', past.length],
           ] as const
         ).map(([value, label, count]) => (
-          <TouchableOpacity
+          <Touchable
             key={value}
             style={[styles.switchOption, mode === value && styles.switchOn]}
             onPress={() => setMode(value)}
@@ -566,7 +560,7 @@ export default function AppointmentsScreen() {
                 {count}
               </Text>
             </View>
-          </TouchableOpacity>
+          </Touchable>
         ))}
       </View>
     </View>
@@ -674,7 +668,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: fonts.serif, fontSize: 24 },
   headerSubtitle: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 2,
   },
@@ -711,12 +705,12 @@ const styles = StyleSheet.create({
   },
   bannerTagText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.warning,
   },
   bannerBody: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.mutedForeground,
     marginTop: 6,
@@ -733,7 +727,7 @@ const styles = StyleSheet.create({
   },
   bannerLinkText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   switch: {
@@ -755,7 +749,7 @@ const styles = StyleSheet.create({
   switchOn: { backgroundColor: colors.card },
   switchText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   switchTextOn: { color: colors.primary },
@@ -768,7 +762,7 @@ const styles = StyleSheet.create({
   countOn: { backgroundColor: 'rgba(45, 90, 107, 0.1)' },
   switchCountText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   card: {
@@ -806,10 +800,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  chipText: { fontFamily: fonts.mono, fontSize: 11 },
+  chipText: { fontFamily: fonts.mono, fontSize: 14 },
   provider: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 4,
   },
@@ -820,7 +814,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: 10,
   },
-  detailLabel: { ...labelText, fontSize: 10 },
+  detailLabel: { ...labelText, fontSize: 14 },
   detailValue: {
     fontFamily: fonts.sansMedium,
     fontSize: 14,
@@ -839,19 +833,19 @@ const styles = StyleSheet.create({
   },
   repeatText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.primary,
     flexShrink: 1,
   },
   notesRow: { flexDirection: 'row', gap: 8 },
   notes: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontStyle: 'italic',
     flex: 1,
   },
-  smallLabel: { ...labelText, fontSize: 10, marginBottom: 2 },
+  smallLabel: { ...labelText, fontSize: 14, marginBottom: 2 },
   summaryBox: {
     backgroundColor: 'rgba(46, 114, 100, 0.06)',
     borderWidth: 1,
@@ -872,7 +866,7 @@ const styles = StyleSheet.create({
   },
   summaryEmpty: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     fontStyle: 'italic',
     color: colors.mutedForeground,
   },
@@ -891,7 +885,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
   },
-  actionText: { fontFamily: fonts.sans, fontSize: 12 },
+  actionText: { fontFamily: fonts.sans, fontSize: 14 },
   actionDivider: { width: 1, height: 16, backgroundColor: colors.border },
   pastFooter: {
     borderTopWidth: 1,
@@ -902,7 +896,7 @@ const styles = StyleSheet.create({
   lockLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lockText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   journalLink: {
@@ -913,7 +907,7 @@ const styles = StyleSheet.create({
   },
   journalLinkText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   logButton: {
@@ -929,7 +923,7 @@ const styles = StyleSheet.create({
   },
   logButtonText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   empty: {

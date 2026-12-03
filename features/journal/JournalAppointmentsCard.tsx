@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
 import type {
@@ -118,13 +119,13 @@ export default function JournalAppointmentsCard({
               </Text>
             </View>
           ) : null}
-          <TouchableOpacity
+          <Touchable
             onPress={onManageAppointments}
             hitSlop={8}
             accessibilityRole="button"
           >
             <Text style={styles.manage}>Manage appointments</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
 
@@ -259,7 +260,7 @@ function VisitRow({
         <View style={styles.timeBlock}>
           <Text style={styles.time}>{formatTimeOfDay(visit.timeOfDay)}</Text>
           {isFuture ? (
-            <TouchableOpacity
+            <Touchable
               style={styles.summaryButton}
               onPress={() => setPrepEditing(!prepEditing)}
               hitSlop={{ top: 4, bottom: 4 }}
@@ -273,7 +274,7 @@ function VisitRow({
               <Text style={styles.summaryButtonText}>
                 {prep ? 'Edit prep' : 'Add prep'}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           ) : null}
         </View>
       </View>
@@ -312,7 +313,7 @@ function VisitRow({
             {VISIT_OUTCOMES.map((value) => {
               const active = outcome === value;
               return (
-                <TouchableOpacity
+                <Touchable
                   key={value}
                   style={[
                     styles.outcomeButton,
@@ -339,10 +340,10 @@ function VisitRow({
                   >
                     {VISIT_OUTCOME_LABELS[value]}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
-            <TouchableOpacity
+            <Touchable
               style={styles.summaryButton}
               onPress={() => setEditing(!editing)}
               hitSlop={{ top: 4, bottom: 4 }}
@@ -356,7 +357,7 @@ function VisitRow({
               <Text style={styles.summaryButtonText}>
                 {summary ? 'Edit summary' : 'Add summary'}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
           {logged ? (
             <Text style={styles.synced}>Synced with Appointments history</Text>
@@ -430,11 +431,11 @@ const styles = StyleSheet.create({
     rowGap: 4,
     columnGap: 12,
   },
-  manage: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
+  manage: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
   pill: { borderRadius: 12, paddingVertical: 4, paddingHorizontal: 10 },
-  pillText: { fontFamily: fonts.mono, fontSize: 12 },
+  pillText: { fontFamily: fonts.mono, fontSize: 14 },
   empty: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontStyle: 'italic',
     marginTop: 10,
@@ -463,10 +464,10 @@ const styles = StyleSheet.create({
   },
   visitTitle: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
   chip: { borderRadius: 12, paddingVertical: 2, paddingHorizontal: 8 },
-  chipText: { fontFamily: fonts.mono, fontSize: 10 },
+  chipText: { fontFamily: fonts.mono, fontSize: 14 },
   time: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   outcomeRow: {
@@ -486,7 +487,7 @@ const styles = StyleSheet.create({
   },
   outcomeText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   timeBlock: { alignItems: 'flex-end', gap: 6 },
@@ -494,13 +495,13 @@ const styles = StyleSheet.create({
   prepText: {
     flex: 1,
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     fontStyle: 'italic',
     color: colors.mutedForeground,
   },
   prepLabel: {
     fontFamily: fonts.mono,
-    fontSize: 10,
+    fontSize: 14,
     fontStyle: 'normal',
     letterSpacing: 0.5,
   },
@@ -517,24 +518,24 @@ const styles = StyleSheet.create({
   },
   summaryButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   synced: {
     fontFamily: fonts.mono,
-    fontSize: 10,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
-  error: { fontSize: 12, color: colors.destructive },
+  error: { fontSize: 14, color: colors.destructive },
   summaryBox: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     paddingTop: 8,
   },
-  summaryLabel: { ...labelText, fontSize: 10, color: colors.accent },
+  summaryLabel: { ...labelText, fontSize: 14, color: colors.accent },
   summaryText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: colors.foreground,
     marginTop: 2,

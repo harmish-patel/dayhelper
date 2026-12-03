@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -275,7 +275,7 @@ export default function MedicationSheet({
         {CATEGORY_OPTIONS.map((option) => {
           const selected = form.category === option.value;
           return (
-            <TouchableOpacity
+            <Touchable
               key={option.value}
               style={[styles.option, selected && styles.optionSelected]}
               onPress={() => update({ category: option.value })}
@@ -290,7 +290,7 @@ export default function MedicationSheet({
               >
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           );
         })}
       </View>
@@ -313,7 +313,7 @@ export default function MedicationSheet({
       ) : (
         <>
           <Text style={styles.label}>STARTS</Text>
-          <TouchableOpacity
+          <Touchable
             style={styles.input}
             accessibilityRole="button"
             accessibilityLabel="Start date"
@@ -322,7 +322,7 @@ export default function MedicationSheet({
             <Text style={styles.valueText}>
               {formatDate(form.startDate, FIELD_DATE)}
             </Text>
-          </TouchableOpacity>
+          </Touchable>
         </>
       )}
 
@@ -337,7 +337,7 @@ export default function MedicationSheet({
       {timesError ? <Text style={styles.error}>{timesError}</Text> : null}
 
       <Text style={styles.label}>REFILL DATE</Text>
-      <TouchableOpacity
+      <Touchable
         style={styles.input}
         accessibilityRole="button"
         accessibilityLabel="Refill date"
@@ -348,22 +348,22 @@ export default function MedicationSheet({
             ? formatDate(form.refillDate, FIELD_DATE)
             : 'To be scheduled'}
         </Text>
-      </TouchableOpacity>
+      </Touchable>
       {form.refillDate ? (
-        <TouchableOpacity
+        <Touchable
           accessibilityRole="button"
           onPress={() => update({ refillDate: '' })}
         >
           <Text style={styles.clear}>Clear refill date</Text>
-        </TouchableOpacity>
+        </Touchable>
       ) : null}
       {pickerFor ? (
-        <TouchableOpacity
+        <Touchable
           accessibilityRole="button"
           onPress={() => setPickerFor(null)}
         >
           <Text style={styles.clear}>Close date picker</Text>
-        </TouchableOpacity>
+        </Touchable>
       ) : null}
       {pickerFor ? (
         <DateTimePicker
@@ -409,7 +409,7 @@ export default function MedicationSheet({
 const styles = StyleSheet.create({
   line: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.primary,
     backgroundColor: `${colors.primary}0D`,
@@ -419,12 +419,13 @@ const styles = StyleSheet.create({
   },
   lineError: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.destructive,
     marginBottom: 14,
   },
   nameInput: {
+    minHeight: 44,
     fontFamily: fonts.serif,
     fontSize: 20,
     color: colors.foreground,
@@ -434,6 +435,7 @@ const styles = StyleSheet.create({
   },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
@@ -441,8 +443,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   instructionsInput: {
-    marginTop: 16,
     minHeight: 80,
+    marginTop: 16,
     textAlignVertical: 'top',
   },
   valueText: {
@@ -457,7 +459,7 @@ const styles = StyleSheet.create({
   },
   clear: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
     marginTop: 6,
   },

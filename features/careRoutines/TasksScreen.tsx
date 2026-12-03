@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -139,7 +139,7 @@ export default function TasksScreen() {
               Mark routines complete or skipped and record session notes for
               today or any past date from your daily timeline.
             </Text>
-            <TouchableOpacity
+            <Touchable
               style={styles.bannerLink}
               onPress={() => {
                 showJournalToday();
@@ -148,7 +148,7 @@ export default function TasksScreen() {
               accessibilityRole="button"
             >
               <Text style={styles.bannerLinkText}>Open Journal →</Text>
-            </TouchableOpacity>
+            </Touchable>
           </View>
         </View>
 
@@ -224,7 +224,7 @@ export default function TasksScreen() {
                   </Text>
                 ) : null}
               </View>
-              <TouchableOpacity
+              <Touchable
                 style={styles.editButton}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${routine.title}`}
@@ -237,7 +237,7 @@ export default function TasksScreen() {
                   color={colors.primary}
                 />
                 <Text style={styles.editButtonText}>Edit</Text>
-              </TouchableOpacity>
+              </Touchable>
             </View>
           );
         })}
@@ -300,12 +300,12 @@ const styles = StyleSheet.create({
   },
   bannerTagText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.primary,
   },
   bannerBody: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.mutedForeground,
     marginTop: 6,
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   bannerLinkText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   card: {
@@ -369,14 +369,14 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   chip: { borderRadius: 12, paddingVertical: 2, paddingHorizontal: 8 },
-  chipText: { fontFamily: fonts.mono, fontSize: 10 },
+  chipText: { fontFamily: fonts.mono, fontSize: 14 },
   timeLine: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 6,
   },
@@ -386,10 +386,10 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 10,
   },
-  repeatText: { fontFamily: fonts.sans, fontSize: 12, color: colors.primary },
+  repeatText: { fontFamily: fonts.sans, fontSize: 14, color: colors.primary },
   instructions: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.mutedForeground,
     marginTop: 10,

@@ -1,12 +1,6 @@
 import { useState } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
@@ -85,7 +79,7 @@ function MedicationCard({
             {medication.dosage} · {medication.frequencyLabel}
           </Text>
         </View>
-        <TouchableOpacity
+        <Touchable
           style={styles.editButton}
           accessibilityRole="button"
           accessibilityLabel={`Edit ${medication.name}`}
@@ -93,7 +87,7 @@ function MedicationCard({
         >
           <Ionicons name="create-outline" size={14} color={colors.primary} />
           <Text style={styles.editButtonText}>Edit</Text>
-        </TouchableOpacity>
+        </Touchable>
       </View>
 
       <Text style={styles.sectionLabel}>Scheduled times</Text>
@@ -163,13 +157,13 @@ function JournalBanner({
           </Text>
         </View>
       </View>
-      <TouchableOpacity
+      <Touchable
         style={styles.openJournal}
         accessibilityRole="button"
         onPress={onOpenJournal}
       >
         <Text style={styles.openJournalText}>Open Journal →</Text>
-      </TouchableOpacity>
+      </Touchable>
     </View>
   );
 }
@@ -314,7 +308,7 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   emptyTitle: {
@@ -376,12 +370,12 @@ const styles = StyleSheet.create({
   },
   bannerTagText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.primary,
   },
   bannerBody: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.mutedForeground,
   },
@@ -396,7 +390,7 @@ const styles = StyleSheet.create({
   },
   openJournalText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   card: {
@@ -431,7 +425,7 @@ const styles = StyleSheet.create({
   },
   startsTagText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.primary,
   },
   medName: {
@@ -459,7 +453,7 @@ const styles = StyleSheet.create({
   },
   timeChipText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
   },
   instructionsBox: {
@@ -472,7 +466,7 @@ const styles = StyleSheet.create({
   },
   instructionsText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   cardFooter: {
@@ -487,7 +481,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
 });

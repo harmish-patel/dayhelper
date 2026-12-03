@@ -1,0 +1,53 @@
+/// <reference types="node" />
+import { readdirSync, readFileSync, statSync } from 'fs';
+import { join } from 'path';
+
+import { tabBarOptions } from './tabBar';
+
+const ROOT = join(__dirname, '..', '..');
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      return name === '__snapshots__' ? [] : sourceFiles(path);
+    }
+    return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)
+      ? [path]
+      : [];
+  });
+}
+
+const files = [
+  join(ROOT, 'App.tsx'),
+  ...sourceFiles(join(ROOT, 'features')),
+  ...sourceFiles(join(ROOT, 'shared')),
+];
+
+describe('text and touch sizes (story 63)', () => {
+  it('criterion 1: no style in the app declares a font size under 14', () => {
+    const small: string[] = [];
+    for (const file of files) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          const m = line.match(/fontSize:\s*(\d+(?:\.\d+)?)/);
+          if (m && Number(m[1]) < 14) small.push(`${file}:${i + 1} ${m[1]}`);
+        });
+    }
+    expect(small).toEqual([]);
+  });
+
+  it('criterion 4: the bottom tab labels are 14 sp', () => {
+    expect(tabBarOptions.tabBarLabelStyle).toMatchObject({ fontSize: 14 });
+  });
+
+  it('criterion 2: no screen uses react-native TouchableOpacity directly except the dose chip', () => {
+    const direct = files
+      .filter(
+        (f) => !f.endsWith('Touchable.tsx') && !f.endsWith('DoseChip.tsx'),
+      )
+      .filter((f) => /\bTouchableOpacity\b/.test(readFileSync(f, 'utf8')));
+    expect(direct).toEqual([]);
+  });
+});

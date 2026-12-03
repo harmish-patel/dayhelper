@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 
 import { colors, fonts } from '../../shared/ui';
 
@@ -29,14 +30,14 @@ export default function CarePlanFollowUp({
 
 function Link({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <TouchableOpacity
+    <Touchable
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
       <Text style={styles.link}>{label}</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 
@@ -53,8 +54,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
-  link: { fontFamily: fonts.mono, fontSize: 11, color: colors.primary },
+  link: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
 });

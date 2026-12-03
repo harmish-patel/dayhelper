@@ -26,7 +26,7 @@ export default function AppHeader({ initials, onSignOut }: Props) {
             onPress={onSignOut}
             accessibilityRole="button"
             accessibilityLabel="Sign out"
-            hitSlop={10}
+            style={styles.signOut}
           >
             <Ionicons
               name="log-out-outline"
@@ -44,6 +44,12 @@ export default function AppHeader({ initials, onSignOut }: Props) {
 }
 
 const styles = StyleSheet.create({
+  signOut: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bar: {
     backgroundColor: colors.card,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -74,6 +80,6 @@ const styles = StyleSheet.create({
   badgeText: {
     color: colors.primaryForeground,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
+    fontSize: 14,
   },
 });

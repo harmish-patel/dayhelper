@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAlsfrsLog } from './hooks/useAlsfrsLog';
@@ -37,7 +38,7 @@ export default function AlsfrsLog<T extends LogEntry>({
       <View style={styles.headerRow}>
         <Text style={styles.title}>{`POST-VISIT ALSFRS-R LOG (${count})`}</Text>
         {canExpand && (
-          <TouchableOpacity
+          <Touchable
             onPress={toggle}
             accessibilityRole="button"
             style={styles.toggle}
@@ -45,7 +46,7 @@ export default function AlsfrsLog<T extends LogEntry>({
             <Text style={styles.toggleText}>
               {expanded ? 'Show recent' : `View all ${count}`}
             </Text>
-          </TouchableOpacity>
+          </Touchable>
         )}
       </View>
 
@@ -83,7 +84,7 @@ export default function AlsfrsLog<T extends LogEntry>({
                 {entry.total}
                 <Text style={styles.totalMax}>/48</Text>
               </Text>
-              <TouchableOpacity
+              <Touchable
                 onPress={() => onEdit(entry)}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ALSFRS-R entry from ${date}`}
@@ -94,7 +95,7 @@ export default function AlsfrsLog<T extends LogEntry>({
                   size={16}
                   color={colors.mutedForeground}
                 />
-              </TouchableOpacity>
+              </Touchable>
             </View>
           </View>
         );
@@ -120,12 +121,12 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     letterSpacing: 0.5,
     color: colors.mutedForeground,
   },
   toggle: { minHeight: 44, justifyContent: 'center' },
-  toggleText: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
+  toggleText: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
   entry: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
   },
   entryText: { flex: 1, gap: 4 },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  date: { fontFamily: fonts.mono, fontSize: 12, fontWeight: '600' },
+  date: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '600' },
   currentTag: {
     backgroundColor: colors.primaryTint,
     borderRadius: 4,
@@ -152,20 +153,20 @@ const styles = StyleSheet.create({
   },
   currentTagText: {
     fontFamily: fonts.mono,
-    fontSize: 10,
+    fontSize: 14,
     letterSpacing: 0.5,
     color: colors.primary,
   },
-  visit: { fontSize: 12, color: colors.mutedForeground },
+  visit: { fontSize: 14, color: colors.mutedForeground },
   domains: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
-  note: { fontSize: 12, lineHeight: 18 },
+  note: { fontSize: 14, lineHeight: 18 },
   entryRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   total: { fontFamily: fonts.mono, fontSize: 14, fontWeight: '600' },
-  totalMax: { fontSize: 12, color: colors.mutedForeground },
+  totalMax: { fontSize: 14, color: colors.mutedForeground },
   pencil: {
     minWidth: 44,
     minHeight: 44,

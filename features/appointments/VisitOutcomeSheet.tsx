@@ -4,9 +4,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
 import type { Modality, VisitOutcome } from '../../gql/graphql';
@@ -189,7 +189,7 @@ export default function VisitOutcomeSheet({
       <Text style={styles.label}>ATTENDANCE STATUS</Text>
       <View style={styles.outcomeRow}>
         {VISIT_OUTCOMES.map((value) => (
-          <TouchableOpacity
+          <Touchable
             key={value}
             style={[
               styles.outcomeOption,
@@ -209,7 +209,7 @@ export default function VisitOutcomeSheet({
             >
               {VISIT_OUTCOME_LABELS[value]}
             </Text>
-          </TouchableOpacity>
+          </Touchable>
         ))}
       </View>
 
@@ -240,7 +240,7 @@ export default function VisitOutcomeSheet({
               domains.
             </Text>
           </View>
-          <TouchableOpacity
+          <Touchable
             style={styles.alsfrsButton}
             onPress={handleUpdateAlsfrs}
             disabled={saving}
@@ -248,7 +248,7 @@ export default function VisitOutcomeSheet({
             accessibilityLabel="Update ALSFRS-R"
           >
             <Text style={styles.alsfrsButtonText}>Update ALSFRS-R</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       )}
 
@@ -276,16 +276,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   lockedTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  smallLabel: { ...labelText, fontSize: 10 },
+  smallLabel: { ...labelText, fontSize: 14 },
   modality: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   visitTitle: { fontFamily: fonts.serif, fontSize: 16 },
   provider: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   lockedRow: {
@@ -299,10 +299,10 @@ const styles = StyleSheet.create({
   lockedCell: { flex: 1 },
   cellLabel: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
-  cellValue: { fontFamily: fonts.sans, fontSize: 12, marginTop: 2 },
+  cellValue: { fontFamily: fonts.sans, fontSize: 14, marginTop: 2 },
   prep: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   prepText: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     fontStyle: 'italic',
     color: colors.mutedForeground,
     marginTop: 2,
@@ -332,15 +332,15 @@ const styles = StyleSheet.create({
   },
   outcomeText: {
     fontFamily: fonts.sansMedium,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   outcomeTextSelected: { color: colors.primary },
   input: {
+    minHeight: 120,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
-    minHeight: 120,
     textAlignVertical: 'top',
     fontFamily: fonts.sans,
     fontSize: 16,
@@ -358,12 +358,12 @@ const styles = StyleSheet.create({
   alsfrsText: { gap: 2 },
   alsfrsTitle: {
     fontFamily: fonts.sansMedium,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
   },
   alsfrsHint: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   alsfrsButton: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   alsfrsButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
   },
   error: { color: colors.destructive, marginTop: 12 },

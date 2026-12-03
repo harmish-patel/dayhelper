@@ -6,9 +6,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart } from 'react-native-gifted-charts';
@@ -104,7 +104,7 @@ function drawProfileCard(
         <Text style={styles.conditionText}>{diagnosisChipText(patient)}</Text>
       </View>
 
-      <TouchableOpacity
+      <Touchable
         style={styles.editButton}
         onPress={onEdit}
         accessibilityRole="button"
@@ -115,7 +115,7 @@ function drawProfileCard(
           color={colors.mutedForeground}
         />
         <Text style={styles.editButtonText}>Edit profile</Text>
-      </TouchableOpacity>
+      </Touchable>
 
       {partnerText && (
         <View style={styles.partnerPill}>
@@ -268,14 +268,14 @@ function drawChartCard(
         <Text style={styles.chartSubtitleBold}>{latestScore}/48</Text>
       </Text>
 
-      <TouchableOpacity
+      <Touchable
         style={styles.updateButton}
         onPress={onUpdateAfterVisit}
         accessibilityRole="button"
       >
         <Ionicons name="clipboard-outline" size={14} color="#fff" />
         <Text style={styles.updateButtonText}>Update after visit</Text>
-      </TouchableOpacity>
+      </Touchable>
 
       <LineChart
         data={scoreData}
@@ -382,14 +382,14 @@ function drawFunctionCard(
             {`As of ${formatDate(latest.assessmentDate, SHORT_DATE)} · ${latest.visitLabel}`}
           </Text>
         </View>
-        <TouchableOpacity
+        <Touchable
           style={styles.adjustButton}
           onPress={onAdjustLatest}
           accessibilityRole="button"
         >
           <Ionicons name="create-outline" size={14} color="#2f5865" />
           <Text style={styles.adjustButtonText}>Adjust latest</Text>
-        </TouchableOpacity>
+        </Touchable>
       </View>
 
       {domains.map((domain, index) => (
@@ -467,14 +467,14 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
             </Text>
           </View>
         </View>
-        <TouchableOpacity
+        <Touchable
           style={styles.callButton}
           onPress={onEdit}
           accessibilityRole="button"
         >
           <Ionicons name="add" size={14} color={colors.primary} />
           <Text style={styles.callButtonText}>Add care team</Text>
-        </TouchableOpacity>
+        </Touchable>
       </View>
     );
   }
@@ -497,22 +497,22 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
       </View>
 
       {phone ? (
-        <TouchableOpacity
+        <Touchable
           style={styles.callButton}
           onPress={() => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
           accessibilityRole="button"
         >
           <Ionicons name="call-outline" size={14} color={colors.primary} />
           <Text style={styles.callButtonText}>{phone}</Text>
-        </TouchableOpacity>
+        </Touchable>
       ) : (
-        <TouchableOpacity
+        <Touchable
           style={styles.callButton}
           onPress={onEdit}
           accessibilityRole="button"
         >
           <Text style={styles.callButtonText}>Add clinic phone</Text>
-        </TouchableOpacity>
+        </Touchable>
       )}
     </View>
   );
@@ -654,7 +654,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
-  avatarInitials: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  avatarInitials: { color: '#fff', fontWeight: '700', fontSize: 14 },
   card: {
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   },
   identityText: { flex: 1 },
   name: { fontFamily: fonts.serif, fontSize: 20 },
-  meta: { fontSize: 13, color: colors.mutedForeground, marginTop: 2 },
+  meta: { fontSize: 14, color: colors.mutedForeground, marginTop: 2 },
   conditionPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 12,
   },
-  conditionText: { fontSize: 12, color: '#2f5865', fontWeight: '600' },
+  conditionText: { fontSize: 14, color: '#2f5865', fontWeight: '600' },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   partnerPill: {
@@ -714,10 +714,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 8,
   },
-  partnerText: { fontSize: 12, color: colors.accent, fontWeight: '600' },
+  partnerText: { fontSize: 14, color: colors.accent, fontWeight: '600' },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
-  infoLabel: { ...labelText, fontSize: 10 },
+  infoLabel: { ...labelText, fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
 
   //chart card
@@ -732,9 +732,9 @@ const styles = StyleSheet.create({
     gap: 4,
     marginTop: 2,
   },
-  trendText: { fontSize: 12, fontWeight: '700', color: '#c0392b' },
+  trendText: { fontSize: 14, fontWeight: '700', color: '#c0392b' },
   chartSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginBottom: 12,
   },
@@ -750,9 +750,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginBottom: 12,
   },
-  updateButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  chartCaption: { fontSize: 11, color: colors.mutedForeground, marginTop: 8 },
-  axisText: { fontSize: 10, color: colors.mutedForeground },
+  updateButtonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  chartCaption: { fontSize: 14, color: colors.mutedForeground, marginTop: 8 },
+  axisText: { fontSize: 14, color: colors.mutedForeground },
 
   //function card
   cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
@@ -764,7 +764,7 @@ const styles = StyleSheet.create({
   },
   functionTitle: { flexShrink: 1 },
   functionTitleText: { marginBottom: 2 },
-  asOf: { fontSize: 12, color: colors.mutedForeground, marginBottom: 16 },
+  asOf: { fontSize: 14, color: colors.mutedForeground, marginBottom: 16 },
   chartTitleGroup: {
     flex: 1,
     flexDirection: 'row',
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
   },
   changeChipText: {
     fontFamily: fonts.mono,
-    fontSize: 11,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   pointBox: {
@@ -796,23 +796,23 @@ const styles = StyleSheet.create({
   pointBoxRow: { flexDirection: 'row', justifyContent: 'space-between' },
   pointBoxDate: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   pointBoxScore: {
     fontFamily: fonts.monoMedium,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.foreground,
   },
-  pointBoxLabel: { fontSize: 12, color: colors.foreground },
+  pointBoxLabel: { fontSize: 14, color: colors.foreground },
   pointBoxDomains: {
     fontFamily: fonts.mono,
-    fontSize: 10,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   domainValueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   deltaBadge: { borderRadius: 4, paddingVertical: 1, paddingHorizontal: 6 },
-  deltaBadgeText: { fontFamily: fonts.mono, fontSize: 11 },
+  deltaBadgeText: { fontFamily: fonts.mono, fontSize: 14 },
   adjustButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  adjustButtonText: { color: '#2f5865', fontSize: 13, fontWeight: '600' },
+  adjustButtonText: { color: '#2f5865', fontSize: 14, fontWeight: '600' },
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',
@@ -831,12 +831,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   domainLabel: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
-  domainValue: { fontSize: 13, fontWeight: '700' },
+  domainValue: { fontSize: 14, fontWeight: '700' },
   progressTrack: {
     height: 6,
     backgroundColor: '#ddd',
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   contactName: { fontSize: 14, fontWeight: '700' },
-  contactCenter: { fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
+  contactCenter: { fontSize: 14, color: colors.mutedForeground, marginTop: 2 },
   callButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -881,5 +881,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  callButtonText: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  callButtonText: { fontSize: 14, fontWeight: '600', color: colors.primary },
 });

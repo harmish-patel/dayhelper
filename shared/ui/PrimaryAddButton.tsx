@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import Touchable from './Touchable';
 
 import { colors, fonts, radii } from './theme';
 
@@ -13,14 +14,14 @@ export default function PrimaryAddButton({
   onPress: () => void;
 }) {
   return (
-    <TouchableOpacity
+    <Touchable
       style={styles.button}
       onPress={onPress}
       accessibilityRole="button"
     >
       <Ionicons name="add" size={20} color={colors.primaryForeground} />
       <Text style={styles.label}>{label}</Text>
-    </TouchableOpacity>
+    </Touchable>
   );
 }
 

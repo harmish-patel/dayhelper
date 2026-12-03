@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Touchable from '../ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../ui';
 
@@ -19,13 +20,9 @@ export default function ErrorView({
       <Ionicons name="alert-circle-outline" size={32} color="#c0392b" />
       <Text style={styles.message}>{message}</Text>
       {onRetry && (
-        <TouchableOpacity
-          style={styles.retryButton}
-          onPress={onRetry}
-          hitSlop={12}
-        >
+        <Touchable style={styles.retryButton} onPress={onRetry} hitSlop={12}>
           <Text style={styles.retryText}>Try again</Text>
-        </TouchableOpacity>
+        </Touchable>
       )}
     </View>
   );

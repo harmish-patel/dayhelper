@@ -6,9 +6,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -307,7 +307,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         {CATEGORY_OPTIONS.map((option) => {
           const selected = form.category === option.value;
           return (
-            <TouchableOpacity
+            <Touchable
               key={option.value}
               style={[styles.option, selected && styles.optionSelected]}
               onPress={() => update({ category: option.value })}
@@ -322,13 +322,13 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
               >
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </Touchable>
           );
         })}
       </View>
 
       <Text style={styles.label}>{editing ? 'EFFECTIVE FROM' : 'STARTS'}</Text>
-      <TouchableOpacity
+      <Touchable
         style={styles.input}
         accessibilityRole="button"
         accessibilityLabel="Start date"
@@ -337,24 +337,24 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         <Text style={styles.valueText}>
           {formatDate(form.startDate, FIELD_DATE)}
         </Text>
-      </TouchableOpacity>
+      </Touchable>
 
-      <TouchableOpacity
+      <Touchable
         style={[styles.input, styles.fieldGap]}
         accessibilityRole="button"
         accessibilityLabel="Time"
         onPress={() => openPicker('time')}
       >
         <Text style={styles.valueText}>{formatTimeOfDay(form.time)}</Text>
-      </TouchableOpacity>
+      </Touchable>
 
       {pickerFor ? (
-        <TouchableOpacity
+        <Touchable
           accessibilityRole="button"
           onPress={() => setPickerFor(null)}
         >
           <Text style={styles.clear}>Close picker</Text>
-        </TouchableOpacity>
+        </Touchable>
       ) : null}
       {pickerFor ? (
         <DateTimePicker
@@ -393,7 +393,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           {FREQUENCY_OPTIONS.map((option) => {
             const selected = form.frequency === option.value;
             return (
-              <TouchableOpacity
+              <Touchable
                 key={option.value}
                 style={[styles.option, selected && styles.optionSelected]}
                 onPress={() => update({ frequency: option.value })}
@@ -408,7 +408,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
                 >
                   {option.label}
                 </Text>
-              </TouchableOpacity>
+              </Touchable>
             );
           })}
         </View>
@@ -428,7 +428,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
             {WEEKDAYS.map((day) => {
               const selected = weekdays.includes(day.value);
               return (
-                <TouchableOpacity
+                <Touchable
                   key={day.value}
                   style={[styles.weekday, selected && styles.weekdaySelected]}
                   onPress={() => toggleWeekday(day.value)}
@@ -444,7 +444,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
                   >
                     {day.letter}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               );
             })}
           </View>
@@ -468,7 +468,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 const styles = StyleSheet.create({
   line: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.primary,
     backgroundColor: `${colors.primary}0D`,
@@ -478,12 +478,13 @@ const styles = StyleSheet.create({
   },
   lineError: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: colors.destructive,
     marginBottom: 14,
   },
   titleInput: {
+    minHeight: 44,
     fontFamily: fonts.serif,
     fontSize: 20,
     color: colors.foreground,
@@ -493,6 +494,7 @@ const styles = StyleSheet.create({
   },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
   input: {
+    minHeight: 44,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
     padding: 12,
@@ -507,7 +509,7 @@ const styles = StyleSheet.create({
   },
   clear: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.primary,
     marginTop: 6,
   },
@@ -518,6 +520,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   durationInput: {
+    minHeight: 44,
     flex: 1,
     fontFamily: fonts.sans,
     fontSize: 16,
@@ -549,10 +552,11 @@ const styles = StyleSheet.create({
   everyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   everyText: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   intervalInput: {
+    minHeight: 44,
     width: 56,
     textAlign: 'center',
     backgroundColor: colors.card,
@@ -575,12 +579,12 @@ const styles = StyleSheet.create({
   weekdaySelected: { backgroundColor: colors.primary },
   weekdayText: {
     fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
   },
   instructionsInput: {
-    marginTop: 16,
     minHeight: 80,
+    marginTop: 16,
     textAlignVertical: 'top',
   },
   error: { color: colors.destructive, marginTop: 8 },

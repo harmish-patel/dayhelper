@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import Touchable from '../../shared/ui/Touchable';
 // The cap, from the shared rule (not the package index, which pulls in Node-only code).
 import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
 
@@ -94,34 +89,34 @@ export default function MedicationNoteEditor({
       )}
       <View style={styles.actions}>
         {note ? (
-          <TouchableOpacity
+          <Touchable
             onPress={() => submit('')}
             disabled={saving}
             hitSlop={8}
             accessibilityRole="button"
           >
             <Text style={styles.clear}>{copy.clearLabel ?? 'Clear note'}</Text>
-          </TouchableOpacity>
+          </Touchable>
         ) : (
           <View />
         )}
         <View style={styles.buttons}>
-          <TouchableOpacity
+          <Touchable
             onPress={onCancel}
             disabled={saving}
             hitSlop={8}
             accessibilityRole="button"
           >
             <Text style={styles.cancel}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+          </Touchable>
+          <Touchable
             style={[styles.save, saving && styles.saveDisabled]}
             onPress={() => submit(text)}
             disabled={saving}
             accessibilityRole="button"
           >
             <Text style={styles.saveText}>{copy.saveLabel ?? 'Save note'}</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       </View>
     </View>
@@ -135,30 +130,30 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  label: { ...labelText, fontSize: 10, marginBottom: 6 },
+  label: { ...labelText, fontSize: 14, marginBottom: 6 },
   input: {
+    minHeight: 64,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    minHeight: 64,
     textAlignVertical: 'top',
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.foreground,
   },
-  error: { fontSize: 12, color: colors.destructive, marginTop: 6 },
+  error: { fontSize: 14, color: colors.destructive, marginTop: 6 },
   actions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 8,
   },
-  clear: { fontSize: 12, color: colors.destructive },
+  clear: { fontSize: 14, color: colors.destructive },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  cancel: { fontSize: 12, color: colors.mutedForeground },
+  cancel: { fontSize: 14, color: colors.mutedForeground },
   save: {
     backgroundColor: colors.primary,
     borderRadius: radii.md,
@@ -166,5 +161,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   saveDisabled: { opacity: 0.6 },
-  saveText: { fontSize: 12, color: colors.primaryForeground },
+  saveText: { fontSize: 14, color: colors.primaryForeground },
 });

@@ -22,6 +22,13 @@ import ErrorBoundary from './shared/components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 
+// The tab bar labels are 14 sp, which does not fit "Medications" or "Appointments" in a fifth of
+// the screen width, so those two use a shorter word; the full name stays the accessibility label.
+const TAB_LABELS: Record<string, string> = {
+  Medications: 'Meds',
+  Appointments: 'Appts',
+};
+
 const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   Profile: 'person-outline',
   Journal: 'book-outline',
@@ -44,6 +51,8 @@ function TabNavigator() {
           screenOptions={({ route }) => ({
             ...tabBarOptions,
             header: () => <TabHeader />,
+            tabBarLabel: TAB_LABELS[route.name] ?? route.name,
+            tabBarAccessibilityLabel: route.name,
             tabBarIcon: ({ color, size }) => (
               <Ionicons
                 name={TAB_ICONS[route.name]}

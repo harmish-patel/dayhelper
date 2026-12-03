@@ -48,7 +48,7 @@ export const radii = {
 // Small monospace capitals used for labels such as "SCHEDULED TIMES".
 export const labelText = {
   fontFamily: fonts.mono,
-  fontSize: 11,
+  fontSize: 14,
   letterSpacing: 1.2,
   textTransform: 'uppercase',
   color: colors.mutedForeground,

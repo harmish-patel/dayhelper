@@ -121,7 +121,7 @@ export default function BottomSheet({
                 onPress={onClose}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
-                hitSlop={10}
+                style={styles.closeButton}
               >
                 <Ionicons
                   name="close"
@@ -220,6 +220,14 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   headerText: { flexShrink: 1 },
+  closeButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -10,
+    marginRight: -10,
+  },
   eyebrow: { ...labelText, color: colors.accent },
   title: {
     fontFamily: fonts.serif,
