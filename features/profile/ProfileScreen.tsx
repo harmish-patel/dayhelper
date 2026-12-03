@@ -31,6 +31,7 @@ import {
 import { labelStep, showsLabel } from '../../shared/utils/chartLabels';
 import { useAlsfrsChart } from '../alsfrs/hooks/useAlsfrsChart';
 import AlsfrsLog from '../alsfrs/AlsfrsLog';
+import { weightLine } from '../alsfrs/weightLine';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
@@ -230,6 +231,7 @@ function drawChartCard(
     }),
   }));
   const latestScore = assessments[assessments.length - 1]?.total ?? 0;
+  const weight = weightLine(assessments);
 
   return (
     <View style={styles.card}>
@@ -267,6 +269,7 @@ function drawChartCard(
         18-month trajectory — current score:{' '}
         <Text style={styles.chartSubtitleBold}>{latestScore}/48</Text>
       </Text>
+      {weight !== null && <Text style={styles.chartSubtitle}>{weight}</Text>}
 
       <Touchable
         style={styles.updateButton}
@@ -633,12 +636,14 @@ export default function ProfileScreen() {
         key={sheetKey}
         visible={sheetOpen}
         latest={latestAssessment ?? null}
+        history={functionalAssessments}
         onClose={() => setSheetOpen(false)}
       />
       {adjustEntry && (
         <AlsfrsCheckinSheet
           key={`adjust-${adjustKey}`}
           visible={adjustOpen}
+          history={functionalAssessments}
           edit={{
             entry: adjustEntry,
             previous: functionalAssessments[adjustIndex - 1] ?? null,

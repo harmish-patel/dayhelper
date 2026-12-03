@@ -48,6 +48,7 @@ export type FunctionalAssessmentInput = {
   notes?: string | null | undefined;
   respiratory: number;
   visitLabel: string;
+  weightLbs?: number | null | undefined;
 };
 
 export type LoginInput = {
@@ -159,6 +160,7 @@ export type CreateFunctionalAssessmentMutation = {
     appointmentId: string | null;
     appointmentDate: string | null;
     notes: string | null;
+    weightLbs: number | null;
   };
 };
 
@@ -180,6 +182,7 @@ export type UpdateFunctionalAssessmentMutation = {
     appointmentId: string | null;
     appointmentDate: string | null;
     notes: string | null;
+    weightLbs: number | null;
   };
 };
 
@@ -201,6 +204,7 @@ export type LatestAlsfrsQuery = {
     fineMotor: number;
     grossMotor: number;
     respiratory: number;
+    weightLbs: number | null;
   }>;
 };
 
@@ -752,6 +756,7 @@ export type ProfileScreenQuery = {
     appointmentId: string | null;
     appointmentDate: string | null;
     notes: string | null;
+    weightLbs: number | null;
   }>;
   upcomingAppointments: Array<{ id: string; date: string }>;
 };
@@ -963,6 +968,7 @@ export const CreateFunctionalAssessmentDocument = {
                   name: { kind: 'Name', value: 'appointmentDate' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'weightLbs' } },
               ],
             },
           },
@@ -1052,6 +1058,7 @@ export const UpdateFunctionalAssessmentDocument = {
                   name: { kind: 'Name', value: 'appointmentDate' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'weightLbs' } },
               ],
             },
           },
@@ -1130,6 +1137,7 @@ export const LatestAlsfrsDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'fineMotor' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'grossMotor' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'respiratory' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'weightLbs' } },
               ],
             },
           },
@@ -4113,6 +4121,7 @@ export const ProfileScreenDocument = {
                   name: { kind: 'Name', value: 'appointmentDate' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'weightLbs' } },
               ],
             },
           },
