@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import {
+  Pressable,
   StyleSheet,
   TouchableOpacity,
   type StyleProp,
@@ -7,6 +8,8 @@ import {
   type View,
   type ViewStyle,
 } from 'react-native';
+
+import useReducedMotion from './useReducedMotion';
 
 // The smallest tap area the app allows (dp). Every button, link and chip uses Touchable instead of
 // TouchableOpacity so none of them can be smaller (story #63).
@@ -33,6 +36,22 @@ const Touchable = forwardRef<View, TouchableOpacityProps>(function Touchable(
   { style, ...rest },
   ref,
 ) {
+  const reduceMotion = useReducedMotion();
+  if (reduceMotion) {
+    // TouchableOpacity fades on press; Pressable shows the pressed look at once.
+    const { activeOpacity = 0.2, disabled, ...pressableProps } = rest;
+    return (
+      <Pressable
+        ref={ref}
+        {...(pressableProps as object)}
+        disabled={disabled}
+        style={({ pressed }) => [
+          touchableStyle(style),
+          pressed && { opacity: activeOpacity },
+        ]}
+      />
+    );
+  }
   return (
     <TouchableOpacity
       ref={ref as never}

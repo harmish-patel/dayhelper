@@ -1,6 +1,6 @@
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Pressable, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../shared/ui';
+import { colors, useReducedMotion } from '../../shared/ui';
 
 // How a dose looks on a given day:
 //   taken   - ticked (check mark)
@@ -31,6 +31,9 @@ export default function DoseChip({
   accessibilityLabel: string;
   onPress: () => void;
 }) {
+  const reduceMotion = useReducedMotion();
+  // TouchableOpacity fades on press; Pressable shows the press at once (reduce motion).
+  const Tap = reduceMotion ? Pressable : TouchableOpacity;
   const isFuture = state === 'future';
   const color =
     state === 'taken'
@@ -40,7 +43,7 @@ export default function DoseChip({
         : MUTED_COLOR;
 
   return (
-    <TouchableOpacity
+    <Tap
       style={[
         styles.chip,
         state === 'taken' && styles.chipTaken,
@@ -88,7 +91,7 @@ export default function DoseChip({
         />
       )}
       <Text style={[styles.label, { color }]}>{label}</Text>
-    </TouchableOpacity>
+    </Tap>
   );
 }
 
