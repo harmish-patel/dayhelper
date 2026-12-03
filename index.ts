@@ -1,7 +1,7 @@
 import { registerRootComponent } from 'expo';
 
 import App from './App';
-import { installGlobalErrorHandler } from './utils/installGlobalErrorHandler';
+import { installGlobalErrorHandler } from './shared/utils/installGlobalErrorHandler';
 
 // Before anything renders, so even startup errors are logged.
 installGlobalErrorHandler();

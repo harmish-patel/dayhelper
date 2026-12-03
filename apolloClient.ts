@@ -10,8 +10,8 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-import { isUnauthenticatedError } from './utils/apolloErrors';
-import { reportError } from './utils/reportError';
+import { isUnauthenticatedError } from './shared/utils/apolloErrors';
+import { reportError } from './shared/utils/reportError';
 
 export const AUTH_TOKEN_KEY = 'alsli_auth_token';
 

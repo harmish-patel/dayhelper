@@ -1,8 +1,16 @@
+# When the test job runs comes from alsli-infra's ci/test-rules.yml: automatically on main after a merge that changes code,
+# by hand (a play button) on every other branch, where the pre-push hook (.githooks/pre-push) has
+# already run the same checks. Also interruptible, with npm's cache kept between runs.
+include:
+  - project: 'alsli-lite/alsli-infra'
+    file: '/ci/test-rules.yml'
+
 stages:
   - test
   - build
 
 test:
+  extends: .test_rules
   stage: test
   image: node:22-alpine
   script:
@@ -19,11 +27,12 @@ test:
       fi
     - npm run format:check
     - npm run typecheck
-    # Dates without a time must not shift with the phone's zone (#35). The default run is UTC,
-    # where that fault cannot show, so the suite also runs west of UTC and east of UTC.
+    # Dates without a time must not shift with the phone's zone (#35). The full suite runs in UTC,
+    # where that fault cannot show; the tests that can catch it (jest.tz.config.js) also run west
+    # of UTC and east of UTC.
     - echo "TZ=UTC" && TZ=UTC npm test
-    - echo "TZ=America/Chicago" && TZ=America/Chicago npm test
-    - echo "TZ=Pacific/Auckland" && TZ=Pacific/Auckland npm test
+    - echo "TZ=America/Chicago" && TZ=America/Chicago npm run test:tz
+    - echo "TZ=Pacific/Auckland" && TZ=Pacific/Auckland npm run test:tz
 
 # Shared by the EAS build jobs below. Each one is manual (a button in the pipeline) because the
 # free Expo plan allows only ~15 Android builds a month, and only on the default branch: EXPO_TOKEN
