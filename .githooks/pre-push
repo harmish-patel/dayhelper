@@ -1,0 +1,32 @@
+#!/bin/sh
+# Runs the checks CI runs before anything reaches GitLab: branch pipelines no longer test on their own, so this hook is the
+# check every push gets. About 35 seconds on the Mac. Installed by `npm install` (the "prepare"
+# script sets core.hooksPath to .githooks).
+#
+# It checks the working tree, so commit or stash unrelated edits first. Skipping it with
+# `git push --no-verify` is the user's call only; agents never skip it.
+set -e
+
+step() { printf '\npre-push: %s\n' "$1"; }
+
+step 'lint'
+npm run -s lint
+
+step 'gql/ matches codegen'
+npm run -s codegen >/dev/null
+if [ -n "$(git status --porcelain gql/)" ]; then
+  echo "gql/ is out of date. 'npm run codegen' has updated it; commit the result, then push again."
+  git status --short gql/
+  exit 1
+fi
+
+step 'format'
+npm run -s format:check
+
+step 'typecheck'
+npm run -s typecheck
+
+step 'tests'
+npm test -- --silent
+
+printf '\npre-push: all checks passed\n'

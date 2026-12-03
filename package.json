@@ -64,7 +64,10 @@
     "codegen": "graphql-codegen --config codegen.ts",
     "codegen:schema": "graphql-codegen --config codegen.schema.ts",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "test:tz": "jest --config jest.tz.config.js",
+    "e2e": "maestro test --no-reinstall-driver e2e",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "jest": {
     "preset": "jest-expo",
