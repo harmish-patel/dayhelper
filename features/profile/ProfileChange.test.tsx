@@ -140,14 +140,14 @@ describe('ProfileScreen change since the prior visit', () => {
     const higher = entry('a3', '2026-07-10', [8, 6, 6, 5], 'Follow-up');
     await renderScreen([OLDEST, PRIOR, higher]);
     const up = screen.getByText('+1 vs prior visit');
-    expect(up).toHaveStyle({ color: '#4A9B8A' });
+    expect(up).toHaveStyle({ color: '#2E7264' });
   });
 
   it('criterion 2: equal totals read "Stable vs prior visit" in grey', async () => {
     const same = entry('a3', '2026-07-10', [7, 6, 6, 5], 'Follow-up');
     await renderScreen([OLDEST, PRIOR, same]);
     const chip = screen.getByText('Stable vs prior visit');
-    expect(chip).toHaveStyle({ color: '#6B7280' });
+    expect(chip).toHaveStyle({ color: '#525866' });
     expect(screen.queryByText(/^[+−]\d+ vs prior visit$/)).toBeNull();
   });
 
@@ -174,7 +174,7 @@ describe('ProfileScreen change since the prior visit', () => {
     await renderScreen([OLDEST, PRIOR, rose]);
 
     const badge = within(domainRow('GROSS MOTOR')).getByText('+3');
-    expect(badge).toHaveStyle({ color: '#4A9B8A' });
+    expect(badge).toHaveStyle({ color: '#2E7264' });
   });
 
   it('criterion 4: the domain card says which visit the scores come from', async () => {

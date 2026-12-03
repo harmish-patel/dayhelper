@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 14,
   },
-  formCard: { padding: 0, gap: 0, borderColor: `${colors.accent}66` },
+  formCard: { padding: 0, gap: 0, borderColor: `${colors.accent}99` },
   formHeader: {
     padding: 16,
     borderBottomWidth: 1,
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: `${colors.primary}40`,
+    borderColor: `${colors.primary}99`,
     borderRadius: radii.lg,
     paddingVertical: 6,
     paddingHorizontal: 12,
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   },
   energyButtonSelected: {
     backgroundColor: `${colors.accent}1F`,
-    borderColor: `${colors.accent}66`,
+    borderColor: `${colors.accent}99`,
   },
   energyText: {
     fontFamily: fonts.mono,

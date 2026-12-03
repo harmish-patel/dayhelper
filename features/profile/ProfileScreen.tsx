@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   },
   identityText: { flex: 1 },
   name: { fontFamily: fonts.serif, fontSize: 20 },
-  meta: { fontSize: 13, color: '#666', marginTop: 2 },
+  meta: { fontSize: 13, color: colors.mutedForeground, marginTop: 2 },
   conditionPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -733,7 +733,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   trendText: { fontSize: 12, fontWeight: '700', color: '#c0392b' },
-  chartSubtitle: { fontSize: 13, color: '#666', marginBottom: 12 },
+  chartSubtitle: {
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginBottom: 12,
+  },
   chartSubtitleBold: { fontWeight: '700', color: '#333' },
   updateButton: {
     flexDirection: 'row',
@@ -747,8 +751,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   updateButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  chartCaption: { fontSize: 11, color: '#999', marginTop: 8 },
-  axisText: { fontSize: 10, color: '#999' },
+  chartCaption: { fontSize: 11, color: colors.mutedForeground, marginTop: 8 },
+  axisText: { fontSize: 10, color: colors.mutedForeground },
 
   //function card
   cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
@@ -828,7 +832,7 @@ const styles = StyleSheet.create({
   },
   domainLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.mutedForeground,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
@@ -865,7 +869,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   contactName: { fontSize: 14, fontWeight: '700' },
-  contactCenter: { fontSize: 12, color: '#666', marginTop: 2 },
+  contactCenter: { fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
   callButton: {
     flexDirection: 'row',
     alignItems: 'center',

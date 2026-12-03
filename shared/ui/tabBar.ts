@@ -4,7 +4,7 @@ import { colors, fonts } from './theme';
 
 // Tab bar styling: white bar, hairline top border, monospace labels, highlighted open tab.
 export const tabBarOptions: BottomTabNavigationOptions = {
-  tabBarActiveTintColor: colors.primary,
+  tabBarActiveTintColor: colors.accent,
   tabBarInactiveTintColor: colors.mutedForeground,
   tabBarLabelStyle: { fontFamily: fonts.mono, fontSize: 10 },
   tabBarStyle: {

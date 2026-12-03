@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   },
   banner: {
     backgroundColor: `${colors.primary}0D`,
-    borderColor: `${colors.primary}33`,
+    borderColor: `${colors.primary}99`,
     borderWidth: 1,
     borderRadius: radii.xl,
     padding: 16,
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   openJournal: {
     alignSelf: 'flex-start',
     backgroundColor: colors.card,
-    borderColor: `${colors.primary}40`,
+    borderColor: `${colors.primary}99`,
     borderWidth: 1,
     borderRadius: radii.lg,
     paddingHorizontal: 14,

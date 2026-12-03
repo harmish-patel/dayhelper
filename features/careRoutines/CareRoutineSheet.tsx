@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.15)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     backgroundColor: 'rgba(45, 90, 107, 0.05)',
   },
   repeatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },

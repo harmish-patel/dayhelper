@@ -1,0 +1,23 @@
+# Story alsli-lite-docs#62: darker, higher-contrast colours.
+# Smoke part only: sign in and open the Journal and the Profile tab; both render in the new colours without a crash.
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/62-darker-colours.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: 'Today — .*'
+- tapOn: '.*Profile.*'
+- extendedWaitUntil:
+    visible: 'Margaret Chen'
+    timeout: 15000

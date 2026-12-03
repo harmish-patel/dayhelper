@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../ui';
 
 // Shared loading placeholder so every screen shows a real spinner instead of a blank flash
 // while its query is in flight. `fullScreen` (default) fills the whole screen — pass
@@ -32,6 +33,6 @@ const styles = StyleSheet.create({
   label: {
     marginTop: 12,
     fontSize: 14,
-    color: '#888',
+    color: colors.mutedForeground,
   },
 });

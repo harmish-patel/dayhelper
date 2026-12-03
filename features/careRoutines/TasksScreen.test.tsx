@@ -259,7 +259,7 @@ describe('TasksScreen', () => {
     const background = (id: string) =>
       StyleSheet.flatten(screen.getByTestId(`category-chip-${id}`).props.style)
         .backgroundColor;
-    expect(background('r1')).toBe('rgba(74, 155, 138, 0.12)'); // Breathing: green
+    expect(background('r1')).toBe('rgba(46, 114, 100, 0.12)'); // Breathing: green
     expect(background('r2')).toBe('#E6E2DA'); // Mobility: grey
     expect(background('r3')).toBe('rgba(232, 168, 124, 0.2)'); // Speech: orange
     expect(background('r5')).toBe('#E6E2DA'); // Self-care: grey
