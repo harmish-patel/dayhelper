@@ -1,0 +1,25 @@
+# Story alsli-lite-docs#65: visible labels above the form fields.
+# Smoke part only: sign in, open the Medications tab, tap "Add medication" and see the labelled name field.
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/65-form-field-labels.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- tapOn: '.*, Medications'
+- tapOn: 'Add medication'
+- extendedWaitUntil:
+    visible: 'MEDICATION NAME'
+    timeout: 10000
+- assertVisible: 'DOSE'
+- tapOn: 'Close'
