@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   act,
   fireEvent,
@@ -266,6 +266,27 @@ describe('visible form labels (issue #65)', () => {
 
     expect(nameField().props.value).toBe('QA Today');
     expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+  });
+
+  it('criterion 7: with the name empty, Save is disabled and does nothing, no error shows, the label and box stay; typing a name enables it', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(isDisabled(saveButton())).toBe(true);
+    await fireEvent.press(saveButton());
+    expect(saved).toHaveLength(0);
+    expect(screen.getByText('Save medication')).toBeOnTheScreen();
+    expect(
+      screen.queryByText(/required|enter a name|cannot be empty/i),
+    ).toBeNull();
+    expect(screen.queryByText(/Could not save/)).toBeNull();
+    expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+    expect(isBox(nameField())).toBe(true);
+
+    await fireEvent.changeText(nameField(), 'QA Name');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+    await fireEvent.changeText(nameField(), '');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(true));
   });
 });
 
@@ -578,11 +599,3 @@ describe('add medication (issue #6)', () => {
     expect(saved).toHaveLength(1);
   });
 });
-
-const isBox = (field: { props: { style?: unknown } }) => {
-  const style = StyleSheet.flatten(field.props.style as never) as Record<
-    string,
-    unknown
-  >;
-  return style.backgroundColor !== undefined && !style.borderBottomWidth;
-};

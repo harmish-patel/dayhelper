@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
   render,
@@ -446,14 +446,6 @@ describe('add care routine (issue #14)', () => {
     expect(saved).toHaveLength(0);
   });
 });
-
-const isBox = (field: { props: { style?: unknown } }) => {
-  const style = StyleSheet.flatten(field.props.style as never) as Record<
-    string,
-    unknown
-  >;
-  return style.backgroundColor !== undefined && !style.borderBottomWidth;
-};
 
 describe('visible form labels (issue #65)', () => {
   it('criterion 3: the title field has a ROUTINE TITLE label, like CATEGORY, and is a box', async () => {

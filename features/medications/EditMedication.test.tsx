@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
   render,
@@ -320,14 +320,6 @@ describe('edit medication (issue #7)', () => {
     expect(screen.getByDisplayValue('20 mg')).toBeOnTheScreen();
   });
 });
-
-const isBox = (field: { props: { style?: unknown } }) => {
-  const style = StyleSheet.flatten(field.props.style as never) as Record<
-    string,
-    unknown
-  >;
-  return style.backgroundColor !== undefined && !style.borderBottomWidth;
-};
 
 describe('visible form labels (issue #65)', () => {
   it('criterion 5: the edit sheet shows the name and instructions labels', async () => {

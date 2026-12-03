@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
   render,
@@ -701,14 +701,6 @@ describe('AppointmentsScreen', () => {
     ).toBeOnTheScreen();
   });
 });
-
-const isBox = (field: { props: { style?: unknown } }) => {
-  const style = StyleSheet.flatten(field.props.style as never) as Record<
-    string,
-    unknown
-  >;
-  return style.backgroundColor !== undefined && !style.borderBottomWidth;
-};
 
 describe('visible form labels (issue #65)', () => {
   it('criterion 4: the add sheet labels the title, provider, location and notes fields', async () => {

@@ -501,7 +501,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 16,
   },
-  fieldGap: { marginTop: 10 },
   valueText: {
     fontFamily: fonts.sans,
     fontSize: 16,
