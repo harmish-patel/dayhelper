@@ -98,7 +98,10 @@ describe('Journal colours (#62)', () => {
       if (!n || typeof n !== 'object') return;
       if (Array.isArray(n)) return n.forEach(walk);
       const node = n as { props?: { style?: unknown }; children?: unknown };
-      const c = StyleSheet.flatten(node.props?.style as never)?.borderColor;
+      const c = (
+        StyleSheet.flatten(node.props?.style as never) as
+          Record<string, unknown> | undefined
+      )?.borderColor;
       if (typeof c === 'string') borders.push(c);
       walk(node.children);
     };
