@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import {
   fireEvent,
   render,
@@ -317,5 +318,24 @@ describe('edit medication (issue #7)', () => {
       await screen.findByText('Could not save these changes. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('20 mg')).toBeOnTheScreen();
+  });
+});
+
+const isBox = (field: { props: { style?: unknown } }) => {
+  const style = StyleSheet.flatten(field.props.style as never) as Record<
+    string,
+    unknown
+  >;
+  return style.backgroundColor !== undefined && !style.borderBottomWidth;
+};
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 5: the edit sheet shows the name and instructions labels', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+    expect(screen.getByText('INSTRUCTIONS')).toBeOnTheScreen();
+    expect(isBox(screen.getByDisplayValue('Baclofen'))).toBe(true);
   });
 });

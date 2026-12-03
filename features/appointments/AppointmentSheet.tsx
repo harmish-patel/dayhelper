@@ -267,15 +267,17 @@ export default function AppointmentSheet({
         </Text>
       ) : null}
 
+      <Text style={[styles.label, styles.firstLabel]}>APPOINTMENT TITLE</Text>
       <TextInput
-        style={styles.titleInput}
+        style={styles.input}
         value={form.title}
         onChangeText={(title) => update({ title })}
         placeholder="Appointment title"
         placeholderTextColor={colors.mutedForeground}
       />
+      <Text style={styles.label}>PROVIDER</Text>
       <TextInput
-        style={[styles.input, styles.fieldGap]}
+        style={styles.input}
         value={form.providerName}
         onChangeText={(providerName) => update({ providerName })}
         placeholder="Provider or care team"
@@ -358,8 +360,9 @@ export default function AppointmentSheet({
         })}
       </View>
 
+      <Text style={styles.label}>LOCATION</Text>
       <TextInput
-        style={[styles.input, styles.fieldGap]}
+        style={styles.input}
         value={form.location}
         onChangeText={(location) => update({ location })}
         placeholder={
@@ -518,6 +521,7 @@ export default function AppointmentSheet({
         ) : null}
       </View>
 
+      <Text style={styles.label}>NOTES</Text>
       <TextInput
         style={[styles.input, styles.notesInput]}
         value={form.notes}
@@ -550,16 +554,8 @@ const styles = StyleSheet.create({
     color: colors.destructive,
     marginBottom: 14,
   },
-  titleInput: {
-    minHeight: 44,
-    fontFamily: fonts.serif,
-    fontSize: 20,
-    color: colors.foreground,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 8,
-  },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  firstLabel: { marginTop: 0 },
   subLabel: { ...labelText, marginBottom: 8 },
   input: {
     minHeight: 44,
@@ -681,7 +677,6 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   notesInput: {
     minHeight: 80,
-    marginTop: 16,
     textAlignVertical: 'top',
   },
   error: { color: colors.destructive, marginTop: 8 },

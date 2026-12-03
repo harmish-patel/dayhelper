@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import {
   fireEvent,
   render,
@@ -698,5 +699,38 @@ describe('AppointmentsScreen', () => {
     expect(
       screen.getByText('No past appointments have been recorded.'),
     ).toBeOnTheScreen();
+  });
+});
+
+const isBox = (field: { props: { style?: unknown } }) => {
+  const style = StyleSheet.flatten(field.props.style as never) as Record<
+    string,
+    unknown
+  >;
+  return style.backgroundColor !== undefined && !style.borderBottomWidth;
+};
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 4: the add sheet labels the title, provider, location and notes fields', async () => {
+    await renderScreen([upcoming([])]);
+    await fireEvent.press(await screen.findByText('Add appointment'));
+
+    for (const label of [
+      'APPOINTMENT TITLE',
+      'PROVIDER',
+      'LOCATION',
+      'NOTES',
+    ]) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+    }
+    expect(isBox(screen.getByPlaceholderText('Appointment title'))).toBe(true);
+  });
+
+  it('criterion 5: the edit sheet shows the same labels', async () => {
+    await renderScreen([upcoming([NEUROLOGY])]);
+    await fireEvent.press(await screen.findByText('Edit'));
+
+    expect(screen.getByText('APPOINTMENT TITLE')).toBeOnTheScreen();
+    expect(screen.getByText('PROVIDER')).toBeOnTheScreen();
   });
 });

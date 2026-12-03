@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import {
   act,
   fireEvent,
@@ -248,6 +249,25 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 1: the name field has a MEDICATION NAME label above it and is a box', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+    expect(isBox(nameField())).toBe(true);
+  });
+
+  it('criterion 2: the label is still there once a name is typed', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(nameField(), 'QA Today');
+
+    expect(nameField().props.value).toBe('QA Today');
+    expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
+  });
+});
 
 describe('add medication (issue #6)', () => {
   it('criterion 2: Add medication is the primary button and opens the Add medication sheet', async () => {
@@ -558,3 +578,11 @@ describe('add medication (issue #6)', () => {
     expect(saved).toHaveLength(1);
   });
 });
+
+const isBox = (field: { props: { style?: unknown } }) => {
+  const style = StyleSheet.flatten(field.props.style as never) as Record<
+    string,
+    unknown
+  >;
+  return style.backgroundColor !== undefined && !style.borderBottomWidth;
+};

@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import {
   fireEvent,
   render,
@@ -443,5 +444,26 @@ describe('add care routine (issue #14)', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Save routine')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
+  });
+});
+
+const isBox = (field: { props: { style?: unknown } }) => {
+  const style = StyleSheet.flatten(field.props.style as never) as Record<
+    string,
+    unknown
+  >;
+  return style.backgroundColor !== undefined && !style.borderBottomWidth;
+};
+
+describe('visible form labels (issue #65)', () => {
+  it('criterion 3: the title field has a ROUTINE TITLE label, like CATEGORY, and is a box', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
+    expect(screen.getByText('CATEGORY')).toBeOnTheScreen();
+    expect(isBox(titleField())).toBe(true);
+    await fireEvent.changeText(titleField(), 'Stretch');
+    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
   });
 });
