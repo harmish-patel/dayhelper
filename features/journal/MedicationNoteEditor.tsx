@@ -21,7 +21,17 @@ export type NoteEditorCopy = {
   // The buttons' wording; "Clear note" and "Save note" when left out.
   clearLabel?: string;
   saveLabel?: string;
+  // One-tap phrases under the box: tapping one adds its text after what is there, on a new line.
+  // Nothing is saved until Save.
+  presets?: readonly string[];
 };
+
+export const MEDICATION_NOTE_PRESETS = [
+  'Held dose',
+  'Swallowing difficulty',
+  'Took late',
+  'Need refill',
+] as const;
 
 const MEDICATION_COPY: NoteEditorCopy = {
   label: 'DOSE OR TOLERANCE NOTE',
@@ -31,6 +41,7 @@ const MEDICATION_COPY: NoteEditorCopy = {
   maxLength: MEDICATION_NOTE_MAX_LENGTH,
   saveError: MEDICATION_NOTE_SAVE_ERROR,
   refusedError: MEDICATION_NOTE_REFUSED_ERROR,
+  presets: MEDICATION_NOTE_PRESETS,
 };
 
 type Props = {
@@ -68,6 +79,15 @@ export default function MedicationNoteEditor({
     }
   }
 
+  function addPreset(phrase: string) {
+    setText((current) =>
+      (current.trim() === '' ? phrase : `${current}\n${phrase}`).slice(
+        0,
+        copy.maxLength,
+      ),
+    );
+  }
+
   return (
     <View style={styles.editor}>
       <Text style={styles.label}>{copy.label}</Text>
@@ -82,6 +102,21 @@ export default function MedicationNoteEditor({
         onChangeText={setText}
         accessibilityLabel={copy.accessibilityLabel}
       />
+      {!!copy.presets?.length && (
+        <View style={styles.presetRow}>
+          {copy.presets.map((phrase) => (
+            <Touchable
+              key={phrase}
+              style={styles.preset}
+              onPress={() => addPreset(phrase)}
+              disabled={saving}
+              accessibilityRole="button"
+            >
+              <Text style={styles.presetText}>{phrase}</Text>
+            </Touchable>
+          ))}
+        </View>
+      )}
       {failed !== null && (
         <Text style={styles.error} accessibilityRole="alert">
           {failed === 'refused' ? copy.refusedError : copy.saveError}
@@ -140,6 +175,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     textAlignVertical: 'top',
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  preset: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+  },
+  presetText: {
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.foreground,
