@@ -3,22 +3,22 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { SessionProvider, useSession } from './context/SessionContext';
-import { usePrefs, type TabName } from './store/prefStore';
-import ErrorView from './components/ErrorView';
-import LoginScreen from './screens/LoginScreen';
+import { SessionProvider, useSession } from './features/session/SessionContext';
+import { usePrefs, type TabName } from './shared/store/prefStore';
+import ErrorView from './shared/components/ErrorView';
+import LoginScreen from './features/session/LoginScreen';
 
-import AppointmentsScreen from './screens/AppointmentsScreen';
-import JournalScreen from './screens/JournalScreen';
-import MedicationsScreen from './screens/MedicationsScreen';
-import ProfileScreen from './screens/ProfileScreen';
-import TasksScreen from './screens/TasksScreen';
-import TabHeader from './components/TabHeader';
-import { colors, tabBarOptions, useAppFonts } from './ui';
+import AppointmentsScreen from './features/appointments/AppointmentsScreen';
+import JournalScreen from './features/journal/JournalScreen';
+import MedicationsScreen from './features/medications/MedicationsScreen';
+import ProfileScreen from './features/profile/ProfileScreen';
+import TasksScreen from './features/careRoutines/TasksScreen';
+import TabHeader from './shared/components/TabHeader';
+import { colors, tabBarOptions, useAppFonts } from './shared/ui';
 import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
 import Toast from 'react-native-toast-message';
-import ErrorBoundary from './components/ErrorBoundary';
+import ErrorBoundary from './shared/components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 

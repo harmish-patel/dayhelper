@@ -14,9 +14,6 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-  '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n': typeof types.RestoreSessionDocument;
-  '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n': typeof types.GetPatientDocument;
-  '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n': typeof types.LoginDocument;
   '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n': typeof types.AlsfrsVisitsDocument;
   '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.CreateFunctionalAssessmentDocument;
   '\n  mutation UpdateFunctionalAssessment(\n    $id: ID!\n    $input: FunctionalAssessmentInput!\n  ) {\n    updateFunctionalAssessment(id: $id, input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n': typeof types.UpdateFunctionalAssessmentDocument;
@@ -54,14 +51,11 @@ type Documents = {
   '\n  query HeaderPatient {\n    myPatient {\n      id\n      name\n    }\n  }\n': typeof types.HeaderPatientDocument;
   '\n  query ProfileScreen($today: Date!) {\n    patient: myPatient {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosisYearMonth\n      underEvaluation\n      physicianName\n      careCenterName\n      physicianPhone\n      carePartnerName\n      carePartnerRelation\n    }\n    functionalAssessments {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n    upcomingAppointments(today: $today) {\n      id\n      date\n    }\n  }\n': typeof types.ProfileScreenDocument;
   '\n  mutation UpdatePatientProfile($input: PatientProfileInput!) {\n    updatePatientProfile(input: $input) {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosisYearMonth\n      underEvaluation\n      physicianName\n      careCenterName\n      physicianPhone\n      carePartnerName\n      carePartnerRelation\n    }\n  }\n': typeof types.UpdatePatientProfileDocument;
+  '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n': typeof types.RestoreSessionDocument;
+  '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n': typeof types.GetPatientDocument;
+  '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n': typeof types.LoginDocument;
 };
 const documents: Documents = {
-  '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n':
-    types.RestoreSessionDocument,
-  '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n':
-    types.GetPatientDocument,
-  '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n':
-    types.LoginDocument,
   '\n  query AlsfrsVisits($today: Date!) {\n    todayVisits: appointmentsForDate(date: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n    pastVisits: pastAppointmentOccurrences(today: $today) {\n      id\n      date\n      timeOfDay\n      providerName\n      outcome\n      appointment {\n        id\n        title\n      }\n    }\n  }\n':
     types.AlsfrsVisitsDocument,
   '\n  mutation CreateFunctionalAssessment($input: FunctionalAssessmentInput!) {\n    createFunctionalAssessment(input: $input) {\n      id\n      assessmentDate\n      bulbar\n      fineMotor\n      grossMotor\n      respiratory\n      total\n      visitLabel\n      appointmentId\n      appointmentDate\n      notes\n    }\n  }\n':
@@ -136,6 +130,12 @@ const documents: Documents = {
     types.ProfileScreenDocument,
   '\n  mutation UpdatePatientProfile($input: PatientProfileInput!) {\n    updatePatientProfile(input: $input) {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosisYearMonth\n      underEvaluation\n      physicianName\n      careCenterName\n      physicianPhone\n      carePartnerName\n      carePartnerRelation\n    }\n  }\n':
     types.UpdatePatientProfileDocument,
+  '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n':
+    types.RestoreSessionDocument,
+  '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n':
+    types.GetPatientDocument,
+  '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n':
+    types.LoginDocument,
 };
 
 /**
@@ -152,24 +152,6 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n',
-): (typeof documents)['\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n',
-): (typeof documents)['\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n'];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(
-  source: '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n',
-): (typeof documents)['\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -392,6 +374,24 @@ export function graphql(
 export function graphql(
   source: '\n  mutation UpdatePatientProfile($input: PatientProfileInput!) {\n    updatePatientProfile(input: $input) {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosisYearMonth\n      underEvaluation\n      physicianName\n      careCenterName\n      physicianPhone\n      carePartnerName\n      carePartnerRelation\n    }\n  }\n',
 ): (typeof documents)['\n  mutation UpdatePatientProfile($input: PatientProfileInput!) {\n    updatePatientProfile(input: $input) {\n      id\n      name\n      avatarUrl\n      dateOfBirth\n      condition\n      diagnosisYearMonth\n      underEvaluation\n      physicianName\n      careCenterName\n      physicianPhone\n      carePartnerName\n      carePartnerRelation\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n',
+): (typeof documents)['\n  query RestoreSession {\n    me {\n      id\n      username\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n',
+): (typeof documents)['\n  query GetPatient {\n    myPatient {\n      id\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n',
+): (typeof documents)['\n  mutation Login($input: LoginInput!) {\n    login(input: $input) {\n      token\n      user {\n        id\n        username\n      }\n    }\n  }\n'];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
