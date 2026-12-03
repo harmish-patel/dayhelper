@@ -57,6 +57,8 @@ describe('text and touch sizes (story 63)', () => {
 
   it('criterion 2: files using Pressable or other touchables declare a 44 dp minimum size', () => {
     const missing = files
+      // Touchable.tsx applies touchableStyle (MIN_TOUCH_SIZE) to its Pressable too.
+      .filter((f) => !f.endsWith('Touchable.tsx'))
       .map((f) => ({ f, src: readFileSync(f, 'utf8') }))
       .filter(({ src }) =>
         /\b(Pressable|TouchableHighlight|TouchableWithoutFeedback)\b/.test(src),

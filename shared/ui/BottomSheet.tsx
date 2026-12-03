@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, labelText, radii } from './theme';
+import useReducedMotion from './useReducedMotion';
 
 type Props = {
   visible: boolean;
@@ -43,6 +44,7 @@ export default function BottomSheet({
   onDismissed,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   const { height } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
@@ -60,13 +62,13 @@ export default function BottomSheet({
     if (visible) {
       Animated.timing(progress, {
         toValue: 1,
-        duration: SLIDE_MS,
+        duration: reduceMotion ? 0 : SLIDE_MS,
         useNativeDriver: true,
       }).start();
     } else {
       Animated.timing(progress, {
         toValue: 0,
-        duration: SLIDE_MS,
+        duration: reduceMotion ? 0 : SLIDE_MS,
         useNativeDriver: true,
       }).start(({ finished }) => {
         if (finished) {
@@ -75,7 +77,7 @@ export default function BottomSheet({
         }
       });
     }
-  }, [visible, progress]);
+  }, [visible, progress, reduceMotion]);
 
   return (
     <Modal
