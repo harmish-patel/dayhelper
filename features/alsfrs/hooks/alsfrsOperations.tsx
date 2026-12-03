@@ -44,6 +44,7 @@ export const CREATE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
       appointmentId
       appointmentDate
       notes
+      weightLbs
     }
   }
 `);
@@ -65,6 +66,7 @@ export const UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION = graphql(`
       appointmentId
       appointmentDate
       notes
+      weightLbs
     }
   }
 `);
@@ -86,6 +88,7 @@ export const LATEST_ALSFRS_QUERY = graphql(`
       fineMotor
       grossMotor
       respiratory
+      weightLbs
     }
   }
 `);

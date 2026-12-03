@@ -15,6 +15,8 @@ export type NewAssessment = {
   appointmentId: string | null;
   appointmentDate: string | null;
   notes: string;
+  // Always sent: the update replaces the whole entry, so leaving it out would clear the weight.
+  weightLbs: number | null;
 };
 
 // 'duplicate': an entry for that day exists. 'failed': anything else, a lost network included.

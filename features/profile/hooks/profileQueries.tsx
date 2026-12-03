@@ -29,6 +29,7 @@ export const LOAD_PROFILE_QUERY = graphql(`
       appointmentId
       appointmentDate
       notes
+      weightLbs
     }
     upcomingAppointments(today: $today) {
       id

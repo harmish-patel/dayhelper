@@ -170,6 +170,7 @@ type FunctionalAssessment {
   total: Int!
   updatedAt: DateTime!
   visitLabel: String!
+  weightLbs: Float
 }
 
 input FunctionalAssessmentInput {
@@ -182,6 +183,7 @@ input FunctionalAssessmentInput {
   notes: String
   respiratory: Int!
   visitLabel: String!
+  weightLbs: Float
 }
 
 type JournalDayView {

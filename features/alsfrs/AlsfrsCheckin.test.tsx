@@ -365,6 +365,7 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
       appointmentId: 'a-v1',
       appointmentDate: TODAY,
       notes: 'FVC 68%',
+      weightLbs: null,
     });
     await waitFor(() =>
       expect(

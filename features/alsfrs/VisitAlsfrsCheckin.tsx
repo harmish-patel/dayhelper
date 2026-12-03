@@ -37,7 +37,7 @@ function Sheet({
   onClose: () => void;
   onDismissed: () => void;
 }) {
-  const { latest, loading } = useLatestAlsfrs();
+  const { latest, history, loading } = useLatestAlsfrs();
   // The sheet starts from the newest entry when it mounts, so it waits for that read.
   if (loading) return null;
   return (
@@ -45,6 +45,7 @@ function Sheet({
       key={request.key}
       visible={request.open}
       latest={latest}
+      history={history}
       visit={request.visit}
       onClose={onClose}
       onDismissed={onDismissed}

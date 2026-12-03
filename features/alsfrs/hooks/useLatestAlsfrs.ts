@@ -13,5 +13,5 @@ export function useLatestAlsfrs(skip = false) {
   });
   const list = data?.functionalAssessments ?? [];
   const latest: LatestAssessment | null = list[list.length - 1] ?? null;
-  return { latest, loading };
+  return { latest, history: list, loading };
 }

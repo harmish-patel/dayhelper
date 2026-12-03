@@ -20,6 +20,12 @@ import {
   functionalAssessmentTotal,
   FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
 } from '@alsli-lite/shared/dist/alsfrs/assessment';
+import {
+  normalizeWeightLbs,
+  priorWeightLbs,
+  stepWeightLbs,
+  type WeightedEntry,
+} from '@alsli-lite/shared/dist/alsfrs/weight';
 
 import { useAlsfrsVisits, type AlsfrsVisit } from './hooks/useAlsfrsVisits';
 import { useCreateFunctionalAssessment } from './hooks/useCreateFunctionalAssessment';
@@ -80,6 +86,7 @@ const DOMAINS: {
 const OTHER = 'other';
 const OTHER_LABEL = 'Other clinic visit / after-visit summary';
 const SAVE_ERROR = 'Could not save these scores. Try again.';
+const WEIGHT_ERROR = 'The weight must be from 40 to 500 lbs.';
 const LABEL_ERROR = 'Enter the clinic or provider for this visit.';
 
 const SHORT = { month: 'short', day: 'numeric' } as const;
@@ -96,10 +103,13 @@ export type EditableAssessment = LatestAssessment & {
   appointmentId?: string | null;
   appointmentDate?: string | null;
   notes?: string | null;
+  weightLbs?: number | null;
 };
 
 type Props = {
   visible: boolean;
+  // Every entry's date and weight (any order): the "Prior" hint is the newest earlier weight.
+  history?: readonly WeightedEntry[];
   // New-entry mode: the newest entry, which the sheet starts from and compares with.
   latest?: LatestAssessment | null;
   // Edit mode: the entry to change, the one before it (what "Prev", the change and "Reset" use)
@@ -127,6 +137,7 @@ const CURRENT = 'current';
 export default function AlsfrsCheckinSheet({
   visible,
   latest = null,
+  history = [],
   edit,
   visit,
   onClose,
@@ -165,6 +176,10 @@ export default function AlsfrsCheckinSheet({
     entry && !entry.appointmentId ? entry.visitLabel : '',
   );
   const [notes, setNotes] = useState(entry?.notes ?? '');
+  // The weight box holds text, so a half-typed number is kept as typed.
+  const [weightText, setWeightText] = useState(
+    entry?.weightLbs == null ? '' : String(entry.weightLbs),
+  );
   const [error, setError] = useState<string | null>(null);
 
   // An entry linked to a visit keeps that visit in the list, even once the visit no longer
@@ -197,6 +212,14 @@ export default function AlsfrsCheckinSheet({
       : (presetVisit?.key ?? visits[0]?.key ?? OTHER));
   const selectedVisit = choices.find((v) => v.key === selectedKey) ?? null;
   const date = dateOverride ?? selectedVisit?.date ?? today;
+
+  const prior = priorWeightLbs(history, date);
+
+  function stepWeight(direction: 1 | -1) {
+    const typed = weightText.trim() === '' ? NaN : Number(weightText);
+    const current = Number.isFinite(typed) ? typed : null;
+    setWeightText(String(stepWeightLbs(current, prior, direction)));
+  }
 
   const total = functionalAssessmentTotal(scores);
   const previous = baseline ? functionalAssessmentTotal(baseline) : null;
@@ -252,11 +275,22 @@ export default function AlsfrsCheckinSheet({
       setError(LABEL_ERROR);
       return;
     }
+    // Empty is "no weight"; anything else must be a number the shared rule accepts.
+    let weightLbs: number | null = null;
+    try {
+      weightLbs = normalizeWeightLbs(
+        weightText.trim() === '' ? null : Number(weightText),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : WEIGHT_ERROR);
+      return;
+    }
     savingRef.current = true;
     setError(null);
     let result;
     try {
       const values = {
+        weightLbs,
         assessmentDate: date,
         ...scores,
         visitLabel: label,
@@ -420,6 +454,40 @@ export default function AlsfrsCheckinSheet({
           />
         </>
       )}
+
+      <View style={styles.weightBox}>
+        <View style={styles.weightHeader}>
+          <Text style={styles.weightLabel}>WEIGHT (LBS)</Text>
+          {prior !== null && (
+            <Text style={styles.weightPrior}>{`Prior: ${prior} lbs`}</Text>
+          )}
+        </View>
+        <View style={styles.weightRow}>
+          <Touchable
+            style={styles.weightButton}
+            onPress={() => stepWeight(-1)}
+            accessibilityRole="button"
+            accessibilityLabel="Decrease weight by 1 lb"
+          >
+            <Text style={styles.weightButtonText}>- 1 lb</Text>
+          </Touchable>
+          <TextInput
+            style={[styles.input, styles.weightInput]}
+            value={weightText}
+            onChangeText={setWeightText}
+            keyboardType="decimal-pad"
+            accessibilityLabel="Weight in pounds"
+          />
+          <Touchable
+            style={styles.weightButton}
+            onPress={() => stepWeight(1)}
+            accessibilityRole="button"
+            accessibilityLabel="Increase weight by 1 lb"
+          >
+            <Text style={styles.weightButtonText}>+ 1 lb</Text>
+          </Touchable>
+        </View>
+      </View>
 
       <View style={styles.summary}>
         <View style={styles.summaryRow}>
@@ -602,6 +670,41 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   notes: { minHeight: 70, textAlignVertical: 'top' },
+  weightBox: {
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    padding: 14,
+    gap: 10,
+  },
+  weightHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  weightLabel: { ...labelText },
+  weightPrior: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.mutedForeground,
+  },
+  weightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weightInput: { flex: 1 },
+  weightButton: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weightButtonText: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.foreground,
+  },
   summary: {
     marginTop: 16,
     borderWidth: 1,
