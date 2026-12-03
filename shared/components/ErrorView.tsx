@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../ui';
 
 // Shared error placeholder so a failed query shows a real message (with a way to retry) instead
 // of silently rendering nothing or a raw error string. Same `fullScreen` convention as
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
   message: {
     marginTop: 12,
     fontSize: 14,
-    color: '#666',
+    color: colors.mutedForeground,
     textAlign: 'center',
   },
   retryButton: {

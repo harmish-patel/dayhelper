@@ -34,4 +34,25 @@ describe('darker, higher-contrast colours (#62)', () => {
       expect(contrast(colors.accent, bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('criterion 7: text on a tinted chip stays readable (tint composited over the card)', () => {
+    // Blend an rgba(r, g, b, a) tint over a #RRGGBB background.
+    const over = (tint: string, bg: string) => {
+      const [r, g, b, a] = tint.match(/[\d.]+/g)!.map(Number);
+      const base = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
+      const mix = [r, g, b].map((c, i) =>
+        Math.round(c * a + base[i] * (1 - a)),
+      );
+      return '#' + mix.map((c) => c.toString(16).padStart(2, '0')).join('');
+    };
+    expect(
+      contrast(colors.accent, over(colors.accentTint, colors.card)),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(colors.primary, over(colors.primaryTint, colors.card)),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(colors.mutedForeground, over(colors.mutedTint, colors.card)),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
 });

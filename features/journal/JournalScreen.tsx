@@ -581,12 +581,12 @@ const styles = StyleSheet.create({
   },
   monthLabel: {
     fontSize: 12,
-    color: '#999',
+    color: colors.mutedForeground,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  todayLink: { fontSize: 13, fontWeight: '600', color: '#2f5865' },
+  todayLink: { fontSize: 13, fontWeight: '600', color: colors.accent },
   stripRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -594,8 +594,8 @@ const styles = StyleSheet.create({
   },
   dayCell: { flex: 1, alignItems: 'center' },
   dayCellInner: { alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
-  dayCellInnerSelected: { backgroundColor: '#2f5865' },
-  dayWeekday: { fontSize: 10, color: '#999', fontWeight: '600' },
+  dayCellInnerSelected: { backgroundColor: colors.accent },
+  dayWeekday: { fontSize: 10, color: colors.mutedForeground, fontWeight: '600' },
   dayNumber: { fontSize: 16, fontWeight: '700', marginTop: 2, color: '#222' },
   dayTextSelected: { color: '#fff' },
   dayDot: {
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 8,
   },
-  futureTagText: { fontSize: 11, fontWeight: '600', color: '#666' },
+  futureTagText: { fontSize: 11, fontWeight: '600', color: colors.mutedForeground },
   stripErrorText: {
     fontSize: 12,
     color: '#c0392b',
@@ -656,14 +656,14 @@ const styles = StyleSheet.create({
     rowGap: 4,
     columnGap: 12,
   },
-  manageLink: { fontFamily: fonts.mono, fontSize: 12, color: colors.primary },
+  manageLink: { fontFamily: fonts.mono, fontSize: 12, color: colors.accent },
   takenPill: {
     backgroundColor: '#f5f2ec',
     borderRadius: 12,
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
-  takenPillText: { fontSize: 12, fontWeight: '600', color: '#666' },
+  takenPillText: { fontSize: 12, fontWeight: '600', color: colors.mutedForeground },
   progressTrack: {
     height: 6,
     backgroundColor: '#ddd',
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   medName: { fontSize: 14, fontWeight: '700' },
-  medDosage: { fontSize: 12, color: '#888' },
+  medDosage: { fontSize: 12, color: colors.mutedForeground },
   missedTag: {
     backgroundColor: '#fbeceb',
     borderRadius: 10,
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   doseChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emptyState: {
     fontSize: 13,
-    color: '#888',
+    color: colors.mutedForeground,
     fontStyle: 'italic',
     marginTop: 10,
   },

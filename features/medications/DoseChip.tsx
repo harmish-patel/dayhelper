@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../shared/ui';
 
 // How a dose looks on a given day:
 //   taken   - ticked (check mark)
@@ -10,7 +11,7 @@ export type DoseChipState = 'taken' | 'pending' | 'missed' | 'future';
 
 const TAKEN_COLOR = '#2f7a5c';
 const MISSED_COLOR = '#c0392b';
-const MUTED_COLOR = '#888';
+const MUTED_COLOR = colors.mutedForeground;
 
 export default function DoseChip({
   label,
