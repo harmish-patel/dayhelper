@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.2)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     backgroundColor: colors.primaryTint,
   },
   alsfrsText: { gap: 2 },
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.3)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     backgroundColor: colors.card,
   },
   alsfrsButtonText: {

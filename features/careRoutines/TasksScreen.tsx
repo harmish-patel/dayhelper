@@ -33,7 +33,7 @@ const CATEGORY_CHIPS: Record<
 > = {
   BREATHING: {
     label: 'Breathing',
-    background: 'rgba(74, 155, 138, 0.12)',
+    background: 'rgba(46, 114, 100, 0.12)',
     color: colors.accent,
   },
   MOBILITY: {
@@ -197,7 +197,7 @@ export default function TasksScreen() {
                     <View
                       style={[
                         styles.chip,
-                        { backgroundColor: 'rgba(74, 155, 138, 0.12)' },
+                        { backgroundColor: 'rgba(46, 114, 100, 0.12)' },
                       ]}
                     >
                       <Text style={[styles.chipText, { color: colors.accent }]}>
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: 'rgba(45, 90, 107, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.2)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.xl,
     padding: 14,
     marginBottom: 16,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.25)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.lg,
     paddingVertical: 8,
     paddingHorizontal: 14,

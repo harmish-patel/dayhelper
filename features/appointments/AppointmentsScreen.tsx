@@ -94,7 +94,7 @@ function ModalityChip({ modality }: { modality: UpcomingVisit['modality'] }) {
     <Chip
       label={MODALITY_LABELS[modality]}
       background={
-        telehealth ? 'rgba(74, 155, 138, 0.1)' : 'rgba(45, 90, 107, 0.1)'
+        telehealth ? 'rgba(46, 114, 100, 0.1)' : 'rgba(45, 90, 107, 0.1)'
       }
       color={telehealth ? colors.accent : colors.primary}
     />
@@ -178,7 +178,7 @@ function UpcomingCard({
             {repeat ? (
               <Chip
                 label="Recurring"
-                background="rgba(74, 155, 138, 0.1)"
+                background="rgba(46, 114, 100, 0.1)"
                 color={colors.accent}
                 icon="repeat"
               />
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: 'rgba(45, 90, 107, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.2)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.xl,
     padding: 14,
     marginBottom: 16,
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.25)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.lg,
     paddingVertical: 8,
     paddingHorizontal: 14,
@@ -781,7 +781,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cardToday: {
-    borderColor: 'rgba(45, 90, 107, 0.35)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderWidth: 2,
   },
   cardHeader: {
@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: 'rgba(45, 90, 107, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.1)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.lg,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -853,9 +853,9 @@ const styles = StyleSheet.create({
   },
   smallLabel: { ...labelText, fontSize: 10, marginBottom: 2 },
   summaryBox: {
-    backgroundColor: 'rgba(74, 155, 138, 0.06)',
+    backgroundColor: 'rgba(46, 114, 100, 0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(74, 155, 138, 0.2)',
+    borderColor: 'rgba(46, 114, 100, 0.6)',
     borderRadius: radii.lg,
     padding: 12,
   },
@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
     gap: 6,
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderColor: 'rgba(45, 90, 107, 0.25)',
+    borderColor: 'rgba(45, 90, 107, 0.6)',
     borderRadius: radii.lg,
     paddingVertical: 6,
     paddingHorizontal: 12,

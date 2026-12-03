@@ -1,4 +1,4 @@
-// The app's look: colours, fonts and radii from the Figma Make design (design/make-v2 theme.css
+// The app's look: colours, fonts and radii from the Figma Make design (design/make-v3 theme.css
 // and fonts.css). Nothing in ui/ imports app code, so this folder can be lifted into a package.
 
 export const colors = {
@@ -9,10 +9,10 @@ export const colors = {
   primaryForeground: '#FFFFFF',
   secondary: '#EAF0EE',
   muted: '#E6E2DA',
-  mutedForeground: '#6B7280',
-  accent: '#4A9B8A',
+  mutedForeground: '#525866',
+  accent: '#2E7264',
   destructive: '#C0392B',
-  border: 'rgba(26, 31, 46, 0.12)',
+  border: 'rgba(26, 31, 46, 0.24)',
   inputBackground: '#EEEAE3',
   backdrop: 'rgba(26, 31, 46, 0.45)',
   // Orange for "needs attention" chips, and soft tints of the colours above for chip and
@@ -20,7 +20,7 @@ export const colors = {
   warning: '#9A582C',
   warningTint: 'rgba(232, 168, 124, 0.2)',
   primaryTint: 'rgba(45, 90, 107, 0.1)',
-  accentTint: 'rgba(74, 155, 138, 0.1)',
+  accentTint: 'rgba(46, 114, 100, 0.1)',
   destructiveTint: 'rgba(192, 57, 43, 0.1)',
   mutedTint: 'rgba(230, 226, 218, 0.35)',
 } as const;
