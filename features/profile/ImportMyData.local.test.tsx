@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import {
   act,
@@ -154,15 +154,22 @@ describe('Import from a file (issue #85)', () => {
     await migrate(db);
     await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
     await db.close();
-    let api: ReturnType<typeof useImportMyData> | null = null;
-    let hide: () => void = () => undefined;
+    const handle: {
+      api?: ReturnType<typeof useImportMyData>;
+      hide?: () => void;
+    } = {};
     function Importer() {
-      api = useImportMyData();
+      const hook = useImportMyData();
+      useEffect(() => {
+        handle.api = hook;
+      });
       return null;
     }
     function Host() {
       const [shown, setShown] = useState(true);
-      hide = () => setShown(false);
+      useEffect(() => {
+        handle.hide = () => setShown(false);
+      }, []);
       return shown ? <Importer /> : null;
     }
     await render(
@@ -173,13 +180,13 @@ describe('Import from a file (issue #85)', () => {
     );
     await screen.findByText('Someone Else');
     await act(async () => {
-      await api!.chooseFile();
+      await handle.api!.chooseFile();
     });
 
     let result: Promise<string> | undefined;
     await act(async () => {
-      result = api!.confirmImport();
-      hide();
+      result = handle.api!.confirmImport();
+      handle.hide!();
       await result;
     });
 
