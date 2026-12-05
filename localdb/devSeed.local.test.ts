@@ -11,6 +11,7 @@ import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/session
 import { normalizeVisitSummary } from '@alsli-lite/shared/dist/occurrence/visitSummary';
 import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
 
+import { setNowForTests } from './clock';
 import { openDatabase } from './expoSqlite';
 import { migrate } from './migrate';
 import { dumpDatabase } from './dump';
@@ -405,5 +406,39 @@ describe('loadDevSeed', () => {
 
   it('declares all eleven tables for store.write', () => {
     expect(DEV_SEED_TABLES).toHaveLength(11);
+  });
+
+  it('loads on a later day than the one the tests were written on (every planner takes the clock)', async () => {
+    const db = await freshDb();
+    setNowForTests(() => new Date('2027-03-01T10:00:00'));
+    try {
+      expect(await loadDevSeed(db, '2027-03-01')).toEqual({ status: 'loaded' });
+    } finally {
+      restoreLocalClock();
+    }
+  });
+
+  it('taken_at is the real UTC instant of the local dose time', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+    const row = (await db.get<{
+      date: string;
+      time_of_day: string;
+      taken_at: string;
+    }>(
+      `SELECT date, time_of_day, taken_at FROM medication_doses WHERE taken_at IS NOT NULL LIMIT 1`,
+    ))!;
+    expect(row.taken_at).toBe(
+      new Date(`${row.date}T${row.time_of_day}:00`).toISOString(),
+    );
+  });
+
+  it('refuses when any seeded table has rows, not only the patient', async () => {
+    const db = await freshDb();
+    await db.run(
+      `INSERT INTO journal_entries (id, entry_date, overall_feeling, created_at, updated_at) VALUES ('x', '2026-01-01', 'good', 'a', 'a')`,
+    );
+    expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'refused' });
+    expect(await count(db, 'patient')).toBe(0);
   });
 });

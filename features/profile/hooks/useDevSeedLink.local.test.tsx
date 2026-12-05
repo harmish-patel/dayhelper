@@ -10,6 +10,7 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../../localdb/testing/localDbTestUtils';
+import { resetDevSeedLinkForTests } from './useDevSeedLink.local';
 import { usePrefs } from '../../../shared/store/prefStore';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -44,6 +45,7 @@ describe('dev seed link (local App)', () => {
 
   beforeEach(() => {
     resetLocalDataForTests();
+    resetDevSeedLinkForTests();
     usePrefs.setState({ hydrated: true, lastTab: 'Profile' });
     mockVariant = 'dev';
     initialUrl = null;
@@ -159,6 +161,25 @@ describe('dev seed link (local App)', () => {
     await openLink('alslilite://somewhere/seed');
 
     expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.queryByText('Margaret Chen')).toBeNull();
+  });
+
+  it('the launch link is handled once per process, not again when the app re-enters ready', async () => {
+    initialUrl = SEED_URL;
+    const { unmount } = await render(<App />);
+    expect(
+      (await screen.findAllByText('Margaret Chen')).length,
+    ).toBeGreaterThan(0);
+    expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
+
+    // A fresh mount in the same process (the gate re-entering ready) must not read it again.
+    unmount();
+    resetLocalDataForTests();
+    await render(<App />);
+    expect(
+      await screen.findByText('Create your care profile'),
+    ).toBeOnTheScreen();
+    expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Margaret Chen')).toBeNull();
   });
 });

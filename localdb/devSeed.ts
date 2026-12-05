@@ -42,7 +42,7 @@ import {
   normalizePatientProfileInput,
 } from '@alsli-lite/shared/dist/profile/patientProfile';
 
-import { nowIso } from './clock';
+import { currentDate, nowIso } from './clock';
 import { newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 import type { TableName } from './store';
@@ -372,6 +372,12 @@ function noonOf(day: string): Date {
   return new Date(`${day}T12:00:00Z`);
 }
 
+// The UTC instant of a dose time on the phone's own clock (the app writes taken_at as a real UTC
+// instant; the date and time here are local).
+function localInstant(date: string, time: string): string {
+  return new Date(`${date}T${time}:00`).toISOString();
+}
+
 async function seedMedication(
   tx: LocalDb,
   demo: DemoMedication,
@@ -533,7 +539,7 @@ async function seedMedication(
       row.dosage,
       row.instructions ?? null,
       row.date < today && !missed.has(`${row.date} ${row.timeOfDay}`)
-        ? `${row.date}T${row.timeOfDay}:00.000Z`
+        ? localInstant(row.date, row.timeOfDay)
         : null,
       now,
       now,
@@ -656,7 +662,12 @@ async function seedAppointment(
   input: AppointmentSaveInput,
   log: (visits: SeededVisit[]) => void,
 ): Promise<void> {
-  const saved = planAppointmentSave({ input, stored: null, today });
+  const saved = planAppointmentSave({
+    input,
+    stored: null,
+    today,
+    now: currentDate(),
+  });
   const { plan } = saved;
   const visits = plan.insert.map((visit) => ({ ...visit }));
   // The read's top-up: nothing is missing right after a save, but a plan is applied if it is.
@@ -890,7 +901,12 @@ async function seedRoutines(tx: LocalDb, today: string): Promise<void> {
         weekdays: demo.weekdays,
       },
     };
-    const saved = planCareRoutineSave({ input, stored: null, today });
+    const saved = planCareRoutineSave({
+      input,
+      stored: null,
+      today,
+      now: currentDate(),
+    });
     const { plan, template } = saved;
     const rule = plan.rule!;
     const sessions = plan.insert.map((session) => ({ ...session }));
@@ -1095,8 +1111,11 @@ export async function loadDevSeed(
   today: string,
 ): Promise<DevSeedResult> {
   return db.transaction(async (tx): Promise<DevSeedResult> => {
-    if (await tx.get('SELECT 1 AS present FROM patient')) {
-      return { status: 'refused' };
+    // Empty means every table the seed writes is empty, not just the patient.
+    for (const table of DEV_SEED_TABLES) {
+      if (await tx.get(`SELECT 1 AS present FROM ${table} LIMIT 1`)) {
+        return { status: 'refused' };
+      }
     }
     await seedPatient(tx, today);
     await seedAssessments(tx, today);
