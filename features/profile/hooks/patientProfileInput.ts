@@ -3,7 +3,9 @@ import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/pa
 import type { CarePartnerRelation } from '../../../gql/graphql';
 
 // A change to the profile photo (local app only): a new picture (the picker's resized JPEG), or
-// none. Absent on a form means keep what is there.
+// none. Absent on a form means keep what is there. Same shape as localdb/photoFiles.ts's
+// `PhotoChange` (this shared file may not import localdb/); useSavePatientProfile.local.ts passes
+// one to the other, so the compiler catches a drift.
 export type PhotoChange = { kind: 'replace'; uri: string } | { kind: 'remove' };
 
 // What the edit sheet holds, one value per field.

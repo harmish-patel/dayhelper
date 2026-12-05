@@ -17,6 +17,8 @@ export interface FileAdapter {
   uriOf(path: string): string;
   // Deletes a file anywhere by URI (the picker's cached copy); a missing file is not an error.
   removeUri(uri: string): Promise<void>;
+  // Moves the file at `from` to `to`, creating its folder.
+  move(from: string, to: string): Promise<void>;
 }
 
 export const PHOTO_DIR = 'profile';
@@ -34,6 +36,9 @@ export interface PhotoFiles {
   sweepOnce(keep: string | null): Promise<void>;
   // For tests: the next sweepOnce runs again.
   forgetLaunch(): void;
+  // Moves every file in `profile/` into the folder `asideDir` (start over: the photos stay with
+  // the set-aside database that names them, and the sweep never looks there).
+  setAside(asideDir: string): Promise<void>;
   // Deletes the picker's cached copy (best effort).
   discardCached(uri: string | null | undefined): Promise<void>;
 }
@@ -69,6 +74,11 @@ export function createPhotoFiles(adapter: FileAdapter): PhotoFiles {
       if (swept) return;
       swept = true;
       await files.sweepPhotos(keep);
+    },
+    setAside: async (asideDir) => {
+      for (const name of await adapter.list(PHOTO_DIR)) {
+        await adapter.move(`${PHOTO_DIR}/${name}`, `${asideDir}/${name}`);
+      }
     },
     forgetLaunch: () => {
       swept = false;

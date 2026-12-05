@@ -207,7 +207,10 @@ export default function PatientProfileSheet({
       savingRef.current = false;
     }
     if (result === 'saved') onClose();
-    else setError(SAVE_ERROR);
+    // A rule's refusal the data layer made against its own today (it can differ from this
+    // sheet's by a clock edge) shows that rule's message, like the check above.
+    else if (result === 'failed') setError(SAVE_ERROR);
+    else setError(result.message);
   }
 
   // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.

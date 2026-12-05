@@ -5,6 +5,7 @@ import {
 } from './testing/localDbTestUtils';
 import {
   failFileOperations,
+  hasFile,
   profileFileNames,
   putCachedFile,
   putProfileFile,
@@ -53,6 +54,15 @@ describe('photoFiles', () => {
     putProfileFile('photo-orphan.jpg');
     await photoFiles.sweepPhotos(null);
     expect(profileFileNames()).toEqual([]);
+  });
+
+  it('setAside moves the profile files out of the folder the sweep reads', async () => {
+    putProfileFile('photo-a.jpg');
+    await photoFiles.setAside('profile-failed-v1-1');
+    expect(profileFileNames()).toEqual([]);
+    expect(hasFile('profile-failed-v1-1/photo-a.jpg')).toBe(true);
+    await photoFiles.sweepPhotos(null);
+    expect(hasFile('profile-failed-v1-1/photo-a.jpg')).toBe(true);
   });
 
   it('sweepOnce runs once per launch', async () => {

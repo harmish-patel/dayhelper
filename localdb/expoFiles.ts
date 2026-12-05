@@ -26,6 +26,13 @@ const adapter: FileAdapter = {
       .map((file) => file.name);
   },
   uriOf: (path) => new File(Paths.document, ...path.split('/')).uri,
+  move: async (from, to) => {
+    const parts = to.split('/');
+    const name = parts.pop() as string;
+    const dir = new Directory(Paths.document, ...parts);
+    dir.create({ intermediates: true, idempotent: true });
+    new File(Paths.document, ...from.split('/')).move(new File(dir, name));
+  },
   removeUri: async (uri) => {
     const file = new File(uri);
     if (file.exists) file.delete();

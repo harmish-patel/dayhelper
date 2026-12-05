@@ -23,6 +23,7 @@ export function usePickPhoto() {
   const pick = useCallback(
     async (source: 'library' | 'camera'): Promise<PickPhotoResult> => {
       setPicking(true);
+      let cachedUri: string | null = null;
       try {
         if (source === 'camera') {
           const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -43,17 +44,25 @@ export function usePickPhoto() {
         if (result.canceled || !result.assets[0])
           return { status: 'cancelled' };
         const asset = result.assets[0];
+        cachedUri = asset.uri;
 
         const image = ImageManipulator.manipulate(asset.uri);
-        const resize = photoResize(asset.width, asset.height);
-        if (resize) image.resize(resize);
-        const rendered = await image.renderAsync();
-        const saved = await rendered.saveAsync({
-          format: SaveFormat.JPEG,
-          compress: 0.8,
-        });
-        await photoFiles.discardCached(asset.uri);
-        return { status: 'picked', uri: saved.uri };
+        try {
+          const resize = photoResize(asset.width, asset.height);
+          if (resize) image.resize(resize);
+          const rendered = await image.renderAsync();
+          try {
+            const saved = await rendered.saveAsync({
+              format: SaveFormat.JPEG,
+              compress: 0.8,
+            });
+            return { status: 'picked', uri: saved.uri };
+          } finally {
+            rendered.release?.();
+          }
+        } finally {
+          image.release?.();
+        }
       } catch (error) {
         reportError(error, 'pick a profile photo');
         const denied = /permission/i.test(
@@ -68,6 +77,8 @@ export function usePickPhoto() {
             : FAILED,
         };
       } finally {
+        // The picker's own copy is never kept: only the resized one is handed on.
+        await photoFiles.discardCached(cachedUri);
         setPicking(false);
       }
     },

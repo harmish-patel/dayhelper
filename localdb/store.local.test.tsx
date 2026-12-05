@@ -11,6 +11,12 @@ import {
   resetLocalDataForTests,
 } from './testing/localDbTestUtils';
 import { useLocalDb } from './LocalDbProvider';
+import { photoFiles } from './expoFiles';
+import {
+  asideFileNames,
+  profileFileNames,
+  putProfileFile,
+} from './testing/nodeFiles';
 
 describe('the serial queue', () => {
   it('runs calls one at a time, in order, and keeps going after a failure', async () => {
@@ -146,5 +152,37 @@ describe('useLiveQuery', () => {
     expect(
       await screen.findByText('loading:false data:undefined'),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('start over', () => {
+  beforeEach(() => resetLocalDataForTests());
+
+  it('moves the profile photos aside with the database, so the sweep cannot delete them', async () => {
+    putProfileFile('photo-a.jpg');
+    function StartOver() {
+      const { status, startOver } = useLocalDb();
+      return (
+        <>
+          <Text>{status.status}</Text>
+          <Text onPress={() => void startOver()}>start over</Text>
+        </>
+      );
+    }
+    await render(
+      <LocalDbHarness any>
+        <StartOver />
+      </LocalDbHarness>,
+    );
+    await screen.findByText('ready');
+
+    await act(async () => {
+      screen.getByText('start over').props.onPress();
+    });
+    await waitFor(() => expect(screen.getByText('ready')).toBeOnTheScreen());
+
+    expect(profileFileNames()).toEqual([]);
+    await photoFiles.sweepPhotos(null);
+    expect(asideFileNames()).toEqual(['photo-a.jpg']);
   });
 });

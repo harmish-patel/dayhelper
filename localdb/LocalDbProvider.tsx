@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { reportError } from '../shared/utils/reportError';
+import { photoFiles } from './expoFiles';
 import { openDatabase, moveDatabaseAside } from './expoSqlite';
 import { migrate, readUserVersion } from './migrate';
 import { createStore, type LocalStore } from './store';
@@ -122,10 +123,15 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
         dbRef.current = null;
       }
       // A name no earlier copy has, so a second start-over never replaces the first.
-      await moveDatabaseAside(
-        DATABASE_FILE,
-        `alsli-lite.failed-v${version}-${Date.now()}.db`,
-      );
+      const stamp = `v${version}-${Date.now()}`;
+      await moveDatabaseAside(DATABASE_FILE, `alsli-lite.failed-${stamp}.db`);
+      // The photos go with the set-aside database that names them; the new empty one has none,
+      // and the orphan sweep would delete them otherwise. Best effort: the database is aside.
+      try {
+        await photoFiles.setAside(`profile-failed-${stamp}`);
+      } catch (error) {
+        reportError(error, 'set profile photos aside');
+      }
     } catch (error) {
       reportError(error, 'start over');
       // The original file is still there: open it again so the problem screen returns.

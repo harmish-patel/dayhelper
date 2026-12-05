@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -31,12 +31,24 @@ export default function PhotoSection({
   const supported = usePhotoSupported();
   const { pick, discard, picking } = usePickPhoto();
   const [message, setMessage] = useState<string | null>(null);
+  // False once the sheet is gone: a pick that finishes then has nobody to take it.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   if (!supported) return null;
 
   async function choose(source: 'library' | 'camera') {
     setMessage(null);
     const result = await pick(source);
     if (result.status === 'picked') {
+      if (!mounted.current) {
+        await discard(result.uri);
+        return;
+      }
       await discard(pickedUri);
       onPicked(result.uri);
     } else if (result.status === 'denied' || result.status === 'failed') {

@@ -1,3 +1,8 @@
+import {
+  PATIENT_PROFILE_PHONE_MAX_LENGTH,
+  PATIENT_PROFILE_TEXT_MAX_LENGTH,
+} from '@alsli-lite/shared/dist/profile/patientProfile';
+
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
 import { photoFiles } from './expoFiles';
@@ -97,6 +102,44 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
     expect(updated.diagnosisYearMonth).toBeNull();
     expect(updated.carePartnerName).toBeNull();
     expect(updated.carePartnerRelation).toBeNull();
+  });
+
+  it('the length caps are the shared maximums: at the cap is stored, over it is refused with nothing written, on both write paths', async () => {
+    const db = await freshDb();
+    const created = await createPatientProfile(db, photoFiles, { name: 'Ann' });
+    const text = 'x'.repeat(PATIENT_PROFILE_TEXT_MAX_LENGTH);
+    const phone = '1'.repeat(PATIENT_PROFILE_PHONE_MAX_LENGTH);
+    const atCap = {
+      name: text,
+      physicianName: text,
+      careCenterName: text,
+      carePartnerName: text,
+      physicianPhone: phone,
+    };
+
+    const updated = await updatePatientProfile(db, atCap);
+    expect(updated).toMatchObject(atCap);
+    const saved = await savePatientProfile(db, photoFiles, atCap);
+    expect(saved).toMatchObject(atCap);
+    // One profile throughout: the same row, edited in place.
+    expect(saved.id).toBe(created.id);
+
+    const over = [
+      { name: text + 'x' },
+      { name: 'Ann', physicianName: text + 'x' },
+      { name: 'Ann', careCenterName: text + 'x' },
+      { name: 'Ann', carePartnerName: text + 'x' },
+      { name: 'Ann', physicianPhone: phone + '1' },
+    ];
+    for (const bad of over) {
+      await expect(updatePatientProfile(db, bad)).rejects.toMatchObject({
+        code: 'BAD_USER_INPUT',
+      });
+      await expect(
+        savePatientProfile(db, photoFiles, bad),
+      ).rejects.toMatchObject({ code: 'BAD_USER_INPUT' });
+    }
+    expect(await getPatient(db)).toMatchObject(atCap);
   });
 
   it('is NOT_FOUND without a profile', async () => {

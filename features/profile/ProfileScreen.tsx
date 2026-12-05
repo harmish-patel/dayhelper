@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart, type yAxisSides } from 'react-native-gifted-charts';
 
 import { useCanLoadProfile } from './hooks/useCanLoadProfile';
+import { usePhotoSupported } from './hooks/usePhotoSupported';
 import { useProfile } from './hooks/useProfile';
 import { getInitials } from './initials';
 import { AvatarBadge, colors, fonts, labelText } from '../../shared/ui';
@@ -86,6 +87,7 @@ function drawProfileCard(
   initials: string,
   nextVisitLabel: string | null,
   onEdit: () => void,
+  photoSupported: boolean,
 ) {
   const birthLine = patient.dateOfBirth
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
@@ -97,7 +99,7 @@ function drawProfileCard(
       <View style={styles.identityRow}>
         <AvatarBadge
           initials={initials}
-          uri={patient.avatarUrl}
+          uri={photoSupported ? patient.avatarUrl : null}
           style={styles.avatarLarge}
           textStyle={styles.avatarInitials}
         />
@@ -561,6 +563,8 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
 
 export default function ProfileScreen() {
   const canLoad = useCanLoadProfile();
+  // The card shows a photo only where the app keeps one (the header does the same).
+  const photoSupported = usePhotoSupported();
   const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
@@ -640,7 +644,13 @@ export default function ProfileScreen() {
           />
         }
       >
-        {drawProfileCard(patient, initials, nextVisitLabel, openEdit)}
+        {drawProfileCard(
+          patient,
+          initials,
+          nextVisitLabel,
+          openEdit,
+          photoSupported,
+        )}
         {functionalAssessments.length > 0 &&
           drawChartCard(
             functionalAssessments,

@@ -30,6 +30,14 @@ export function profileFileNames(): string[] {
     .sort();
 }
 
+// The names of the files set aside by a start over (any `profile-failed-*` folder), sorted.
+export function asideFileNames(): string[] {
+  return [...files.keys()]
+    .filter((key) => key.startsWith('profile-failed-'))
+    .map((key) => key.slice(key.indexOf('/') + 1))
+    .sort();
+}
+
 export function hasFile(uriOrPath: string): boolean {
   return files.has(uriOrPath);
 }
@@ -52,6 +60,12 @@ const adapter: FileAdapter = {
       .filter((key) => key.startsWith(`${dir}/`))
       .map((key) => key.slice(dir.length + 1)),
   uriOf: (path) => `file:///data/files/${path}`,
+  move: async (from, to) => {
+    const content = files.get(from);
+    if (content === undefined) return;
+    files.delete(from);
+    files.set(to, content);
+  },
   removeUri: async (uri) => {
     files.delete(uri);
   },

@@ -173,8 +173,10 @@ export async function savePatientProfile(
     if (photo && previous && previous !== newName) {
       await files.deletePhoto(previous);
     }
+    // The read-back comes first: a failing read must not delete the file a retry would use.
+    const saved = await readPatient(db);
     if (photo?.kind === 'replace') await files.discardCached(photo.uri);
-    return await readPatient(db);
+    return saved;
   } catch (error) {
     throw toLocalDataError(error);
   }
@@ -235,8 +237,9 @@ export async function createPatientProfile(
       if (photoFile) await files.deletePhoto(photoFile);
       throw error;
     }
+    const created = await readPatient(db);
     await files.discardCached(photoUri);
-    return await readPatient(db);
+    return created;
   } catch (error) {
     throw toLocalDataError(error);
   }
