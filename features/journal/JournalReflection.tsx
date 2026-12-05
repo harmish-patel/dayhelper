@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import {
   JOURNAL_SAVE_ERROR,
+  reflectionDraftError,
   type Feeling,
   type ReflectionDraft,
 } from './hooks/useJournal';
@@ -182,6 +183,8 @@ function Form({
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The shared rules' refusal (the note is too long), shown instead of the generic save error.
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   // An open edit always counts; a new form counts once anything was typed or picked.
   const unsaved =
@@ -213,9 +216,13 @@ function Form({
 
   async function handleSave() {
     if (!feeling || saving) return;
-    setSaving(true);
+    const draft = { feeling, energy, symptoms, note, topicsLine };
+    const problem = reflectionDraftError(draft);
+    setRefusal(problem);
     setFailed(false);
-    const saved = await onSave({ feeling, energy, symptoms, note, topicsLine });
+    if (problem) return;
+    setSaving(true);
+    const saved = await onSave(draft);
     // A saved entry swaps this form for the read view, so only a failure is shown here.
     if (!saved) {
       setSaving(false);
@@ -328,7 +335,10 @@ function Form({
           placeholder="Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team."
           placeholderTextColor={colors.mutedForeground}
           value={note}
-          onChangeText={setNote}
+          onChangeText={(text) => {
+            setNote(text);
+            setRefusal(null);
+          }}
         />
 
         <View>
@@ -344,7 +354,24 @@ function Form({
           />
         </View>
 
-        {failed && <Text style={styles.errorText}>{JOURNAL_SAVE_ERROR}</Text>}
+        {refusal && (
+          <Text
+            style={styles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {refusal}
+          </Text>
+        )}
+        {failed && (
+          <Text
+            style={styles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {JOURNAL_SAVE_ERROR}
+          </Text>
+        )}
 
         <Text style={styles.privateLine}>
           Saved to your private care timeline

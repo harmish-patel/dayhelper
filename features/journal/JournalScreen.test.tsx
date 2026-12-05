@@ -11,6 +11,7 @@ import {
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import Toast from 'react-native-toast-message';
+import { JOURNAL_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/journal/reflection';
 import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
 
 import JournalScreen from './JournalScreen';
@@ -1052,6 +1053,95 @@ describe('JournalScreen reflection (issue #10)', () => {
     selected(button('Moderate'));
     expect(screen.getByText('Save entry')).toBeEnabled();
     expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
+  });
+
+  it('issue #72 criterion 1: a note of 10,001 characters is refused with the limit named, the form stays open and nothing is sent', async () => {
+    // No SAVE_DAY_FEELING mock: a request would error, so the refusal must come before any call.
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+    await press(button('Moderate'));
+    await type(
+      screen.getByPlaceholderText(/Start writing/),
+      'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1),
+    );
+
+    await press(button('Save entry'));
+
+    expect(
+      await screen.findByText(
+        'The note is too long (up to 10,000 characters).',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Could not save your reflection. Try again.'),
+    ).toBeNull();
+    expect(Toast.show).not.toHaveBeenCalled();
+  });
+
+  it('issue #72 criterion 1: editing the note clears the too-long message, and it replaces an earlier save error', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null }, [
+      {
+        request: { query: SAVE_DAY_FEELING, variables: () => true },
+        error: new Error('Network request failed'),
+      },
+    ]);
+    await screen.findByText('NEW REFLECTION');
+    await press(button('Moderate'));
+    const input = screen.getByPlaceholderText(/Start writing/);
+    await type(input, 'short');
+    await press(button('Save entry'));
+    await screen.findByText('Could not save your reflection. Try again.');
+
+    await type(input, 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1));
+    await press(button('Save entry'));
+    expect(
+      await screen.findByText(
+        'The note is too long (up to 10,000 characters).',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Could not save your reflection. Try again.'),
+    ).toBeNull();
+
+    await type(input, 'shorter now');
+    expect(
+      screen.queryByText('The note is too long (up to 10,000 characters).'),
+    ).toBeNull();
+  });
+
+  it('issue #72 criterion 1: a note of exactly 10,000 characters is saved', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null }, [
+      {
+        request: { query: SAVE_DAY_FEELING, variables: () => true },
+        result: {
+          data: {
+            saveJournalEntry: {
+              ...entryRow(SAVED),
+              entryDate: YESTERDAY,
+              createdAt: '2026-11-28T12:00:00.000Z',
+              updatedAt: '2026-11-28T12:00:00.000Z',
+            },
+          },
+        },
+      },
+    ]);
+    await screen.findByText('NEW REFLECTION');
+    await press(button('Moderate'));
+    await type(
+      screen.getByPlaceholderText(/Start writing/),
+      'a'.repeat(JOURNAL_NOTE_MAX_LENGTH),
+    );
+
+    await press(button('Save entry'));
+
+    await waitFor(() =>
+      expect(Toast.show).toHaveBeenCalledWith({
+        type: 'success',
+        text1: 'Entry saved',
+      }),
+    );
+    expect(screen.queryByText(/too long/)).toBeNull();
   });
 
   it('a failed refresh after a successful save does not report a failed save', async () => {

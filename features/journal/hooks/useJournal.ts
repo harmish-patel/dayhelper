@@ -82,6 +82,23 @@ export type ReflectionDraft = {
   topicsLine: string;
 };
 
+// The shared rules' refusal for a draft (its own words, e.g. a note over 10,000 characters), or
+// null when the draft is fine. The form shows it before saving, so the person sees why.
+export function reflectionDraftError(draft: ReflectionDraft): string | null {
+  try {
+    normalizeJournalEntryInput({
+      feeling: draft.feeling,
+      note: draft.note,
+      energy: draft.energy,
+      symptoms: draft.symptoms,
+      topics: parseTopics(draft.topicsLine),
+    });
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : JOURNAL_SAVE_ERROR;
+  }
+}
+
 // Saves a day's reflection ("Save entry" and "Update entry" are the same upsert). The topics line
 // is split and the values cleaned by the shared rules, and `today` is the phone's local date at the
 // moment of the call. Resolves to true once the entry is saved and the strip and day view are
