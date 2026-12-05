@@ -33,6 +33,7 @@ import {
 import {
   createMedication,
   endMedication,
+  getMedicationsForDate,
   setDoseTaken,
   setMedicationNote,
 } from './medications';
@@ -138,9 +139,7 @@ describe('the Journal day view', () => {
 
     const view = await getJournalDayView(db, date);
 
-    expect(view.medications).toEqual(
-      (await getJournalDayView(db, date)).medications,
-    );
+    expect(view.medications).toEqual(await getMedicationsForDate(db, date));
     expect(view.appointments).toEqual(await getAppointmentsForDate(db, date));
     expect(view.careRoutines).toEqual(await getCareRoutinesForDate(db, date));
     expect(view.journalEntry).toBeNull();

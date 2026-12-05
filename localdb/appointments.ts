@@ -404,7 +404,8 @@ export async function appointmentsForDateIn(
   });
 }
 
-// A day's visits by time of day, topped up first.
+// A day's visits by time of day, topped up first. The app reads days through getJournalDayView;
+// this stays as the public reader for tests and parity with the other areas.
 export async function getAppointmentsForDate(
   db: LocalDb,
   date: string,
@@ -434,7 +435,7 @@ export function summarizeVisits(
   };
 }
 
-// The same count, read from the database.
+// The same count, read from the database. Used by tests; the app counts with summarizeVisits.
 export async function getAppointmentDaySummary(
   db: LocalDb,
   date: string,
