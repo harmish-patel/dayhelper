@@ -10,9 +10,9 @@ import MedicationNoteEditor, {
 import {
   CARE_ROUTINE_NOTE_REFUSED_ERROR,
   CARE_ROUTINE_NOTE_SAVE_ERROR,
+  type CareSessionRow,
   type SetCareRoutineNoteResult,
-} from '../careRoutines/hooks/useSetCareRoutineNote';
-import type { CareSessionRow } from '../careRoutines/hooks/useSetCareRoutineDone';
+} from '../careRoutines/hooks/careRoutineHookTypes';
 import { colors, fonts, radii } from '../../shared/ui';
 import { formatTimeOfDay } from '../../shared/utils/date';
 
