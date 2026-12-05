@@ -2,25 +2,12 @@ import { useCallback } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 import Toast from 'react-native-toast-message';
 
-import { CareRoutineCategory } from '../../../gql/graphql';
 import { toISODateString } from '../../../shared/utils/date';
+import {
+  CARE_ROUTINE_SAVE_ERROR,
+  type SetCareRoutineDoneArgs,
+} from './careRoutineHookTypes';
 import { SET_CARE_ROUTINE_DONE_MUTATION } from './careRoutineOperations';
-
-export const CARE_ROUTINE_SAVE_ERROR =
-  'Could not save this routine. Try again.';
-
-// The session as the Journal card holds it, apart from the field the tick changes (`done`).
-export type CareSessionRow = {
-  id: string;
-  // The day the session belongs to, "YYYY-MM-DD".
-  date: string;
-  timeOfDay: string;
-  durationMinutes?: number | null;
-  note?: string | null;
-  routine: { id: string; title: string; category: CareRoutineCategory };
-};
-
-export type SetCareRoutineDoneArgs = { session: CareSessionRow; done: boolean };
 
 // Ticks or unticks one care routine session, for today or a past day. Supplies `today` from the
 // phone's local date on every call. The cache is updated at once with an optimistic result; if the

@@ -6,11 +6,10 @@ import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/session
 
 import { toISODateString } from '../../../shared/utils/date';
 import { SET_CARE_ROUTINE_NOTE_MUTATION } from './careRoutineOperations';
-import { CARE_ROUTINE_SAVE_ERROR } from './useSetCareRoutineDone';
-
-export const CARE_ROUTINE_NOTE_SAVE_ERROR = CARE_ROUTINE_SAVE_ERROR;
-// The server refused the note (unknown session, a day after today): retrying will not help.
-export const CARE_ROUTINE_NOTE_REFUSED_ERROR = 'This note could not be saved.';
+import {
+  type SetCareRoutineNoteArgs,
+  type SetCareRoutineNoteResult,
+} from './careRoutineHookTypes';
 
 // The service codes that mean "no": retrying the same note cannot succeed.
 const REFUSED_CODES = ['BAD_USER_INPUT', 'NOT_FOUND', 'FORBIDDEN'];
@@ -25,14 +24,6 @@ function isRefused(err: unknown): boolean {
     )
   );
 }
-
-export type SetCareRoutineNoteResult = 'saved' | 'failed' | 'refused';
-
-export type SetCareRoutineNoteArgs = {
-  sessionId: string;
-  // The note as typed. Blank clears it.
-  note: string;
-};
 
 // Saves the note of one care routine session (today or a past day), cleaned by the shared rule.
 // Supplies `today` from the phone's local date on every call. Resolves to 'saved' (a blank note

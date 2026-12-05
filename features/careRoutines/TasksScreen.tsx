@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import ErrorView from '../../shared/components/ErrorView';
 import LoadingView from '../../shared/components/LoadingView';
-import { useSession } from '../session/SessionContext';
+import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
 import { useCareRoutines } from './hooks/useCareRoutines';
 import { useJournalRequests } from '../journal/journalStore';
 import type { TabName } from '../../shared/store/prefStore';
@@ -54,12 +54,12 @@ const CATEGORY_CHIPS: Record<
 };
 
 export default function TasksScreen() {
-  const { patientId } = useSession();
+  const canLoad = useCanLoadCareRoutines();
   const navigation =
     useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   const showJournalToday = useJournalRequests((s) => s.showToday);
   const { routines, loggedToday, scheduledToday, loading, error, refetch } =
-    useCareRoutines(!patientId);
+    useCareRoutines(!canLoad);
   const [refreshing, setRefreshing] = useState(false);
   // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
   // slides out, and it stays mounted until the next open.
@@ -88,7 +88,7 @@ export default function TasksScreen() {
     setSheet((prev) => (prev ? { ...prev, open: false } : prev));
   }
 
-  if (loading || !patientId) {
+  if (loading || !canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading routines…" />
