@@ -2,6 +2,8 @@
 # patient's name on the Profile tab and a plain note on the other tabs.
 # Run with APP_ID: com.harmishpatel.alslilite.dev
 appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.dev
 ---
 - runFlow: subflows/start-local.yaml
 - tapOn: 'Full name'
