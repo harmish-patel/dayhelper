@@ -1,0 +1,8 @@
+// Hook twins: `.connected` and `.local` halves are imported by name here, so no suffix is
+// applied. See features/*/hooks/twins.typecheck.ts and tsconfig.json.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "moduleSuffixes": [""] },
+  "include": ["features/**/twins.typecheck.ts", "*.d.ts"],
+  "exclude": ["node_modules"]
+}

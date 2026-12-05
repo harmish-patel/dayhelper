@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import App from './App';
 import { openDatabase } from './localdb/expoSqlite';
@@ -29,7 +30,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 describe('local App', () => {
   beforeEach(() => {
     resetLocalDataForTests();
-    usePrefs.setState({ hydrated: true });
+    usePrefs.setState({ hydrated: true, lastTab: 'Profile' });
   });
   afterEach(() => jest.restoreAllMocks());
   afterAll(restoreLocalClock);
@@ -72,6 +73,58 @@ describe('local App', () => {
 
     expect(await screen.findByText('David Morales')).toBeOnTheScreen();
     expect(screen.queryByText('Create your care profile')).toBeNull();
+  });
+
+  async function renderWithProfile(name = 'David Morales') {
+    await render(<App />);
+    await fireEvent.changeText(await screen.findByLabelText('Full name'), name);
+    await fireEvent.press(screen.getByLabelText('Create profile'));
+    await screen.findAllByText(name);
+  }
+
+  it('criterion 1: a created profile shows the five tabs in order, the initials, and no sign-out or Log out? dialog', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    await renderWithProfile();
+
+    const tabs = ['Profile', 'Journal', 'Medications', 'Tasks', 'Appointments'];
+    tabs.forEach((tab, i) =>
+      expect(
+        screen.getByLabelText(`Tab ${i + 1} of 5, ${tab}`),
+      ).toBeOnTheScreen(),
+    );
+    expect(screen.getByTestId('header-initials-badge')).toHaveTextContent('DM');
+    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    for (const tab of tabs) {
+      await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
+      expect(screen.queryByLabelText('Sign out')).toBeNull();
+    }
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByText('Log out?')).toBeNull();
+  });
+
+  it('criterion 2: Profile shows the name in the profile card, the other tabs a plain note', async () => {
+    await renderWithProfile();
+    expect(screen.getAllByText('David Morales').length).toBeGreaterThan(0);
+
+    for (const tab of ['Journal', 'Medications', 'Tasks', 'Appointments']) {
+      await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
+      expect(
+        await screen.findByText('Coming to this app soon'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/something went wrong|try again/i)).toBeNull();
+      expect(screen.queryByText('Loading…')).toBeNull();
+    }
+  });
+
+  it('criterion 3: going to Journal and back shows the name at once, with no spinner', async () => {
+    await renderWithProfile();
+    await fireEvent.press(screen.getByLabelText(/, Journal$/));
+    await screen.findByText('Coming to this app soon');
+
+    await fireEvent.press(screen.getByLabelText(/, Profile$/));
+
+    expect(screen.getAllByText('David Morales').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 
   it('a data file with a patient but an unreachable update shows only the problem screen', async () => {

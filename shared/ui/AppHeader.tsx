@@ -7,7 +7,8 @@ import { colors, fonts } from './theme';
 type Props = {
   // Initials shown in the badge; the badge is display only.
   initials: string;
-  onSignOut: () => void;
+  // Absent in the local app (no account): then no sign-out icon is drawn.
+  onSignOut?: () => void;
 };
 
 // The header every tab shares: heart and "ALSLI" on the left, sign-out icon and initials badge
@@ -22,18 +23,20 @@ export default function AppHeader({ initials, onSignOut }: Props) {
           <Text style={styles.brandText}>ALSLI</Text>
         </View>
         <View style={styles.actions}>
-          <Pressable
-            onPress={onSignOut}
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            style={styles.signOut}
-          >
-            <Ionicons
-              name="log-out-outline"
-              size={24}
-              color={colors.mutedForeground}
-            />
-          </Pressable>
+          {onSignOut && (
+            <Pressable
+              onPress={onSignOut}
+              accessibilityRole="button"
+              accessibilityLabel="Sign out"
+              style={styles.signOut}
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={24}
+                color={colors.mutedForeground}
+              />
+            </Pressable>
+          )}
           <View style={styles.badge} testID="header-initials-badge">
             <Text style={styles.badgeText}>{initials}</Text>
           </View>

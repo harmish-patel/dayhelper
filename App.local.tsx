@@ -1,4 +1,7 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer } from '@react-navigation/native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 import ErrorView from './shared/components/ErrorView';
@@ -7,13 +10,16 @@ import DataProblemScreen from './features/session/DataProblemScreen';
 import { useDataStatus } from './features/session/hooks/useDataStatus';
 import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
-import { usePrefs } from './shared/store/prefStore';
-import { colors, fonts, useAppFonts } from './shared/ui';
+import ComingSoonScreen from './features/session/ComingSoonScreen.local';
+import LocalProfileTab from './features/profile/LocalProfileTab.local';
+import TabHeader from './shared/components/TabHeader';
+import { usePrefs, type TabName } from './shared/store/prefStore';
+import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 
 // The local flavor's app: everything stays on the phone, no accounts, no backend (decision
 // 2026-12-04). The database opens (and migrates) before anything reads it; then the gate is "a
 // patient exists": none shows first launch's setup, one shows the start screen. The tabs join one
-// domain at a time, each with its `.local` hooks. The connected app is App.connected.tsx.
+// domain at a time, each with its `.local` hooks (until then a tab shows "Coming to this app soon"). The connected app is App.connected.tsx.
 function Loading() {
   return (
     <View style={styles.screen}>
@@ -22,17 +28,34 @@ function Loading() {
   );
 }
 
-function StartScreen({ name }: { name: string }) {
+const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
+
+// The same five tabs as the connected app, with no sign-out in the header (no account here).
+function TabNavigator() {
+  const setLastTab = usePrefs((s) => s.setLastTab);
+
   return (
-    <View style={styles.screen}>
-      <Text style={styles.title} accessibilityRole="header">
-        {name}
-      </Text>
-      <Text style={styles.body}>
-        Everything you record stays on this phone. The screens arrive here one
-        at a time.
-      </Text>
-    </View>
+    <>
+      <NavigationContainer>
+        <Tab.Navigator
+          initialRouteName={usePrefs.getState().lastTab}
+          screenListeners={({ route }) => ({
+            focus: () => setLastTab(route.name),
+          })}
+          screenOptions={({ route }) => ({
+            ...tabScreenOptions(route.name),
+            header: () => <TabHeader />,
+          })}
+        >
+          <Tab.Screen name="Profile" component={LocalProfileTab} />
+          <Tab.Screen name="Journal" component={ComingSoonScreen} />
+          <Tab.Screen name="Medications" component={ComingSoonScreen} />
+          <Tab.Screen name="Tasks" component={ComingSoonScreen} />
+          <Tab.Screen name="Appointments" component={ComingSoonScreen} />
+        </Tab.Navigator>
+      </NavigationContainer>
+      <Toast />
+    </>
   );
 }
 
@@ -41,7 +64,7 @@ function PatientGate() {
   if (error) return <ErrorView onRetry={() => void refetch()} />;
   if (loading || data === undefined) return <Loading />;
   if (data === null) return <LocalSetupScreen />;
-  return <StartScreen name={data.name} />;
+  return <TabNavigator />;
 }
 
 function Gate() {
@@ -76,18 +99,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-  },
-  title: {
-    fontFamily: fonts.serif,
-    fontSize: 28,
-    color: colors.foreground,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  body: {
-    fontFamily: fonts.sans,
-    fontSize: 16,
-    color: colors.mutedForeground,
-    textAlign: 'center',
   },
 });

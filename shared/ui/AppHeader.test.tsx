@@ -8,10 +8,10 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-async function renderHeader(onSignOut = jest.fn()) {
+async function renderHeader(onSignOut: (() => void) | null = jest.fn()) {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <AppHeader initials="MC" onSignOut={onSignOut} />
+      <AppHeader initials="MC" onSignOut={onSignOut ?? undefined} />
     </SafeAreaProvider>,
   );
   return onSignOut;
@@ -22,6 +22,12 @@ describe('AppHeader', () => {
     await renderHeader();
     expect(screen.getByText('ALSLI')).toBeOnTheScreen();
     expect(screen.getByLabelText('Sign out')).toBeOnTheScreen();
+    expect(screen.getByText('MC')).toBeOnTheScreen();
+  });
+
+  it('draws no sign-out icon when there is no sign-out (the local app)', async () => {
+    await renderHeader(null);
+    expect(screen.queryByLabelText('Sign out')).toBeNull();
     expect(screen.getByText('MC')).toBeOnTheScreen();
   });
 
