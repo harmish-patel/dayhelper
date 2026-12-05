@@ -5,6 +5,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 
+import { localToday, setNowForTests } from '../../localdb/clock';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { getFunctionalAssessments } from '../../localdb/alsfrs';
 import { openDatabase } from '../../localdb/expoSqlite';
@@ -23,14 +24,11 @@ import ProfileScreen from '../profile/ProfileScreen';
 // SQLite stand-in). The connected app's AlsfrsCheckin tests cover the same screens over Apollo.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
-// 5 December 2026 (TEST_NOW).
-const TODAY = '2026-12-05';
-
 async function setup(seeded: boolean) {
   const db = await openDatabase(DATABASE_FILE);
   await migrate(db);
   // The seed loads into an empty app and brings its own patient.
-  if (seeded) await loadDevSeed(db, TODAY);
+  if (seeded) await loadDevSeed(db, localToday());
   else await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
   return db;
 }
@@ -43,7 +41,12 @@ async function renderScreen() {
   );
 }
 
-beforeEach(resetLocalDataForTests);
+// The sheet starts on the real today, so the data layer's clock follows the real one here (ids and
+// files are still reset); a fixed date would be "in the future" in a zone ahead of the test's.
+beforeEach(() => {
+  resetLocalDataForTests();
+  setNowForTests(null);
+});
 afterAll(restoreLocalClock);
 
 describe('Local Profile tab, ALSFRS-R', () => {
