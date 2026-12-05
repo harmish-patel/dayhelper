@@ -8,6 +8,8 @@ import ErrorView from './shared/components/ErrorView';
 import { LocalDbProvider } from './localdb/LocalDbProvider';
 import DataProblemScreen from './features/session/DataProblemScreen';
 import { useDataStatus } from './features/session/hooks/useDataStatus';
+import DevSeedNotice from './features/profile/DevSeedNotice.local';
+import { useDevSeedLink } from './features/profile/hooks/useDevSeedLink.local';
 import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
 import { useSweepOrphanPhotos } from './features/profile/hooks/useSweepOrphanPhotos';
@@ -60,6 +62,13 @@ function TabNavigator() {
   );
 }
 
+// The dev seed link (dev and preview builds): mounted once the data is ready, so never on the
+// problem screens.
+function DevSeedLink() {
+  const { notice, dismiss } = useDevSeedLink();
+  return <DevSeedNotice notice={notice} onDismiss={dismiss} />;
+}
+
 function PatientGate() {
   const { data, loading, error, refetch } = usePatientGate();
   useSweepOrphanPhotos(data, error);
@@ -79,7 +88,12 @@ function Gate() {
     return <DataProblemScreen />;
   }
   if (data.status === 'loading') return <Loading />;
-  return <PatientGate />;
+  return (
+    <>
+      <PatientGate />
+      <DevSeedLink />
+    </>
+  );
 }
 
 export default function App() {

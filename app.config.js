@@ -163,6 +163,7 @@ module.exports = {
   },
   extra: {
     flavor,
+    variant,
     gatewayURL,
     eas: { projectId: EAS_PROJECT_ID },
   },

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@alsli-lite/shared": "^0.28.0",
+    "@alsli-lite/shared": "^0.31.0",
     "@apollo/client": "^4.2.12",
     "@expo-google-fonts/dm-mono": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.2",
