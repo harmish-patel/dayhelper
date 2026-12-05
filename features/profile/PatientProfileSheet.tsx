@@ -15,12 +15,20 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
+  assertPatientProfileDates,
   PATIENT_PROFILE_PHONE_MAX_LENGTH,
   PATIENT_PROFILE_TEXT_MAX_LENGTH,
 } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
 
 import { useSavePatientProfile } from './hooks/useSavePatientProfile';
-import type { PatientProfileForm } from './hooks/patientProfileInput';
+import {
+  toPatientProfileInput,
+  type PatientProfileForm,
+} from './hooks/patientProfileInput';
+import { usePickPhoto } from './hooks/usePickPhoto';
+import PhotoSection from './PhotoSection';
+import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
 import {
   formatDate,
@@ -72,6 +80,8 @@ export type EditablePatient = {
   physicianPhone: string | null;
   carePartnerName: string | null;
   carePartnerRelation: CarePartnerRelation | null;
+  // The saved photo's URI (the local app), shown in the photo section.
+  avatarUrl?: string | null;
 };
 
 type Props = {
@@ -89,6 +99,7 @@ export default function PatientProfileSheet({
   onClose,
 }: Props) {
   const { save, saving } = useSavePatientProfile();
+  const { discard } = usePickPhoto();
   const savingRef = useRef(false);
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -162,8 +173,31 @@ export default function PatientProfileSheet({
     }
   }
 
+  // What is on show in the photo section: the picked picture, none after "Remove photo", or the
+  // saved one.
+  const shownPhoto =
+    form.photo?.kind === 'replace'
+      ? form.photo.uri
+      : form.photo?.kind === 'remove'
+        ? null
+        : (patient.avatarUrl ?? null);
+  const pickedUri = form.photo?.kind === 'replace' ? form.photo.uri : null;
+
   async function handleSave() {
     if (savingRef.current || !form.name.trim()) return;
+    // The shared rules, with the phone's today, before anything is sent: the same refusal text in
+    // both apps (the server and the local data layer check again).
+    try {
+      assertPatientProfileDates(
+        toPatientProfileInput(form),
+        toISODateString(new Date()),
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof InvalidInputError ? caught.message : SAVE_ERROR,
+      );
+      return;
+    }
     savingRef.current = true;
     setError(null);
     let result;
@@ -179,6 +213,7 @@ export default function PatientProfileSheet({
   // Closing is ignored while a save runs, so a failure is never reported on a hidden sheet.
   function handleClose() {
     if (saving) return;
+    void discard(pickedUri);
     onClose();
   }
 
@@ -213,6 +248,14 @@ export default function PatientProfileSheet({
         </>
       }
     >
+      <PhotoSection
+        initials={getInitials(form.name)}
+        uri={shownPhoto}
+        pickedUri={pickedUri}
+        onPicked={(uri) => set('photo', { kind: 'replace', uri })}
+        onRemove={() => set('photo', { kind: 'remove' })}
+      />
+
       <Text style={[styles.label, styles.first]}>FULL NAME *</Text>
       <TextInput
         style={styles.input}

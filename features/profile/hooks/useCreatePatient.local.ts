@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { toLocalDataError } from '../../../localdb/errors';
+import { photoFiles } from '../../../localdb/expoFiles';
 import { createPatientProfile, PATIENT_TABLES } from '../../../localdb/profile';
 import { reportError } from '../../../shared/utils/reportError';
 import type { CarePartnerRelation } from '../../../gql/graphql';
@@ -17,6 +18,8 @@ export type CreatePatientForm = {
   underEvaluation: boolean;
   carePartnerName: string;
   carePartnerRelation: CarePartnerRelation;
+  // The picked photo (the picker's resized JPEG in the cache), stored with the profile row.
+  photoUri?: string | null;
 };
 
 // 'invalid': a rule refused the input, `message` is the rule's own words. 'failed': anything else.
@@ -45,7 +48,7 @@ export function useCreatePatient() {
           physicianPhone: '',
         });
         await store.write(PATIENT_TABLES, (db) =>
-          createPatientProfile(db, input),
+          createPatientProfile(db, photoFiles, input, form.photoUri),
         );
         return 'created';
       } catch (error) {

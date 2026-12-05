@@ -1,0 +1,35 @@
+// The phone's photo files: expo-file-system behind FileAdapter (photoFiles.ts). The only file
+// importing expo-file-system for photos. Jest maps this module to testing/nodeFiles.ts.
+import { Directory, File, Paths } from 'expo-file-system';
+
+import { createPhotoFiles, type FileAdapter } from './photoFiles';
+
+// Under the documents directory (`files/` on Android), which backup covers; the cache does not.
+const adapter: FileAdapter = {
+  copyIn: async (sourceUri, path) => {
+    const parts = path.split('/');
+    const name = parts.pop() as string;
+    const dir = new Directory(Paths.document, ...parts);
+    dir.create({ intermediates: true, idempotent: true });
+    new File(sourceUri).copy(new File(dir, name));
+  },
+  remove: async (path) => {
+    const file = new File(Paths.document, ...path.split('/'));
+    if (file.exists) file.delete();
+  },
+  list: async (dir) => {
+    const folder = new Directory(Paths.document, dir);
+    if (!folder.exists) return [];
+    return folder
+      .list()
+      .filter((entry): entry is File => entry instanceof File)
+      .map((file) => file.name);
+  },
+  uriOf: (path) => new File(Paths.document, ...path.split('/')).uri,
+  removeUri: async (uri) => {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  },
+};
+
+export const photoFiles = createPhotoFiles(adapter);

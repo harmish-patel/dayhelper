@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LocalDbProvider, useLocalDb } from '../LocalDbProvider';
 import { setIdSourceForTests } from '../ids';
 import { setNowForTests } from '../clock';
+import { resetTestFiles } from './nodeFiles';
 import { resetTestDatabases } from './nodeSqlite';
 
 export const TEST_NOW = new Date(2026, 11, 5, 12, 0, 0);
@@ -12,6 +13,7 @@ export const TEST_NOW = new Date(2026, 11, 5, 12, 0, 0);
 // predictable ids.
 export function resetLocalDataForTests() {
   resetTestDatabases();
+  resetTestFiles();
   setNowForTests(() => TEST_NOW);
   let n = 0;
   setIdSourceForTests(

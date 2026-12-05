@@ -25,6 +25,8 @@ import {
   type CreatePatientForm,
 } from './hooks/useCreatePatient';
 import { currentDate } from '../../localdb/clock';
+import PhotoSection from './PhotoSection';
+import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
 import {
   calculateAge,
@@ -84,6 +86,7 @@ export default function LocalSetupScreen() {
   });
   const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
   const [showPicker, setShowPicker] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [nameHint, setNameHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -154,6 +157,7 @@ export default function LocalSetupScreen() {
       ...form,
       // "For myself" has no care partner.
       carePartnerName: role === 'someone' ? form.carePartnerName : '',
+      photoUri,
     });
     if (result !== 'created') setError(result.message);
   }
@@ -247,7 +251,14 @@ export default function LocalSetupScreen() {
       )}
 
       <View style={styles.card}>
-        <View style={styles.labelRow}>
+        <PhotoSection
+          initials={getInitials(form.name)}
+          uri={photoUri}
+          pickedUri={photoUri}
+          onPicked={setPhotoUri}
+          onRemove={() => setPhotoUri(null)}
+        />
+        <View style={[styles.labelRow, styles.fieldGap]}>
           <Text style={styles.labelPlain}>
             {role === 'someone' ? "PATIENT'S FULL NAME *" : 'FULL NAME *'}
           </Text>

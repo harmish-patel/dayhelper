@@ -2,6 +2,10 @@
 import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
 import type { CarePartnerRelation } from '../../../gql/graphql';
 
+// A change to the profile photo (local app only): a new picture (the picker's resized JPEG), or
+// none. Absent on a form means keep what is there.
+export type PhotoChange = { kind: 'replace'; uri: string } | { kind: 'remove' };
+
 // What the edit sheet holds, one value per field.
 export type PatientProfileForm = {
   name: string;
@@ -14,6 +18,8 @@ export type PatientProfileForm = {
   physicianPhone: string;
   carePartnerName: string;
   carePartnerRelation: CarePartnerRelation;
+  // The photo change, when one was made. The connected save ignores it.
+  photo?: PhotoChange;
 };
 
 // The form as the server takes it, cleaned by the shared normalizer (the server runs the same

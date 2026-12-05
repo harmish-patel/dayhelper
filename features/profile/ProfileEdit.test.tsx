@@ -26,6 +26,7 @@ jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 // The native picker cannot run in Jest: this stand-in "picks" 14 March 1958. It records the
 // maximumDate it was given.
 const pickerProps: { maximumDate?: Date } = {};
+let mockPickedDate = new Date(1958, 2, 14, 12);
 jest.mock('@react-native-community/datetimepicker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
@@ -39,7 +40,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
     }) => {
       pickerProps.maximumDate = maximumDate;
       return (
-        <Pressable onPress={() => onValueChange({}, new Date(1958, 2, 14, 12))}>
+        <Pressable onPress={() => onValueChange({}, mockPickedDate)}>
           <Text>Pick date</Text>
         </Pressable>
       );
@@ -176,6 +177,37 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       screen.getByRole('button', { name: 'Spouse / Partner' }),
     ).toBeSelected();
+  });
+
+  it('criterion 3: a date of birth after today keeps the sheet open with the "not in the future" message and sends nothing', async () => {
+    const sent: Sent[] = [];
+    await renderScreen({ sent });
+    await openSheet();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    mockPickedDate = tomorrow;
+    try {
+      await fireEvent.press(field('Date of birth'));
+      await fireEvent.press(screen.getByText('Pick date'));
+      await save();
+    } finally {
+      mockPickedDate = new Date(1958, 2, 14, 12);
+    }
+
+    expect(
+      await screen.findByText('The date of birth cannot be in the future.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Edit patient & care team details'),
+    ).toBeOnTheScreen();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('the connected sheet has no photo controls', async () => {
+    await renderScreen();
+    await openSheet();
+    expect(screen.queryByLabelText('Upload photo')).toBeNull();
+    expect(screen.queryByLabelText('Remove photo')).toBeNull();
   });
 
   it('criterion 3: clearing the full name disables "Save profile"', async () => {

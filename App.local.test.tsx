@@ -1,7 +1,20 @@
 import { Alert } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import App from './App';
 import { openDatabase } from './localdb/expoSqlite';
+import { migrate } from './localdb/migrate';
+import { createPatientProfile } from './localdb/profile';
+import { photoFiles } from './localdb/expoFiles';
+import {
+  profileFileNames,
+  putCachedFile,
+  putProfileFile,
+} from './localdb/testing/nodeFiles';
 import { DATABASE_FILE } from './localdb/sqlite';
 import {
   resetLocalDataForTests,
@@ -17,6 +30,7 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('./shared/ui/fonts', () => ({ useAppFonts: () => true }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -142,5 +156,54 @@ describe('local App', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Create your care profile')).toBeNull();
     expect(screen.queryByText('x')).toBeNull();
+  });
+
+  describe('the orphan photo sweep', () => {
+    async function withPhoto() {
+      const db = await openDatabase(DATABASE_FILE);
+      await migrate(db);
+      putCachedFile('cache://a.jpg');
+      const patient = await createPatientProfile(
+        db,
+        photoFiles,
+        { name: 'David Morales' },
+        'cache://a.jpg',
+      );
+      return patient.photoFile as string;
+    }
+
+    it('at launch deletes the photo files no profile names and keeps the profile photo', async () => {
+      const kept = await withPhoto();
+      putProfileFile('photo-orphan.jpg');
+
+      await render(<App />);
+      await screen.findAllByText('David Morales');
+
+      await waitFor(() => expect(profileFileNames()).toEqual([kept]));
+    });
+
+    it('never runs when the patient cannot be read: the files stay', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const kept = await withPhoto();
+      const db = await openDatabase(DATABASE_FILE);
+      await db.exec('DROP TABLE patient');
+
+      await render(<App />);
+      await screen.findByText('Something went wrong. Please try again.');
+
+      expect(profileFileNames()).toEqual([kept]);
+    });
+
+    it('never runs on the data problem screen: the files stay', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const kept = await withPhoto();
+      const db = await openDatabase(DATABASE_FILE);
+      await db.exec('PRAGMA user_version = 999');
+
+      await render(<App />);
+      await screen.findByText(/newer/i);
+
+      expect(profileFileNames()).toEqual([kept]);
+    });
   });
 });

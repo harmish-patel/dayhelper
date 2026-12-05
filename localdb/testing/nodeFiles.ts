@@ -1,0 +1,60 @@
+// The Jest photo files: an in-memory folder behind FileAdapter (jest.local.config.js maps
+// ./expoFiles here). Never imported by app code.
+import { createPhotoFiles, type FileAdapter } from '../photoFiles';
+
+// path -> content label. Files outside the profile folder (the picker's cache) are keyed by URI.
+const files = new Map<string, string>();
+const failing = { copyIn: false, remove: false };
+
+export function resetTestFiles(): void {
+  photoFiles.forgetLaunch();
+  files.clear();
+  failing.copyIn = false;
+  failing.remove = false;
+}
+
+// Puts a file where the picker would leave one.
+export function putCachedFile(uri: string): void {
+  files.set(uri, uri);
+}
+
+export function putProfileFile(name: string): void {
+  files.set(`profile/${name}`, name);
+}
+
+// The names in the profile folder, sorted.
+export function profileFileNames(): string[] {
+  return [...files.keys()]
+    .filter((key) => key.startsWith('profile/'))
+    .map((key) => key.slice('profile/'.length))
+    .sort();
+}
+
+export function hasFile(uriOrPath: string): boolean {
+  return files.has(uriOrPath);
+}
+
+export function failFileOperations(kind: 'copyIn' | 'remove', on = true): void {
+  failing[kind] = on;
+}
+
+const adapter: FileAdapter = {
+  copyIn: async (sourceUri, path) => {
+    if (failing.copyIn) throw new Error('copy failed');
+    files.set(path, sourceUri);
+  },
+  remove: async (path) => {
+    if (failing.remove) throw new Error('remove failed');
+    files.delete(path);
+  },
+  list: async (dir) =>
+    [...files.keys()]
+      .filter((key) => key.startsWith(`${dir}/`))
+      .map((key) => key.slice(dir.length + 1)),
+  uriOf: (path) => `file:///data/files/${path}`,
+  removeUri: async (uri) => {
+    files.delete(uri);
+  },
+};
+
+export const photoFiles = createPhotoFiles(adapter);

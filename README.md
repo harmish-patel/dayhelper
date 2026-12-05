@@ -19,7 +19,7 @@ simulator.
 README's backend-connected app) and the **local** app (everything on the phone in SQLite, no
 accounts; going to Google Play). See [Two apps: flavors and variants](#two-apps-flavors-and-variants).
 The local app's data layer (`localdb/`) lands one domain at a time: first launch (database,
-migrations, "Create your care profile") is in; the tabs follow. See [The local app's data](#the-local-apps-data).
+migrations, "Create your care profile") and the Profile tab (edit, profile photo) are in; the other tabs follow. See [The local app's data](#the-local-apps-data).
 
 
 ## What's here
@@ -91,8 +91,17 @@ opened through `expo-sqlite` (`localdb/expoSqlite.ts`, the only file importing i
 - **Tests** use `better-sqlite3` behind the same `LocalDb` interface (`jest.local.config.js` maps
   `expoSqlite` to `localdb/testing/nodeSqlite.ts`; it is a dev dependency and never imported by the
   app, so it is not in the device bundle). `npm run test:local`.
-- **The dev client needs a rebuild** after `expo-sqlite`, `expo-file-system`, `expo-sharing` or
-  `expo-crypto` is added: `npm run android:local`.
+- **The profile photo** is a file in the app's files directory (`profile/photo-<uuid>.jpg`), named
+  by `patient.photo_file`. `localdb/photoFiles.ts` owns the files over an adapter (`expoFiles.ts` on
+  the phone, `testing/nodeFiles.ts` in Jest). `savePatientProfile` stores the new file, commits the
+  row in one transaction, then deletes the old file (a failed commit deletes the new one); an
+  orphan sweep runs once per launch, only after the patient was read without error. The picker
+  (`expo-image-picker`, library through Android's system photo picker and camera) and
+  `expo-image-manipulator` (512 px JPEG) are imported only from `*.local.*` files; the plugin and
+  `android.blockedPermissions` are set for the local flavor in `app.config.js` (no
+  `READ_MEDIA_IMAGES`; the connected app blocks `CAMERA`).
+- **The dev client needs a rebuild** after `expo-sqlite`, `expo-file-system`, `expo-sharing`,
+  `expo-crypto`, `expo-image-picker` or `expo-image-manipulator` is added: `npm run android:local`.
 
 **Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev client opens
 `<scheme>://expo-development-client/?url=…` links on it, so a link meant for one dev client never

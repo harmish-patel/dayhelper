@@ -13,10 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart, type yAxisSides } from 'react-native-gifted-charts';
 
-import { useSession } from '../session/SessionContext';
+import { useCanLoadProfile } from './hooks/useCanLoadProfile';
 import { useProfile } from './hooks/useProfile';
 import { getInitials } from './initials';
-import { colors, fonts, labelText } from '../../shared/ui';
+import { AvatarBadge, colors, fonts, labelText } from '../../shared/ui';
 import type { ProfileScreenQuery } from '../../gql/graphql';
 import {
   calculateAge,
@@ -95,9 +95,12 @@ function drawProfileCard(
   return (
     <View style={styles.card}>
       <View style={styles.identityRow}>
-        <View style={styles.avatarLarge}>
-          <Text style={styles.avatarInitials}>{initials}</Text>
-        </View>
+        <AvatarBadge
+          initials={initials}
+          uri={patient.avatarUrl}
+          style={styles.avatarLarge}
+          textStyle={styles.avatarInitials}
+        />
         <View style={styles.identityText}>
           <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
             {patient.name}
@@ -557,8 +560,8 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
 }
 
 export default function ProfileScreen() {
-  const { patientId } = useSession();
-  const { data, loading, error, refetch } = useProfile(!patientId);
+  const canLoad = useCanLoadProfile();
+  const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
   // `sheetKey` changes on every open, so the sheet starts from the newest entry each time.
@@ -579,7 +582,7 @@ export default function ProfileScreen() {
 
   const initials = getInitials(data?.patient?.name ?? '');
 
-  if (loading || !patientId) {
+  if (loading || !canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading profile…" />
