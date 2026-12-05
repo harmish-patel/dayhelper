@@ -31,15 +31,15 @@ export function setAuthExpiredHandler(handler: (() => void) | null): void {
 // 127.0.0.1, not `localhost` — RN's native fetch fails to resolve `localhost` on the iOS
 // Simulator even though Safari/`curl` reach it fine. The Android emulator is different: its
 // 127.0.0.1 is the emulator itself, and the host machine is reachable at the 10.0.2.2 alias.
-// Used by the dev flavor, which has no gatewayURL of its own in app.config.js.
+// Used by the dev variant, which has no gatewayURL of its own in app.config.js.
 const DEFAULT_GRAPHQL_URL =
   Platform.OS === 'android'
     ? 'http://10.0.2.2:4000/graphql'
     : 'http://127.0.0.1:4000/graphql';
 
-// Which backend: the build flavor decides (APP_VARIANT in app.config.js sets `extra.gatewayURL`
+// Which backend: the build variant decides (APP_VARIANT in app.config.js sets `extra.gatewayURL`
 // for preview and production). In a dev-client session (`__DEV__`), EXPO_PUBLIC_GRAPHQL_URL
-// from the shell or .env wins over the flavor, e.g. a physical device on the same wifi. Release
+// from the shell or .env wins over the variant, e.g. a physical device on the same wifi. Release
 // builds ignore it, so a stray .env can never point a preview or production build elsewhere.
 const extraGatewayURL: unknown = Constants.expoConfig?.extra?.gatewayURL;
 const FLAVOR_GRAPHQL_URL =

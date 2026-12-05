@@ -1,7 +1,20 @@
+// The connected flavor (the default). `moduleSuffixes` makes `./App` resolve to App.connected.tsx,
+// as Metro does (metro.config.js); tsconfig.local.json checks the local flavor the same way.
+// `npm run typecheck` runs both.
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": ["jest"]
-  }
+    "types": ["jest"],
+    "moduleSuffixes": [".connected", ""]
+  },
+  "exclude": [
+    "node_modules",
+    "android",
+    "ios",
+    "babel.config.js",
+    "metro.config.js",
+    "jest.config.js",
+    "**/*.local.*"
+  ]
 }

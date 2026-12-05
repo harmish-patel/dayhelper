@@ -207,7 +207,7 @@ env:
     when:
       visible: '(?i).*development servers.*'
     commands:
-      - openLink: 'exp+alsli-lite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
+      - openLink: 'alslilite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
 - extendedWaitUntil:
     visible: 'ALSLI'
     timeout: 60000

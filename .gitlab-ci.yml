@@ -25,12 +25,15 @@ test:
         git diff gql/
         exit 1
       fi
+    - npm run check:flavors
     - npm run format:check
+    # Both flavors (tsconfig.json and tsconfig.local.json).
     - npm run typecheck
     # Only UTC here. The date-sensitive tests also run in America/Chicago and Pacific/Auckland (#35),
     # but in the pre-push hook (.githooks/pre-push), not in CI: they were about 3 of the 8 minutes
     # of every main pipeline.
     - echo "TZ=UTC" && TZ=UTC npm test
+    - TZ=UTC npm run test:local
 
 # Shared by the EAS build jobs below. Each one is manual (a button in the pipeline) because the
 # free Expo plan allows only ~15 Android builds a month, and only on the default branch: EXPO_TOKEN

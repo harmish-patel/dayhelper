@@ -6,8 +6,10 @@
 // Which ones can was measured on 2026-12-02 by breaking shared/utils/date.ts on purpose (parsing
 // date-only values as UTC, and building "YYYY-MM-DD" from toISOString) and running the suite in
 // both zones: the files below passed every time, so they are left out. Anything not listed,
-// including every new test file, runs in all three zones.
-const base = require('./package.json').jest;
+// including every new test file, runs in all three zones. Local-flavor tests (`*.local.test.*`)
+// are not in this config: the pre-push hook runs all of them in both zones with
+// jest.local.config.js (`npm run test:tz:local`).
+const base = require('./jest.config');
 
 const NOT_DATE_SENSITIVE = [
   'features/alsfrs/assessmentTrend.test.ts',

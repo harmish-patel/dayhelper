@@ -7,19 +7,66 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "APP_VARIANT": "dev" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "APP_FLAVOR": "connected",
+        "APP_VARIANT": "dev"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
       "distribution": "internal",
       "autoIncrement": true,
-      "env": { "APP_VARIANT": "preview" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "APP_FLAVOR": "connected",
+        "APP_VARIANT": "preview"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "APP_VARIANT": "production" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "APP_FLAVOR": "connected",
+        "APP_VARIANT": "production"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "local-development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "APP_FLAVOR": "local",
+        "APP_VARIANT": "dev"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "local-preview": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "env": {
+        "APP_FLAVOR": "local",
+        "APP_VARIANT": "preview"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "local-production": {
+      "autoIncrement": true,
+      "env": {
+        "APP_FLAVOR": "local",
+        "APP_VARIANT": "production"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     }
   }
 }

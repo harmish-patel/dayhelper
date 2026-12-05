@@ -18,14 +18,15 @@ appId: ${APP_ID}
     timeout: 60000
 
 # Dev client only. The wipe also forgot which Metro server to load, so point it at Metro:
-# 10.0.2.2 is the host machine as seen from the Android emulator, and the scheme (exp+<slug>)
-# comes from the slug in app.config.js. Once the JavaScript has loaded, a fresh dev client shows
+# 10.0.2.2 is the host machine as seen from the Android emulator, and alslilite-mvp is the
+# connected app's own scheme (`scheme` in app.config.js; the local app has another, so Android
+# never asks which app should open the link). Once the JavaScript has loaded, a fresh dev client shows
 # a "developer menu" sheet over the app, which hides the login screen until it is dismissed.
 - runFlow:
     when:
       visible: '(?i).*development servers.*'
     commands:
-      - openLink: 'exp+alsli-lite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
+      - openLink: 'alslilite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
       - extendedWaitUntil:
           visible: 'Continue'
           timeout: 60000
