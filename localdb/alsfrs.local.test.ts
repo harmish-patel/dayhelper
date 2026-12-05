@@ -322,6 +322,22 @@ describe('ALSFRS-R visits and the dev seed', () => {
     expect(pastVisits.length).toBeLessThanOrEqual(1);
   });
 
+  it('reads the day it is given, not the clock', async () => {
+    const db = await emptyDb();
+    await createAppointment(db, {
+      title: 'Neurology follow-up',
+      notes: null,
+      scheduleFrom: TODAY,
+      timeOfDay: '10:00',
+      providerName: 'Dr. Rivera',
+      location: 'Clinic',
+      modality: 'IN_PERSON',
+      repeat: null,
+    });
+    const other = await getAlsfrsVisits(db, '2026-12-06');
+    expect(other.todayVisits).toEqual([]);
+  });
+
   it('criterion 2: the dev seed holds 10 entries, newest 129.5 lbs and oldest 141.5 lbs, one without a weight', async () => {
     const db = await emptyDb();
     await loadDevSeed(db, TODAY);

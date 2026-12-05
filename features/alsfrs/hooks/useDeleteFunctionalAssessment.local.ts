@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 
-import { deleteFunctionalAssessment } from '../../../localdb/alsfrs';
+import {
+  ASSESSMENT_TABLES,
+  deleteFunctionalAssessment,
+} from '../../../localdb/alsfrs';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 
 // Removes one entry. 'failed' covers an entry already gone and the refusal to remove the last
@@ -14,7 +17,7 @@ export function useDeleteFunctionalAssessment() {
       if (!store) return 'failed';
       setRemoving(true);
       try {
-        const done = await store.write(['functional_assessments'], (db) =>
+        const done = await store.write(ASSESSMENT_TABLES, (db) =>
           deleteFunctionalAssessment(db, id),
         );
         return done ? 'removed' : 'failed';

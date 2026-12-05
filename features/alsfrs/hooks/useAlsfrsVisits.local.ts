@@ -31,7 +31,7 @@ export function useAlsfrsVisits(today: string, skip = false) {
   const { data, loading } = useLiveQuery(
     ['alsfrsVisits', today],
     APPOINTMENT_TABLES,
-    getAlsfrsVisits,
+    (db) => getAlsfrsVisits(db, today),
     { skip },
   );
   // A visit logged today is in both lists: keep it once.

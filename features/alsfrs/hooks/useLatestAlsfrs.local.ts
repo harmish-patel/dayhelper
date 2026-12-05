@@ -1,4 +1,7 @@
-import { getFunctionalAssessments } from '../../../localdb/alsfrs';
+import {
+  ASSESSMENT_TABLES,
+  getFunctionalAssessments,
+} from '../../../localdb/alsfrs';
 import { useLiveQuery } from '../../../localdb/live';
 import type { LatestAlsfrsQuery } from '../../../gql/graphql';
 import type { LatestAssessment } from '../AlsfrsCheckinSheet';
@@ -9,7 +12,7 @@ import type { LatestAssessment } from '../AlsfrsCheckinSheet';
 export function useLatestAlsfrs(skip = false) {
   const { data, loading } = useLiveQuery(
     'latestAlsfrs',
-    ['functional_assessments'],
+    ASSESSMENT_TABLES,
     async (db) => {
       const all = await getFunctionalAssessments(db);
       return all.map(

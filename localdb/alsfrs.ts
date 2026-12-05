@@ -223,11 +223,15 @@ export async function deleteFunctionalAssessment(
 ): Promise<boolean> {
   try {
     return await db.transaction(async (tx) => {
-      const rows = await tx.all<{ id: string }>(
-        'SELECT id FROM functional_assessments',
+      const exists = await tx.get<{ id: string }>(
+        'SELECT id FROM functional_assessments WHERE id = ?',
+        [id],
       );
-      if (!rows.some((row) => row.id === id)) return false;
-      if (!canRemoveFunctionalAssessment(rows.length)) {
+      if (!exists) return false;
+      const counted = await tx.get<{ n: number }>(
+        'SELECT COUNT(*) AS n FROM functional_assessments',
+      );
+      if (!canRemoveFunctionalAssessment(counted?.n ?? 0)) {
         throw new LocalDataError('BAD_USER_INPUT', LAST_ENTRY_MESSAGE);
       }
       await tx.run('DELETE FROM functional_assessments WHERE id = ?', [id]);
@@ -239,13 +243,15 @@ export async function deleteFunctionalAssessment(
 }
 
 // The visits the "CLINIC VISIT" picker draws on (the AlsfrsVisits query): today's and the past
-// ones, read in one transaction so both lists come from one snapshot.
+// ones, read in one transaction so both lists come from one snapshot. `today` is the caller's
+// (the hook's), so its cache key and this read agree.
 export async function getAlsfrsVisits(
   db: LocalDb,
+  today: string = localToday(),
 ): Promise<{ todayVisits: AppointmentVisit[]; pastVisits: PastVisit[] }> {
   try {
     return await db.transaction(async (tx) => ({
-      todayVisits: await appointmentsForDateIn(tx, localToday()),
+      todayVisits: await appointmentsForDateIn(tx, today),
       pastVisits: await getPastAppointmentOccurrences(tx),
     }));
   } catch (error) {

@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 
-import { createFunctionalAssessment } from '../../../localdb/alsfrs';
+import {
+  ASSESSMENT_TABLES,
+  createFunctionalAssessment,
+} from '../../../localdb/alsfrs';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { isDuplicate } from './dataErrors';
 import {
@@ -30,7 +33,7 @@ export function useCreateFunctionalAssessment() {
       }
       setSaving(true);
       try {
-        await store.write(['functional_assessments'], (db) =>
+        await store.write(ASSESSMENT_TABLES, (db) =>
           createFunctionalAssessment(db, input),
         );
         return 'saved';
