@@ -219,9 +219,9 @@ function Form({
     const draft = { feeling, energy, symptoms, note, topicsLine };
     const problem = reflectionDraftError(draft);
     setRefusal(problem);
+    setFailed(false);
     if (problem) return;
     setSaving(true);
-    setFailed(false);
     const saved = await onSave(draft);
     // A saved entry swaps this form for the read view, so only a failure is shown here.
     if (!saved) {
@@ -335,7 +335,10 @@ function Form({
           placeholder="Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team."
           placeholderTextColor={colors.mutedForeground}
           value={note}
-          onChangeText={setNote}
+          onChangeText={(text) => {
+            setNote(text);
+            setRefusal(null);
+          }}
         />
 
         <View>
@@ -351,8 +354,24 @@ function Form({
           />
         </View>
 
-        {refusal && <Text style={styles.errorText}>{refusal}</Text>}
-        {failed && <Text style={styles.errorText}>{JOURNAL_SAVE_ERROR}</Text>}
+        {refusal && (
+          <Text
+            style={styles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {refusal}
+          </Text>
+        )}
+        {failed && (
+          <Text
+            style={styles.errorText}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {JOURNAL_SAVE_ERROR}
+          </Text>
+        )}
 
         <Text style={styles.privateLine}>
           Saved to your private care timeline
