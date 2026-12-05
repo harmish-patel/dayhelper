@@ -340,3 +340,36 @@ describe('Local Profile tab', () => {
     ).toContain(patient?.photoFile);
   });
 });
+
+describe('Local Profile tab, ALSFRS-R empty state (issue #77)', () => {
+  it('criterion 1: from first launch the empty ALSFRS-R card shows, with no chart, score or "Update after visit"', async () => {
+    await seed();
+    await renderScreen();
+
+    expect(await screen.findByText('No scores recorded yet')).toBeOnTheScreen();
+    expect(screen.getByText('ALS Functional Rating Scale')).toBeOnTheScreen();
+    expect(screen.getByText('Add first check-in')).toBeOnTheScreen();
+    expect(screen.queryByText('Update after visit')).toBeNull();
+    expect(screen.queryByText(/current score:/)).toBeNull();
+  });
+
+  it('criterion 2: "Add first check-in" opens the score sheet without Prior hints, and criterion 3: closing leaves the card', async () => {
+    await seed();
+    await renderScreen();
+
+    await fireEvent.press(await screen.findByText('Add first check-in'));
+    expect(
+      await screen.findByText('Update scores after a visit'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/^Prior:/)).toBeNull();
+    expect(screen.queryByText(/^Prev \d+\/12$/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('Cancel'));
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Update scores after a visit'),
+      ).not.toBeVisible(),
+    );
+    expect(screen.getByText('No scores recorded yet')).toBeOnTheScreen();
+  });
+});
