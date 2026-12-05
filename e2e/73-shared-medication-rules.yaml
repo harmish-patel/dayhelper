@@ -1,0 +1,26 @@
+# Story alsli-lite-docs#73: which medications a day lists, in what order and active today now come
+# from @alsli-lite/shared. Smoke part only: sign in, see today's medications and 0/7 doses in the
+# Journal, open the Medications tab and see the list.
+#
+# Run it right after ./reseed.sh (nothing ticked today, 7 doses a day):
+#   maestro test e2e/73-shared-medication-rules.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: '0/7 taken'
+- assertVisible: 'Baclofen'
+- tapOn: '.*, Medications'
+- extendedWaitUntil:
+    visible: '0/7 logged today'
+    timeout: 10000
+- assertVisible: 'Riluzole'
