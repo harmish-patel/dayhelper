@@ -1,14 +1,14 @@
 import { useCallback } from 'react';
 import { Share } from 'react-native';
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 
-import { dumpDatabase } from '../../../localdb/dump';
+import { localToday, nowIso } from '../../../localdb/clock';
+import { exportFiles } from '../../../localdb/expoFiles';
+import { shareFile } from '../../../localdb/expoShare';
+import { shareExport } from '../../../localdb/shareExport';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { LATEST_VERSION } from '../../../localdb/migrations';
 import { reportError } from '../../../shared/utils/reportError';
-import { toISODateString } from '../../../shared/utils/date';
 
 export type SaveCopyResult = 'saved' | 'failed';
 
@@ -20,19 +20,16 @@ export function useDataRecovery() {
   const saveCopy = useCallback(async (): Promise<SaveCopyResult> => {
     if (!db) return 'failed';
     try {
-      const dump = await dumpDatabase(db);
-      const file = new File(
-        Paths.cache,
-        `alsli-lite-${toISODateString(new Date())}.alsli.json`,
-      );
-      if (file.exists) file.delete();
-      file.create();
-      file.write(JSON.stringify(dump, null, 2));
-      if (!(await Sharing.isAvailableAsync())) return 'failed';
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/json',
-        dialogTitle: 'Save a copy of my data',
+      // No store here (the data may not be open for use), so the read is the bare connection.
+      const result = await shareExport((fn) => fn(db), {
+        files: exportFiles,
+        share: shareFile,
+        title: 'Save a copy of my data',
+        appVersion: Constants.expoConfig?.version ?? 'unknown',
+        now: nowIso,
+        today: localToday,
       });
+      if (result === 'unavailable') return 'failed';
       return 'saved';
     } catch (error) {
       reportError(error, 'save a copy of the data');

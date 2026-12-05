@@ -48,6 +48,7 @@ import {
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
+import YourDataRow from './YourDataRow';
 import PatientProfileSheet, { RELATION_LABELS } from './PatientProfileSheet';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
@@ -695,6 +696,7 @@ export default function ProfileScreen() {
             (entry) => openAdjust(entry.id),
           )}
         {drawContactCard(patient, openEdit)}
+        <YourDataRow />
       </ScrollView>
       <PatientProfileSheet
         key={`edit-${editKey}`}

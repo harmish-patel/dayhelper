@@ -30,6 +30,18 @@ function wrap(native: SQLite.SQLiteDatabase): LocalDb {
         throw error;
       }
     },
+    readTransaction: async <T>(fn: (tx: LocalDb) => Promise<T>) => {
+      await native.execAsync('BEGIN');
+      try {
+        return await fn(db);
+      } finally {
+        try {
+          await native.execAsync('ROLLBACK');
+        } catch {
+          // Nothing open to end (the failure was the BEGIN itself).
+        }
+      }
+    },
     snapshot: async (fileName) => {
       const copy = new File(directoryUri(), fileName);
       if (copy.exists) copy.delete();

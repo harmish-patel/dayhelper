@@ -1,0 +1,364 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+import { exportFiles, photoFiles } from './expoFiles';
+import { openDatabase } from './expoSqlite';
+import { buildExport, serializeExport, EXPORT_FORMAT } from './exportData';
+import { loadDevSeed } from './devSeed';
+import { migrate, readUserVersion } from './migrate';
+import { LATEST_VERSION, MIGRATIONS } from './migrations';
+import { createPatientProfile } from './profile';
+import { shareExport } from './shareExport';
+import { createStore } from './store';
+import type { LocalDb } from './sqlite';
+import {
+  resetLocalDataForTests,
+  restoreLocalClock,
+} from './testing/localDbTestUtils';
+import { cacheFileUris, cacheText, putCachedFile } from './testing/nodeFiles';
+import { testDatabase } from './testing/nodeSqlite';
+
+// Issue #84: the export's data layer, run on a Node database.
+
+const TODAY = '2026-12-05';
+const META = { appVersion: '1.0.0', now: '2026-12-05T12:00:00.000Z' };
+const ALL_TABLES = [
+  'appointment_occurrences',
+  'appointments',
+  'care_routine_occurrences',
+  'care_routines',
+  'functional_assessments',
+  'journal_entries',
+  'medication_day_notes',
+  'medication_doses',
+  'medication_schedule_times',
+  'medications',
+  'patient',
+];
+
+async function freshDb(name = 'export.db'): Promise<LocalDb> {
+  resetLocalDataForTests();
+  const db = await openDatabase(name);
+  await migrate(db);
+  return db;
+}
+
+function deps(
+  share: (uri: string, name: string, title: string) => Promise<boolean>,
+) {
+  return {
+    files: exportFiles,
+    share,
+    title: 'Export my data',
+    appVersion: '1.0.0',
+    now: () => META.now,
+    today: () => TODAY,
+  };
+}
+
+afterAll(restoreLocalClock);
+
+describe('the export (issue #84)', () => {
+  it('criterion 3: after the dev seed, the file names the format, versions and date and holds every kind of record', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(file).toMatchObject({
+      format: EXPORT_FORMAT,
+      formatVersion: 1,
+      schemaVersion: LATEST_VERSION,
+      appVersion: '1.0.0',
+      exportedAt: META.now,
+    });
+    expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
+    for (const table of ALL_TABLES) {
+      expect(file.tables[table]!.length).toBeGreaterThan(0);
+    }
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(JSON.parse(serializeExport(file))).toEqual(file);
+  });
+
+  it('criterion 3: a profile photo is in the file as base64, named as the profile row names it', async () => {
+    const db = await freshDb();
+    putCachedFile('cache://picked.jpg');
+    await createPatientProfile(
+      db,
+      photoFiles,
+      { name: 'Margaret Chen' },
+      'cache://picked.jpg',
+    );
+    const row = (await db.get<{ photo_file: string }>(
+      'SELECT photo_file FROM patient',
+    ))!;
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(file.photo).toEqual({
+      fileName: row.photo_file,
+      mimeType: 'image/jpeg',
+      base64: Buffer.from('cache://picked.jpg').toString('base64'),
+    });
+  });
+
+  it('criterion 4: a profile only exports every table, the others empty, and no photo', async () => {
+    const db = await freshDb();
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
+    for (const table of ALL_TABLES.filter((t) => t !== 'patient')) {
+      expect(file.tables[table]).toEqual([]);
+    }
+    expect(file.tables.patient).toHaveLength(1);
+    expect(file.photo).toBeNull();
+  });
+
+  it('criterion 5: the cache file exists while the share sheet is open and is gone after it was sent, closed or failed', async () => {
+    const db = await freshDb();
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const read = <T>(fn: (d: LocalDb) => Promise<T>) => fn(db);
+    let seen: string[] = [];
+    const name = `file:///cache/alsli-lite-${TODAY}.alsli.json`;
+
+    // Sent.
+    expect(
+      await shareExport(
+        read,
+        deps(async () => {
+          seen = cacheFileUris();
+          return true;
+        }),
+      ),
+    ).toBe('shared');
+    expect(seen).toEqual([name]);
+    expect(cacheFileUris()).toEqual([]);
+
+    // The sheet closed without sending is the same call returning.
+    await shareExport(
+      read,
+      deps(async () => true),
+    );
+    expect(cacheFileUris()).toEqual([]);
+
+    // Sharing unavailable.
+    expect(
+      await shareExport(
+        read,
+        deps(async () => false),
+      ),
+    ).toBe('unavailable');
+    expect(cacheFileUris()).toEqual([]);
+
+    // The sheet throws.
+    await expect(
+      shareExport(
+        read,
+        deps(async () => {
+          throw new Error('no app');
+        }),
+      ),
+    ).rejects.toThrow('no app');
+    expect(cacheFileUris()).toEqual([]);
+  });
+
+  it('criterion 3: the file handed to the share sheet is named alsli-lite-<today>.alsli.json and holds the export text', async () => {
+    const db = await freshDb();
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    let shared: { name: string; text?: string } | null = null;
+
+    await shareExport(
+      (fn) => fn(db),
+      deps(async (uri, name) => {
+        shared = { name, text: cacheText(uri) };
+        return true;
+      }),
+    );
+
+    expect(shared!.name).toBe('alsli-lite-2026-12-05.alsli.json');
+    expect(JSON.parse(shared!.text!).format).toBe(EXPORT_FORMAT);
+  });
+
+  it('MR point 1: the share sheet does not hold the store queue, so reads and writes go on while it is open', async () => {
+    const db = await freshDb();
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const store = createStore(db);
+    let close: () => void = () => {};
+    let open: () => void = () => {};
+    const opened = new Promise<void>((r) => (open = r));
+
+    const running = shareExport(
+      (fn) => store.read(fn),
+      deps(
+        () =>
+          new Promise<boolean>((resolve) => {
+            close = () => resolve(true);
+            open();
+          }),
+      ),
+    );
+    await opened;
+
+    const row = await store.read((d) => d.get('SELECT name FROM patient'));
+    expect(row).toEqual({ name: 'Margaret Chen' });
+    close();
+    expect(await running).toBe('shared');
+  });
+
+  it('criterion 7: the same data exported twice gives the same text except the export time', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    const first = serializeExport(
+      await buildExport(db, exportFiles, {
+        ...META,
+        now: '2026-12-05T12:00:00.000Z',
+      }),
+    );
+    const second = serializeExport(
+      await buildExport(db, exportFiles, {
+        ...META,
+        now: '2026-12-05T12:00:09.000Z',
+      }),
+    );
+
+    expect(first).not.toBe(second);
+    expect(first.replace(/"exportedAt": "[^"]*"/, '')).toBe(
+      second.replace(/"exportedAt": "[^"]*"/, ''),
+    );
+  });
+
+  it('criterion 8: a file still at version 1, in an app whose latest is 2, exports through the same code and names version 1', async () => {
+    resetLocalDataForTests();
+    const db = await openDatabase('old.db');
+    await migrate(db, MIGRATIONS);
+    await db.exec(
+      readFileSync(join(__dirname, 'migrations', 'fixtures', 'v1.sql'), 'utf8'),
+    );
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(file.schemaVersion).toBe(1);
+    expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(file.tables.medication_schedule_times).toHaveLength(2);
+    // The fixture names a photo that is not on this phone: no photo, no error.
+    expect(file.photo).toBeNull();
+    // Exporting did not migrate it.
+    expect(await readUserVersion(db)).toBe(1);
+  });
+
+  it('criterion 8: a file saved by a newer version exports, names its own version and its bytes do not change', async () => {
+    const db = await freshDb('newer.db');
+    await db.exec(
+      `PRAGMA user_version = ${LATEST_VERSION + 1}; CREATE TABLE later (x TEXT); INSERT INTO later VALUES ('from the future');`,
+    );
+    const before = testDatabase('newer.db')!.serialize();
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(file.schemaVersion).toBe(LATEST_VERSION + 1);
+    expect(file.tables.later).toEqual([{ x: 'from the future' }]);
+    expect(testDatabase('newer.db')!.serialize().equals(before)).toBe(true);
+  });
+
+  it('the export reads in a deferred transaction: it works where BEGIN IMMEDIATE (a write lock) would fail', async () => {
+    const db = await freshDb('readonly.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const readOnly: LocalDb = {
+      ...db,
+      transaction: async () => {
+        throw new Error('SQLITE_READONLY');
+      },
+      readTransaction: (fn) => db.readTransaction(() => fn(readOnly)),
+    };
+
+    const file = await buildExport(readOnly, exportFiles, META);
+
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+  });
+
+  it('one table that cannot be read is listed as unreadable and the others still export', async () => {
+    const db = await freshDb('damaged.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const damaged: LocalDb = {
+      ...db,
+      readTransaction: (fn) => db.readTransaction(() => fn(damaged)),
+      all: async (sql, params) => {
+        if (/"journal_entries"|journal_entries\)/.test(sql)) {
+          throw new Error('database disk image is malformed');
+        }
+        return db.all(sql, params);
+      },
+    };
+
+    const file = await buildExport(damaged, exportFiles, META);
+
+    expect(file.unreadableTables).toEqual(['journal_entries']);
+    expect(file.tables.journal_entries).toBeUndefined();
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(JSON.parse(serializeExport(file)).unreadableTables).toEqual([
+      'journal_entries',
+    ]);
+  });
+
+  it('a clean export carries no unreadableTables key', async () => {
+    const db = await freshDb('clean.db');
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(serializeExport(file)).not.toContain('unreadableTables');
+  });
+
+  it('the share chooser gets the heading the caller passed, apart from the file name', async () => {
+    const db = await freshDb('title.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    let seen: { name: string; title: string } | null = null;
+
+    await shareExport((fn) => fn(db), {
+      ...deps(async (_uri, name, title) => {
+        seen = { name, title };
+        return true;
+      }),
+      title: 'Save a copy of my data',
+    });
+
+    expect(seen).toEqual({
+      name: 'alsli-lite-2026-12-05.alsli.json',
+      title: 'Save a copy of my data',
+    });
+  });
+
+  it('a cache write that throws leaves no file and the error reaches the caller', async () => {
+    const db = await freshDb('diskfull.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const writeCache = jest
+      .spyOn(exportFiles, 'writeCache')
+      .mockRejectedValueOnce(new Error('disk full'));
+    const share = jest.fn(async () => true);
+
+    await expect(shareExport((fn) => fn(db), deps(share))).rejects.toThrow(
+      'disk full',
+    );
+
+    expect(share).not.toHaveBeenCalled();
+    expect(cacheFileUris()).toEqual([]);
+    writeCache.mockRestore();
+  });
+
+  it('a table without a rowid is read in primary key order instead of failing', async () => {
+    const db = await freshDb('norowid.db');
+    await db.exec(
+      "CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID; INSERT INTO kv VALUES ('b', '2'), ('a', '1');",
+    );
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(file.tables.kv).toEqual([
+      { k: 'a', v: '1' },
+      { k: 'b', v: '2' },
+    ]);
+  });
+});

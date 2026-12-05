@@ -2,6 +2,7 @@
 // importing expo-file-system for photos. Jest maps this module to testing/nodeFiles.ts.
 import { Directory, File, Paths } from 'expo-file-system';
 
+import type { ExportFiles } from './exportData';
 import { createPhotoFiles, type FileAdapter } from './photoFiles';
 
 // Under the documents directory (`files/` on Android), which backup covers; the cache does not.
@@ -40,3 +41,33 @@ const adapter: FileAdapter = {
 };
 
 export const photoFiles = createPhotoFiles(adapter);
+
+// What the export needs: the profile photo's bytes (documents directory) and a throwaway copy of
+// the export file in the cache (never backed up, deleted after the share sheet).
+export const exportFiles: ExportFiles = {
+  readBase64: async (path) => {
+    const file = new File(Paths.document, ...path.split('/'));
+    return file.exists ? await file.base64() : null;
+  },
+  writeCache: async (name, text) => {
+    const file = new File(Paths.cache, name);
+    if (file.exists) file.delete();
+    try {
+      file.create();
+      file.write(text);
+    } catch (error) {
+      // A partial file (disk full) must not stay behind in the cache.
+      try {
+        if (file.exists) file.delete();
+      } catch {
+        // Nothing more to do.
+      }
+      throw error;
+    }
+    return file.uri;
+  },
+  removeUri: async (uri) => {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  },
+};
