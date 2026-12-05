@@ -117,6 +117,19 @@ function failingOn(db: LocalDb, pattern: RegExp): LocalDb {
   return { ...db, transaction: (fn) => db.transaction((tx) => fn(wrap(tx))) };
 }
 
+// Fails the read-back of a saved medication's times (the last statement of a save).
+function failingReadBack(db: LocalDb): LocalDb {
+  const wrap = (tx: LocalDb): LocalDb => ({
+    ...tx,
+    all: async (sql, params) => {
+      if (/SELECT time_of_day FROM medication_schedule_times/.test(sql))
+        throw new Error('read failed');
+      return tx.all(sql, params);
+    },
+  });
+  return { ...db, transaction: (fn) => db.transaction((tx) => fn(wrap(tx))) };
+}
+
 afterAll(restoreLocalClock);
 
 describe('reading the day (the dev seed)', () => {
@@ -500,6 +513,39 @@ describe('editing a medication (the dev seed)', () => {
       createMedication(failingOn(db, /INSERT INTO medication_doses/), input()),
     ).rejects.toBeInstanceOf(LocalDataError);
     expect(await everything(db)).toEqual(before);
+  });
+});
+
+describe('a save whose read-back fails', () => {
+  it('criterion 9: stores nothing, so a retry cannot store the medication twice', async () => {
+    const db = await seededDb();
+    const id = await idOf(db, 'Baclofen');
+    const stored = (await getMedications(db, TODAY)).find((m) => m.id === id)!;
+    const before = await everything(db);
+
+    await expect(
+      createMedication(failingReadBack(db), input()),
+    ).rejects.toBeInstanceOf(LocalDataError);
+    expect(await everything(db)).toEqual(before);
+
+    await expect(
+      updateMedication(
+        failingReadBack(db),
+        id,
+        input({
+          name: 'Baclofen',
+          scheduleTimes: ['06:00', '12:00'],
+          startDate: stored.startDate,
+        }),
+      ),
+    ).rejects.toBeInstanceOf(LocalDataError);
+    expect(await everything(db)).toEqual(before);
+
+    const saved = await createMedication(db, input());
+    expect(
+      (await getMedications(db, TODAY)).filter((m) => m.name === 'Gabapentin'),
+    ).toHaveLength(1);
+    expect(saved.name).toBe('Gabapentin');
   });
 });
 

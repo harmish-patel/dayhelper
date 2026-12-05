@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { MedicationInput } from '../../../gql/graphql';
+import { localToday } from '../../../localdb/clock';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import {
   previewMedicationChange,
@@ -41,7 +42,9 @@ export function usePreviewMedicationChange(
   const current = settled !== null && JSON.stringify(settled) === key;
   // Only the settled input that is also the current one is asked: a stale one (typing, or the
   // sheet just stopped skipping) would be answered for something the form no longer holds.
-  const ask = current && !skip ? `${id ?? ''}|${key}` : null;
+  // The local date is part of the key (as `today` is in the connected twin's variables), so a
+  // re-render after midnight asks again.
+  const ask = current && !skip ? `${localToday()}|${id ?? ''}|${key}` : null;
   const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {

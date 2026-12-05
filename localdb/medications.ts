@@ -248,7 +248,7 @@ async function topUpDoses(tx: LocalDb, through: string): Promise<void> {
   }
 }
 
-// Rows per INSERT: nine columns each, well under SQLite's variable limit.
+// Rows per INSERT: eight columns each, well under SQLite's variable limit.
 const INSERT_CHUNK = 50;
 
 async function insertDoses(
@@ -499,7 +499,9 @@ export async function createMedication(
     // Before any database access, so a refused add reads and writes nothing.
     const { template, plan } = planSave(today, input, null);
     const id = newId();
-    await db.transaction(async (tx) => {
+    // The read-back is inside the transaction: if it fails nothing is committed, so a retry cannot
+    // store the medication twice (a committed save must never surface as an error).
+    return await db.transaction(async (tx) => {
       const now = nowIso();
       await tx.run(
         `INSERT INTO medications
@@ -523,8 +525,8 @@ export async function createMedication(
       );
       await replaceScheduleTimes(tx, id, template.scheduleTimes);
       await insertDoses(tx, id, plan.insert, false);
+      return await readMedication(tx, id);
     });
-    return await readMedication(db, id);
   } catch (error) {
     throw toLocalDataError(error);
   }
@@ -544,7 +546,7 @@ export async function updateMedication(
     // blank name is BAD_USER_INPUT, not NOT_FOUND).
     assertPlausibleToday(today, currentDate());
     assertMedicationLabels(input as MedicationSaveInput);
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const { stored, rows } = await loadForEdit(tx, id, today);
       const { template, plan } = planSave(today, input, {
         medication: stored,
@@ -575,8 +577,8 @@ export async function updateMedication(
         plan.delete.map((dose) => dose.id),
       );
       await insertDoses(tx, id, plan.insert, false);
+      return await readMedication(tx, id);
     });
-    return await readMedication(db, id);
   } catch (error) {
     throw toLocalDataError(error);
   }

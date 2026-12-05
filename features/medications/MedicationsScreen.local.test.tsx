@@ -9,6 +9,8 @@ import type { ReactNode } from 'react';
 import Toast from 'react-native-toast-message';
 
 import type { MedicationInput } from '../../gql/graphql';
+import * as medicationsData from '../../localdb/medications';
+import { setNowForTests } from '../../localdb/clock';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
 import { photoFiles } from '../../localdb/expoFiles';
@@ -314,6 +316,24 @@ describe('Local medication hooks', () => {
       { timeOfDay: '20:00', dosage: '300 mg', taken: false, change: 'ADDED' },
     ]);
     expect(result.current.pending).toBe(false);
+  });
+
+  it('criterion 5: a re-render after midnight asks the preview again (the local date is part of the question)', async () => {
+    await openDb();
+    const spy = jest.spyOn(medicationsData, 'previewMedicationChange');
+    const input = form();
+    const { result, rerender } = await renderHook(
+      () => usePreviewMedicationChange(input),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.preview).toBeDefined());
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    setNowForTests(() => new Date(2026, 11, 6, 0, 5, 0));
+    await rerender({});
+
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    spy.mockRestore();
   });
 
   it('a day note saves, clears and reports a refusal', async () => {
