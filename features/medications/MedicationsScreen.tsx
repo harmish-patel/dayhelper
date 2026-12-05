@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationsTab_ListQuery } from '../../gql/graphql';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
-import { useSession } from '../session/SessionContext';
+import { useCanLoadMedications } from './hooks/useCanLoadMedications';
 import { useJournalRequests } from '../journal/journalStore';
 import type { TabName } from '../../shared/store/prefStore';
 import {
@@ -169,7 +169,7 @@ function JournalBanner({
 }
 
 export default function MedicationsScreen() {
-  const { patientId } = useSession();
+  const canLoad = useCanLoadMedications();
   const navigation =
     useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   const showJournalToday = useJournalRequests((s) => s.showToday);
@@ -177,11 +177,11 @@ export default function MedicationsScreen() {
   const today = toISODateString(new Date());
   const { medications, loading, error, refetch } = useMedications(
     today,
-    !patientId,
+    !canLoad,
   );
   const { counts, refetch: refetchDoses } = useMedicationsForDay(
     today,
-    !patientId,
+    !canLoad,
   );
   const [refreshing, setRefreshing] = useState(false);
   // `key` changes on every open so the sheet's form starts fresh; `open` is false while the sheet
@@ -214,7 +214,7 @@ export default function MedicationsScreen() {
     navigation.navigate('Journal');
   }
 
-  if (loading || !patientId) {
+  if (loading || !canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading medications…" />

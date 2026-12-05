@@ -7,7 +7,7 @@ import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/d
 import {
   MEDICATION_NOTE_REFUSED_ERROR,
   MEDICATION_NOTE_SAVE_ERROR,
-} from '../medications/hooks/useSetMedicationNote';
+} from '../medications/hooks/medicationHookTypes';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
 
 // What differs between the notes this editor serves; the defaults are the medication note's.

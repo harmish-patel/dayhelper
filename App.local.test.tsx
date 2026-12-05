@@ -116,11 +116,11 @@ describe('local App', () => {
     expect(screen.queryByText('Log out?')).toBeNull();
   });
 
-  it('criterion 2: Profile shows the name in the profile card, the other tabs a plain note', async () => {
+  it('criterion 2: Profile shows the name in the profile card, Medications its own empty state, the other tabs a plain note', async () => {
     await renderWithProfile();
     expect(screen.getAllByText('David Morales').length).toBeGreaterThan(0);
 
-    for (const tab of ['Journal', 'Medications', 'Tasks', 'Appointments']) {
+    for (const tab of ['Journal', 'Tasks', 'Appointments']) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
       expect(
         await screen.findByText('Coming to this app soon'),
@@ -128,6 +128,12 @@ describe('local App', () => {
       expect(screen.queryByText(/something went wrong|try again/i)).toBeNull();
       expect(screen.queryByText('Loading…')).toBeNull();
     }
+
+    // Medications has its own data now: with none added it shows its empty state.
+    await fireEvent.press(screen.getByLabelText(/, Medications$/));
+    expect(
+      await screen.findByText('No active prescriptions added yet'),
+    ).toBeOnTheScreen();
   });
 
   it('criterion 3: going to Journal and back shows the name at once, with no spinner', async () => {
