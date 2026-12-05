@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
 import { CREATE_FUNCTIONAL_ASSESSMENT_MUTATION } from './alsfrsOperations';
+import { isDuplicate } from './dataErrors';
 import {
-  isDuplicate,
   toAssessmentInput,
   type NewAssessment,
   type SaveAssessmentResult,

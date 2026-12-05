@@ -1,4 +1,3 @@
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH,
@@ -31,15 +30,4 @@ export function toAssessmentInput(entry: NewAssessment) {
       .trim()
       .slice(0, FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH),
   });
-}
-
-export function isDuplicate(error: unknown): boolean {
-  return (
-    CombinedGraphQLErrors.is(error) &&
-    error.errors.some(
-      (e) =>
-        (e.extensions as { code?: string } | undefined)?.code ===
-        'DUPLICATE_ASSESSMENT',
-    )
-  );
 }
