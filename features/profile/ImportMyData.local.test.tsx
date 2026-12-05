@@ -1,0 +1,250 @@
+import { Alert, Text } from 'react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
+
+import { photoFiles } from '../../localdb/expoFiles';
+import * as databases from '../../localdb/expoSqlite';
+import { openDatabase } from '../../localdb/expoSqlite';
+import { buildExport, serializeExport } from '../../localdb/exportData';
+import { devSeedDummy } from '../../localdb/importTestHelpers';
+import { useLiveQuery } from '../../localdb/live';
+import { migrate } from '../../localdb/migrate';
+import { createPatientProfile } from '../../localdb/profile';
+import { DATABASE_FILE } from '../../localdb/sqlite';
+import {
+  LocalDbHarness,
+  resetLocalDataForTests,
+  restoreLocalClock,
+} from '../../localdb/testing/localDbTestUtils';
+import {
+  failFileOperations,
+  profileFileNames,
+  putProfileFile,
+  setPickedImportFile,
+} from '../../localdb/testing/nodeFiles';
+import ProfileScreen from './ProfileScreen';
+
+jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(),
+  shareAsync: jest.fn(),
+}));
+
+// Issue #85: "Import from a file" on the Your data sheet, over the real provider, the real hooks
+// and Node databases.
+
+async function exportOfDemoPhone(): Promise<string> {
+  resetLocalDataForTests();
+  const db = await openDatabase('source.db');
+  await migrate(db);
+  await devSeedDummy(db);
+  const file = await buildExport(
+    db,
+    { readBase64: async () => null },
+    {
+      appVersion: '1.0.0',
+      now: '2026-12-05T12:00:00.000Z',
+    },
+  );
+  await databases.deleteDatabase('source.db');
+  return serializeExport(file);
+}
+
+// The phone the file is imported onto: another person, with a photo.
+async function renderOtherPhone(extra?: React.ReactNode) {
+  const db = await openDatabase(DATABASE_FILE);
+  await migrate(db);
+  await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
+  putProfileFile('photo-old.jpg');
+  await db.run("UPDATE patient SET photo_file = 'photo-old.jpg'");
+  await render(
+    <LocalDbHarness>
+      <ProfileScreen />
+      {extra}
+    </LocalDbHarness>,
+  );
+  await screen.findByText('Someone Else');
+}
+
+// Mounted next to the screen: a live read of a tab's data (criterion 8).
+function MedicationsProbe() {
+  const { data } = useLiveQuery('probe', ['medications'], (db) =>
+    db.get<{ n: number }>('SELECT count(*) AS n FROM medications'),
+  );
+  return <Text>{`medications: ${data?.n ?? '?'}`}</Text>;
+}
+
+const openImportConfirm = async () => {
+  await fireEvent.press(screen.getByRole('button', { name: 'Your data' }));
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Import from a file' }),
+  );
+};
+
+let alert: jest.SpyInstance;
+beforeEach(async () => {
+  resetLocalDataForTests();
+  alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  (Sharing.isAvailableAsync as jest.Mock).mockReset().mockResolvedValue(true);
+  (Sharing.shareAsync as jest.Mock).mockReset().mockResolvedValue(undefined);
+});
+afterEach(() => alert.mockRestore());
+afterAll(restoreLocalClock);
+
+describe('Import from a file (issue #85)', () => {
+  it('criterion 1: choosing a good file shows what it holds as counts, "Export my current data first" and "Replace everything on this phone"', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    expect(await screen.findByText('Replace your data?')).toBeOnTheScreen();
+    expect(screen.getByText('ALSFRS-R entries')).toBeOnTheScreen();
+    expect(screen.getByText('10')).toBeOnTheScreen();
+    expect(screen.getByText('Medications')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Export my current data first' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Replace everything on this phone' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        /^1 profile, \d+ medications, [\d,]+ doses, 10 ALSFRS-R entries/,
+      ),
+    ).toBeOnTheScreen();
+    // Nothing replaced yet.
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+  });
+
+  it('criterion 2 and 8: confirming shows the imported profile and the open screens read the new data at once, with the old photo gone', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone(<MedicationsProbe />);
+    expect(await screen.findByText('medications: 0')).toBeOnTheScreen();
+
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+
+    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText('Someone Else')).not.toBeOnTheScreen(),
+    );
+    expect(screen.queryByText('medications: 0')).not.toBeOnTheScreen();
+    expect(screen.getByText(/^medications: [1-9]/)).toBeOnTheScreen();
+    expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen();
+    expect(profileFileNames()).not.toContain('photo-old.jpg');
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+
+  it('criterion 3: cancelling at the confirm step leaves the phone as it was', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone(<MedicationsProbe />);
+
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Cancel' }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+    expect(screen.getByText('medications: 0')).toBeOnTheScreen();
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+
+  it('criterion 3: closing the picker with no file changes nothing', async () => {
+    setPickedImportFile(null);
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('criterion 4: a file that is not an export says "This file can\'t be imported" and nothing is replaced', async () => {
+    setPickedImportFile('just some text');
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'Nothing on this phone was changed.',
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+  });
+
+  it('criterion 4: a file with a bad row names the kind of record and the row', async () => {
+    const text = JSON.parse(await exportOfDemoPhone());
+    text.tables.functional_assessments[2].bulbar = 13;
+    setPickedImportFile(JSON.stringify(text));
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'ALSFRS-R entries, row 3\n\nNothing on this phone was changed.',
+    );
+  });
+
+  it('criterion 5: a file from a newer version says to update the app first', async () => {
+    const text = JSON.parse(await exportOfDemoPhone());
+    text.schemaVersion = 99;
+    setPickedImportFile(JSON.stringify(text));
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert.mock.calls[0][1]).toContain(
+      'This file was made by a newer version of ALSLI-Lite. Update the app first.',
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+  });
+
+  it('criterion 7: when the swap fails the person is told, the old data and photo are still there and the screens still read them', async () => {
+    const file = JSON.parse(await exportOfDemoPhone());
+    file.tables.patient[0].photo_file = 'photo-aaaa.jpg';
+    file.photo = {
+      fileName: 'photo-aaaa.jpg',
+      mimeType: 'image/jpeg',
+      base64: 'cGhvdG8=',
+    };
+    setPickedImportFile(JSON.stringify(file));
+    await renderOtherPhone(<MedicationsProbe />);
+    await openImportConfirm();
+    await screen.findByText('Replace your data?');
+
+    // The new photo cannot be written: the failure comes before anything is swapped.
+    failFileOperations('copyIn');
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Replace everything on this phone' }),
+    );
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        'Could not replace your data',
+        'Nothing on this phone was changed.',
+      ),
+    );
+    expect(await screen.findByText('Someone Else')).toBeOnTheScreen();
+    expect(screen.getByText('medications: 0')).toBeOnTheScreen();
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+});

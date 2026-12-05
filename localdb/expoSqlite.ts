@@ -1,7 +1,7 @@
 // The phone's database: expo-sqlite behind LocalDb. The only file that imports expo-sqlite (lint).
 // Jest maps this module to testing/nodeSqlite.ts (jest.local.config.js).
 import * as SQLite from 'expo-sqlite';
-import { File } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 
 import type { LocalDb, SqlParam } from './sqlite';
 
@@ -85,4 +85,37 @@ export async function moveDatabaseAside(
     if (source.exists)
       source.move(new File(directoryUri(), asideName + suffix));
   }
+}
+
+const SUFFIXES = ['', '-journal', '-wal', '-shm'];
+
+export async function renameDatabase(from: string, to: string): Promise<void> {
+  if (SUFFIXES.some((s) => new File(directoryUri(), to + s).exists)) {
+    throw new Error(`${to} already exists`);
+  }
+  for (const suffix of SUFFIXES) {
+    const source = new File(directoryUri(), from + suffix);
+    if (source.exists) source.move(new File(directoryUri(), to + suffix));
+  }
+}
+
+export async function deleteDatabase(fileName: string): Promise<void> {
+  for (const suffix of SUFFIXES) {
+    const file = new File(directoryUri(), fileName + suffix);
+    if (file.exists) file.delete();
+  }
+}
+
+export async function databaseExists(fileName: string): Promise<boolean> {
+  return new File(directoryUri(), fileName).exists;
+}
+
+export async function listDatabases(): Promise<string[]> {
+  const folder = new Directory(directoryUri());
+  if (!folder.exists) return [];
+  return folder
+    .list()
+    .filter((entry): entry is File => entry instanceof File)
+    .map((file) => file.name)
+    .filter((name) => name.endsWith('.db'));
 }

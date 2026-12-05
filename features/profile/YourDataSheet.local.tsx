@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import {
@@ -10,12 +10,22 @@ import {
   radii,
 } from '../../shared/ui';
 import { useExportMyData } from './hooks/useExportMyData.local';
+import {
+  CANT_IMPORT_TITLE,
+  NEWER_FILE_TITLE,
+  useImportMyData,
+  type ChooseResult,
+} from './hooks/useImportMyData.local';
+import ImportConfirmSheet from './ImportConfirmSheet.local';
 
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';
 
-// "Your data": what the person can do with what is on the phone. Export now; Import and Delete
-// all my data come with their own stories.
+// "Your data": what the person can do with what is on the phone. Export and import now; Delete
+// all my data comes with its own story.
+const NOT_CHANGED = 'Nothing on this phone was changed.';
+type Ready = Extract<ChooseResult, { status: 'ready' }>;
+
 export default function YourDataSheet({
   visible,
   onClose,
@@ -24,7 +34,10 @@ export default function YourDataSheet({
   onClose: () => void;
 }) {
   const { exportData, exporting } = useExportMyData();
+  const { chooseFile, confirmImport, cancelImport, choosing, importing } =
+    useImportMyData();
   const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState<Ready | null>(null);
 
   // An old failure message must not greet the person when the sheet is opened again.
   function close() {
@@ -40,48 +53,130 @@ export default function YourDataSheet({
     if (result === 'unavailable') setMessage(UNAVAILABLE);
   }
 
+  async function onImport() {
+    if (choosing) return;
+    setMessage(null);
+    const result = await chooseFile();
+    if (result.status === 'cancelled') return;
+    if (result.status === 'refused') {
+      const why =
+        result.title === NEWER_FILE_TITLE ? NEWER_FILE_TITLE : result.detail;
+      Alert.alert(
+        CANT_IMPORT_TITLE,
+        [why, NOT_CHANGED].filter(Boolean).join('\n\n'),
+      );
+      return;
+    }
+    setPending(result);
+  }
+
+  // The export's failures show on this sheet's own message, which is hidden behind the confirm
+  // step, so they come as dialogs here.
+  async function onExportFirst() {
+    if (exporting) return;
+    const result = await exportData();
+    if (result === 'failed') Alert.alert(FAILED);
+    if (result === 'unavailable') Alert.alert(UNAVAILABLE);
+  }
+
+  async function onReplace() {
+    if (importing) return;
+    const result = await confirmImport();
+    setPending(null);
+    if (result === 'imported') {
+      close();
+    } else {
+      Alert.alert('Could not replace your data', NOT_CHANGED);
+    }
+  }
+
+  async function onCancelImport() {
+    setPending(null);
+    await cancelImport();
+  }
+
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={close}
-      eyebrow="PROFILE"
-      title="Your data"
-    >
-      <Text style={styles.heading}>Export my data</Text>
-      <Text style={styles.body}>
-        Save everything to one file, then share it to your email, Drive or
-        another app.
-      </Text>
-      <SheetButton
-        label="Export my data"
-        variant="primary"
-        disabled={exporting}
-        onPress={onExport}
+    <>
+      <BottomSheet
+        visible={visible && pending === null}
+        onClose={close}
+        eyebrow="PROFILE"
+        title="Your data"
       >
-        <View style={styles.buttonRow}>
-          {exporting ? (
-            <ActivityIndicator size="small" color={colors.primaryForeground} />
-          ) : (
-            <Ionicons
-              name="download-outline"
-              size={16}
-              color={colors.primaryForeground}
-            />
-          )}
-          <Text style={styles.buttonText}>
-            {exporting ? 'Making your file...' : 'Export my data'}
+        <Text style={styles.heading}>Export my data</Text>
+        <Text style={styles.body}>
+          Save everything to one file, then share it to your email, Drive or
+          another app.
+        </Text>
+        <SheetButton
+          label="Export my data"
+          variant="primary"
+          disabled={exporting}
+          onPress={onExport}
+        >
+          <View style={styles.buttonRow}>
+            {exporting ? (
+              <ActivityIndicator
+                size="small"
+                color={colors.primaryForeground}
+              />
+            ) : (
+              <Ionicons
+                name="download-outline"
+                size={16}
+                color={colors.primaryForeground}
+              />
+            )}
+            <Text style={styles.buttonText}>
+              {exporting ? 'Making your file...' : 'Export my data'}
+            </Text>
+          </View>
+        </SheetButton>
+        {message !== null && <Text style={styles.error}>{message}</Text>}
+        <View style={styles.warning}>
+          <Ionicons name="warning-outline" size={16} color={colors.warning} />
+          <Text style={styles.warningText}>
+            The file is not encrypted. Anyone who has it can read it, so keep it
+            somewhere private.
           </Text>
         </View>
-      </SheetButton>
-      {message !== null && <Text style={styles.error}>{message}</Text>}
-      <View style={styles.warning}>
-        <Ionicons name="warning-outline" size={16} color={colors.warning} />
-        <Text style={styles.warningText}>
-          The file is not encrypted. Anyone who has it can read it, so keep it
-          somewhere private.
+        <View style={styles.divider} />
+        <Text style={styles.heading}>Import from a file</Text>
+        <Text style={styles.body}>
+          Replace what is on this phone with an export file, for example on a
+          new phone.
         </Text>
-      </View>
-    </BottomSheet>
+        <SheetButton
+          label="Import from a file"
+          disabled={choosing}
+          onPress={onImport}
+        >
+          <View style={styles.buttonRow}>
+            {choosing ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Ionicons
+                name="cloud-upload-outline"
+                size={16}
+                color={colors.primary}
+              />
+            )}
+            <Text style={styles.secondaryText}>
+              {choosing ? 'Checking your file...' : 'Import from a file'}
+            </Text>
+          </View>
+        </SheetButton>
+      </BottomSheet>
+      <ImportConfirmSheet
+        counts={pending?.counts ?? null}
+        summary={pending?.summary ?? ''}
+        replacing={importing}
+        exporting={exporting}
+        onExportFirst={onExportFirst}
+        onReplace={onReplace}
+        onCancel={onCancelImport}
+      />
+    </>
   );
 }
 
@@ -97,6 +192,16 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 4,
     marginBottom: 12,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginVertical: 16,
+  },
+  secondaryText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.primary,
   },
   buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttonText: {

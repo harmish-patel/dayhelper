@@ -10,8 +10,16 @@ import {
 } from 'react';
 
 import { reportError } from '../shared/utils/reportError';
-import { photoFiles } from './expoFiles';
-import { openDatabase, moveDatabaseAside } from './expoSqlite';
+import { importFiles, photoFiles } from './expoFiles';
+import * as databases from './expoSqlite';
+import { moveDatabaseAside, openDatabase } from './expoSqlite';
+import {
+  cleanupAfterImport,
+  repairInterruptedSwap,
+  swapImport,
+  type PreparedImportFile,
+} from './importData';
+import { getPatient } from './profile';
 import { migrate, readUserVersion } from './migrate';
 import { createStore, type LocalStore } from './store';
 import { DATABASE_FILE, type LocalDb } from './sqlite';
@@ -34,6 +42,10 @@ type Value = {
   startOver(): Promise<void>;
   // The schema version the file is at now, for a problem report. Null if it cannot be read.
   fileVersion(): Promise<number | null>;
+  // Import's swap (importData.ts): once the queue has drained, the prepared temporary database
+  // becomes the live one and a new store is made, so no open screen keeps the old data. A failure
+  // leaves the old file open again and is rethrown.
+  replaceDatabase(prepared: PreparedImportFile): Promise<void>;
 };
 
 const LocalDbContext = createContext<Value | null>(null);
@@ -49,7 +61,11 @@ type State = {
 async function openAndMigrate(current: LocalDb | null): Promise<State> {
   let db = current;
   try {
-    db ??= await openDatabase(DATABASE_FILE);
+    if (!db) {
+      // A swap the app was killed in: the old data comes back before anything is opened.
+      await repairInterruptedSwap(databases);
+      db = await openDatabase(DATABASE_FILE);
+    }
     const result = await migrate(db);
     if (result.status === 'ready') {
       return { status: { status: 'ready' }, store: createStore(db), db };
@@ -83,11 +99,18 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
     db: null,
   });
   const dbRef = useRef<LocalDb | null>(null);
+  const cleaned = useRef(false);
 
   const load = useCallback(async () => {
     const next = await openAndMigrate(dbRef.current);
     dbRef.current = next.db;
     setState(next);
+    // Once per launch, when the data is ready: the copy of the data an import replaced and any
+    // temporary import database.
+    if (next.status.status === 'ready' && !cleaned.current) {
+      cleaned.current = true;
+      void cleanupAfterImport(databases);
+    }
   }, []);
 
   useEffect(() => {
@@ -151,9 +174,49 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const replaceDatabase = useCallback(
+    async (prepared: PreparedImportFile) => {
+      const store = state.store;
+      const current = dbRef.current;
+      if (!store || !current) throw new Error('The data is not ready');
+      try {
+        // On the store's queue: calls made meanwhile wait for the swap, and the swap waits for
+        // any write in flight, so nothing is cut off mid-transaction.
+        await store.read(async (db) => {
+          const old = await getPatient(db);
+          await swapImport(prepared, {
+            databases,
+            files: importFiles,
+            oldPhotoFile: old?.photoFile ?? null,
+            closeLive: () => current.close(),
+            openLive: async () => {
+              const next = await openDatabase(DATABASE_FILE);
+              const result = await migrate(next);
+              if (result.status !== 'ready') {
+                await next.close().catch(() => undefined);
+                throw new Error('The imported data did not open');
+              }
+              dbRef.current = next;
+            },
+            onCleanupError: (error, step) =>
+              reportError(error, `import: ${step}`),
+          });
+        });
+      } catch (error) {
+        reportError(error, 'import my data');
+        // The old file is back in place (swapImport); open it again on a fresh connection.
+        dbRef.current = null;
+        await load();
+        throw error;
+      }
+      await load();
+    },
+    [load, state.store],
+  );
+
   const value = useMemo<Value>(
-    () => ({ ...state, retry, startOver, fileVersion }),
-    [state, retry, startOver, fileVersion],
+    () => ({ ...state, retry, startOver, fileVersion, replaceDatabase }),
+    [state, retry, startOver, fileVersion, replaceDatabase],
   );
   return (
     <LocalDbContext.Provider value={value}>{children}</LocalDbContext.Provider>

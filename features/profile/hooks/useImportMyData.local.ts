@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useLocalDb } from '../../../localdb/LocalDbProvider';
+import { localToday } from '../../../localdb/clock';
+import { importFiles } from '../../../localdb/expoFiles';
+import * as databases from '../../../localdb/expoSqlite';
+import {
+  discardImport,
+  prepareImport,
+  type ImportCounts,
+  type ImportRefusal,
+  type PreparedImportFile,
+} from '../../../localdb/importData';
+import { reportError } from '../../../shared/utils/reportError';
+
+export const CANT_IMPORT_TITLE = "This file can't be imported";
+export const NEWER_FILE_TITLE =
+  'This file was made by a newer version of ALSLI-Lite. Update the app first.';
+
+export type ChooseResult =
+  // The picker was closed with no file.
+  | { status: 'cancelled' }
+  | {
+      status: 'refused';
+      title: typeof CANT_IMPORT_TITLE | typeof NEWER_FILE_TITLE;
+      // The kind of record and row, e.g. "Medications, row 3", where it applies.
+      detail: string | null;
+    }
+  | { status: 'ready'; counts: ImportCounts; summary: string };
+
+export type ConfirmResult = 'imported' | 'failed';
+
+const KINDS: Record<string, string> = {
+  patient: 'Profile',
+  functional_assessments: 'ALSFRS-R entries',
+  medications: 'Medications',
+  medication_schedule_times: 'Medication times',
+  medication_doses: 'Doses',
+  medication_day_notes: 'Medication notes',
+  appointments: 'Appointments',
+  appointment_occurrences: 'Visits',
+  care_routines: 'Tasks',
+  care_routine_occurrences: 'Task sessions',
+  journal_entries: 'Journal reflections',
+};
+
+const thousands = (n: number) =>
+  String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const plural = (n: number, one: string, many: string) =>
+  `${thousands(n)} ${n === 1 ? one : many}`;
+
+// "1 profile, 4 medications, 1,204 doses, 10 ALSFRS-R entries, ..."
+export function summarizeCounts(c: ImportCounts): string {
+  return [
+    plural(c.profiles, 'profile', 'profiles'),
+    plural(c.medications, 'medication', 'medications'),
+    plural(c.doses, 'dose', 'doses'),
+    plural(c.assessments, 'ALSFRS-R entry', 'ALSFRS-R entries'),
+    plural(c.appointments, 'appointment', 'appointments'),
+    plural(c.visits, 'visit', 'visits'),
+    plural(c.careRoutines, 'task', 'tasks'),
+    plural(c.sessions, 'task session', 'task sessions'),
+    plural(c.reflections, 'reflection', 'reflections'),
+  ].join(', ');
+}
+
+function refusedResult(refusal: ImportRefusal): ChooseResult {
+  if (refusal.kind === 'newer') {
+    return { status: 'refused', title: NEWER_FILE_TITLE, detail: null };
+  }
+  if (refusal.kind === 'bad-row') {
+    const kind = KINDS[refusal.table] ?? 'Records';
+    return {
+      status: 'refused',
+      title: CANT_IMPORT_TITLE,
+      detail: `${kind}, row ${refusal.row}${refusal.reason ? `: ${refusal.reason}` : ''}`,
+    };
+  }
+  return { status: 'refused', title: CANT_IMPORT_TITLE, detail: null };
+}
+
+// "Import from a file": choose, check (nothing on the phone changes), then confirm or cancel.
+// One import at a time. The temporary database is kept between `chooseFile` and the person's
+// answer, and dropped on cancel, on a new choice and when the screen goes away.
+export function useImportMyData() {
+  const { replaceDatabase } = useLocalDb();
+  const prepared = useRef<PreparedImportFile | null>(null);
+  const busy = useRef(false);
+  const [choosing, setChoosing] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  const drop = useCallback(async () => {
+    const current = prepared.current;
+    prepared.current = null;
+    if (current) await discardImport(current, { databases });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      void drop();
+    };
+  }, [drop]);
+
+  const chooseFile = useCallback(async (): Promise<ChooseResult> => {
+    if (busy.current) return { status: 'cancelled' };
+    busy.current = true;
+    setChoosing(true);
+    try {
+      await drop();
+      const uri = await importFiles.pick();
+      if (uri === null) return { status: 'cancelled' };
+      const text = await importFiles.readText(uri);
+      const result = await prepareImport(text, localToday(), { databases });
+      if (!result.ok) return refusedResult(result.refusal);
+      prepared.current = result;
+      return {
+        status: 'ready',
+        counts: result.counts,
+        summary: summarizeCounts(result.counts),
+      };
+    } catch (error) {
+      reportError(error, 'check import file');
+      return { status: 'refused', title: CANT_IMPORT_TITLE, detail: null };
+    } finally {
+      busy.current = false;
+      setChoosing(false);
+    }
+  }, [drop]);
+
+  const confirmImport = useCallback(async (): Promise<ConfirmResult> => {
+    const current = prepared.current;
+    if (!current || busy.current) return 'failed';
+    busy.current = true;
+    setImporting(true);
+    try {
+      await replaceDatabase(current);
+      prepared.current = null;
+      return 'imported';
+    } catch {
+      // Reported by the provider; the old data is back.
+      await drop();
+      return 'failed';
+    } finally {
+      busy.current = false;
+      setImporting(false);
+    }
+  }, [replaceDatabase, drop]);
+
+  return { chooseFile, confirmImport, cancelImport: drop, choosing, importing };
+}

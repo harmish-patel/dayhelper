@@ -1,0 +1,626 @@
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+
+import { photoFiles } from './expoFiles';
+import * as databases from './expoSqlite';
+import { openDatabase } from './expoSqlite';
+import { buildExport, serializeExport } from './exportData';
+import { dumpDatabase } from './dump';
+import { devSeedDummy } from './importTestHelpers';
+import {
+  PRE_IMPORT_FILE,
+  cleanupAfterImport,
+  discardImport,
+  prepareImport,
+  repairInterruptedSwap,
+  swapImport,
+  type PreparedImport,
+  type SwapDeps,
+} from './importData';
+import { migrate, readUserVersion } from './migrate';
+import { LATEST_VERSION, MIGRATIONS, type Migration } from './migrations';
+import { createPatientProfile } from './profile';
+import { saveJournalEntry } from './journal';
+import { DATABASE_FILE, type LocalDb } from './sqlite';
+import {
+  resetLocalDataForTests,
+  restoreLocalClock,
+} from './testing/localDbTestUtils';
+import {
+  importFiles,
+  profileFileNames,
+  putProfileFile,
+} from './testing/nodeFiles';
+
+// Issue #85: import's data layer on Node databases: parse, temporary database, validate, swap.
+
+const TODAY = '2026-12-05';
+const FIXTURES = join(__dirname, 'migrations', 'fixtures');
+
+type Ok = Extract<PreparedImport, { ok: true }>;
+
+async function livePhone(): Promise<LocalDb> {
+  const db = await openDatabase(DATABASE_FILE);
+  await migrate(db);
+  return db;
+}
+
+// A phone with the demo data and a photo; its export text and database dump.
+async function seededExport() {
+  resetLocalDataForTests();
+  const db = await livePhone();
+  await devSeedDummy(db);
+  putProfileFile('photo-aaaa.jpg');
+  await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+  const file = await buildExport(
+    db,
+    { readBase64: async () => 'cGhvdG8=' },
+    {
+      appVersion: '1.0.0',
+      now: '2026-12-05T12:00:00.000Z',
+    },
+  );
+  return { text: serializeExport(file), file, dump: await dumpDatabase(db) };
+}
+
+type Exported = Awaited<ReturnType<typeof seededExport>>;
+
+// What the person's phone holds when the import is chosen: another profile and a reflection.
+async function otherPhone() {
+  resetLocalDataForTests();
+  const db = await livePhone();
+  await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
+  await saveJournalEntry(db, {
+    entryDate: '2026-12-01',
+    overallFeeling: 'GOOD',
+    notes: 'old note',
+  });
+  putProfileFile('photo-old.jpg');
+  await db.run("UPDATE patient SET photo_file = 'photo-old.jpg'");
+  return db;
+}
+
+async function prepare(text: string, migrations?: readonly Migration[]) {
+  return prepareImport(text, TODAY, { databases, migrations });
+}
+
+async function prepared(text: string): Promise<Ok> {
+  const result = await prepare(text);
+  if (!result.ok) throw new Error(`refused: ${JSON.stringify(result.refusal)}`);
+  return result;
+}
+
+function swapDeps(over: Partial<SwapDeps> = {}): SwapDeps {
+  return {
+    databases,
+    files: importFiles,
+    oldPhotoFile: 'photo-old.jpg',
+    closeLive: async () => {},
+    openLive: async () => {
+      await livePhone();
+    },
+    ...over,
+  };
+}
+
+// The database file names and the profile folder as the next launch would find them.
+const dbNames = () => databases.listDatabases();
+
+// The live data without the photo's name (which changes on import) and timestamps kept.
+function withoutPhoto(dump: Exported['dump']) {
+  const copy = JSON.parse(JSON.stringify(dump));
+  copy.tables.patient[0].photo_file = '<photo>';
+  return copy;
+}
+
+// Rewrites a table's row in an export text.
+function edit(
+  file: Exported['file'],
+  fn: (tables: Exported['file']['tables']) => void,
+): string {
+  const copy = JSON.parse(JSON.stringify(file));
+  fn(copy.tables);
+  return JSON.stringify(copy);
+}
+
+afterAll(restoreLocalClock);
+
+describe('import (issue #85)', () => {
+  it('criterion 1: a good file is checked into counts of what it holds and nothing on the phone changes', async () => {
+    const source = await seededExport();
+    const db = await otherPhone();
+    const before = await dumpDatabase(db);
+
+    const result = await prepared(source.text);
+
+    const count = (table: string) => source.dump.tables[table].length;
+    expect(result.counts).toEqual({
+      profiles: 1,
+      medications: count('medications'),
+      doses: count('medication_doses'),
+      assessments: count('functional_assessments'),
+      appointments: count('appointments'),
+      visits: count('appointment_occurrences'),
+      careRoutines: count('care_routines'),
+      sessions: count('care_routine_occurrences'),
+      reflections: count('journal_entries'),
+      hasPhoto: true,
+    });
+    expect(result.counts.assessments).toBe(10);
+    expect(await dumpDatabase(await livePhone())).toEqual(before);
+    await discardImport(result, { databases });
+  });
+
+  it('criterion 2: after the swap every table equals the exported phone, the photo is the exported one, and nothing of the old data is left', async () => {
+    const source = await seededExport();
+    await otherPhone();
+    const result = await prepared(source.text);
+
+    await swapImport(result, swapDeps());
+
+    const live = await livePhone();
+    const after = await dumpDatabase(live);
+    expect(withoutPhoto(after)).toEqual(withoutPhoto(source.dump));
+    expect(JSON.stringify(after)).not.toContain('Someone Else');
+    expect(JSON.stringify(after)).not.toContain('old note');
+    const photo = after.tables.patient[0].photo_file as string;
+    expect(photo).toMatch(/^photo-.*\.jpg$/);
+    expect(photo).not.toBe('photo-aaaa.jpg');
+    // The old photo is gone when the import ends, not at the next launch.
+    expect(profileFileNames()).toEqual([photo]);
+    expect(await dbNames()).toEqual([DATABASE_FILE]);
+  });
+
+  it('criterion 2: an export of the phone itself, imported back, gives the same data (round trip)', async () => {
+    const source = await seededExport();
+    const live = await livePhone();
+    const result = await prepared(source.text);
+    await swapImport(result, swapDeps({ oldPhotoFile: 'photo-aaaa.jpg' }));
+
+    const again = await buildExport(
+      await livePhone(),
+      { readBase64: async () => 'cGhvdG8=' },
+      {
+        appVersion: '1.0.0',
+        now: '2026-12-05T12:00:00.000Z',
+      },
+    );
+    const a = JSON.parse(source.text);
+    const b = JSON.parse(JSON.stringify(again));
+    a.tables.patient[0].photo_file = b.tables.patient[0].photo_file = '<photo>';
+    a.photo.fileName = b.photo.fileName = '<photo>';
+    expect(b).toEqual(a);
+    // The old name never collides: the old photo is gone and only the new one is left.
+    expect(profileFileNames()).toHaveLength(1);
+    expect(profileFileNames()[0]).not.toBe('photo-aaaa.jpg');
+    expect(live).toBeDefined();
+  });
+
+  it('criterion 3: cancelling at the confirm step leaves the phone exactly as it was, and no temporary database', async () => {
+    const source = await seededExport();
+    const db = await otherPhone();
+    const before = await dumpDatabase(db);
+    const photosBefore = profileFileNames();
+
+    const result = await prepared(source.text);
+    await discardImport(result, { databases });
+
+    expect(await dumpDatabase(await livePhone())).toEqual(before);
+    expect(profileFileNames()).toEqual(photosBefore);
+    expect(await dbNames()).toEqual([DATABASE_FILE]);
+  });
+
+  describe('criterion 4: a file that cannot be imported replaces nothing', () => {
+    async function refuses(text: string, refusal: object) {
+      const db = await otherPhone();
+      const before = await dumpDatabase(db);
+      const result = await prepare(text);
+      expect(result).toEqual({ ok: false, refusal });
+      expect(await dumpDatabase(await livePhone())).toEqual(before);
+      expect(await dbNames()).toEqual([DATABASE_FILE]);
+    }
+
+    it('a file that is not JSON, JSON of another kind, or an unknown format', async () => {
+      await seededExport();
+      await refuses('hello, not an export', { kind: 'not-an-export' });
+      await refuses('{"a":1}', { kind: 'not-an-export' });
+      await refuses('[1,2]', { kind: 'not-an-export' });
+      await refuses('{"format":"other","formatVersion":1}', {
+        kind: 'not-an-export',
+      });
+    });
+
+    it('a file cut in half', async () => {
+      const { text } = await seededExport();
+      await refuses(text.slice(0, Math.floor(text.length / 2)), {
+        kind: 'not-an-export',
+      });
+    });
+
+    it('a taken dose dated after today names the table and its row', async () => {
+      const { file } = await seededExport();
+      const doses = file.tables.medication_doses;
+      const index = doses.findIndex((d, i) => i > 5 && d.taken_at !== null);
+      const text = edit(file, (tables) => {
+        tables.medication_doses[index].date = '2030-01-01';
+      });
+      const db = await otherPhone();
+      const result = await prepare(text);
+      expect(result).toMatchObject({
+        ok: false,
+        refusal: { kind: 'bad-row', table: 'medication_doses', row: index + 1 },
+      });
+      expect(await dumpDatabase(db)).toBeDefined();
+    });
+
+    it('an ALSFRS-R score of 13 names its row', async () => {
+      const { file } = await seededExport();
+      const text = edit(file, (tables) => {
+        tables.functional_assessments[3].bulbar = 13;
+      });
+      await refuses(text, {
+        kind: 'bad-row',
+        table: 'functional_assessments',
+        row: 4,
+      });
+    });
+
+    it('a reflection or a visit logged after today, and a row a shared rule would change', async () => {
+      const { file } = await seededExport();
+      const reflection = edit(file, (t) => {
+        t.journal_entries[2].entry_date = '2026-12-06';
+      });
+      expect(await prepare(reflection)).toMatchObject({
+        ok: false,
+        refusal: { table: 'journal_entries', row: 3 },
+      });
+      const padded = edit(file, (t) => {
+        t.functional_assessments[0].visit_label = '  padded  ';
+      });
+      expect(await prepare(padded)).toMatchObject({
+        ok: false,
+        refusal: { table: 'functional_assessments', row: 1 },
+      });
+      const longNote = edit(file, (t) => {
+        t.journal_entries[0].notes = 'x'.repeat(10001);
+      });
+      expect(await prepare(longNote)).toMatchObject({
+        ok: false,
+        refusal: { table: 'journal_entries', row: 1 },
+      });
+    });
+
+    it('a broken link between rows names the row, a missing or extra table, an unknown column, a damaged dump and a photo that does not match', async () => {
+      const { file } = await seededExport();
+      const orphan = edit(file, (t) => {
+        t.medication_doses[7].medication_id = 'nope';
+      });
+      expect(await prepare(orphan)).toMatchObject({
+        ok: false,
+        refusal: { table: 'medication_doses', row: 8 },
+      });
+      const missing = edit(file, (t) => {
+        delete (t as Record<string, unknown>).journal_entries;
+      });
+      await refuses(missing, { kind: 'not-an-export' });
+      const extra = edit(file, (t) => {
+        (t as Record<string, unknown>).sqlite_master = [{ a: 1 }];
+      });
+      await refuses(extra, { kind: 'not-an-export' });
+      const column = edit(file, (t) => {
+        t.medications[0].surprise = 1;
+      });
+      await refuses(column, { kind: 'not-an-export' });
+      const damaged = JSON.stringify({
+        ...file,
+        unreadableTables: ['medications'],
+      });
+      await refuses(damaged, { kind: 'not-an-export' });
+      const photo = JSON.stringify({
+        ...file,
+        photo: { ...file.photo, fileName: 'other.jpg' },
+      });
+      await refuses(photo, { kind: 'not-an-export' });
+      const none = edit(file, (t) => {
+        t.patient = [];
+      });
+      await refuses(none, { kind: 'not-an-export' });
+    });
+
+    it('row numbers are the 1-based place in the file, as a database fill assigns them', async () => {
+      const { file } = await seededExport();
+      const rows = file.tables.medication_doses;
+      const text = edit(file, (t) => {
+        t.medication_doses[rows.length - 1].time_of_day = '25:99';
+      });
+      expect(await prepare(text)).toMatchObject({
+        ok: false,
+        refusal: { table: 'medication_doses', row: rows.length },
+      });
+    });
+  });
+
+  it('criterion 5: a file from a newer app (format or schema version) says so and replaces nothing', async () => {
+    const { file } = await seededExport();
+    const db = await otherPhone();
+    const before = await dumpDatabase(db);
+
+    for (const [patch, what] of [
+      [{ formatVersion: 2 }, 'format'],
+      [{ schemaVersion: LATEST_VERSION + 1 }, 'schema'],
+    ] as const) {
+      const result = await prepare(JSON.stringify({ ...file, ...patch }));
+      expect(result).toEqual({ ok: false, refusal: { kind: 'newer', what } });
+    }
+    expect(await dumpDatabase(await livePhone())).toEqual(before);
+    expect(await dbNames()).toEqual([DATABASE_FILE]);
+  });
+
+  describe('criterion 6: an older export comes up to date through the migrations', () => {
+    it('every committed export-v<n> fixture imports into the latest schema, same as a fresh database', async () => {
+      const fixtures = readdirSync(FIXTURES).filter((f) =>
+        /^export-v\d+\.alsli\.json$/.test(f),
+      );
+      expect(fixtures.length).toBeGreaterThan(0);
+      for (const name of fixtures) {
+        const text = readFileSync(join(FIXTURES, name), 'utf8');
+        resetLocalDataForTests();
+        await livePhone();
+        const result = await prepared(text);
+        await swapImport(result, swapDeps({ oldPhotoFile: null }));
+
+        const live = await livePhone();
+        expect(await readUserVersion(live)).toBe(LATEST_VERSION);
+        expect(await live.all('PRAGMA foreign_key_check')).toEqual([]);
+        expect(await live.get('PRAGMA integrity_check')).toEqual({
+          integrity_check: 'ok',
+        });
+        const fresh = await openDatabase('fresh.db');
+        await migrate(fresh);
+        const schema = (db: LocalDb) =>
+          db.all(
+            'SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name',
+          );
+        expect(await schema(live)).toEqual(await schema(fresh));
+        const patient = await live.get<{ name: string }>(
+          'SELECT name FROM patient',
+        );
+        expect(patient?.name).toBe('Margaret Chen');
+        expect((await dumpDatabase(live)).tables.medication_doses.length).toBe(
+          JSON.parse(text).tables.medication_doses.length,
+        );
+      }
+    });
+
+    // A version-2 migration that does not exist yet, to prove the path: an old file is built at
+    // its own version, then moved up by the runner.
+    const v2: Migration = {
+      version: 2,
+      name: 'test column',
+      up: async (tx) => {
+        await tx.exec(
+          "ALTER TABLE medications ADD COLUMN colour TEXT NOT NULL DEFAULT 'white'",
+        );
+      },
+    };
+
+    it('a version-1 file imports through a later migration with its data intact, and the new column is filled', async () => {
+      const { text } = await seededExport();
+      const result = await prepare(text, [...MIGRATIONS, v2]);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const temp = await openDatabase(result.tempDbName);
+      expect(await readUserVersion(temp)).toBe(2);
+      expect(
+        await temp.get(
+          "SELECT count(*) AS n FROM medications WHERE colour = 'white'",
+        ),
+      ).not.toEqual({ n: 0 });
+      // No snapshot of the temporary file.
+      expect(await dbNames()).not.toContain('alsli-lite.pre-v1.db');
+    });
+
+    it('a column the file has but its own version did not is refused, and one it has at its own version is kept', async () => {
+      const { file } = await seededExport();
+      const withColumn = (version: number) =>
+        JSON.stringify({
+          ...file,
+          schemaVersion: version,
+          tables: {
+            ...file.tables,
+            medications: file.tables.medications.map((m) => ({
+              ...m,
+              colour: 'red',
+            })),
+          },
+        });
+      expect(await prepare(withColumn(1), [...MIGRATIONS, v2])).toEqual({
+        ok: false,
+        refusal: { kind: 'not-an-export' },
+      });
+      const ok = await prepare(withColumn(2), [...MIGRATIONS, v2]);
+      expect(ok.ok).toBe(true);
+    });
+  });
+
+  describe('criterion 7: a failure half-way leaves the old data and the app opens', () => {
+    const steps: [string, (deps: SwapDeps) => SwapDeps][] = [
+      [
+        'writing the new photo',
+        (d) => ({
+          ...d,
+          files: {
+            ...d.files,
+            writePhoto: async () => {
+              throw new Error('disk full');
+            },
+          },
+        }),
+      ],
+      [
+        'closing the live database',
+        (d) => ({
+          ...d,
+          closeLive: async () => {
+            throw new Error('busy');
+          },
+        }),
+      ],
+      [
+        'moving the live file aside',
+        (d) => ({
+          ...d,
+          databases: {
+            ...d.databases,
+            renameDatabase: async () => {
+              throw new Error('rename');
+            },
+          },
+        }),
+      ],
+      [
+        'moving the new file into place',
+        (d) => {
+          let n = 0;
+          return {
+            ...d,
+            databases: {
+              ...d.databases,
+              renameDatabase: async (a, b) => {
+                if (++n === 2) throw new Error('rename');
+                return databases.renameDatabase(a, b);
+              },
+            },
+          };
+        },
+      ],
+      [
+        'opening the new file',
+        (d) => ({
+          ...d,
+          openLive: async () => {
+            throw new Error('corrupt');
+          },
+        }),
+      ],
+    ];
+
+    it.each(steps)('a failure while %s', async (_name, inject) => {
+      const source = await seededExport();
+      const db = await otherPhone();
+      const before = await dumpDatabase(db);
+      const result = await prepared(source.text);
+
+      await expect(swapImport(result, inject(swapDeps()))).rejects.toThrow();
+      await discardImport(result, { databases });
+
+      // The app opens, on the old data, with the old photo and no new one.
+      const reopened = await livePhone();
+      expect(await dumpDatabase(reopened)).toEqual(before);
+      expect(profileFileNames()).toEqual(['photo-old.jpg']);
+      expect(await dbNames()).toEqual([DATABASE_FILE]);
+    });
+
+    it('a failure after the new file is in place (removing the old photo, the pre-import copy) keeps the import and reports it', async () => {
+      const source = await seededExport();
+      await otherPhone();
+      const result = await prepared(source.text);
+      const reported: string[] = [];
+      let deletes = 0;
+
+      await swapImport(
+        result,
+        swapDeps({
+          files: {
+            ...importFiles,
+            removePhoto: async (n) => {
+              if (n === 'photo-old.jpg') throw new Error('x');
+            },
+          },
+          databases: {
+            ...databases,
+            deleteDatabase: async (n) => {
+              // The first call clears a stale copy before the swap; the second is the cleanup.
+              if (n === PRE_IMPORT_FILE && ++deletes === 2)
+                throw new Error('x');
+              return databases.deleteDatabase(n);
+            },
+          },
+          onCleanupError: (_e, step) => {
+            reported.push(step);
+          },
+        }),
+      );
+
+      expect(reported).toEqual([
+        'remove the old photo',
+        'remove the pre-import copy',
+      ]);
+      expect(withoutPhoto(await dumpDatabase(await livePhone()))).toEqual(
+        withoutPhoto(source.dump),
+      );
+    });
+
+    it('an app killed between the two renames: only the pre-import file exists at launch, and the old data comes back', async () => {
+      await seededExport();
+      const db = await otherPhone();
+      const before = await dumpDatabase(db);
+      await databases.renameDatabase(DATABASE_FILE, PRE_IMPORT_FILE);
+      expect(await databases.databaseExists(DATABASE_FILE)).toBe(false);
+
+      await repairInterruptedSwap(databases);
+
+      expect(await dumpDatabase(await livePhone())).toEqual(before);
+      expect(await dbNames()).toEqual([DATABASE_FILE]);
+    });
+
+    it('an app killed after the new file is in place: both files exist at launch, the live one opens and the copy goes after', async () => {
+      const source = await seededExport();
+      await otherPhone();
+      const result = await prepared(source.text);
+      await databases.renameDatabase(DATABASE_FILE, PRE_IMPORT_FILE);
+      await databases.renameDatabase(result.tempDbName, DATABASE_FILE);
+
+      await repairInterruptedSwap(databases);
+      const live = await livePhone();
+      expect(
+        (await live.get<{ name: string }>('SELECT name FROM patient'))?.name,
+      ).toBe('Margaret Chen');
+      expect(await dbNames()).toContain(PRE_IMPORT_FILE);
+      await cleanupAfterImport(databases);
+
+      expect(await dbNames()).toEqual([DATABASE_FILE]);
+    });
+
+    it('a temporary import database left by a closed app is swept at the next launch', async () => {
+      const source = await seededExport();
+      const result = await prepared(source.text);
+      expect(await dbNames()).toContain(result.tempDbName);
+
+      await cleanupAfterImport(databases);
+
+      expect(await dbNames()).toEqual([DATABASE_FILE]);
+    });
+  });
+
+  it('a file whose photo could not be read imports without a photo and says so in the counts', async () => {
+    const { file } = await seededExport();
+    const text = JSON.stringify({ ...file, photo: null });
+    const result = await prepared(text);
+    expect(result.counts.hasPhoto).toBe(false);
+    expect(result.photo).toBeNull();
+    await swapImport(result, swapDeps({ oldPhotoFile: null }));
+    const live = await livePhone();
+    expect(await live.get('SELECT photo_file FROM patient')).toEqual({
+      photo_file: null,
+    });
+  });
+
+  it('a file larger than the ceiling is refused before it is parsed', async () => {
+    await seededExport();
+    expect(await prepare(' '.repeat(26 * 1024 * 1024))).toEqual({
+      ok: false,
+      refusal: { kind: 'not-an-export' },
+    });
+  });
+});

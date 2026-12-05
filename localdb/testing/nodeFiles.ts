@@ -1,6 +1,7 @@
 // The Jest photo files: an in-memory folder behind FileAdapter (jest.local.config.js maps
 // ./expoFiles here). Never imported by app code.
 import type { ExportFiles } from '../exportData';
+import type { ImportFiles } from '../importData';
 import { createPhotoFiles, type FileAdapter } from '../photoFiles';
 
 // path -> content label. Files outside the profile folder (the picker's cache) are keyed by URI.
@@ -11,6 +12,7 @@ export function resetTestFiles(): void {
   photoFiles.forgetLaunch();
   files.clear();
   cacheFiles.clear();
+  picked.text = undefined;
   failing.copyIn = false;
   failing.remove = false;
 }
@@ -100,5 +102,27 @@ export const exportFiles: ExportFiles = {
   removeUri: async (uri) => {
     cacheFiles.delete(uri);
     files.delete(uri);
+  },
+};
+
+// The file the next "Import from a file" picker returns: its text, or null for a closed picker.
+const picked: { text: string | null | undefined } = { text: undefined };
+export function setPickedImportFile(text: string | null): void {
+  picked.text = text;
+}
+
+export const importFiles: ImportFiles = {
+  pick: async () => {
+    if (picked.text === undefined || picked.text === null) return null;
+    return 'content://picked/export.alsli.json';
+  },
+  readText: async () => picked.text ?? '',
+  writePhoto: async (fileName, base64) => {
+    if (failing.copyIn) throw new Error('write failed');
+    files.set(`profile/${fileName}`, Buffer.from(base64, 'base64').toString());
+  },
+  removePhoto: async (fileName) => {
+    if (failing.remove) throw new Error('remove failed');
+    files.delete(`profile/${fileName}`);
   },
 };
