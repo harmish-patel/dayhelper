@@ -10,8 +10,9 @@ import DataProblemScreen from './features/session/DataProblemScreen';
 import { useDataStatus } from './features/session/hooks/useDataStatus';
 import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
+import { useSweepOrphanPhotos } from './features/profile/hooks/useSweepOrphanPhotos';
 import ComingSoonScreen from './features/session/ComingSoonScreen.local';
-import LocalProfileTab from './features/profile/LocalProfileTab.local';
+import ProfileScreen from './features/profile/ProfileScreen';
 import TabHeader from './shared/components/TabHeader';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
@@ -47,7 +48,7 @@ function TabNavigator() {
             header: () => <TabHeader />,
           })}
         >
-          <Tab.Screen name="Profile" component={LocalProfileTab} />
+          <Tab.Screen name="Profile" component={ProfileScreen} />
           <Tab.Screen name="Journal" component={ComingSoonScreen} />
           <Tab.Screen name="Medications" component={ComingSoonScreen} />
           <Tab.Screen name="Tasks" component={ComingSoonScreen} />
@@ -61,6 +62,7 @@ function TabNavigator() {
 
 function PatientGate() {
   const { data, loading, error, refetch } = usePatientGate();
+  useSweepOrphanPhotos(data, error);
   if (error) return <ErrorView onRetry={() => void refetch()} />;
   if (loading || data === undefined) return <Loading />;
   if (data === null) return <LocalSetupScreen />;

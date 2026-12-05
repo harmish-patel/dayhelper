@@ -1,0 +1,38 @@
+# Story #76 (local app): the Profile tab on a name-only profile, edit the details in the sheet, and the
+# card shows them. Smoke part only; photos go through Android's system picker and are checked by hand.
+# Run with APP_ID: com.harmishpatel.alslilite.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 15000
+- tapOn: 'Profile'
+- assertVisible: 'Grace Hopper'
+- assertVisible: 'GH'
+- assertVisible: 'None scheduled'
+- assertNotVisible: '.*undefined.*'
+- tapOn: 'Edit profile'
+- extendedWaitUntil:
+    visible: 'Edit patient & care team details'
+    timeout: 10000
+- tapOn: 'Lead neurologist / clinician'
+- inputText: 'Dr. Quinn Reyes'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'ALS clinic / center'
+- tapOn: 'ALS clinic / center'
+- inputText: 'Mercy ALS Clinic'
+- hideKeyboard
+- tapOn: 'Save profile'
+- extendedWaitUntil:
+    notVisible: 'Edit patient & care team details'
+    timeout: 15000
+- assertVisible: 'Dr. Quinn Reyes'
+- assertVisible: 'Mercy ALS Clinic'

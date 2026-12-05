@@ -8,6 +8,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import { createPatientProfile } from '../../localdb/profile';
 import { openDatabase } from '../../localdb/expoSqlite';
+import { photoFiles } from '../../localdb/expoFiles';
 import { DATABASE_FILE } from '../../localdb/sqlite';
 import { migrate } from '../../localdb/migrate';
 import TabHeader from './TabHeader';
@@ -20,7 +21,9 @@ describe('TabHeader (local)', () => {
     const alert = jest.spyOn(Alert, 'alert');
     const db = await openDatabase(DATABASE_FILE);
     await migrate(db);
-    await createPatientProfile(db, { name: 'Margaret Chen' } as never);
+    await createPatientProfile(db, photoFiles, {
+      name: 'Margaret Chen',
+    } as never);
 
     await render(
       <LocalDbHarness>

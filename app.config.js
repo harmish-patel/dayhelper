@@ -21,12 +21,35 @@ const FLAVORS = {
     // so with both installed a link on it would open either app (or ask which).
     scheme: 'alslilite-mvp',
     plugins: ['expo-secure-store'],
+    // expo-image-picker is autolinked into this build too (its own manifest declares CAMERA);
+    // the connected app has no photo, so it must not gain the permission.
+    blockedPermissions: ['android.permission.CAMERA'],
   },
   local: {
     baseId: 'com.harmishpatel.alslilite',
     baseName: 'ALSLI-Lite',
     scheme: 'alslilite',
-    plugins: [],
+    // The profile photo. `photosPermission: false` leaves the library to Android's system photo
+    // picker (no READ_MEDIA_IMAGES, which Google Play restricts to apps whose core purpose is
+    // photos); only "Take photo" needs CAMERA. The connected app has no photo, so no plugin.
+    plugins: [
+      [
+        'expo-image-picker',
+        {
+          photosPermission: false,
+          cameraPermission:
+            'ALSLI-Lite uses the camera only when you take a profile photo.',
+          microphonePermission: false,
+        },
+      ],
+    ],
+    // Never requested, whatever a library's own manifest adds.
+    blockedPermissions: [
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.RECORD_AUDIO',
+    ],
   },
 };
 
@@ -134,6 +157,9 @@ module.exports = {
     },
     predictiveBackGestureEnabled: false,
     package: id,
+    ...(flavorConfig.blockedPermissions && {
+      blockedPermissions: flavorConfig.blockedPermissions,
+    }),
   },
   extra: {
     flavor,

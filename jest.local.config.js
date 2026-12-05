@@ -10,5 +10,7 @@ module.exports = {
   // hooks run unchanged in Jest (proposal section 3.6). Only the app imports ./expoSqlite.
   moduleNameMapper: {
     '(^|/)expoSqlite$': '<rootDir>/localdb/testing/nodeSqlite',
+    // Same for the photo files: an in-memory folder.
+    '(^|/)expoFiles$': '<rootDir>/localdb/testing/nodeFiles',
   },
 };

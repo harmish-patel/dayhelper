@@ -7,7 +7,8 @@ import {
   type PatientProfileForm,
 } from './patientProfileInput';
 
-export type SaveProfileResult = 'saved' | 'failed';
+// `{ message }`: the data layer refused the profile with a rule's own message (local app only).
+export type SaveProfileResult = 'saved' | 'failed' | { message: string };
 
 // Saves the whole profile from the edit sheet. Any failure, a lost network included, is 'failed'.
 // On success the reply updates the cached patient, so the card shows the new values.

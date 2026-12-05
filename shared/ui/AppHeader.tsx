@@ -2,18 +2,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import AvatarBadge from './AvatarBadge';
 import { colors, fonts } from './theme';
 
 type Props = {
   // Initials shown in the badge; the badge is display only.
   initials: string;
+  // The profile photo's URI (the local app); the badge shows it in place of the initials.
+  avatarUrl?: string | null;
   // Absent in the local app (no account): then no sign-out icon is drawn.
   onSignOut?: () => void;
 };
 
 // The header every tab shares: heart and "ALSLI" on the left, sign-out icon and initials badge
 // on the right.
-export default function AppHeader({ initials, onSignOut }: Props) {
+export default function AppHeader({ initials, avatarUrl, onSignOut }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
@@ -37,9 +40,13 @@ export default function AppHeader({ initials, onSignOut }: Props) {
               />
             </Pressable>
           )}
-          <View style={styles.badge} testID="header-initials-badge">
-            <Text style={styles.badgeText}>{initials}</Text>
-          </View>
+          <AvatarBadge
+            initials={initials}
+            uri={avatarUrl}
+            style={styles.badge}
+            textStyle={styles.badgeText}
+            testID="header-initials-badge"
+          />
         </View>
       </View>
     </View>

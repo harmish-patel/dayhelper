@@ -3,6 +3,7 @@ import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
 
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
+import { photoFiles } from './expoFiles';
 import { createPatientProfile, getPatient } from './profile';
 import { LocalDataError, toLocalDataError } from './errors';
 import type { LocalDb } from './sqlite';
@@ -42,7 +43,7 @@ describe('createPatientProfile', () => {
   it('criterion 4: writes the single patient row and no other record', async () => {
     const db = await freshDb();
 
-    const created = await createPatientProfile(db, {
+    const created = await createPatientProfile(db, photoFiles, {
       name: '  David Morales ',
     });
 
@@ -82,7 +83,7 @@ describe('createPatientProfile', () => {
     }
     expect(expected).toBe('The date of birth cannot be in the future.');
 
-    const refusal = createPatientProfile(db, {
+    const refusal = createPatientProfile(db, photoFiles, {
       name: 'Ann',
       dateOfBirth: '2026-12-06',
     });
@@ -97,14 +98,17 @@ describe('createPatientProfile', () => {
   it('refuses a diagnosis month after this month and writes nothing', async () => {
     const db = await freshDb();
     await expect(
-      createPatientProfile(db, { name: 'Ann', diagnosisYearMonth: '2027-01' }),
+      createPatientProfile(db, photoFiles, {
+        name: 'Ann',
+        diagnosisYearMonth: '2027-01',
+      }),
     ).rejects.toMatchObject({ code: 'BAD_USER_INPUT' });
     expect((await rowCounts(db)).patient).toBe(0);
   });
 
   it('accepts today as a date of birth and this month as the diagnosis month', async () => {
     const db = await freshDb();
-    const created = await createPatientProfile(db, {
+    const created = await createPatientProfile(db, photoFiles, {
       name: 'Ann',
       dateOfBirth: TODAY,
       diagnosisYearMonth: '2026-12',
@@ -115,9 +119,9 @@ describe('createPatientProfile', () => {
 
   it('a second profile is refused (one patient only) and leaves the first alone', async () => {
     const db = await freshDb();
-    await createPatientProfile(db, { name: 'First' });
+    await createPatientProfile(db, photoFiles, { name: 'First' });
     await expect(
-      createPatientProfile(db, { name: 'Second' }),
+      createPatientProfile(db, photoFiles, { name: 'Second' }),
     ).rejects.toBeInstanceOf(LocalDataError);
     expect((await getPatient(db))?.name).toBe('First');
   });
@@ -194,6 +198,7 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
       try {
         const patient = await createPatientProfile(
           db,
+          photoFiles,
           toPatientProfileInput(form),
         );
         return { accepted: patient } as const;
