@@ -13,7 +13,7 @@ import { useDevSeedLink } from './features/profile/hooks/useDevSeedLink.local';
 import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
 import { useSweepOrphanPhotos } from './features/profile/hooks/useSweepOrphanPhotos';
-import ComingSoonScreen from './features/session/ComingSoonScreen.local';
+import JournalScreen from './features/journal/JournalScreen';
 import AppointmentsScreen from './features/appointments/AppointmentsScreen';
 import TasksScreen from './features/careRoutines/TasksScreen';
 import MedicationsScreen from './features/medications/MedicationsScreen';
@@ -54,7 +54,7 @@ function TabNavigator() {
           })}
         >
           <Tab.Screen name="Profile" component={ProfileScreen} />
-          <Tab.Screen name="Journal" component={ComingSoonScreen} />
+          <Tab.Screen name="Journal" component={JournalScreen} />
           <Tab.Screen name="Medications" component={MedicationsScreen} />
           <Tab.Screen name="Tasks" component={TasksScreen} />
           <Tab.Screen name="Appointments" component={AppointmentsScreen} />

@@ -15,7 +15,7 @@ import {
   GET_DAY_VIEW,
   SAVE_DAY_FEELING,
 } from './hooks/journalQueries';
-import { QUICK_CHECK_IN_ERROR } from './hooks/useJournal';
+import { QUICK_CHECK_IN_ERROR } from './hooks/journalHookTypes';
 import { MIN_TOUCH_SIZE } from '../../shared/ui/Touchable';
 
 jest.mock('../session/SessionContext', () => ({
