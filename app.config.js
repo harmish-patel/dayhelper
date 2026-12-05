@@ -16,9 +16,9 @@ const FLAVORS = {
   connected: {
     baseId: 'com.harmishpatel.alslilite.mvp',
     baseName: 'ALSLI-Lite MVP',
-    // The dev launcher opens links on any of the app's schemes. Each flavor has its own, so a
-    // link meant for one dev client never asks Android which app should open it (both also
-    // register exp+<slug>, which they share).
+    // Each flavor has its own scheme, and the dev client opens dev-server links on it. The
+    // dev client's usual extra scheme exp+<slug> is turned off below: both flavors share the slug,
+    // so with both installed a link on it would open either app (or ask which).
     scheme: 'alslilite-mvp',
     plugins: ['expo-secure-store'],
   },
@@ -85,6 +85,9 @@ if (
 }
 
 const plugins = [
+  // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
+  // flavor's own scheme, e.g. when you press `a` in Metro.
+  ['expo-dev-client', { addGeneratedScheme: false }],
   ...flavorConfig.plugins,
   '@react-native-community/datetimepicker',
   [
@@ -112,8 +115,7 @@ if (
 
 module.exports = {
   name,
-  // One EAS project for both flavors. The slug also names the dev client's
-  // exp+<slug> link scheme, which both flavors share; see `scheme` above.
+  // One EAS project for both flavors.
   slug: 'alsli-lite-mvp',
   scheme: flavorConfig.scheme,
   version: '1.0.0',

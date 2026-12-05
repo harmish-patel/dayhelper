@@ -64,10 +64,13 @@ files never reach the bundle: the local app contains no Apollo or login code. `n
 check:flavors` fails on a half-made pair, so a missing `.local` file can't silently fall back to a
 GraphQL one. Everything else (screens, `shared/`, stores, pure helpers) is shared.
 
-**Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev launcher
-opens `<scheme>://expo-development-client/?url=…` links, so a link meant for one dev client never
-asks Android which app should open it. Both still register `exp+alsli-lite-mvp`, from the shared
-Expo slug (one EAS project for both).
+**Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev client opens
+`<scheme>://expo-development-client/?url=…` links on it, so a link meant for one dev client never
+asks Android which app should open it. The dev client's usual extra scheme, `exp+<slug>`, is turned
+off (`addGeneratedScheme: false` in `app.config.js`): both flavors share the slug (one EAS project),
+so that scheme would open either app. Expo CLI then launches each dev client on its own scheme,
+for example when you press `a` in Metro. A dev client built before 2026-12-04 has only
+`exp+alsli-lite-mvp`; rebuild it (`npm run android:connected`) before running the e2e flows.
 
 ## Running it
 
@@ -203,6 +206,7 @@ file fresh is a manual step.
 | `npm test`                                          | Jest, connected and flavor-independent tests          |
 | `npm run test:local`                                | Jest, local flavor's `*.local.test.*` only            |
 | `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`) |
+| `npm run test:tz:local`                             | Jest, local tests, for the hook's time-zone runs      |
 | `npm run e2e`                                       | Every Maestro flow in `e2e/` (see below)              |
 | `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`               |
 | `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)       |
@@ -210,8 +214,8 @@ file fresh is a manual step.
 ## Checks before push, and CI
 
 `git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, the flavor pairs,
-format, typecheck of both flavors, `npm test` and `npm run test:local` in UTC, then the date-sensitive tests (`npm run test:tz`) in America/Chicago and
-Pacific/Auckland, where a date without a time would shift (#35). About 50 seconds. A failure stops
+format, typecheck of both flavors, `npm test` and `npm run test:local` in UTC, then the date-sensitive tests (`npm run test:tz`) and
+every local test (`npm run test:tz:local`) in America/Chicago and Pacific/Auckland, where a date without a time would shift (#35). About 50 seconds. A failure stops
 the push. `npm install` turns the hook on (the `prepare` script sets `core.hooksPath`); don't skip
 it with `--no-verify`.
 

@@ -5,5 +5,13 @@
     "moduleSuffixes": [".local", ""]
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "android", "ios", "**/*.connected.*"]
+  "exclude": [
+    "node_modules",
+    "android",
+    "ios",
+    "babel.config.js",
+    "metro.config.js",
+    "jest.config.js",
+    "**/*.connected.*"
+  ]
 }

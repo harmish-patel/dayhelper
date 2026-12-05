@@ -8,5 +8,13 @@
     "types": ["jest"],
     "moduleSuffixes": [".connected", ""]
   },
-  "exclude": ["node_modules", "android", "ios", "**/*.local.*"]
+  "exclude": [
+    "node_modules",
+    "android",
+    "ios",
+    "babel.config.js",
+    "metro.config.js",
+    "jest.config.js",
+    "**/*.local.*"
+  ]
 }

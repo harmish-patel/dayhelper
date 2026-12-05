@@ -45,4 +45,10 @@ TZ=America/Chicago npm run -s test:tz -- --silent
 step 'date-sensitive tests (TZ=Pacific/Auckland)'
 TZ=Pacific/Auckland npm run -s test:tz -- --silent
 
+# Every local-flavor test in both zones too: the local app does its own date handling (no server
+# to fix a shifted date), and the suite is small.
+step 'local flavor tests (TZ=America/Chicago, TZ=Pacific/Auckland)'
+TZ=America/Chicago npm run -s test:tz:local -- --silent
+TZ=Pacific/Auckland npm run -s test:tz:local -- --silent
+
 printf '\npre-push: all checks passed\n'
