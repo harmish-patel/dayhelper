@@ -137,6 +137,16 @@ function failingReadBack(db: LocalDb, pattern: RegExp): LocalDb {
 afterEach(() => setNowForTests(() => TEST_NOW));
 afterAll(restoreLocalClock);
 
+const WEEKDAY_NAMES = [
+  'SUNDAY',
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+] as const;
+
 describe('first launch', () => {
   it('criterion 1: with nothing saved, both lists are empty and nothing needs an outcome', async () => {
     const db = await emptyDb();
@@ -305,6 +315,20 @@ describe('adding appointments', () => {
       date: day(-400),
       needsOutcome: true,
     });
+  });
+
+  it("criterion 8: a weekly repeat with no weekday is not refused: shared gives it the start date's weekday, as the service does", async () => {
+    const db = await emptyDb();
+    const saved = await createAppointment(
+      db,
+      input({
+        scheduleFrom: day(3),
+        repeat: { frequency: 'WEEKLY', interval: 1, weekdays: [] },
+      }),
+    );
+    const weekday = WEEKDAY_NAMES[new Date(`${day(3)}T00:00:00Z`).getUTCDay()];
+    expect(saved.repeat?.weekdays).toEqual([weekday]);
+    expect(await count(db, 'appointments')).toBe(1);
   });
 
   it('criterion 8: the preview refuses the same input the save does', async () => {

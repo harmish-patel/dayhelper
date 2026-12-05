@@ -1,8 +1,5 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import {
-  assertNotAfter,
-  assertPlausibleToday,
-} from '@alsli-lite/shared/dist/date/today';
+import { assertNotAfter } from '@alsli-lite/shared/dist/date/today';
 import {
   isVisitLogged,
   splitVisits,
@@ -48,7 +45,7 @@ import type { LocalDb, SqlParam } from './sqlite';
 // service's rules from `@alsli-lite/shared` and the service's messages. Records carry the GraphQL
 // field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is always the phone's own date (`localToday()`, never
-// input) and `now` for shared's plausibility check is `currentDate()`, so a test that fixes the
+// input) and `now` for shared's rules is `currentDate()`, so a test that fixes the
 // clock fixes both. Every failure leaves as a LocalDataError.
 
 // The tables a write of appointments changes (store.ts re-runs the readers of these).
@@ -267,7 +264,7 @@ function toSaveInput(input: AppointmentInput): AppointmentSaveInput {
   };
 }
 
-// Rows per INSERT: seven columns each, well under SQLite's variable limit.
+// Rows per INSERT: ten columns each (500 variables), well under SQLite's variable limit.
 const INSERT_CHUNK = 50;
 
 // Inserts visit rows with the slot as the guard: a date that already has a row keeps it.
@@ -366,7 +363,6 @@ export async function getUpcomingAppointments(
 ): Promise<UpcomingVisit[]> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {
       const templates = await tx.all<AppointmentRow>(
         `SELECT * FROM appointments ORDER BY ${APPOINTMENT_ORDER}`,
@@ -478,7 +474,6 @@ export async function getPastAppointmentOccurrences(
 ): Promise<PastVisit[]> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     const past = await readPastVisits(db, today);
     return past.map(({ visit, appointment }) => ({
       ...toVisitFields(visit),
@@ -500,7 +495,6 @@ export async function getVisitsNeedingOutcomeCount(
 ): Promise<number> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     const past = await readPastVisits(db, today);
     return past.filter(({ visit }) =>
       visitNeedsOutcome({ date: visit.date, ...loggedFields(visit) }, today),
@@ -559,7 +553,6 @@ export async function previewAppointmentChange(
 ): Promise<AppointmentChangePreview> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     const { plan } = await loadAppointmentPlan(db, id, input, today);
     const summary = summarizeOccurrencePlan(plan);
     return {
@@ -594,7 +587,6 @@ async function saveAppointment(
 ): Promise<Appointment> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {
       const { stored, plan } = await loadAppointmentPlan(
         tx,
@@ -725,7 +717,6 @@ export async function logAppointmentOutcome(
 ): Promise<AppointmentVisit> {
   const today = localToday();
   try {
-    assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {
       const found = await readVisit(tx, occurrenceId);
       assertNotAfter(found.visit.date, today);

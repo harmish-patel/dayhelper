@@ -1,4 +1,5 @@
 import { useLiveQuery } from '../../../localdb/live';
+import { localToday } from '../../../localdb/clock';
 import { photoFiles } from '../../../localdb/expoFiles';
 import {
   APPOINTMENT_TABLES,
@@ -13,7 +14,7 @@ import type { ProfileScreenQuery } from '../../../gql/graphql';
 // Appointments tab's (one per appointment, soonest first; the card shows the first).
 export function useProfile(skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery<ProfileScreenQuery>(
-    'profile',
+    ['profile', localToday()],
     ['patient', 'functional_assessments', ...APPOINTMENT_TABLES],
     async (db) => {
       const patient = await getPatient(db);
