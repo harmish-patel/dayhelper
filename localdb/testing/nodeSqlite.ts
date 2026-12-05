@@ -1,0 +1,79 @@
+// The Jest database: better-sqlite3 behind LocalDb (jest.local.config.js maps ./expoSqlite here).
+// Never imported by app code, so the device bundle holds no Node-only module.
+//
+// A "file" lives in memory under its name for as long as the test run keeps it, so closing and
+// opening the same name again (a phone's relaunch) finds the same data. `resetTestDatabases()`
+// forgets them all; a test calls it first.
+import Database from 'better-sqlite3';
+
+import type { LocalDb, SqlParam } from '../sqlite';
+
+const files = new Map<string, Database.Database>();
+const copies = new Map<string, Database.Database>();
+
+export function resetTestDatabases(): void {
+  for (const db of [...files.values(), ...copies.values()]) {
+    if (db.open) db.close();
+  }
+  files.clear();
+  copies.clear();
+}
+
+// The database a test sees behind a file name (a snapshot is under its own name).
+export function testDatabase(fileName: string): Database.Database | undefined {
+  return files.get(fileName) ?? copies.get(fileName);
+}
+
+function wrap(native: Database.Database): LocalDb {
+  const db: LocalDb = {
+    exec: async (sql) => {
+      native.exec(sql);
+    },
+    run: async (sql, params = []) => {
+      native.prepare(sql).run(...params);
+    },
+    all: async <T>(sql: string, params: SqlParam[] = []) =>
+      native.prepare(sql).all(...params) as T[],
+    get: async <T>(sql: string, params: SqlParam[] = []) =>
+      native.prepare(sql).get(...params) as T | undefined,
+    transaction: async <T>(fn: (tx: LocalDb) => Promise<T>) => {
+      native.exec('BEGIN IMMEDIATE');
+      try {
+        const result = await fn(db);
+        native.exec('COMMIT');
+        return result;
+      } catch (error) {
+        if (native.inTransaction) native.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    snapshot: async (name) => {
+      const old = copies.get(name);
+      if (old?.open) old.close();
+      // better-sqlite3 serializes a database to a Buffer, which opens as a new database.
+      copies.set(name, new Database(native.serialize()));
+    },
+    // Kept open in `files`, so the next open of the same name sees the data.
+    close: async () => {},
+  };
+  return db;
+}
+
+export async function openDatabase(fileName: string): Promise<LocalDb> {
+  let native = files.get(fileName);
+  if (!native || !native.open) {
+    native = new Database(':memory:');
+    files.set(fileName, native);
+  }
+  return wrap(native);
+}
+
+export async function moveDatabaseAside(
+  fileName: string,
+  asideName: string,
+): Promise<void> {
+  const native = files.get(fileName);
+  if (!native) return;
+  files.delete(fileName);
+  copies.set(asideName, native);
+}

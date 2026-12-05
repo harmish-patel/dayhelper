@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApolloClient, useQuery } from '@apollo/client/react';
 
 import type { AppointmentInput } from '../../../gql/graphql';
-import { isNotFoundError } from '../../../shared/utils/apolloErrors';
+import { isNotFoundError } from '../../../shared/utils/dataErrors';
 import { PREVIEW_APPOINTMENT_CHANGE_QUERY } from './appointmentOperations';
 
 const DEBOUNCE_MS = 250;

@@ -41,7 +41,7 @@ import { useCreateCareRoutine } from './hooks/useCreateCareRoutine';
 import { usePreviewCareRoutineChange } from './hooks/usePreviewCareRoutineChange';
 import { useStopCareRoutine } from './hooks/useStopCareRoutine';
 import { useUpdateCareRoutine } from './hooks/useUpdateCareRoutine';
-import { badUserInputMessage } from '../../shared/utils/apolloErrors';
+import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
   formatTimeOfDay,

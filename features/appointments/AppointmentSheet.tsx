@@ -37,7 +37,7 @@ import {
 } from './hooks/appointmentForm';
 import { usePreviewAppointmentChange } from './hooks/usePreviewAppointmentChange';
 import { useSaveAppointment } from './hooks/useSaveAppointment';
-import { badUserInputMessage } from '../../shared/utils/apolloErrors';
+import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
   formatTimeOfDay,
