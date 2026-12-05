@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
 import type { CareRoutineInput } from '../../../gql/graphql';
-import { isNotFoundError } from '../../../shared/utils/apolloErrors';
+import { isNotFoundError } from '../../../shared/utils/dataErrors';
 import { UPDATE_CARE_ROUTINE_MUTATION } from './careRoutineOperations';
 
 // Saves the edit sheet: the full snapshot of routine `id`. `today` is the phone's local date,

@@ -1,0 +1,36 @@
+// The database as the data layer sees it: a handful of async calls, so the same code runs on the
+// phone (expoSqlite.ts) and in Jest (testing/nodeSqlite.ts, over better-sqlite3). Nothing outside
+// those two files knows which one is behind it.
+export type SqlParam = string | number | null;
+
+export interface LocalDb {
+  // Runs one or more statements with no parameters and no result (DDL, pragmas, BEGIN/COMMIT).
+  exec(sql: string): Promise<void>;
+  // Runs one statement with parameters and no result.
+  run(sql: string, params?: SqlParam[]): Promise<void>;
+  all<T = Record<string, unknown>>(
+    sql: string,
+    params?: SqlParam[],
+  ): Promise<T[]>;
+  get<T = Record<string, unknown>>(
+    sql: string,
+    params?: SqlParam[],
+  ): Promise<T | undefined>;
+  // BEGIN IMMEDIATE, `fn`, COMMIT; any throw rolls back and rethrows. One connection and the
+  // serial queue (store.ts) make this safe: nothing else runs on the connection meanwhile.
+  transaction<T>(fn: (tx: LocalDb) => Promise<T>): Promise<T>;
+  // A consistent copy of the database as the file `fileName`, next to the database file, replacing
+  // an older copy of that name (VACUUM INTO).
+  snapshot(fileName: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+// What an adapter module (expoSqlite.ts, testing/nodeSqlite.ts) exports.
+export interface DatabaseFiles {
+  openDatabase(fileName: string): Promise<LocalDb>;
+  // Renames the database file `fileName` to `asideName` (never deletes it). The database must be
+  // closed first.
+  moveDatabaseAside(fileName: string, asideName: string): Promise<void>;
+}
+
+export const DATABASE_FILE = 'alsli-lite.db';

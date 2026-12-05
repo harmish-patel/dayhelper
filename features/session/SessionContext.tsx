@@ -12,7 +12,7 @@ import * as SecureStore from 'expo-secure-store';
 
 import { graphql } from '../../gql';
 import { AUTH_TOKEN_KEY, setAuthExpiredHandler } from '../../apolloClient';
-import { isUnauthenticatedError } from '../../shared/utils/apolloErrors';
+import { isUnauthenticatedError } from '../../shared/utils/dataErrors';
 
 const LOGIN_MUTATION = graphql(`
   mutation Login($input: LoginInput!) {

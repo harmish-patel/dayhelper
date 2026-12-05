@@ -18,7 +18,8 @@ simulator.
 **Two apps from one codebase (2026-12-04):** the same code builds the **connected** app (this
 README's backend-connected app) and the **local** app (everything on the phone in SQLite, no
 accounts; going to Google Play). See [Two apps: flavors and variants](#two-apps-flavors-and-variants).
-The local app is a placeholder screen until its data layer lands, one domain at a time.
+The local app's data layer (`localdb/`) lands one domain at a time: first launch (database,
+migrations, "Create your care profile") is in; the tabs follow. See [The local app's data](#the-local-apps-data).
 
 
 ## What's here
@@ -63,6 +64,35 @@ TypeScript (`moduleSuffixes` in `tsconfig.json` and `tsconfig.local.json`). The 
 files never reach the bundle: the local app contains no Apollo or login code. `npm run
 check:flavors` fails on a half-made pair, so a missing `.local` file can't silently fall back to a
 GraphQL one. Everything else (screens, `shared/`, stores, pure helpers) is shared.
+
+A `.local` file with **no** `.connected` twin is allowed: it is a feature that exists in the local app
+only (first launch's setup screen, the data-problem screens, their hooks). Nothing can fall back to
+anything, and the connected typecheck fails if a connected file imports it. The reverse is not
+allowed: a lone `.connected` file would let the local build lose its half silently, so
+`check:flavors` fails on it, and on a plain file next to any flavored one. Import a flavored module
+without its suffix (`./hooks/useDataStatus`), as for a pair.
+
+### The local app's data
+
+`localdb/` is the local app's data layer (ARCHITECTURE.md section 8): one SQLite file on the phone,
+opened through `expo-sqlite` (`localdb/expoSqlite.ts`, the only file importing it). ESLint allows
+`localdb/` and `expo-sqlite` only from `*.local.*` files, so the connected bundle never holds them;
+`@alsli-lite/shared` is imported by deep path only (`@alsli-lite/shared/dist/...`), never its root.
+
+- **Migrations** are `localdb/migrations/NNNN_name.ts`, forward only, listed in
+  `migrations/index.ts`. Version 1 is the whole schema; **an applied migration is never edited**.
+  `localdb/schema.sql` is the printed result (`npm run localdb:schema`); a test fails when it drifts.
+  Each migration's MR adds the frozen fixture for its version (`migrations/fixtures/vN.sql`) and a
+  test that upgrades from every earlier fixture with data in it.
+- **Runner** (`migrate.ts`): a file from a newer app is not touched; an older file with data is
+  copied first (`alsli-lite.pre-v<v>.db`); each migration runs in one transaction with foreign keys
+  off, then `foreign_key_check` and `quick_check`. A failure shows the data-problem screen, never a
+  silent wipe.
+- **Tests** use `better-sqlite3` behind the same `LocalDb` interface (`jest.local.config.js` maps
+  `expoSqlite` to `localdb/testing/nodeSqlite.ts`; it is a dev dependency and never imported by the
+  app, so it is not in the device bundle). `npm run test:local`.
+- **The dev client needs a rebuild** after `expo-sqlite`, `expo-file-system`, `expo-sharing` or
+  `expo-crypto` is added: `npm run android:local`.
 
 **Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev client opens
 `<scheme>://expo-development-client/?url=…` links on it, so a link meant for one dev client never
@@ -203,6 +233,7 @@ file fresh is a manual step.
 | `npm run format` / `format:check`                   | Prettier                                              |
 | `npm run typecheck`                                 | TypeScript, both flavors                              |
 | `npm run check:flavors`                             | Fail on a half-made `.local`/`.connected` pair        |
+| `npm run localdb:schema`                            | Rewrite `localdb/schema.sql` from the migrations      |
 | `npm test`                                          | Jest, connected and flavor-independent tests          |
 | `npm run test:local`                                | Jest, local flavor's `*.local.test.*` only            |
 | `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`) |

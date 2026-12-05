@@ -1,6 +1,11 @@
 // Flavored modules come in pairs: name.local.ts(x) and name.connected.ts(x),
 // with no plain name.ts(x) next to them. A missing half would let one flavor silently fall back
 // to the plain file (for the local app, a GraphQL hook), so this fails the pre-push hook and CI.
+// A `.local` file with NO `.connected` twin is allowed: it is a feature that exists in the local
+// app only (first launch's setup, the data-problem screens), so nothing can fall back to anything,
+// and the connected typecheck fails if a connected file imports it. The reverse is not allowed: a
+// lone `.connected` file would let a local build silently lose its half. A plain file next to any
+// flavored one still fails either way.
 // Test files (`*.test.*`) are not modules and are skipped.
 const fs = require('fs');
 const path = require('path');
@@ -37,7 +42,9 @@ for (const file of files) {
   const hasOther = ['ts', 'tsx', 'js', 'jsx'].some((ext) =>
     files.has(`${stem}.${other}.${ext}`),
   );
-  if (!hasOther) problems.push(`${file}: no ${stem}.${other}.* next to it`);
+  if (!hasOther && flavor === 'connected') {
+    problems.push(`${file}: no ${stem}.${other}.* next to it`);
+  }
   for (const ext of ['ts', 'tsx', 'js', 'jsx']) {
     if (files.has(`${stem}.${ext}`)) {
       problems.push(

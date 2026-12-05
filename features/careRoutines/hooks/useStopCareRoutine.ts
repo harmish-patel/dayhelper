@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
-import { isNotFoundError } from '../../../shared/utils/apolloErrors';
+import { isNotFoundError } from '../../../shared/utils/dataErrors';
 import {
   DELETE_CARE_ROUTINE_MUTATION,
   END_CARE_ROUTINE_MUTATION,

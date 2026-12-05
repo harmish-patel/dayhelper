@@ -6,4 +6,9 @@ const { jestConfigFor } = require('./flavors');
 module.exports = {
   ...jestConfigFor('local'),
   testMatch: ['**/*.local.test.[jt]s?(x)'],
+  // The phone's database module becomes the Node one (better-sqlite3), so the provider and the
+  // hooks run unchanged in Jest (proposal section 3.6). Only the app imports ./expoSqlite.
+  moduleNameMapper: {
+    '(^|/)expoSqlite$': '<rootDir>/localdb/testing/nodeSqlite',
+  },
 };

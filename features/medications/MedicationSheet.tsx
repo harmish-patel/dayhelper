@@ -28,7 +28,7 @@ import { useStopMedication } from './hooks/useStopMedication';
 import { useUpdateMedication } from './hooks/useUpdateMedication';
 import { usePhysicianName } from './hooks/usePhysicianName';
 import { usePreviewMedicationChange } from './hooks/usePreviewMedicationChange';
-import { badUserInputMessage } from '../../shared/utils/apolloErrors';
+import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
   parseDate,

@@ -15,6 +15,7 @@
     "babel.config.js",
     "metro.config.js",
     "jest.config.js",
-    "**/*.local.*"
+    "**/*.local.*",
+    "localdb"
   ]
 }
