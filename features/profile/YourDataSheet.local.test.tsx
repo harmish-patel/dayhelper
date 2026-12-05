@@ -1,0 +1,143 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
+
+import { photoFiles } from '../../localdb/expoFiles';
+import { openDatabase } from '../../localdb/expoSqlite';
+import { migrate } from '../../localdb/migrate';
+import { createPatientProfile } from '../../localdb/profile';
+import { DATABASE_FILE } from '../../localdb/sqlite';
+import {
+  LocalDbHarness,
+  resetLocalDataForTests,
+  restoreLocalClock,
+} from '../../localdb/testing/localDbTestUtils';
+import { cacheFileUris, cacheText } from '../../localdb/testing/nodeFiles';
+import ProfileScreen from './ProfileScreen';
+
+jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(),
+  shareAsync: jest.fn(),
+}));
+
+// Issue #84, criteria 1, 2 and 6 and the share sheet's file: the Profile tab's "Your data" row
+// and its sheet, over the real provider and a Node database.
+
+async function renderProfile() {
+  const db = await openDatabase(DATABASE_FILE);
+  await migrate(db);
+  await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+  await render(
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
+  );
+  await screen.findByText('Margaret Chen');
+}
+
+const openSheet = async () => {
+  await fireEvent.press(screen.getByRole('button', { name: 'Your data' }));
+  await screen.findByText('PROFILE');
+};
+
+beforeEach(() => {
+  resetLocalDataForTests();
+  (Sharing.isAvailableAsync as jest.Mock).mockReset().mockResolvedValue(true);
+  (Sharing.shareAsync as jest.Mock).mockReset().mockResolvedValue(undefined);
+});
+afterAll(restoreLocalClock);
+
+describe('Your data (issue #84)', () => {
+  it('criterion 1: the Profile tab has a "Your data" entry that opens a screen with "Export my data"', async () => {
+    await renderProfile();
+
+    expect(screen.getByText('Your data')).toBeOnTheScreen();
+    await openSheet();
+
+    expect(
+      screen.getByRole('button', { name: 'Export my data' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 2: the sheet says plainly that the file is not encrypted and anyone who has it can read it', async () => {
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(
+        'The file is not encrypted. Anyone who has it can read it, so keep it somewhere private.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 3: tapping "Export my data" opens the share sheet with alsli-lite-<today>.alsli.json holding the export, and the cache copy is gone after', async () => {
+    let text = '';
+    let uriSeen = '';
+    (Sharing.shareAsync as jest.Mock).mockImplementation(async (uri) => {
+      uriSeen = uri;
+      text = cacheText(uri) ?? '';
+    });
+    await renderProfile();
+    await openSheet();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Export my data' }),
+    );
+
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    expect(uriSeen).toBe('file:///cache/alsli-lite-2026-12-05.alsli.json');
+    expect(JSON.parse(text)).toMatchObject({
+      format: 'alsli-lite-export',
+      tables: { patient: [{ name: 'Margaret Chen' }] },
+    });
+    await waitFor(() => expect(cacheFileUris()).toEqual([]));
+  });
+
+  it('criterion 6: while the export runs the button shows it is working and a second tap starts no second export', async () => {
+    let finish: () => void = () => {};
+    (Sharing.shareAsync as jest.Mock).mockImplementation(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    await renderProfile();
+    await openSheet();
+
+    // Not awaited: the press's handler waits for the share sheet, which stays open here.
+    void fireEvent.press(
+      screen.getByRole('button', { name: 'Export my data' }),
+    );
+    expect(await screen.findByText('Making your file...')).toBeOnTheScreen();
+    void fireEvent.press(screen.getByText('Making your file...'));
+    void fireEvent.press(screen.getByText('Making your file...'));
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+
+    finish();
+    expect(
+      await screen.findByRole('button', { name: 'Export my data' }),
+    ).toBeOnTheScreen();
+    expect(Sharing.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed export says so and can be tried again', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+    await renderProfile();
+    await openSheet();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Export my data' }),
+    );
+
+    expect(
+      await screen.findByText('Could not export your data. Try again.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Export my data' }),
+    );
+    await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(2));
+  });
+});

@@ -13,6 +13,7 @@ import * as expoSqlite from '../../localdb/expoSqlite';
 import { moveDatabaseAside, openDatabase } from '../../localdb/expoSqlite';
 import { DATABASE_FILE } from '../../localdb/sqlite';
 import { asideNames, testDatabase } from '../../localdb/testing/nodeSqlite';
+import { cacheText } from '../../localdb/testing/nodeFiles';
 import {
   LocalDbHarness,
   resetLocalDataForTests,
@@ -24,18 +25,6 @@ import {
 // database made that way.
 
 const mockWritten: string[] = [];
-jest.mock('expo-file-system', () => ({
-  Paths: { cache: 'file:///cache' },
-  File: class {
-    exists = false;
-    uri = 'file:///cache/copy.alsli.json';
-    create() {}
-    write(text: string) {
-      mockWritten.push(text);
-    }
-    delete() {}
-  },
-}));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(),
   shareAsync: jest.fn(),
@@ -94,7 +83,10 @@ beforeEach(() => {
   alertSpy.mockReset();
   alertSpy.mockImplementation(() => {});
   (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(true);
-  (Sharing.shareAsync as jest.Mock).mockResolvedValue(undefined);
+  // The file is deleted once the sheet closes, so its text is taken while it is open.
+  (Sharing.shareAsync as jest.Mock).mockImplementation(async (uri: string) => {
+    mockWritten.push(cacheText(uri) ?? '');
+  });
 });
 afterAll(restoreLocalClock);
 
@@ -252,10 +244,11 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() => expect(lastAlert()[0]).toBe('Start over?'));
     expect(Sharing.shareAsync).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(mockWritten[0])).toEqual({
-      format: 'alsli-lite-dump',
+    expect(JSON.parse(mockWritten[0])).toMatchObject({
+      format: 'alsli-lite-export',
       schemaVersion: 0,
       tables: { patient: [{ note: 'my records' }] },
+      photo: null,
     });
   });
 
@@ -335,8 +328,8 @@ describe('the data problem screens (issue #74)', () => {
     );
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
-    expect(JSON.parse(mockWritten[0])).toEqual({
-      format: 'alsli-lite-dump',
+    expect(JSON.parse(mockWritten[0])).toMatchObject({
+      format: 'alsli-lite-export',
       schemaVersion: 7,
       tables: { later: [{ x: 'from v7' }] },
     });

@@ -1,5 +1,6 @@
 // The Jest photo files: an in-memory folder behind FileAdapter (jest.local.config.js maps
 // ./expoFiles here). Never imported by app code.
+import type { ExportFiles } from '../exportData';
 import { createPhotoFiles, type FileAdapter } from '../photoFiles';
 
 // path -> content label. Files outside the profile folder (the picker's cache) are keyed by URI.
@@ -9,6 +10,7 @@ const failing = { copyIn: false, remove: false };
 export function resetTestFiles(): void {
   photoFiles.forgetLaunch();
   files.clear();
+  cacheFiles.clear();
   failing.copyIn = false;
   failing.remove = false;
 }
@@ -72,3 +74,31 @@ const adapter: FileAdapter = {
 };
 
 export const photoFiles = createPhotoFiles(adapter);
+
+// Cache files the export writes, by URI, with their text.
+const cacheFiles = new Map<string, string>();
+export function cacheFileUris(): string[] {
+  return [...cacheFiles.keys()];
+}
+
+export function cacheText(uri: string): string | undefined {
+  return cacheFiles.get(uri);
+}
+
+export const exportFiles: ExportFiles = {
+  readBase64: async (path) => {
+    const content = files.get(path);
+    return content === undefined
+      ? null
+      : Buffer.from(content).toString('base64');
+  },
+  writeCache: async (name, text) => {
+    const uri = `file:///cache/${name}`;
+    cacheFiles.set(uri, text);
+    return uri;
+  },
+  removeUri: async (uri) => {
+    cacheFiles.delete(uri);
+    files.delete(uri);
+  },
+};
