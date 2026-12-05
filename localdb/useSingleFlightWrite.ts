@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { useLocalDb } from '../../../localdb/LocalDbProvider';
-import type { TableName } from '../../../localdb/store';
-import type { LocalDb } from '../../../localdb/sqlite';
+import { useLocalDb } from './LocalDbProvider';
+import type { TableName } from './store';
+import type { LocalDb } from './sqlite';
 
-// The shape of the medication sheet's writes (create, edit, stop): one write at a time. A second
+// The shape of a sheet's writes (a medication's create, edit and stop, an appointment's save): one
+// write at a time. A second
 // call while one runs shares its result and writes nothing (R-L33: a double tap on Save is saved
 // once). `busy` follows the write for the sheet's disabled buttons. The write resolves after the
 // live queries it touched have re-run, so the caller can close the sheet and find the change.

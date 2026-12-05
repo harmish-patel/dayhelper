@@ -3,7 +3,7 @@ import {
   MEDICATION_TABLES,
   createMedication as createMedicationRow,
 } from '../../../localdb/medications';
-import { useSingleFlightWrite } from './useSingleFlightWrite.local';
+import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Adds a prescription starting on `input.startDate` (today, later, or in the past: the data layer
 // plans its doses from the phone's own date). The lists are read again before the promise

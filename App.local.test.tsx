@@ -116,11 +116,11 @@ describe('local App', () => {
     expect(screen.queryByText('Log out?')).toBeNull();
   });
 
-  it('criterion 2: Profile shows the name in the profile card, Medications its own empty state, the other tabs a plain note', async () => {
+  it('criterion 2: Profile shows the name in the profile card, Medications and Appointments their own empty states, the other tabs a plain note', async () => {
     await renderWithProfile();
     expect(screen.getAllByText('David Morales').length).toBeGreaterThan(0);
 
-    for (const tab of ['Journal', 'Tasks', 'Appointments']) {
+    for (const tab of ['Journal', 'Tasks']) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
       expect(
         await screen.findByText('Coming to this app soon'),
@@ -133,6 +133,12 @@ describe('local App', () => {
     await fireEvent.press(screen.getByLabelText(/, Medications$/));
     expect(
       await screen.findByText('No active prescriptions added yet'),
+    ).toBeOnTheScreen();
+
+    // So does Appointments.
+    await fireEvent.press(screen.getByLabelText(/, Appointments$/));
+    expect(
+      await screen.findByText('No upcoming appointments scheduled.'),
     ).toBeOnTheScreen();
   });
 

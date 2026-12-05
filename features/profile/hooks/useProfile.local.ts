@@ -1,16 +1,21 @@
 import { useLiveQuery } from '../../../localdb/live';
+import { localToday } from '../../../localdb/clock';
 import { photoFiles } from '../../../localdb/expoFiles';
+import {
+  APPOINTMENT_TABLES,
+  getUpcomingAppointments,
+} from '../../../localdb/appointments';
 import { getPatient } from '../../../localdb/profile';
 import type { ProfileScreenQuery } from '../../../gql/graphql';
 
 // The profile card, the ALSFRS-R history and the upcoming visits, read from the phone's database
 // with the connected hook's return shape. `skip` holds the read back, as in Apollo. The ALSFRS-R
-// history and the upcoming visits are empty until "Local: ALSFRS-R" and "Local: Appointments" read
-// their own tables (the latter owns the "next visit" rule).
+// history is empty until "Local: ALSFRS-R" reads its own table. The upcoming visits are the
+// Appointments tab's (one per appointment, soonest first; the card shows the first).
 export function useProfile(skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery<ProfileScreenQuery>(
-    'profile',
-    ['patient', 'functional_assessments', 'appointment_occurrences'],
+    ['profile', localToday()],
+    ['patient', 'functional_assessments', ...APPOINTMENT_TABLES],
     async (db) => {
       const patient = await getPatient(db);
       return {
@@ -30,7 +35,7 @@ export function useProfile(skip: boolean) {
           carePartnerRelation: patient.carePartnerRelation,
         },
         functionalAssessments: [],
-        upcomingAppointments: [],
+        upcomingAppointments: await getUpcomingAppointments(db),
       } as ProfileScreenQuery;
     },
     { skip },

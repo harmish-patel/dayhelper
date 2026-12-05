@@ -11,3 +11,12 @@ export function newId(): string {
 export function setIdSourceForTests(next: (() => string) | null): void {
   source = next ?? (() => randomUUID().toLowerCase());
 }
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Whether `id` looks like a row id. A malformed id is, to the data layer, just an unknown one
+// (R-L34): the connected services' uuid columns say the same.
+export function isUuid(id: string): boolean {
+  return UUID_PATTERN.test(id);
+}

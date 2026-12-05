@@ -13,8 +13,8 @@ import type { Modality, VisitOutcome } from '../../gql/graphql';
 import {
   VISIT_SAVE_ERROR,
   VISIT_SUMMARY_MAX_LENGTH,
-  useLogVisitOutcome,
-} from './hooks/useLogVisitOutcome';
+} from './hooks/appointmentHookTypes';
+import { useLogVisitOutcome } from './hooks/useLogVisitOutcome';
 import { formatDate, formatTimeOfDay } from '../../shared/utils/date';
 import {
   VISIT_OUTCOMES,

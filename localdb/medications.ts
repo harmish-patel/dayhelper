@@ -32,7 +32,7 @@ import type {
 } from '../gql/graphql';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
-import { newId } from './ids';
+import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The medications domain of the phone's database: one function per operation of the medications
@@ -123,9 +123,6 @@ type DoseRow = {
   instructions: string | null;
   taken_at: string | null;
 };
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const MEDICATION_NOT_FOUND = 'Medication not found';
 const DOSE_NOT_FOUND = 'Dose not found';
@@ -323,7 +320,7 @@ async function loadForEdit(
   id: string,
   today: string,
 ): Promise<{ stored: MedicationRow; rows: DoseRow[] }> {
-  if (!UUID_PATTERN.test(id)) throw notFound(MEDICATION_NOT_FOUND);
+  if (!isUuid(id)) throw notFound(MEDICATION_NOT_FOUND);
   await topUpDoses(tx, today);
   const stored = await tx.get<MedicationRow>(
     'SELECT * FROM medications WHERE id = ?',
@@ -630,7 +627,7 @@ export async function deleteMedication(
   try {
     assertPlausibleToday(today, currentDate());
     // A malformed id is, to the caller, just an unknown medication.
-    if (!UUID_PATTERN.test(id)) return false;
+    if (!isUuid(id)) return false;
     return await db.transaction(async (tx) => {
       const row = await tx.get<{ start_date: string }>(
         'SELECT start_date FROM medications WHERE id = ?',
@@ -657,7 +654,7 @@ export async function setDoseTaken(
   const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
-    if (!UUID_PATTERN.test(doseId)) throw notFound(DOSE_NOT_FOUND);
+    if (!isUuid(doseId)) throw notFound(DOSE_NOT_FOUND);
     const dose = await db.get<DoseRow>(
       'SELECT * FROM medication_doses WHERE id = ?',
       [doseId],
@@ -696,7 +693,7 @@ export async function setMedicationNote(
     addDays(date, 0);
     assertNotAfter(date, today);
     const text = normalizeMedicationNote(note);
-    if (!UUID_PATTERN.test(medicationId)) throw notFound(MEDICATION_NOT_FOUND);
+    if (!isUuid(medicationId)) throw notFound(MEDICATION_NOT_FOUND);
     return await db.transaction(async (tx) => {
       // Rows for `date` exist before the check below asks for them.
       await topUpDoses(tx, date);
