@@ -15,7 +15,11 @@ test:
   image: node:22-alpine
   script:
     - apk add --no-cache git
-    - npm ci
+    # --ignore-scripts: better-sqlite3 (local-flavor tests) has a binding.gyp, so a plain npm ci
+    # compiles it with node-gyp, which needs Python and a compiler this image lacks. The package
+    # already ships a linuxmusl-x64 binary in prebuilds/, so the compile is wasted time. The other
+    # install scripts (fsevents: macOS only; unrs-resolver: a fallback download) aren't needed here.
+    - npm ci --ignore-scripts
     - npm run lint
     - npm run codegen
     - |
@@ -49,7 +53,7 @@ test:
       allow_failure: true
   script:
     - apk add --no-cache git
-    - npm ci
+    - npm ci --ignore-scripts # see the test job
     - npx eas-cli@27.11.0 build --platform android --profile "$EAS_PROFILE" --non-interactive --no-wait
 
 build-preview:
