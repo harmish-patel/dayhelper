@@ -19,6 +19,6 @@ appId: ${APP_ID}
 - assertVisible: 'Tasks'
 - assertVisible: 'Appts'
 - tapOn: 'Meds'
-- assertVisible: 'Coming to this app soon'
+- assertVisible: 'Medications'
 - tapOn: 'Profile'
 - assertVisible: '.*Grace Hopper.*'

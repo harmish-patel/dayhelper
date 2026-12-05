@@ -1,0 +1,35 @@
+# Story #82 (local app): the Journal tab on the phone. Load the dev seed, open the Journal, open a past
+# day, come back to today, tick a dose and see the count. Run with APP_ID: com.harmishpatel.alslilite.dev
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.dev
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: 'Full name'
+    timeout: 30000
+- openLink: 'alslilite://dev/seed'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 20000
+- tapOn: 'Journal'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 20000
+- assertVisible: 'Riluzole'
+- tapOn: 'TUE'
+- extendedWaitUntil:
+    visible: '6/7 taken'
+    timeout: 10000
+- tapOn: 'SAT'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 10000
+- tapOn: '8:00 AM'
+- extendedWaitUntil:
+    visible: '1/7 taken'
+    timeout: 10000
+- tapOn: 'Meds'
+- extendedWaitUntil:
+    visible: '1/7 logged today'
+    timeout: 10000
