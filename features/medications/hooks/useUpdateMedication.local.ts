@@ -3,7 +3,7 @@ import {
   MEDICATION_TABLES,
   updateMedication as updateMedicationRow,
 } from '../../../localdb/medications';
-import { useSingleFlightWrite } from './useSingleFlightWrite.local';
+import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Saves the edit sheet: the full snapshot of medication `id`. The data layer changes dose rows
 // from today on (and renames show on every day). Throws if the save fails or is refused. A second

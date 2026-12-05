@@ -3,8 +3,8 @@ import {
   deleteMedication,
   endMedication,
 } from '../../../localdb/medications';
+import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 import { LocalDataError } from '../../../localdb/errors';
-import { useSingleFlightWrite } from './useSingleFlightWrite.local';
 
 // Stops a medication: `endMedication` ("Discontinue", for one with past days) or
 // `deleteMedication` ("Remove", for one without). Throws only if the write fails or is refused; an

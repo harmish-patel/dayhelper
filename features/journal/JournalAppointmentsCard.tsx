@@ -8,15 +8,13 @@ import type {
   VisitOutcome,
 } from '../../gql/graphql';
 import {
-  VISIT_SAVE_ERROR,
-  VISIT_SUMMARY_MAX_LENGTH,
-  type LogVisitOutcomeArgs,
-} from '../appointments/hooks/useLogVisitOutcome';
-import {
   PREP_NOTES_MAX_LENGTH,
   PREP_NOTES_SAVE_ERROR,
+  VISIT_SAVE_ERROR,
+  VISIT_SUMMARY_MAX_LENGTH,
   shownPrepNotes,
-} from '../appointments/hooks/useSetAppointmentPrepNotes';
+  type LogVisitOutcomeArgs,
+} from '../appointments/hooks/appointmentHookTypes';
 import { formatTimeOfDay } from '../../shared/utils/date';
 import {
   VISIT_OUTCOMES,

@@ -1,29 +1,12 @@
 import { useCallback } from 'react';
 import { useApolloClient, useMutation } from '@apollo/client/react';
 
-import type { VisitOutcome } from '../../../gql/graphql';
 import { toISODateString } from '../../../shared/utils/date';
+import type {
+  LogVisitOutcomeArgs,
+  LogVisitOutcomeFrom,
+} from './appointmentHookTypes';
 import { LOG_APPOINTMENT_OUTCOME_MUTATION } from './appointmentOperations';
-
-export const VISIT_SAVE_ERROR = 'Could not save this visit. Try again.';
-
-// The longest visit summary the server takes. Mirrors VISIT_SUMMARY_MAX_LENGTH in
-// @alsli-lite/shared (the app does not import it at runtime); the server checks it anyway.
-export const VISIT_SUMMARY_MAX_LENGTH = 2000;
-
-export type LogVisitOutcomeArgs = {
-  occurrenceId: string;
-  // Replaces the visit's outcome; null means none.
-  outcome: VisitOutcome | null;
-  // Replaces the visit's summary as typed; blank means none. The caller sends the value it is not
-  // changing, because the server replaces both fields.
-  visitSummary: string | null;
-};
-
-// Where the save came from. The Journal's own day is already on screen, so it is read again in
-// place; from the Appointments tab, the Journal days read earlier are dropped from the cache (each
-// is read again when opened), because their "<n>/<n> logged" would be stale.
-export type LogVisitOutcomeFrom = 'journal' | 'appointments';
 
 // Logs the outcome and summary of one visit (today or any past day; a later day is refused by the
 // server). `today` is the phone's local date at the moment of the call. Resolves to true once the

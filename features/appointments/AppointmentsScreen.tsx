@@ -5,9 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
-import { useSession } from '../session/SessionContext';
 import { useAppointments } from './hooks/useAppointments';
-import { shownPrepNotes } from './hooks/useSetAppointmentPrepNotes';
+import { shownPrepNotes } from './hooks/appointmentHookTypes';
+import { useCanLoadAppointments } from './hooks/useCanLoadAppointments';
 import type {
   PastAppointmentsQuery,
   UpcomingAppointmentsQuery,
@@ -392,12 +392,12 @@ type SheetState = {
 type OutcomeSheetState = { key: number; open: boolean; visit: LoggableVisit };
 
 export default function AppointmentsScreen() {
-  const { patientId } = useSession();
+  const canLoad = useCanLoadAppointments();
   const navigation =
     useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   const showJournalDate = useJournalRequests((s) => s.showDate);
   const { today, upcoming, past, needsOutcomeCount, loading, error, refetch } =
-    useAppointments(!patientId);
+    useAppointments(!canLoad);
   const [mode, setMode] = useState<Mode>('upcoming');
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
@@ -464,7 +464,7 @@ export default function AppointmentsScreen() {
     setRefreshing(false);
   }
 
-  if (loading || !patientId) {
+  if (loading || !canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading appointments…" />

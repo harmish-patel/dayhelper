@@ -14,6 +14,7 @@ import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
 import { useSweepOrphanPhotos } from './features/profile/hooks/useSweepOrphanPhotos';
 import ComingSoonScreen from './features/session/ComingSoonScreen.local';
+import AppointmentsScreen from './features/appointments/AppointmentsScreen';
 import MedicationsScreen from './features/medications/MedicationsScreen';
 import ProfileScreen from './features/profile/ProfileScreen';
 import TabHeader from './shared/components/TabHeader';
@@ -55,7 +56,7 @@ function TabNavigator() {
           <Tab.Screen name="Journal" component={ComingSoonScreen} />
           <Tab.Screen name="Medications" component={MedicationsScreen} />
           <Tab.Screen name="Tasks" component={ComingSoonScreen} />
-          <Tab.Screen name="Appointments" component={ComingSoonScreen} />
+          <Tab.Screen name="Appointments" component={AppointmentsScreen} />
         </Tab.Navigator>
       </NavigationContainer>
       <Toast />
