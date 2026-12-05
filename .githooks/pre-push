@@ -20,10 +20,13 @@ if [ -n "$(git status --porcelain gql/)" ]; then
   exit 1
 fi
 
+step 'flavor pairs'
+npm run -s check:flavors
+
 step 'format'
 npm run -s format:check
 
-step 'typecheck'
+step 'typecheck (both flavors)'
 npm run -s typecheck
 
 # The full suite in UTC (as CI runs it), then the date-sensitive tests (jest.tz.config.js) west and
@@ -32,6 +35,9 @@ npm run -s typecheck
 # about 3 of the 8 minutes of every main pipeline, and take about 13 seconds each here.
 step 'tests (TZ=UTC)'
 TZ=UTC npm test -- --silent
+
+step 'local flavor tests (TZ=UTC)'
+TZ=UTC npm run -s test:local -- --silent
 
 step 'date-sensitive tests (TZ=America/Chicago)'
 TZ=America/Chicago npm run -s test:tz -- --silent

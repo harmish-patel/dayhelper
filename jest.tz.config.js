@@ -7,7 +7,7 @@
 // date-only values as UTC, and building "YYYY-MM-DD" from toISOString) and running the suite in
 // both zones: the files below passed every time, so they are left out. Anything not listed,
 // including every new test file, runs in all three zones.
-const base = require('./package.json').jest;
+const base = require('./jest.config');
 
 const NOT_DATE_SENSITIVE = [
   'features/alsfrs/assessmentTrend.test.ts',

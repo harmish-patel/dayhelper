@@ -1,0 +1,9 @@
+// The local flavor: `./App` resolves to App.local.tsx. See tsconfig.json.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "moduleSuffixes": [".local", ""]
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "android", "ios", "**/*.connected.*"]
+}

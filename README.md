@@ -15,6 +15,11 @@ query and input drops its id argument. `patientId` stays in the session only to 
 the profile has loaded. Codegen rerun against the sandbox gateway; unit tests pass; confirmed on the
 simulator.
 
+**Two apps from one codebase (2026-12-04):** the same code builds the **connected** app (this
+README's backend-connected app) and the **local** app (everything on the phone in SQLite, no
+accounts; going to Google Play). See [Two apps: flavors and variants](#two-apps-flavors-and-variants).
+The local app is a placeholder screen until its data layer lands, one domain at a time.
+
 
 ## What's here
 
@@ -30,27 +35,50 @@ Five screens, all wired to the gateway via Apollo Client:
 
 Navigation is a 4-item bottom tab bar, with a native stack nested inside the Appointments tab.
 
+## Two apps: flavors and variants
+
+A build is a pair, both read by `app.config.js`:
+
+- **`APP_FLAVOR`**: which app. `connected` (the default) talks to the backend; `local` keeps
+  everything on the phone and needs no backend.
+- **`APP_VARIANT`**: which build of it. `dev` (the default, a dev client), `preview` or `production`.
+
+| Flavor      | Variant      | App name                 | Android package / iOS bundle ID          | Backend     |
+| ----------- | ------------ | ------------------------ | ---------------------------------------- | ----------- |
+| `connected` | `dev`        | ALSLI-Lite MVP (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
+| `connected` | `preview`    | ALSLI-Lite MVP (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
+| `connected` | `production` | ALSLI-Lite MVP           | `com.harmishpatel.alslilite.mvp`         | AWS         |
+| `local`     | `dev`        | ALSLI-Lite (Dev)         | `com.harmishpatel.alslilite.dev`         | none        |
+| `local`     | `preview`    | ALSLI-Lite (Preview)     | `com.harmishpatel.alslilite.preview`     | none        |
+| `local`     | `production` | ALSLI-Lite               | `com.harmishpatel.alslilite`             | none        |
+
+An unknown value of either fails with an error listing the valid ones. Every pair installs side by
+side, so both dev clients can sit on one emulator.
+
+**How a flavor picks its code.** Code that differs between the apps comes in pairs,
+`name.connected.ts(x)` and `name.local.ts(x)`, with no plain `name.ts(x)` next to them (today:
+`App`). `import App from './App'` resolves to the flavor's file in all three tools: Metro
+(`metro.config.js`, via `flavors.js`), Jest (`jest.config.js` and `jest.local.config.js`) and
+TypeScript (`moduleSuffixes` in `tsconfig.json` and `tsconfig.local.json`). The other flavor's
+files never reach the bundle: the local app contains no Apollo or login code. `npm run
+check:flavors` fails on a half-made pair, so a missing `.local` file can't silently fall back to a
+GraphQL one. Everything else (screens, `shared/`, stores, pure helpers) is shared.
+
+**Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev launcher
+opens `<scheme>://expo-development-client/?url=…` links, so a link meant for one dev client never
+asks Android which app should open it. Both still register `exp+alsli-lite-mvp`, from the shared
+Expo slug (one EAS project for both).
+
 ## Running it
 
-**The app is useless without a backend.** The dev flavor talks to the gateway on your machine
-(`10.0.2.2:4000` on the Android emulator, `127.0.0.1:4000` on iOS), and with nothing there you'll
-get an infinite spinner or get bounced to the login screen. The preview and production flavors
-point at `https://api.alsli-lite.harmishpatel.com/graphql`, so the AWS environment must be up for
-them. Metro's log prints the URL in use (`GraphQL → …`).
+**The connected app is useless without a backend.** Its dev variant talks to the gateway on your
+machine (`10.0.2.2:4000` on the Android emulator, `127.0.0.1:4000` on iOS), and with nothing there
+you'll get an infinite spinner or get bounced to the login screen. The preview and production
+variants point at `https://api.alsli-lite.harmishpatel.com/graphql`, so the AWS environment must be
+up for them. Metro's log prints the URL in use (`GraphQL → …`). The local app needs none of this:
+skip step 1 and 3.
 
-The app runs as a **development build** (a dev client of your own app), not in Expo Go, and comes in
-three **flavors** chosen by `APP_VARIANT` in `app.config.js`:
-
-| Flavor       | App name                 | Android package / iOS bundle ID          | Backend     |
-| ------------ | ------------------------ | ---------------------------------------- | ----------- |
-| `dev`        | ALSLI-Lite MVP (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
-| `preview`    | ALSLI-Lite MVP (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
-| `production` | ALSLI-Lite MVP           | `com.harmishpatel.alslilite.mvp`         | AWS         |
-
-`APP_VARIANT` unset means `dev`; an unknown value fails with an error listing the valid ones. The
-flavors install side by side. They share one Expo slug, so they also share the dev client's link
-scheme `exp+alsli-lite-mvp`: with two flavors installed, a dev-server link can open the wrong one
-(known, accepted).
+The apps run as **development builds** (a dev client of your own app), not in Expo Go.
 
 ### 1. Start the backend
 
@@ -64,28 +92,36 @@ From the project root (the directory containing all the `alsli-*` repos):
 ### 2. Start the app
 
 First time, or whenever native things change (a native dependency, a config plugin, the app
-name or ID, or the flavor), generate the native project and build the dev client. Needs JDK 17 and
-the Android SDK; `android/` and `ios/` are generated output and git-ignored:
+name or ID), build that flavor's dev client. Needs JDK 17 and the Android SDK; `android/` and
+`ios/` are generated output and git-ignored. One `android/` folder holds one flavor at a time, so
+each script regenerates it (`expo prebuild --clean`) before building:
 
 ```bash
 npm install
-npm run prebuild:dev     # expo prebuild --clean --platform android, with APP_VARIANT=dev
-npm run android          # build, install on the running emulator, start Metro
+npm run android:connected   # build + install ALSLI-Lite MVP (Dev), then Metro on port 8081
+npm run android:local       # build + install ALSLI-Lite (Dev), then Metro on port 8082
 ```
 
-Day to day, with the dev client already installed, only Metro is needed:
+Day to day, with the dev clients installed, only Metro is needed:
 
 ```bash
-npm start                # expo start --dev-client; save a file and Fast Refresh updates the app
+npm run start:connected     # Metro for the connected app, port 8081 (`npm start` is the same app)
+npm run start:local         # Metro for the local app, port 8082
 ```
 
-Press `r` in the Metro terminal to reload. Pointing the dev client at AWS needs no build, only
-`npm run start:preview`. That changes the backend URL but not the installed app: its name and ID
-are fixed when it is built. To install the preview flavor itself, run `npm run prebuild:preview`
-and then `APP_VARIANT=preview npx expo run:android`. One `android/` folder reflects one flavor at a
-time, so switching flavors means prebuilding again.
+Each dev client remembers its own Metro address, so the two Metros can run at once and each app
+reloads from its own. Switching flavor never needs `--clear`: the flavor only changes which files
+Metro resolves. Save a file and Fast Refresh updates the app; press `r` in a Metro terminal to
+reload.
 
-### 3. Log in
+Pointing the connected dev client at AWS needs no build, only `npm run start:preview`. That changes
+the backend URL but not the installed app: its name and ID are fixed when it is built. To install
+the connected preview build itself, run `npm run prebuild:preview` and then
+`APP_FLAVOR=connected APP_VARIANT=preview npx expo run:android`. Release builds of either flavor
+come from EAS: `eas build --profile <name>` with `development`, `preview`, `production` (connected)
+or `local-development`, `local-preview`, `local-production` (`eas.json`).
+
+### 3. Log in (connected app)
 
 Seeded demo credentials: **`demo` / `demo1234`**
 
@@ -152,15 +188,20 @@ file fresh is a manual step.
 
 | Script                                              | Purpose                                               |
 | --------------------------------------------------- | ----------------------------------------------------- |
-| `npm start`                                         | Metro for the dev client (`--dev-client`)             |
-| `npm run start:preview`                             | Same, flavor `preview` (AWS backend), `--clear`       |
-| `npm run start:production`                          | Same, flavor `production`, `--clear`                  |
-| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/` for that flavor (`--clean`)     |
-| `npm run android` / `ios`                           | Build and install the dev client (`expo run:*`)       |
+| `npm start` / `npm run start:connected`             | Metro for the connected dev client (port 8081)        |
+| `npm run start:local`                               | Metro for the local dev client (port 8082)            |
+| `npm run start:preview`                             | Connected, variant `preview` (AWS backend), `--clear` |
+| `npm run start:production`                          | Connected, variant `production`, `--clear`            |
+| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/`, connected (`--clean`)          |
+| `npm run android:connected` / `android:local`       | Prebuild, build, install that dev client, start Metro |
+| `npm run android`                                   | Same as `android:connected`                           |
+| `npm run ios`                                       | Build and install the dev client on iOS               |
 | `npm run lint`                                      | ESLint                                                |
 | `npm run format` / `format:check`                   | Prettier                                              |
-| `npm run typecheck`                                 | TypeScript check (`tsc --noEmit`)                     |
-| `npm test`                                          | Jest                                                  |
+| `npm run typecheck`                                 | TypeScript, both flavors                              |
+| `npm run check:flavors`                             | Fail on a half-made `.local`/`.connected` pair        |
+| `npm test`                                          | Jest, connected and flavor-independent tests          |
+| `npm run test:local`                                | Jest, local flavor's `*.local.test.*` only            |
 | `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`) |
 | `npm run e2e`                                       | Every Maestro flow in `e2e/` (see below)              |
 | `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`               |
@@ -168,14 +209,14 @@ file fresh is a manual step.
 
 ## Checks before push, and CI
 
-`git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, format, typecheck,
-`npm test` in UTC, then the date-sensitive tests (`npm run test:tz`) in America/Chicago and
+`git push` runs `.githooks/pre-push` first: lint, `gql/` matching codegen, the flavor pairs,
+format, typecheck of both flavors, `npm test` and `npm run test:local` in UTC, then the date-sensitive tests (`npm run test:tz`) in America/Chicago and
 Pacific/Auckland, where a date without a time would shift (#35). About 50 seconds. A failure stops
 the push. `npm install` turns the hook on (the `prepare` script sets `core.hooksPath`); don't skip
 it with `--no-verify`.
 
 CI (`.gitlab-ci.yml`, rules from alsli-infra's `ci/test-rules.yml`) runs lint, the codegen check,
-format, typecheck and the tests in UTC, automatically only on `main` after a merge that changes
+the flavor pairs, format, typecheck and both flavors' tests in UTC, automatically only on `main` after a merge that changes
 code. On other branches the test job is a manual button. This keeps the group under GitLab's free
 compute minutes.
 
@@ -205,7 +246,7 @@ user and checks the Journal appears.
 
 `e2e/subflows/start.yaml` starts the app from a clean state (`clearState`). Only if the dev client's
 launcher appears does it open the Metro link
-(`exp+alsli-lite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081`) and dismiss the
+(`alslilite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081`) and dismiss the
 dev client's welcome sheet and developer menu, so the flow bodies do not depend on how the build was
 made.
 
