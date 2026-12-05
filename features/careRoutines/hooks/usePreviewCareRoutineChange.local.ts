@@ -50,11 +50,7 @@ export function usePreviewCareRoutineChange(
   const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {
-    if (ask === null || settled === null) return;
-    if (!store) {
-      setAnswer({ ask, error: new Error('The data is not ready.') });
-      return;
-    }
+    if (ask === null || !store || settled === null) return;
     let alive = true;
     store
       .read((db) => previewCareRoutineChange(db, id ?? null, settled, today))
@@ -77,10 +73,14 @@ export function usePreviewCareRoutineChange(
   }, [ask, store]);
 
   const answered = ask !== null && answer?.ask === ask ? answer : undefined;
+  // No store (the data is not open): the preview can never be answered, so say so.
+  const unavailable =
+    ask !== null && !store ? new Error('The data is not ready.') : undefined;
+  const failure = answered?.error ?? unavailable;
   return {
     preview: answered?.preview,
-    error: answered?.error,
+    error: failure,
     gone: id !== undefined && isNotFoundError(answered?.error),
-    pending: key !== null && !skip && !answered,
+    pending: key !== null && !skip && !answered && !unavailable,
   };
 }
