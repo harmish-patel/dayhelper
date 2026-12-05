@@ -1,0 +1,97 @@
+# Story alsli-lite-docs#70: the medications service now plans a save with the shared function.
+# Smoke part only: add a medication, change Baclofen's dose, discontinue Melatonin, and see the
+# sheet's live lines and the results match (nothing visible changes from before).
+#
+# Run it right after ./reseed.sh (nothing ticked today, 7 doses a day):
+#   maestro test e2e/70-plan-medication-save.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- assertVisible: '0/7 taken'
+- tapOn: '.*, Medications'
+
+# Add: save, then the saved card and the extra dose.
+- tapOn: 'Add medication'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: '  QA Today  '
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/8 logged today'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '20 mg · Once daily'
+    timeout: 30000
+- assertVisible: 'QA Today'
+- takeScreenshot: 70-added
+
+# Edit: the live line, then the saved dose on the card.
+- scrollUntilVisible:
+    element: 'Edit Baclofen'
+- tapOn: 'Edit Baclofen'
+- tapOn: '10 mg'
+- eraseText: 20
+- inputText: '20 mg'
+# The sheet keeps the dose field in view; the live line sits at the top, so swipe the sheet down.
+- runFlow:
+    when:
+      notVisible: 'Takes effect.*'
+    commands:
+      - hideKeyboard
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- assertVisible: 'Takes effect today: 7:00 AM, 1:00 PM and 7:00 PM today change to 20 mg.'
+- takeScreenshot: 70-edit-line
+- runFlow:
+    when:
+      notVisible: 'Save changes'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    notVisible: 'Edit prescription'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '20 mg · Three times daily'
+    timeout: 30000
+
+# Discontinue Melatonin: gone from the tab; the Journal total drops by its one dose.
+- scrollUntilVisible:
+    element: 'Edit Melatonin'
+- tapOn: 'Edit Melatonin'
+- tapOn: 'Discontinue'
+- extendedWaitUntil:
+    visible: 'Discontinue Melatonin?'
+    timeout: 5000
+- tapOn:
+    point: '77%,57%'
+- extendedWaitUntil:
+    notVisible: 'Edit prescription'
+    timeout: 15000
+- assertNotVisible: 'Edit Melatonin'
+- tapOn: '.*, Journal'
+- extendedWaitUntil:
+    visible: '0/7 taken'
+    timeout: 15000
+- assertNotVisible: 'Melatonin'
+- takeScreenshot: 70-journal
