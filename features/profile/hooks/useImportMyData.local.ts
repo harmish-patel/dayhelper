@@ -95,8 +95,13 @@ export function useImportMyData() {
     if (current) await discardImport(current, { databases });
   }, []);
 
+  // Set when the screen goes away, so a choice still being checked drops its temporary file
+  // instead of keeping it.
+  const unmounted = useRef(false);
   useEffect(() => {
+    unmounted.current = false;
     return () => {
+      unmounted.current = true;
       void drop();
     };
   }, [drop]);
@@ -112,6 +117,10 @@ export function useImportMyData() {
       const text = await importFiles.readText(uri);
       const result = await prepareImport(text, localToday(), { databases });
       if (!result.ok) return refusedResult(result.refusal);
+      if (unmounted.current) {
+        await discardImport(result, { databases });
+        return { status: 'cancelled' };
+      }
       prepared.current = result;
       return {
         status: 'ready',
@@ -130,15 +139,17 @@ export function useImportMyData() {
   const confirmImport = useCallback(async (): Promise<ConfirmResult> => {
     const current = prepared.current;
     if (!current || busy.current) return 'failed';
+    // Taking ownership: the swap moves the temporary file into place, so the screen going away
+    // meanwhile (the store swap may remount it) must not delete it.
+    prepared.current = null;
     busy.current = true;
     setImporting(true);
     try {
       await replaceDatabase(current);
-      prepared.current = null;
       return 'imported';
     } catch {
       // Reported by the provider; the old data is back.
-      await drop();
+      await discardImport(current, { databases });
       return 'failed';
     } finally {
       busy.current = false;

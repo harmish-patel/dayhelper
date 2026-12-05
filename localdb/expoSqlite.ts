@@ -93,6 +93,10 @@ export async function renameDatabase(from: string, to: string): Promise<void> {
   if (SUFFIXES.some((s) => new File(directoryUri(), to + s).exists)) {
     throw new Error(`${to} already exists`);
   }
+  // A missing source is an error, never a quiet no-op: the caller would carry on as if it moved.
+  if (!new File(directoryUri(), from).exists) {
+    throw new Error(`${from} does not exist`);
+  }
   for (const suffix of SUFFIXES) {
     const source = new File(directoryUri(), from + suffix);
     if (source.exists) source.move(new File(directoryUri(), to + suffix));

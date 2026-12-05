@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -27,6 +29,7 @@ import {
   putProfileFile,
   setPickedImportFile,
 } from '../../localdb/testing/nodeFiles';
+import { useImportMyData } from './hooks/useImportMyData.local';
 import ProfileScreen from './ProfileScreen';
 
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
@@ -142,6 +145,46 @@ describe('Import from a file (issue #85)', () => {
     expect(screen.getByText(/^medications: [1-9]/)).toBeOnTheScreen();
     expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen();
     expect(profileFileNames()).not.toContain('photo-old.jpg');
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+
+  it('the screen going away while "Replace everything" is running does not delete the new data or the old', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    const db = await openDatabase(DATABASE_FILE);
+    await migrate(db);
+    await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
+    await db.close();
+    let api: ReturnType<typeof useImportMyData> | null = null;
+    let hide: () => void = () => undefined;
+    function Importer() {
+      api = useImportMyData();
+      return null;
+    }
+    function Host() {
+      const [shown, setShown] = useState(true);
+      hide = () => setShown(false);
+      return shown ? <Importer /> : null;
+    }
+    await render(
+      <LocalDbHarness>
+        <Host />
+        <ProfileScreen />
+      </LocalDbHarness>,
+    );
+    await screen.findByText('Someone Else');
+    await act(async () => {
+      await api!.chooseFile();
+    });
+
+    let result: Promise<string> | undefined;
+    await act(async () => {
+      result = api!.confirmImport();
+      hide();
+      await result;
+    });
+
+    expect(await result).toBe('imported');
+    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
     expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
   });
 

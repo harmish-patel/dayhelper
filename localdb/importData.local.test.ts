@@ -321,6 +321,11 @@ describe('import (issue #85)', () => {
         photo: { ...file.photo, fileName: 'other.jpg' },
       });
       await refuses(photo, { kind: 'not-an-export' });
+      const notBase64 = JSON.stringify({
+        ...file,
+        photo: { ...file.photo, base64: 'not base64 at all!' },
+      });
+      await refuses(notBase64, { kind: 'not-an-export' });
       const none = edit(file, (t) => {
         t.patient = [];
       });
@@ -519,6 +524,37 @@ describe('import (issue #85)', () => {
       expect(await dumpDatabase(reopened)).toEqual(before);
       expect(profileFileNames()).toEqual(['photo-old.jpg']);
       expect(await dbNames()).toEqual([DATABASE_FILE]);
+    });
+
+    it('a temporary database that is gone (the screen dropped it) fails the swap and the old data stays', async () => {
+      const source = await seededExport();
+      const db = await otherPhone();
+      const before = await dumpDatabase(db);
+      const result = await prepared(source.text);
+      await databases.deleteDatabase(result.tempDbName);
+
+      await expect(swapImport(result, swapDeps())).rejects.toThrow();
+
+      const reopened = await livePhone();
+      expect(await dumpDatabase(reopened)).toEqual(before);
+      expect(profileFileNames()).toEqual(['photo-old.jpg']);
+    });
+
+    it('a photo left behind by a swap killed before cleanup is removed by the launch sweep', async () => {
+      const source = await seededExport();
+      await otherPhone();
+      const result = await prepared(source.text);
+      // Killed after the new file was in place: the old photo is still there.
+      await databases.renameDatabase(DATABASE_FILE, 'alsli-lite.pre-import.db');
+      await databases.renameDatabase(result.tempDbName, DATABASE_FILE);
+      await importFiles.writePhoto(
+        result.photo!.fileName,
+        result.photo!.base64,
+      );
+
+      await photoFiles.sweepPhotos(result.photo!.fileName);
+
+      expect(profileFileNames()).toEqual([result.photo!.fileName]);
     });
 
     it('a failure after the new file is in place (removing the old photo, the pre-import copy) keeps the import and reports it', async () => {

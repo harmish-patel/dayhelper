@@ -37,19 +37,35 @@ export interface LocalStore {
   ): () => void;
   // The last result of each live query, so a screen that remounts shows it at once.
   cache: Map<string, unknown>;
+  // After an import replaced the file this store was reading: calls still waiting in its queue
+  // fail with a clear error instead of running on the closed connection. Call it as the last step
+  // of the swap, on the queue.
+  retire(): void;
 }
+
+export const DATA_REPLACED_MESSAGE =
+  'Your data was replaced while this was waiting. Try again.';
 
 export function createStore(db: LocalDb): LocalStore {
   const queue = createQueue();
   const listeners = new Set<Listener>();
   const cache = new Map<string, unknown>();
+  let retired = false;
+  const run = <T>(fn: (db: LocalDb) => Promise<T>) =>
+    queue(async () => {
+      if (retired) throw new Error(DATA_REPLACED_MESSAGE);
+      return fn(db);
+    });
 
   return {
     db,
     cache,
-    read: (fn) => queue(() => fn(db)),
+    retire: () => {
+      retired = true;
+    },
+    read: (fn) => run(fn),
     write: async (tables, fn) => {
-      const result = await queue(() => fn(db));
+      const result = await run(fn);
       const touched = [...listeners].filter((listener) =>
         listener.tables.some((table) => tables.includes(table)),
       );

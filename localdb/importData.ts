@@ -102,6 +102,12 @@ class Refused extends Error {
 }
 
 const notAnExport = () => new Refused({ kind: 'not-an-export' });
+
+// Standard padded base64 (what the export writes); anything else would fail at the photo write,
+// after the old file was moved aside, instead of being refused here.
+function isBase64(text: string): boolean {
+  return text.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(text);
+}
 const badRow = (table: string, row: number, reason?: string) =>
   new Refused({ kind: 'bad-row', table, row, ...(reason ? { reason } : {}) });
 
@@ -163,6 +169,7 @@ function parseFile(text: string, latestSchema: number): ExportFile {
       typeof photo.fileName !== 'string' ||
       typeof photo.base64 !== 'string' ||
       photo.base64 === '' ||
+      !isBase64(photo.base64) ||
       photo.mimeType !== 'image/jpeg'
     ) {
       throw notAnExport();

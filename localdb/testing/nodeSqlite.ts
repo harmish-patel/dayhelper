@@ -99,7 +99,7 @@ export async function moveDatabaseAside(
 export async function renameDatabase(from: string, to: string): Promise<void> {
   if (files.has(to) || copies.has(to)) throw new Error(`${to} already exists`);
   const native = files.get(from) ?? copies.get(from);
-  if (!native) return;
+  if (!native) throw new Error(`${from} does not exist`);
   files.delete(from);
   copies.delete(from);
   files.set(to, native);

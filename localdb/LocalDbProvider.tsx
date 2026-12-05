@@ -190,6 +190,10 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
             oldPhotoFile: old?.photoFile ?? null,
             closeLive: () => current.close(),
             openLive: async () => {
+              // expo-sqlite would create an empty file in its place and migrate it to ready.
+              if (!(await databases.databaseExists(DATABASE_FILE))) {
+                throw new Error('The imported data is missing');
+              }
               const next = await openDatabase(DATABASE_FILE);
               const result = await migrate(next);
               if (result.status !== 'ready') {
@@ -201,10 +205,18 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
             onCleanupError: (error, step) =>
               reportError(error, `import: ${step}`),
           });
+          // Calls queued behind the swap must not run on the closed connection.
+          store.retire();
         });
       } catch (error) {
         reportError(error, 'import my data');
-        // The old file is back in place (swapImport); open it again on a fresh connection.
+        // The old file is back in place (swapImport); open it again on a fresh connection. The old
+        // connection is closed first unless the swap already closed it (a second one would leak).
+        try {
+          await current.close();
+        } catch {
+          // Already closed.
+        }
         dbRef.current = null;
         await load();
         throw error;
