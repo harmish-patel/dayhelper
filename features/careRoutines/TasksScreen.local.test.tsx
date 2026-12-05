@@ -20,6 +20,7 @@ import { migrate } from '../../localdb/migrate';
 import { DATABASE_FILE, type LocalDb } from '../../localdb/sqlite';
 import {
   LocalDbHarness,
+  TEST_NOW,
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
@@ -133,12 +134,23 @@ function pressDialog(alert: jest.SpyInstance, label: string) {
 }
 
 beforeEach(() => {
+  // The sheet and the screen read the phone's date from `new Date()`, the data layer from the
+  // fixed test clock: fix both to the same moment, with the timers still running (the live line
+  // is debounced), so the tests do not depend on the day they run.
+  jest.useFakeTimers({
+    now: TEST_NOW,
+    advanceTimers: true,
+    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+  });
   resetLocalDataForTests();
   jest.clearAllMocks();
   mockPicked = new Date();
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 afterAll(restoreLocalClock);
 
 describe('Local Tasks tab', () => {
