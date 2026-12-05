@@ -53,9 +53,11 @@ export function formatDateTime(value: string): string {
   return `${datePart}\n${timePart}`;
 }
 
-export function calculateAge(dateOfBirth: string): number {
+export function calculateAge(
+  dateOfBirth: string,
+  today: Date = new Date(),
+): number {
   const dob = parseDate(dateOfBirth);
-  const today = new Date();
   let age = today.getFullYear() - dob.getFullYear();
   const hasHadBirthdayThisYear =
     today.getMonth() > dob.getMonth() ||

@@ -31,7 +31,7 @@ async function printSchema(db: LocalDb): Promise<string> {
     "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type DESC, name",
   );
   return (
-    '-- Printed from a fresh version-1 database by 0001_initial.local.test.ts\n' +
+    '-- Printed from a fresh database at the latest version by 0001_initial.local.test.ts\n' +
     '-- (npm run localdb:schema rewrites it). The test fails when it drifts from the migrations.\n\n' +
     rows.map((row) => `${row.sql};`).join('\n\n') +
     '\n'

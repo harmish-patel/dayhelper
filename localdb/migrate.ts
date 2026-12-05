@@ -80,6 +80,10 @@ async function runOne(db: LocalDb, migration: Migration): Promise<void> {
       throw error;
     }
   } finally {
-    await db.exec('PRAGMA foreign_keys = ON');
+    try {
+      await db.exec('PRAGMA foreign_keys = ON');
+    } catch {
+      // Keep the migration's own error, not this one.
+    }
   }
 }

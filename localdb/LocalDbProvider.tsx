@@ -106,17 +106,32 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
   const startOver = useCallback(async () => {
     const current = dbRef.current;
     let version = 0;
-    if (current) {
-      try {
-        version = await readUserVersion(current);
-      } catch {
-        // An unreadable file is moved aside all the same.
+    setState((prev) => ({
+      ...prev,
+      status: { status: 'loading' },
+      store: null,
+    }));
+    try {
+      if (current) {
+        try {
+          version = await readUserVersion(current);
+        } catch {
+          // An unreadable file is moved aside all the same.
+        }
+        await current.close();
+        dbRef.current = null;
       }
-      await current.close();
+      // A name no earlier copy has, so a second start-over never replaces the first.
+      await moveDatabaseAside(
+        DATABASE_FILE,
+        `alsli-lite.failed-v${version}-${Date.now()}.db`,
+      );
+    } catch (error) {
+      reportError(error, 'start over');
+      // The original file is still there: open it again so the problem screen returns.
+      await load();
+      throw error;
     }
-    dbRef.current = null;
-    setState({ status: { status: 'loading' }, store: null, db: null });
-    await moveDatabaseAside(DATABASE_FILE, `alsli-lite.failed-v${version}.db`);
     await load();
   }, [load]);
 

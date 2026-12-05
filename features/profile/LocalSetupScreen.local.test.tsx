@@ -258,6 +258,15 @@ describe('local setup screen (issue #74)', () => {
     expect(screen.getByLabelText('Diagnosis month')).toHaveTextContent('June');
   });
 
+  it('criterion 6: with no year chosen, a month after this month cannot be picked', async () => {
+    setNowForTests(() => new Date(2026, 5, 15, 12));
+    await renderSetup();
+
+    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
+    expect(screen.getByRole('button', { name: 'June' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'July' })).toBeDisabled();
+  });
+
   it('criterion 7: a date of birth after today stays on the screen with the shared message and creates nothing', async () => {
     let expected = '';
     try {

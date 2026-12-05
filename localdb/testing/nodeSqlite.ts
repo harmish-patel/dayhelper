@@ -24,6 +24,13 @@ export function testDatabase(fileName: string): Database.Database | undefined {
   return files.get(fileName) ?? copies.get(fileName);
 }
 
+// The names of the files set aside by a start over.
+export function asideNames(): string[] {
+  return [...copies.keys()].filter((name) =>
+    name.startsWith('alsli-lite.failed-'),
+  );
+}
+
 function wrap(native: Database.Database): LocalDb {
   const db: LocalDb = {
     exec: async (sql) => {
@@ -74,6 +81,7 @@ export async function moveDatabaseAside(
 ): Promise<void> {
   const native = files.get(fileName);
   if (!native) return;
+  if (copies.has(asideName)) throw new Error(`${asideName} already exists`);
   files.delete(fileName);
   copies.set(asideName, native);
 }

@@ -74,6 +74,11 @@ export default function DataProblemScreen() {
             setBusy(true);
             try {
               await startOver();
+            } catch {
+              Alert.alert(
+                "Couldn't start over",
+                'Your data was not changed. Try again, or save a copy of your data first.',
+              );
             } finally {
               setBusy(false);
             }

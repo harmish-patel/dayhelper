@@ -9,9 +9,10 @@ import * as Sharing from 'expo-sharing';
 
 import DataProblemScreen from './DataProblemScreen';
 import { useDataStatus } from './hooks/useDataStatus';
-import { openDatabase } from '../../localdb/expoSqlite';
+import * as expoSqlite from '../../localdb/expoSqlite';
+import { moveDatabaseAside, openDatabase } from '../../localdb/expoSqlite';
 import { DATABASE_FILE } from '../../localdb/sqlite';
-import { testDatabase } from '../../localdb/testing/nodeSqlite';
+import { asideNames, testDatabase } from '../../localdb/testing/nodeSqlite';
 import {
   LocalDbHarness,
   resetLocalDataForTests,
@@ -164,18 +165,14 @@ describe('the data problem screens (issue #74)', () => {
     await pressDialog('Continue');
     expect(lastAlert()[0]).toBe('Are you sure?');
     expect(testDatabase(DATABASE_FILE)).toBeDefined();
-    expect(testDatabase('alsli-lite.failed-v0.db')).toBeUndefined();
+    expect(asideNames()).toEqual([]);
 
     await pressDialog('Yes, start over');
 
     // The old file is set aside with its records, and a new empty file is open (first launch).
-    await waitFor(() =>
-      expect(testDatabase('alsli-lite.failed-v0.db')).toBeDefined(),
-    );
+    await waitFor(() => expect(asideNames()).toHaveLength(1));
     expect(
-      testDatabase('alsli-lite.failed-v0.db')
-        ?.prepare('SELECT note FROM patient')
-        .all(),
+      testDatabase(asideNames()[0])?.prepare('SELECT note FROM patient').all(),
     ).toEqual([{ note: 'my records' }]);
     await waitFor(() =>
       expect(
@@ -204,10 +201,45 @@ describe('the data problem screens (issue #74)', () => {
     await pressDialog('Continue');
     await pressDialog('Cancel');
 
-    expect(testDatabase('alsli-lite.failed-v0.db')).toBeUndefined();
+    expect(asideNames()).toEqual([]);
     expect(
       testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM patient').all(),
     ).toEqual([{ note: 'my records' }]);
+  });
+
+  it('criterion 9: when the file cannot be moved aside, the problem screen comes back with the data as it was and says so', async () => {
+    const move = jest
+      .spyOn(expoSqlite, 'moveDatabaseAside')
+      .mockRejectedValueOnce(new Error('disk full'));
+    await makeFailingFile();
+    await renderProblem();
+    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
+    await pressDialog("Don't save a copy");
+    await pressDialog('Continue');
+    await pressDialog('Yes, start over');
+
+    await waitFor(() => expect(lastAlert()[0]).toBe("Couldn't start over"));
+    expect(
+      await screen.findByText("ALSLI-Lite couldn't finish updating your data."),
+    ).toBeOnTheScreen();
+    expect(asideNames()).toEqual([]);
+    expect(
+      testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM patient').all(),
+    ).toEqual([{ note: 'my records' }]);
+    move.mockRestore();
+  });
+
+  it('criterion 9: a second Start over never replaces the copy the first one set aside', async () => {
+    await makeFailingFile();
+    await moveDatabaseAside(DATABASE_FILE, 'alsli-lite.failed-v0-1.db');
+    await makeFailingFile();
+    await expect(
+      moveDatabaseAside(DATABASE_FILE, 'alsli-lite.failed-v0-1.db'),
+    ).rejects.toThrow('already exists');
+    expect(testDatabase('alsli-lite.failed-v0-1.db')).toBeDefined();
+    expect(testDatabase(DATABASE_FILE)).toBeDefined();
   });
 
   it('criterion 9: choosing "Save a copy" in Start over saves the copy first and only then asks to start over', async () => {

@@ -1,4 +1,4 @@
--- Printed from a fresh version-1 database by 0001_initial.local.test.ts
+-- Printed from a fresh database at the latest version by 0001_initial.local.test.ts
 -- (npm run localdb:schema rewrites it). The test fails when it drifts from the migrations.
 
 CREATE TABLE appointment_occurrences (

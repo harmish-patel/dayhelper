@@ -96,8 +96,11 @@ export default function LocalSetupScreen() {
   }
 
   // Never after this month: the rule refuses a later one.
+  // With no year chosen, choosing a month means this year.
   function monthAllowed(year: string | null, month: number) {
-    return !(year === String(thisYear) && month > thisMonth);
+    return !(
+      (year ?? String(thisYear)) === String(thisYear) && month > thisMonth
+    );
   }
 
   function chooseMonth(month: string) {
@@ -163,7 +166,7 @@ export default function LocalSetupScreen() {
     : 'Month';
   const yearLabel = form.diagnosisYear ?? 'Year';
   const pickersOff = form.underEvaluation;
-  const age = form.dateOfBirth ? calculateAge(form.dateOfBirth) : null;
+  const age = form.dateOfBirth ? calculateAge(form.dateOfBirth, now) : null;
   const nameMissing = nameHint && !form.name.trim();
 
   return (

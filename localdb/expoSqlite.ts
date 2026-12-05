@@ -33,7 +33,10 @@ function wrap(native: SQLite.SQLiteDatabase): LocalDb {
     snapshot: async (fileName) => {
       const copy = new File(directoryUri(), fileName);
       if (copy.exists) copy.delete();
-      await native.execAsync(`VACUUM INTO '${copy.uri.replace(/'/g, "''")}'`);
+      // A plain path: SQLite reads a file:// name only when URI handling is on.
+      await native.execAsync(
+        `VACUUM INTO '${directoryPath(fileName).replace(/'/g, "''")}'`,
+      );
     },
     close: () => native.closeAsync(),
   };
@@ -46,15 +49,28 @@ function directoryUri(): string {
   return dir.startsWith('file://') ? dir : `file://${dir}`;
 }
 
+function directoryPath(fileName: string): string {
+  const dir = directoryUri().replace(/^file:\/\//, '');
+  return `${decodeURI(dir).replace(/\/+$/, '')}/${fileName}`;
+}
+
 export async function openDatabase(fileName: string): Promise<LocalDb> {
   return wrap(await SQLite.openDatabaseAsync(fileName));
 }
 
+// Moves the file and any journal/WAL/shm beside it to `asideName`. Never deletes: a name that is
+// taken is an error, not an overwrite.
 export async function moveDatabaseAside(
   fileName: string,
   asideName: string,
 ): Promise<void> {
-  const target = new File(directoryUri(), asideName);
-  if (target.exists) target.delete();
-  new File(directoryUri(), fileName).move(target);
+  const suffixes = ['', '-journal', '-wal', '-shm'];
+  if (suffixes.some((s) => new File(directoryUri(), asideName + s).exists)) {
+    throw new Error(`${asideName} already exists`);
+  }
+  for (const suffix of suffixes) {
+    const source = new File(directoryUri(), fileName + suffix);
+    if (source.exists)
+      source.move(new File(directoryUri(), asideName + suffix));
+  }
 }

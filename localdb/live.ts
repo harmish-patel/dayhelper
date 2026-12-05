@@ -31,7 +31,12 @@ export function useLiveQuery<T>(
     data: T | undefined;
     loading: boolean;
     error: Error | undefined;
-  }>({ key: cacheKey, data: cached, loading: !skip, error: undefined });
+  }>({
+    key: cacheKey,
+    data: cached,
+    loading: !skip && cached === undefined,
+    error: undefined,
+  });
   const fnRef = useRef(fn);
   fnRef.current = fn;
   const tablesKey = tables.join(',');
