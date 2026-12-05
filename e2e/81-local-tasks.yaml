@@ -1,0 +1,42 @@
+# Story #81 (local app): the Tasks tab on the phone. Load the dev seed, see the four routines in time
+# order, change Evening calf stretch to 6:00 PM, read the preview line, save and see the card.
+# Run with APP_ID: com.harmishpatel.alslilite.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: 'Full name'
+    timeout: 30000
+- openLink: 'alslilite://dev/seed'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 20000
+- tapOn: 'Tasks'
+- extendedWaitUntil:
+    visible: 'Add routine'
+    timeout: 10000
+- assertVisible: 'Diaphragmatic breathing'
+- assertVisible: '9:00 AM · 10 min'
+- scrollUntilVisible:
+    element: 'Edit Evening calf stretch'
+    speed: 40
+- tapOn: 'Edit Evening calf stretch'
+- assertVisible: 'Edit care routine'
+- tapOn: '7:00 PM'
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '6'
+      MIN: '00'
+      AMPM: 'PM'
+- extendedWaitUntil:
+    visible: "Takes effect today: today's session moves to 6:00 PM."
+    timeout: 8000
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    notVisible: 'Edit care routine'
+    timeout: 10000
+- scrollUntilVisible:
+    element: '6:00 PM · 10 min'
+- assertVisible: '6:00 PM · 10 min'
