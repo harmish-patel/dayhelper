@@ -1,5 +1,6 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { assertReadRange } from '@alsli-lite/shared/dist/date/limits';
 import {
   assertNotAfter,
   assertPlausibleToday,
@@ -328,50 +329,57 @@ export async function getCareRoutines(
   }
 }
 
-// A day's sessions with their templates, ordered by shared. Tops up first, in the same
-// transaction as the read. A session whose routine is gone is left out.
-async function readSessionsForDate(
-  db: LocalDb,
+// A day's sessions with their templates, ordered by shared, inside the caller's open transaction:
+// tops up first, then reads. A session whose routine is gone is left out. For a caller that reads
+// several domains in one transaction (the Journal's day view); transactions do not nest.
+export async function careRoutinesForDateIn(
+  tx: LocalDb,
   date: string,
 ): Promise<CareRoutineSession[]> {
   // A well-formed but impossible date (2026-02-30) is refused here; SQLite would not.
   addDays(date, 0);
-  const today = localToday();
-  return db.transaction(async (tx) => {
-    await topUpSessions(tx, date, today);
-    const sessions = await tx.all<SessionRow>(
-      `SELECT * FROM care_routine_occurrences WHERE date = ? ORDER BY created_at, id`,
-      [date],
+  await topUpSessions(tx, date, localToday());
+  const sessions = await tx.all<SessionRow>(
+    `SELECT * FROM care_routine_occurrences WHERE date = ? ORDER BY created_at, id`,
+    [date],
+  );
+  return sessionsWithRoutines(tx, sessions);
+}
+
+// Each session with its template, ordered by shared (time of day, then title). A session whose
+// routine is gone is left out.
+async function sessionsWithRoutines(
+  tx: LocalDb,
+  sessions: SessionRow[],
+): Promise<CareRoutineSession[]> {
+  const wanted = [...new Set(sessions.map((session) => session.routine_id))];
+  const routines: RoutineRow[] = [];
+  for (let i = 0; i < wanted.length; i += INSERT_CHUNK) {
+    const chunk = wanted.slice(i, i + INSERT_CHUNK);
+    routines.push(
+      ...(await tx.all<RoutineRow>(
+        `SELECT * FROM care_routines WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+        chunk,
+      )),
     );
-    const wanted = [...new Set(sessions.map((session) => session.routine_id))];
-    const routines: RoutineRow[] = [];
-    for (let i = 0; i < wanted.length; i += INSERT_CHUNK) {
-      const chunk = wanted.slice(i, i + INSERT_CHUNK);
-      routines.push(
-        ...(await tx.all<RoutineRow>(
-          `SELECT * FROM care_routines WHERE id IN (${chunk.map(() => '?').join(', ')})`,
-          chunk,
-        )),
-      );
-    }
-    const byId = new Map(routines.map((routine) => [routine.id, routine]));
-    const pairs = sessions.flatMap((session) => {
-      const routine = byId.get(session.routine_id);
-      return routine
-        ? [
-            {
-              session,
-              routine,
-              title: routine.title,
-              timeOfDay: session.time_of_day,
-            },
-          ]
-        : [];
-    });
-    return orderCareRoutines(pairs).map(({ session, routine }) =>
-      toSession(session, routine),
-    );
+  }
+  const byId = new Map(routines.map((routine) => [routine.id, routine]));
+  const pairs = sessions.flatMap((session) => {
+    const routine = byId.get(session.routine_id);
+    return routine
+      ? [
+          {
+            session,
+            routine,
+            title: routine.title,
+            timeOfDay: session.time_of_day,
+          },
+        ]
+      : [];
   });
+  return orderCareRoutines(pairs).map(({ session, routine }) =>
+    toSession(session, routine),
+  );
 }
 
 // A day's sessions, by time of day then title. A routine is "scheduled today" when it has a row
@@ -381,7 +389,34 @@ export async function getCareRoutinesForDate(
   date: string,
 ): Promise<CareRoutineSession[]> {
   try {
-    return await readSessionsForDate(db, date);
+    return await db.transaction((tx) => careRoutinesForDateIn(tx, date));
+  } catch (error) {
+    throw toLocalDataError(error);
+  }
+}
+
+// The dates (with ids) of the sessions dated in `from`..`to`, inclusive, for the Journal's week
+// strip: the service's careRoutineOccurrencesInRange. Tops up through `to` first, in the same
+// transaction (the connected app does, so a repeating routine shows its dot the same way). At most
+// 366 days. Like any top-up it writes no refresh.
+export async function getCareRoutineOccurrencesInRange(
+  db: LocalDb,
+  from: string,
+  to: string,
+): Promise<{ id: string; date: string }[]> {
+  try {
+    assertReadRange(from, to);
+    return await db.transaction(async (tx) => {
+      await topUpSessions(tx, to, localToday());
+      const sessions = await tx.all<SessionRow>(
+        `SELECT * FROM care_routine_occurrences WHERE date BETWEEN ? AND ? ORDER BY id`,
+        [from, to],
+      );
+      return (await sessionsWithRoutines(tx, sessions)).map((session) => ({
+        id: session.id,
+        date: session.date,
+      }));
+    });
   } catch (error) {
     throw toLocalDataError(error);
   }
@@ -407,7 +442,10 @@ export async function getCareRoutineDaySummary(
   date: string,
 ): Promise<CareRoutineDaySummary> {
   try {
-    return summarizeSessions(date, await readSessionsForDate(db, date));
+    return summarizeSessions(
+      date,
+      await db.transaction((tx) => careRoutinesForDateIn(tx, date)),
+    );
   } catch (error) {
     throw toLocalDataError(error);
   }

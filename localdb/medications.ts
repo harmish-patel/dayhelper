@@ -380,18 +380,26 @@ export async function getMedications(
 }
 
 // The medications with at least one dose row on `date`, each with that day's doses by time and
+// that day's note, inside the caller's open transaction: tops up, then reads. For a caller that
+// reads several domains in one transaction (the Journal's day view); transactions do not nest.
+export async function medicationsForDateIn(
+  tx: LocalDb,
+  date: string,
+): Promise<MedicationForDate[]> {
+  // A well-formed but impossible date (2026-02-30) is refused here; SQLite would not.
+  addDays(date, 0);
+  await topUpDoses(tx, date);
+  return readMedicationsForDate(tx, date);
+}
+
+// The medications with at least one dose row on `date`, each with that day's doses by time and
 // that day's note. Tops up first, in the same transaction as the read.
 export async function getMedicationsForDate(
   db: LocalDb,
   date: string,
 ): Promise<MedicationForDate[]> {
   try {
-    // A well-formed but impossible date (2026-02-30) is refused here; SQLite would not.
-    addDays(date, 0);
-    return await db.transaction(async (tx) => {
-      await topUpDoses(tx, date);
-      return readMedicationsForDate(tx, date);
-    });
+    return await db.transaction((tx) => medicationsForDateIn(tx, date));
   } catch (error) {
     throw toLocalDataError(error);
   }

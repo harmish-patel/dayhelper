@@ -7,7 +7,7 @@ import { colors, fonts, labelText, radii } from '../../shared/ui';
 import {
   QUICK_CHECK_IN_ERROR,
   QUICK_CHECK_IN_PRESETS,
-} from './hooks/useJournal';
+} from './hooks/journalHookTypes';
 
 type Props = {
   // The saved entry's note, or null/undefined when the day has none. A preset shows as logged

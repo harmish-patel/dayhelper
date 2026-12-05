@@ -8,7 +8,7 @@ import {
   reflectionDraftError,
   type Feeling,
   type ReflectionDraft,
-} from './hooks/useJournal';
+} from './hooks/journalHookTypes';
 import { parseDate } from '../../shared/utils/date';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
 

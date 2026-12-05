@@ -22,15 +22,13 @@ import {
   toISODateString,
 } from '../../shared/utils/date';
 import { DOT_LABELS, dayDots } from './dayDots';
-import { useSession } from '../session/SessionContext';
 import { useJournalRequests } from './journalStore';
 import type { TabName } from '../../shared/store/prefStore';
-import {
-  useJournalDay,
-  useJournalWeekStrip,
-  useQuickCheckIn,
-  useSaveJournalEntry,
-} from './hooks/useJournal';
+import { useCanLoadJournal } from './hooks/useCanLoadJournal';
+import { useJournalDay } from './hooks/useJournalDay';
+import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
+import { useQuickCheckIn } from './hooks/useQuickCheckIn';
+import { useSaveJournalEntry } from './hooks/useSaveJournalEntry';
 import { useLogVisitOutcome } from '../appointments/hooks/useLogVisitOutcome';
 import { useSetAppointmentPrepNotes } from '../appointments/hooks/useSetAppointmentPrepNotes';
 import { useSetCareRoutineDone } from '../careRoutines/hooks/useSetCareRoutineDone';
@@ -72,7 +70,7 @@ function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
 
 export default function JournalScreen() {
   const [today, setToday] = useState(() => new Date());
-  const { patientId } = useSession();
+  const canLoad = useCanLoadJournal();
   const navigation =
     useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
   // A day asked for by another tab before this one first opened (e.g. "View in Journal").
@@ -143,7 +141,7 @@ export default function JournalScreen() {
   } = useJournalWeekStrip(
     toISODateString(weekStart),
     toISODateString(addDays(weekStart, 6)),
-    !patientId,
+    !canLoad,
   );
 
   // entryDate -> overallFeeling, so each day cell can look up its own dot color.
@@ -162,7 +160,7 @@ export default function JournalScreen() {
     loading: dayLoading,
     error: dayError,
     refetch: refetchDay,
-  } = useJournalDay(selectedISO, !patientId);
+  } = useJournalDay(selectedISO, !canLoad);
   const [refreshing, setRefreshing] = useState(false);
   // True while the reflection form holds unsaved changes; the one-tap card waits for it.
   const [reflectionUnsaved, setReflectionUnsaved] = useState(false);
@@ -224,7 +222,7 @@ export default function JournalScreen() {
     setSelectedDate(today);
   }
 
-  if (!patientId) {
+  if (!canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <LoadingView label="Loading journal…" />

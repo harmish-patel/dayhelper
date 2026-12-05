@@ -116,18 +116,18 @@ describe('local App', () => {
     expect(screen.queryByText('Log out?')).toBeNull();
   });
 
-  it('criterion 2: Profile shows the name in the profile card, Medications, Tasks and Appointments their own empty states, Journal a plain note', async () => {
+  it('criterion 2: Profile shows the name in the profile card, Journal, Medications, Tasks and Appointments their own empty states', async () => {
     await renderWithProfile();
     expect(screen.getAllByText('David Morales').length).toBeGreaterThan(0);
 
-    for (const tab of ['Journal']) {
-      await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
-      expect(
-        await screen.findByText('Coming to this app soon'),
-      ).toBeOnTheScreen();
-      expect(screen.queryByText(/something went wrong|try again/i)).toBeNull();
-      expect(screen.queryByText('Loading…')).toBeNull();
-    }
+    // Journal has its own data now: a first-launch day shows the empty reflection form.
+    await fireEvent.press(screen.getByLabelText(/, Journal$/));
+    expect(await screen.findByText('How was today?')).toBeOnTheScreen();
+    expect(
+      screen.getByText('No medications scheduled for this day.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/something went wrong|try again/i)).toBeNull();
+    expect(screen.queryByText('Loading…')).toBeNull();
 
     // Tasks has its own data now: with none added it shows its empty state.
     await fireEvent.press(screen.getByLabelText(/, Tasks$/));
@@ -151,7 +151,7 @@ describe('local App', () => {
   it('criterion 3: going to Journal and back shows the name at once, with no spinner', async () => {
     await renderWithProfile();
     await fireEvent.press(screen.getByLabelText(/, Journal$/));
-    await screen.findByText('Coming to this app soon');
+    await screen.findByText('How was today?');
 
     await fireEvent.press(screen.getByLabelText(/, Profile$/));
 

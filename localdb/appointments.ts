@@ -1,4 +1,6 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
+import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { assertReadRange } from '@alsli-lite/shared/dist/date/limits';
 import { assertNotAfter } from '@alsli-lite/shared/dist/date/today';
 import {
   isVisitLogged,
@@ -101,6 +103,13 @@ export type PastVisit = VisitFields & {
 
 // A visit with its template, as a log or a prep-note write returns it.
 export type AppointmentVisit = VisitFields & { appointment: Appointment };
+
+// The Appointments card's count (GraphQL `AppointmentDaySummary`).
+export type AppointmentDaySummary = {
+  date: string;
+  scheduled: number;
+  logged: number;
+};
 
 // What saving an appointment would change (GraphQL `AppointmentChangePreview`).
 export type AppointmentChangePreview = {
@@ -349,6 +358,122 @@ async function topUpVisits(
       plan.generatedThrough,
       appointment.id,
     ]);
+  }
+}
+
+// Tops up every repeating appointment that can still gain visits through `through` (the service's
+// "behind" query, then topUpVisits; shared's plan has the final say). Inside the caller's
+// transaction.
+async function topUpSeriesThrough(
+  tx: LocalDb,
+  through: string,
+  today: string,
+): Promise<void> {
+  const behind = await tx.all<{ id: string }>(
+    `SELECT id FROM appointments
+      WHERE generated_through < ? AND repeat_frequency IS NOT NULL
+        AND (repeat_ends_on IS NULL OR repeat_ends_on > generated_through)`,
+    [through],
+  );
+  await topUpVisits(tx, new Map(behind.map((row) => [row.id, through])), today);
+}
+
+// A day's visits with their templates, inside the caller's open transaction: tops up first, then
+// reads, by time of day (the service's plain stored order, then id). For a caller that reads
+// several domains in one transaction (the Journal's day view); transactions do not nest.
+export async function appointmentsForDateIn(
+  tx: LocalDb,
+  date: string,
+): Promise<AppointmentVisit[]> {
+  // A well-formed but impossible date (2026-02-30) is refused here; SQLite would not.
+  addDays(date, 0);
+  await topUpSeriesThrough(tx, date, localToday());
+  const visits = await tx.all<VisitRow>(
+    'SELECT * FROM appointment_occurrences WHERE date = ? ORDER BY time_of_day, id',
+    [date],
+  );
+  const appointments = await tx.all<AppointmentRow>(
+    `SELECT * FROM appointments
+      WHERE id IN (SELECT appointment_id FROM appointment_occurrences WHERE date = ?)`,
+    [date],
+  );
+  const byId = new Map(appointments.map((a) => [a.id, a]));
+  return visits.flatMap((visit) => {
+    const appointment = byId.get(visit.appointment_id);
+    return appointment ? [toAppointmentVisit({ visit, appointment })] : [];
+  });
+}
+
+// A day's visits by time of day, topped up first. The app reads days through getJournalDayView;
+// this stays as the public reader for tests and parity with the other areas.
+export async function getAppointmentsForDate(
+  db: LocalDb,
+  date: string,
+): Promise<AppointmentVisit[]> {
+  try {
+    return await db.transaction((tx) => appointmentsForDateIn(tx, date));
+  } catch (error) {
+    throw toLocalDataError(error);
+  }
+}
+
+// The Appointments card's "<logged>/<scheduled> logged": counted from the same rows as the cards
+// with shared's rule for "logged" (R-L25).
+export function summarizeVisits(
+  date: string,
+  visits: { outcome: VisitOutcome | null; visitSummary: string | null }[],
+): AppointmentDaySummary {
+  return {
+    date,
+    scheduled: visits.length,
+    logged: visits.filter((visit) =>
+      isVisitLogged({
+        outcome: (visit.outcome?.toLowerCase() ?? null) as StoredOutcome | null,
+        visitSummary: visit.visitSummary,
+      }),
+    ).length,
+  };
+}
+
+// The same count, read from the database. Used by tests; the app counts with summarizeVisits.
+export async function getAppointmentDaySummary(
+  db: LocalDb,
+  date: string,
+): Promise<AppointmentDaySummary> {
+  try {
+    return summarizeVisits(
+      date,
+      await db.transaction((tx) => appointmentsForDateIn(tx, date)),
+    );
+  } catch (error) {
+    throw toLocalDataError(error);
+  }
+}
+
+// The dates (with ids) of the visits dated in `from`..`to`, inclusive, for the Journal's week
+// strip. Tops up through `to` first, in the same transaction, as the service does (a repeating
+// appointment shows its dot the same way in both apps). At most 366 days. Like any top-up it
+// writes no refresh.
+export async function getAppointmentOccurrencesInRange(
+  db: LocalDb,
+  from: string,
+  to: string,
+): Promise<{ id: string; date: string }[]> {
+  try {
+    assertReadRange(from, to);
+    return await db.transaction(async (tx) => {
+      await topUpSeriesThrough(tx, to, localToday());
+      const visits = await tx.all<VisitRow>(
+        `SELECT o.* FROM appointment_occurrences o
+           JOIN appointments a ON a.id = o.appointment_id
+          WHERE o.date BETWEEN ? AND ?
+          ORDER BY o.date, o.time_of_day, o.id`,
+        [from, to],
+      );
+      return visits.map((visit) => ({ id: visit.id, date: visit.date }));
+    });
+  } catch (error) {
+    throw toLocalDataError(error);
   }
 }
 
