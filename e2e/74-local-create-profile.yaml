@@ -1,0 +1,15 @@
+# Story #74 (local app): first launch shows "Create your care profile"; creating one shows the start screen.
+# Run with APP_ID: com.harmishpatel.alslilite.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- assertVisible: 'Create your care profile'
+- assertVisible: 'Everything you record stays on this phone.'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+- assertVisible: '.*Grace.*'
