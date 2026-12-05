@@ -1,0 +1,124 @@
+# Story alsli-lite-docs#71: the appointments service plans visit and care routine saves with the
+# shared functions. Smoke part only (connected app): add a daily routine, edit a routine's time, add a
+# weekly appointment, and see each live line and result match (nothing visible changes from before).
+#
+# Run it right after ./reseed.sh:
+#   maestro test e2e/71-plan-appointment-routine-save.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+- extendedWaitUntil:
+    visible: '[0-9]/[0-9]+ logged|[0-9]/[0-9]+ taken'
+    timeout: 30000
+- tapOn: 'Tasks'
+- tapOn: 'Add routine'
+- assertVisible: 'Add a care routine'
+- tapOn: 'e.g. Seated leg exercises'
+- inputText: 'QA Daily'
+- hideKeyboard
+- assertVisible: 'Starts today: the first session is today at 10:00 AM.'
+- takeScreenshot: 14-add-sheet
+- tapOn: 'Save routine'
+# The new card is below the seeded routines, so scroll to it.
+- scrollUntilVisible:
+    element: 'QA Daily'
+    speed: 40
+- scrollUntilVisible:
+    element: '10:00 AM · 15 min'
+    speed: 40
+- takeScreenshot: 14-routine-card
+
+# Edit a seeded routine's time.
+- scrollUntilVisible:
+    element: 'Edit Evening calf stretch'
+    speed: 40
+- tapOn: 'Edit Evening calf stretch'
+- assertVisible: 'Edit care routine'
+- assertVisible: 'No change to times or days yet. Past sessions keep what was prescribed then.'
+- takeScreenshot: 15-edit-sheet
+- tapOn: '7:00 PM'
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '6'
+      MIN: '00'
+      AMPM: 'PM'
+- extendedWaitUntil:
+    visible: "Takes effect today: today's session moves to 6:00 PM."
+    timeout: 8000
+- takeScreenshot: 15-live-line
+- tapOn: 'Save changes'
+- extendedWaitUntil:
+    notVisible: 'Edit care routine'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Evening calf stretch'
+    speed: 40
+- assertVisible: '6:00 PM · 10 min'
+- takeScreenshot: 15-routine-card
+
+# Add a weekly appointment.
+- runScript: subflows/recurring-dates.js
+
+- tapOn: '.*, Appointments'
+- extendedWaitUntil:
+    visible: 'Add appointment'
+    timeout: 15000
+- tapOn: 'Add appointment'
+- extendedWaitUntil:
+    visible: 'New appointment'
+    timeout: 10000
+- tapOn: 'Appointment title'
+- inputText: 'QA Weekly PT'
+- hideKeyboard
+
+# Date: the sheet opens on today. The picker opens on today's month.
+- tapOn: ${output.todayShort}
+- runFlow:
+    when:
+      true: ${output.tueMonths >= 1}
+    commands:
+      - tapOn: 'Next month'
+- tapOn: ${output.tueCell}
+- tapOn: 'OK'
+
+# Time: 2:00 PM.
+- tapOn: '9:00 AM'
+- extendedWaitUntil:
+    visible: 'Switch to text input mode for the time input.|OK'
+    timeout: 5000
+- runFlow:
+    file: subflows/pick-time.yaml
+    env:
+      APP_ID: ${APP_ID}
+      HOUR: '2'
+      MIN: '00'
+      AMPM: 'PM'
+
+# Repeat weekly (the date's weekday, Tuesday, is selected), no end date.
+- tapOn: 'Repeat Weekly'
+- scrollUntilVisible:
+    element: 'Never'
+    speed: 40
+- scrollUntilVisible:
+    element: 'Starts .*: weekly on Tuesday.*'
+    direction: UP
+- takeScreenshot: 71-live-line
+- tapOn: 'Save appointment'
+- extendedWaitUntil:
+    notVisible: 'New appointment'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Weekly on Tue'
+- assertVisible: 'Recurring'
+- takeScreenshot: 71-weekly-card
