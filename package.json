@@ -73,7 +73,7 @@
     "format:check": "prettier --check .",
     "codegen": "graphql-codegen --config codegen.ts",
     "codegen:schema": "graphql-codegen --config codegen.schema.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.local.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.local.json && tsc --noEmit -p tsconfig.twins.json",
     "test": "jest",
     "test:local": "jest --config jest.local.config.js",
     "test:tz": "jest --config jest.tz.config.js",

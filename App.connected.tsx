@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './features/session/SessionContext';
@@ -14,28 +13,13 @@ import MedicationsScreen from './features/medications/MedicationsScreen';
 import ProfileScreen from './features/profile/ProfileScreen';
 import TasksScreen from './features/careRoutines/TasksScreen';
 import TabHeader from './shared/components/TabHeader';
-import { colors, tabBarOptions, useAppFonts } from './shared/ui';
+import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from './apolloClient';
 import Toast from 'react-native-toast-message';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
-
-// The tab bar labels are 14 sp, which does not fit "Medications" or "Appointments" in a fifth of
-// the screen width, so those two use a shorter word; the full name stays the accessibility label.
-const TAB_LABELS: Record<string, string> = {
-  Medications: 'Meds',
-  Appointments: 'Appts',
-};
-
-const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Profile: 'person-outline',
-  Journal: 'book-outline',
-  Medications: 'medkit-outline',
-  Tasks: 'clipboard-outline',
-  Appointments: 'calendar-outline',
-};
 
 function TabNavigator() {
   const setLastTab = usePrefs((s) => s.setLastTab);
@@ -49,28 +33,8 @@ function TabNavigator() {
             focus: () => setLastTab(route.name),
           })}
           screenOptions={({ route }) => ({
-            ...tabBarOptions,
+            ...tabScreenOptions(route.name),
             header: () => <TabHeader />,
-            // Custom label so the text follows the phone's text size but cannot outgrow its tab.
-            tabBarLabel: ({ color }) => (
-              <Text
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
-                style={[tabBarOptions.tabBarLabelStyle, { color }]}
-              >
-                {TAB_LABELS[route.name] ?? route.name}
-              </Text>
-            ),
-            // Keeps the full name and the position ("Tab 3 of 5, Medications"); the e2e selectors
-            // '.*, Medications' match it.
-            tabBarAccessibilityLabel: `Tab ${Object.keys(TAB_ICONS).indexOf(route.name) + 1} of ${Object.keys(TAB_ICONS).length}, ${route.name}`,
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons
-                name={TAB_ICONS[route.name]}
-                size={size}
-                color={color}
-              />
-            ),
           })}
         >
           <Tab.Screen name="Profile" component={ProfileScreen} />

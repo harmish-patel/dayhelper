@@ -16,6 +16,7 @@
     "metro.config.js",
     "jest.config.js",
     "**/*.local.*",
+    "**/twins.typecheck.ts",
     "localdb"
   ]
 }
