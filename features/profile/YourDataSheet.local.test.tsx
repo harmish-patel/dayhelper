@@ -140,4 +140,23 @@ describe('Your data (issue #84)', () => {
     );
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(2));
   });
+
+  it('a failure message does not come back when the sheet is closed and opened again', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    (Sharing.shareAsync as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+    await renderProfile();
+    await openSheet();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Export my data' }),
+    );
+    await screen.findByText('Could not export your data. Try again.');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByText('PROFILE')).toBeNull());
+    await openSheet();
+
+    expect(
+      screen.queryByText('Could not export your data. Try again.'),
+    ).toBeNull();
+  });
 });

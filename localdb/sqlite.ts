@@ -19,6 +19,9 @@ export interface LocalDb {
   // BEGIN IMMEDIATE, `fn`, COMMIT; any throw rolls back and rethrows. One connection and the
   // serial queue (store.ts) make this safe: nothing else runs on the connection meanwhile.
   transaction<T>(fn: (tx: LocalDb) => Promise<T>): Promise<T>;
+  // BEGIN (deferred: no write lock, so it works on a read-only, locked or newer file), `fn`, then
+  // ROLLBACK (it only reads). For a consistent view across several reads.
+  readTransaction<T>(fn: (tx: LocalDb) => Promise<T>): Promise<T>;
   // A consistent copy of the database as the file `fileName`, next to the database file, replacing
   // an older copy of that name (VACUUM INTO).
   snapshot(fileName: string): Promise<void>;

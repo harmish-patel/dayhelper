@@ -32,6 +32,9 @@ export interface ExportFile {
   appVersion: string;
   exportedAt: string;
   tables: Record<string, Record<string, unknown>[]>;
+  // Tables the file lists but whose rows could not be read (damaged file). Left out of `tables`;
+  // present only when there are any, so an import can refuse the file clearly.
+  unreadableTables?: string[];
   photo: ExportPhoto | null;
 }
 
@@ -57,19 +60,28 @@ async function readTable(db: LocalDb, name: string) {
   }
 }
 
-// Reads everything in one read transaction (a consistent view). The caller runs it on the
-// store's serial queue, and only this: sharing the file must not hold the queue.
+// Reads everything in one deferred read transaction (a consistent view, no write lock, so it works
+// on a file that is read-only, locked or newer). A table that cannot be read is listed in
+// `unreadableTables` and the rest still export. The caller runs it on the store's serial queue,
+// and only this: sharing the file must not hold the queue.
 export async function buildExport(
   db: LocalDb,
   files: Pick<ExportFiles, 'readBase64'>,
   meta: { appVersion: string; now: string },
 ): Promise<ExportFile> {
-  return db.transaction(async (tx) => {
+  return db.readTransaction(async (tx) => {
     const names = await tx.all<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
     const tables: ExportFile['tables'] = {};
-    for (const { name } of names) tables[name] = await readTable(tx, name);
+    const unreadableTables: string[] = [];
+    for (const { name } of names) {
+      try {
+        tables[name] = await readTable(tx, name);
+      } catch {
+        unreadableTables.push(name);
+      }
+    }
 
     let photo: ExportPhoto | null = null;
     const patient = tables.patient?.[0];
@@ -88,6 +100,7 @@ export async function buildExport(
       appVersion: meta.appVersion,
       exportedAt: meta.now,
       tables,
+      ...(unreadableTables.length > 0 ? { unreadableTables } : {}),
       photo,
     };
   });
@@ -103,6 +116,9 @@ export function serializeExport(file: ExportFile): string {
       appVersion: file.appVersion,
       exportedAt: file.exportedAt,
       tables: file.tables,
+      ...(file.unreadableTables
+        ? { unreadableTables: file.unreadableTables }
+        : {}),
       photo: file.photo,
     },
     null,

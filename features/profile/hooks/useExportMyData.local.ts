@@ -25,6 +25,7 @@ export function useExportMyData() {
     const run = shareExport((fn) => store.read(fn), {
       files: exportFiles,
       share: shareFile,
+      title: 'Export my data',
       appVersion: Constants.expoConfig?.version ?? 'unknown',
       now: nowIso,
       today: localToday,

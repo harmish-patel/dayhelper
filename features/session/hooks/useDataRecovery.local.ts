@@ -24,6 +24,7 @@ export function useDataRecovery() {
       const result = await shareExport((fn) => fn(db), {
         files: exportFiles,
         share: shareFile,
+        title: 'Save a copy of my data',
         appVersion: Constants.expoConfig?.version ?? 'unknown',
         now: nowIso,
         today: localToday,

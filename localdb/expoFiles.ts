@@ -52,8 +52,18 @@ export const exportFiles: ExportFiles = {
   writeCache: async (name, text) => {
     const file = new File(Paths.cache, name);
     if (file.exists) file.delete();
-    file.create();
-    file.write(text);
+    try {
+      file.create();
+      file.write(text);
+    } catch (error) {
+      // A partial file (disk full) must not stay behind in the cache.
+      try {
+        if (file.exists) file.delete();
+      } catch {
+        // Nothing more to do.
+      }
+      throw error;
+    }
     return file.uri;
   },
   removeUri: async (uri) => {

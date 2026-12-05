@@ -26,6 +26,12 @@ export default function YourDataSheet({
   const { exportData, exporting } = useExportMyData();
   const [message, setMessage] = useState<string | null>(null);
 
+  // An old failure message must not greet the person when the sheet is opened again.
+  function close() {
+    setMessage(null);
+    onClose();
+  }
+
   async function onExport() {
     if (exporting) return;
     setMessage(null);
@@ -37,7 +43,7 @@ export default function YourDataSheet({
   return (
     <BottomSheet
       visible={visible}
-      onClose={onClose}
+      onClose={close}
       eyebrow="PROFILE"
       title="Your data"
     >
@@ -54,9 +60,13 @@ export default function YourDataSheet({
       >
         <View style={styles.buttonRow}>
           {exporting ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
-            <Ionicons name="download-outline" size={16} color="#fff" />
+            <Ionicons
+              name="download-outline"
+              size={16}
+              color={colors.primaryForeground}
+            />
           )}
           <Text style={styles.buttonText}>
             {exporting ? 'Making your file...' : 'Export my data'}
@@ -89,7 +99,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  buttonText: { fontFamily: fonts.sansMedium, fontSize: 15, color: '#fff' },
+  buttonText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.primaryForeground,
+  },
   error: {
     fontFamily: fonts.sans,
     fontSize: 14,

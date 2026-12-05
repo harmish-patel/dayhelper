@@ -6,7 +6,7 @@ import { openDatabase } from './expoSqlite';
 import { buildExport, serializeExport, EXPORT_FORMAT } from './exportData';
 import { loadDevSeed } from './devSeed';
 import { migrate, readUserVersion } from './migrate';
-import { LATEST_VERSION, MIGRATIONS, type Migration } from './migrations';
+import { LATEST_VERSION, MIGRATIONS } from './migrations';
 import { createPatientProfile } from './profile';
 import { shareExport } from './shareExport';
 import { createStore } from './store';
@@ -43,10 +43,13 @@ async function freshDb(name = 'export.db'): Promise<LocalDb> {
   return db;
 }
 
-function deps(share: (uri: string, name: string) => Promise<boolean>) {
+function deps(
+  share: (uri: string, name: string, title: string) => Promise<boolean>,
+) {
   return {
     files: exportFiles,
     share,
+    title: 'Export my data',
     appVersion: '1.0.0',
     now: () => META.now,
     today: () => TODAY,
@@ -229,16 +232,11 @@ describe('the export (issue #84)', () => {
 
   it('criterion 8: a file still at version 1, in an app whose latest is 2, exports through the same code and names version 1', async () => {
     resetLocalDataForTests();
-    const twoMigrations: readonly Migration[] = [
-      ...MIGRATIONS,
-      { version: 2, name: 'test only', up: async () => {} },
-    ];
     const db = await openDatabase('old.db');
     await migrate(db, MIGRATIONS);
     await db.exec(
       readFileSync(join(__dirname, 'migrations', 'fixtures', 'v1.sql'), 'utf8'),
     );
-    expect(twoMigrations[twoMigrations.length - 1]!.version).toBe(2);
 
     const file = await buildExport(db, exportFiles, META);
 
@@ -264,6 +262,90 @@ describe('the export (issue #84)', () => {
     expect(file.schemaVersion).toBe(LATEST_VERSION + 1);
     expect(file.tables.later).toEqual([{ x: 'from the future' }]);
     expect(testDatabase('newer.db')!.serialize().equals(before)).toBe(true);
+  });
+
+  it('the export reads in a deferred transaction: it works where BEGIN IMMEDIATE (a write lock) would fail', async () => {
+    const db = await freshDb('readonly.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const readOnly: LocalDb = {
+      ...db,
+      transaction: async () => {
+        throw new Error('SQLITE_READONLY');
+      },
+      readTransaction: (fn) => db.readTransaction(() => fn(readOnly)),
+    };
+
+    const file = await buildExport(readOnly, exportFiles, META);
+
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+  });
+
+  it('one table that cannot be read is listed as unreadable and the others still export', async () => {
+    const db = await freshDb('damaged.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const damaged: LocalDb = {
+      ...db,
+      readTransaction: (fn) => db.readTransaction(() => fn(damaged)),
+      all: async (sql, params) => {
+        if (/"journal_entries"|journal_entries\)/.test(sql)) {
+          throw new Error('database disk image is malformed');
+        }
+        return db.all(sql, params);
+      },
+    };
+
+    const file = await buildExport(damaged, exportFiles, META);
+
+    expect(file.unreadableTables).toEqual(['journal_entries']);
+    expect(file.tables.journal_entries).toBeUndefined();
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(JSON.parse(serializeExport(file)).unreadableTables).toEqual([
+      'journal_entries',
+    ]);
+  });
+
+  it('a clean export carries no unreadableTables key', async () => {
+    const db = await freshDb('clean.db');
+
+    const file = await buildExport(db, exportFiles, META);
+
+    expect(serializeExport(file)).not.toContain('unreadableTables');
+  });
+
+  it('the share chooser gets the heading the caller passed, apart from the file name', async () => {
+    const db = await freshDb('title.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    let seen: { name: string; title: string } | null = null;
+
+    await shareExport((fn) => fn(db), {
+      ...deps(async (_uri, name, title) => {
+        seen = { name, title };
+        return true;
+      }),
+      title: 'Save a copy of my data',
+    });
+
+    expect(seen).toEqual({
+      name: 'alsli-lite-2026-12-05.alsli.json',
+      title: 'Save a copy of my data',
+    });
+  });
+
+  it('a cache write that throws leaves no file and the error reaches the caller', async () => {
+    const db = await freshDb('diskfull.db');
+    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    const writeCache = jest
+      .spyOn(exportFiles, 'writeCache')
+      .mockRejectedValueOnce(new Error('disk full'));
+    const share = jest.fn(async () => true);
+
+    await expect(shareExport((fn) => fn(db), deps(share))).rejects.toThrow(
+      'disk full',
+    );
+
+    expect(share).not.toHaveBeenCalled();
+    expect(cacheFileUris()).toEqual([]);
+    writeCache.mockRestore();
   });
 
   it('a table without a rowid is read in primary key order instead of failing', async () => {

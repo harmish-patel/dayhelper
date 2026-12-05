@@ -54,6 +54,14 @@ function wrap(native: Database.Database): LocalDb {
         throw error;
       }
     },
+    readTransaction: async <T>(fn: (tx: LocalDb) => Promise<T>) => {
+      native.exec('BEGIN');
+      try {
+        return await fn(db);
+      } finally {
+        if (native.inTransaction) native.exec('ROLLBACK');
+      }
+    },
     snapshot: async (name) => {
       const old = copies.get(name);
       if (old?.open) old.close();
