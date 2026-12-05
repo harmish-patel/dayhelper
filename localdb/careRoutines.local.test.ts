@@ -777,3 +777,20 @@ describe('rollback', () => {
     expect(await everything(db)).toEqual(before);
   });
 });
+
+describe('a sheet opened before midnight', () => {
+  it("criterion 10: preview, save and end plan for the sheet's fixed today even after the clock passes midnight", async () => {
+    const db = await emptyDb();
+    const form = input({ scheduleFrom: day(-2) });
+    const preview = await previewCareRoutineChange(db, null, form, TODAY);
+
+    // The phone's clock is now the next day; the sheet still holds TODAY.
+    setNowForTests(() => new Date(TEST_NOW.getTime() + 13 * 3600 * 1000));
+    const saved = await createCareRoutine(db, form, TODAY);
+
+    expect(preview.today?.date).toBe(TODAY);
+    expect(await getCareRoutinesForDate(db, TODAY)).toHaveLength(1);
+    const ended = await endCareRoutine(db, saved.id, TODAY);
+    expect(ended.endDate).toBe(day(-1));
+  });
+});

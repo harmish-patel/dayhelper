@@ -40,8 +40,8 @@ import type { LocalDb, SqlParam } from './sqlite';
 // service's care routine files (careRoutineQueries.ts, careRoutineEdit.ts, careRoutineMutations.ts,
 // careRoutineSave.ts, careRoutines.ts), with the service's rules from `@alsli-lite/shared` and the
 // service's messages. Records carry the GraphQL field names and enum spellings the screens already
-// use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is always the
-// phone's own date (`localToday()`, never input) and `now` for shared's rules is `currentDate()`,
+// use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
+// date (`localToday()`, or the caller's fixed one, which the hooks check as plausible) and `now` for shared's rules is `currentDate()`,
 // so a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
 
 // The tables a write of care routines changes (store.ts re-runs the readers of these).
@@ -343,7 +343,17 @@ async function readSessionsForDate(
       `SELECT * FROM care_routine_occurrences WHERE date = ? ORDER BY created_at, id`,
       [date],
     );
-    const routines = await tx.all<RoutineRow>('SELECT * FROM care_routines');
+    const wanted = [...new Set(sessions.map((session) => session.routine_id))];
+    const routines: RoutineRow[] = [];
+    for (let i = 0; i < wanted.length; i += INSERT_CHUNK) {
+      const chunk = wanted.slice(i, i + INSERT_CHUNK);
+      routines.push(
+        ...(await tx.all<RoutineRow>(
+          `SELECT * FROM care_routines WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+          chunk,
+        )),
+      );
+    }
     const byId = new Map(routines.map((routine) => [routine.id, routine]));
     const pairs = sessions.flatMap((session) => {
       const routine = byId.get(session.routine_id);
@@ -377,20 +387,27 @@ export async function getCareRoutinesForDate(
   }
 }
 
-// The banner's count: the day's sessions and shared's rule for "logged".
+// The banner's count from sessions already read: the day's sessions and shared's rule for "logged".
+export function summarizeSessions(
+  date: string,
+  sessions: CareRoutineSession[],
+): CareRoutineDaySummary {
+  return {
+    date,
+    scheduled: sessions.length,
+    logged: sessions.filter((session) =>
+      isSessionLogged({ done: session.done, note: session.note }),
+    ).length,
+  };
+}
+
+// The banner's count, read from the database.
 export async function getCareRoutineDaySummary(
   db: LocalDb,
   date: string,
 ): Promise<CareRoutineDaySummary> {
   try {
-    const sessions = await readSessionsForDate(db, date);
-    return {
-      date,
-      scheduled: sessions.length,
-      logged: sessions.filter((session) =>
-        isSessionLogged({ done: session.done, note: session.note }),
-      ).length,
-    };
+    return summarizeSessions(date, await readSessionsForDate(db, date));
   } catch (error) {
     throw toLocalDataError(error);
   }
@@ -447,8 +464,8 @@ export async function previewCareRoutineChange(
   db: LocalDb,
   id: string | null,
   input: CareRoutineInput,
+  today: string = localToday(),
 ): Promise<CareRoutineChangePreview> {
-  const today = localToday();
   try {
     // The service refuses an implausible today before it looks for the routine.
     assertPlausibleToday(today, currentDate());
@@ -480,8 +497,8 @@ async function saveCareRoutine(
   db: LocalDb,
   existingId: string | null,
   input: CareRoutineInput,
+  today: string,
 ): Promise<CareRoutine> {
-  const today = localToday();
   try {
     return await db.transaction(async (tx) => {
       const loaded =
@@ -548,8 +565,9 @@ async function saveCareRoutine(
 export function createCareRoutine(
   db: LocalDb,
   input: CareRoutineInput,
+  today: string = localToday(),
 ): Promise<CareRoutine> {
-  return saveCareRoutine(db, null, input);
+  return saveCareRoutine(db, null, input, today);
 }
 
 // Saves a full snapshot of the routine `id`: title and category show on every day, the rest
@@ -558,8 +576,9 @@ export function updateCareRoutine(
   db: LocalDb,
   id: string,
   input: CareRoutineInput,
+  today: string = localToday(),
 ): Promise<CareRoutine> {
-  return saveCareRoutine(db, id, input);
+  return saveCareRoutine(db, id, input, today);
 }
 
 // "End routine": ends the routine yesterday and deletes today's and later unlogged sessions; a
@@ -568,8 +587,8 @@ export function updateCareRoutine(
 export async function endCareRoutine(
   db: LocalDb,
   id: string,
+  today: string = localToday(),
 ): Promise<{ id: string; endDate: string }> {
-  const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {

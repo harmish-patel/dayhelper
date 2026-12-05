@@ -50,10 +50,14 @@ export function usePreviewCareRoutineChange(
   const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {
-    if (ask === null || !store || settled === null) return;
+    if (ask === null || settled === null) return;
+    if (!store) {
+      setAnswer({ ask, error: new Error('The data is not ready.') });
+      return;
+    }
     let alive = true;
     store
-      .read((db) => previewCareRoutineChange(db, id ?? null, settled))
+      .read((db) => previewCareRoutineChange(db, id ?? null, settled, today))
       .then(
         (preview) => alive && setAnswer({ ask, preview }),
         (error: unknown) =>
