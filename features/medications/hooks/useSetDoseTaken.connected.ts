@@ -4,21 +4,7 @@ import Toast from 'react-native-toast-message';
 
 import { toISODateString } from '../../../shared/utils/date';
 import { SET_DOSE_TAKEN_MUTATION } from './setDoseTaken';
-
-export const DOSE_SAVE_ERROR = 'Could not save this dose. Try again.';
-
-// The dose row as the screens hold it: the fields the mutation selects, apart from the ones it
-// changes (`taken`, `takenAt`).
-export type DoseRow = {
-  id: string;
-  // The day the dose belongs to, "YYYY-MM-DD".
-  date: string;
-  timeOfDay: string;
-  // The dose that applied that day, copied onto the row ("5 mg" three weeks ago).
-  dosage: string;
-};
-
-export type SetDoseTakenArgs = { dose: DoseRow; taken: boolean };
+import { DOSE_SAVE_ERROR, type SetDoseTakenArgs } from './medicationHookTypes';
 
 // Marks one dose row taken or not taken, for today or a past day. Supplies `today` from the
 // phone's local date on every call (the server refuses a dose dated after it). The cache is

@@ -6,21 +6,10 @@ import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayN
 
 import { toISODateString } from '../../../shared/utils/date';
 import { SET_MEDICATION_NOTE_MUTATION } from './setMedicationNote';
-
-export const MEDICATION_NOTE_SAVE_ERROR =
-  'Could not save this note. Try again.';
-// The server refused the note (unknown medication, a day after today): retrying will not help.
-export const MEDICATION_NOTE_REFUSED_ERROR = 'This note could not be saved.';
-
-export type SetMedicationNoteResult = 'saved' | 'failed' | 'refused';
-
-export type SetMedicationNoteArgs = {
-  medicationId: string;
-  // The day the note belongs to, "YYYY-MM-DD".
-  date: string;
-  // The note as typed. Blank clears it.
-  note: string;
-};
+import type {
+  SetMedicationNoteArgs,
+  SetMedicationNoteResult,
+} from './medicationHookTypes';
 
 // Saves the dose or tolerance note of one medication on one day (today or a past day), cleaned by
 // the shared rule. Supplies `today` from the phone's local date on every call. Resolves to 'saved'
