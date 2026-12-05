@@ -498,3 +498,59 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
     expect((sent[0].input.visitLabel as string).length).toBe(200);
   });
 });
+
+describe('Profile tab, ALSFRS-R empty state (issue #77)', () => {
+  it('criterion 5: the empty card shows for zero entries and not for one or several', async () => {
+    const zero = await renderScreen({ assessments: [] });
+    expect(await screen.findByText('No scores recorded yet')).toBeOnTheScreen();
+    expect(screen.getByText('Add first check-in')).toBeOnTheScreen();
+    expect(screen.queryByText('Update after visit')).not.toBeOnTheScreen();
+    await zero.unmount();
+
+    const one = await renderScreen();
+    await screen.findByText('Update after visit');
+    expect(screen.queryByText('No scores recorded yet')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Add first check-in')).not.toBeOnTheScreen();
+    await one.unmount();
+
+    await renderScreen({
+      assessments: [entry(addDays(TODAY, -60), 4), entry(LATEST_DATE, 6)],
+    });
+    await screen.findByText('Update after visit');
+    expect(screen.queryByText('No scores recorded yet')).not.toBeOnTheScreen();
+  });
+
+  it('criterion 4: with an entry the card keeps its chart header and "Update after visit"', async () => {
+    await renderScreen();
+    expect(await screen.findByText('Update after visit')).toBeOnTheScreen();
+    expect(screen.getByText(/current score:/)).toBeOnTheScreen();
+    expect(screen.queryByText('Add first check-in')).not.toBeOnTheScreen();
+  });
+
+  it('criterion 2: "Add first check-in" opens the score sheet with empty scores and no Prior hint', async () => {
+    await renderScreen({ assessments: [] });
+    await fireEvent.press(await screen.findByText('Add first check-in'));
+    expect(
+      await screen.findByText('Update scores after a visit'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('OPTIONAL VISIT NOTE')).toBeOnTheScreen();
+    expect(screen.getByText('WEIGHT (LBS)')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Prev \d+\/12$/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Prior:/)).not.toBeOnTheScreen();
+    expect(screen.getByText('0/48', { exact: false })).toBeOnTheScreen();
+  });
+
+  it('criterion 3: closing the sheet without saving leaves the empty card', async () => {
+    await renderScreen({ assessments: [] });
+    await fireEvent.press(await screen.findByText('Add first check-in'));
+    await screen.findByText('Update scores after a visit');
+    await fireEvent.press(screen.getByText('Cancel'));
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Update scores after a visit'),
+      ).not.toBeVisible(),
+    );
+    expect(screen.getByText('No scores recorded yet')).toBeOnTheScreen();
+    expect(screen.getByText('Add first check-in')).toBeOnTheScreen();
+  });
+});

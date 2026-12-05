@@ -17,7 +17,13 @@ import { useCanLoadProfile } from './hooks/useCanLoadProfile';
 import { usePhotoSupported } from './hooks/usePhotoSupported';
 import { useProfile } from './hooks/useProfile';
 import { getInitials } from './initials';
-import { AvatarBadge, colors, fonts, labelText } from '../../shared/ui';
+import {
+  AvatarBadge,
+  colors,
+  fonts,
+  labelText,
+  PrimaryAddButton,
+} from '../../shared/ui';
 import type { ProfileScreenQuery } from '../../gql/graphql';
 import {
   calculateAge,
@@ -375,6 +381,17 @@ function drawChartCard(
   );
 }
 
+// No entry yet: the chart has nothing to draw and "Update after visit" nothing to compare with.
+function drawEmptyAlsfrsCard(onAddFirst: () => void) {
+  return (
+    <View style={[styles.card, styles.contactEmpty]}>
+      <Text style={styles.cardTitle}>ALS Functional Rating Scale</Text>
+      <Text style={styles.emptyText}>No scores recorded yet</Text>
+      <PrimaryAddButton label="Add first check-in" onPress={onAddFirst} />
+    </View>
+  );
+}
+
 function drawFunctionCard(
   latest: Assessment,
   assessments: Assessment[],
@@ -651,6 +668,11 @@ export default function ProfileScreen() {
           openEdit,
           photoSupported,
         )}
+        {functionalAssessments.length === 0 &&
+          drawEmptyAlsfrsCard(() => {
+            setSheetKey((k) => k + 1);
+            setSheetOpen(true);
+          })}
         {functionalAssessments.length > 0 &&
           drawChartCard(
             functionalAssessments,
@@ -910,6 +932,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.border,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: colors.mutedForeground,
+    marginTop: -8,
+    marginBottom: 16,
   },
   contactText: { flexShrink: 1 },
   contactInfo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
