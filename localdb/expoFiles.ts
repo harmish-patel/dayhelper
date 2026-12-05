@@ -3,6 +3,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import type { ExportFiles } from './exportData';
+import type { ImportFiles } from './importData';
 import { createPhotoFiles, type FileAdapter } from './photoFiles';
 
 // Under the documents directory (`files/` on Android), which backup covers; the cache does not.
@@ -68,6 +69,29 @@ export const exportFiles: ExportFiles = {
   },
   removeUri: async (uri) => {
     const file = new File(uri);
+    if (file.exists) file.delete();
+  },
+};
+
+// What the import needs: Android's system file picker (any type: `.alsli.json` has no registered
+// type, so the file is judged by its content), its text, and the profile photo's file.
+export const importFiles: ImportFiles = {
+  pick: async () => {
+    const result = await File.pickFileAsync({});
+    if (result.canceled) return null;
+    return result.result.uri;
+  },
+  readText: (uri) => new File(uri).text(),
+  writePhoto: async (fileName, base64) => {
+    const dir = new Directory(Paths.document, 'profile');
+    dir.create({ intermediates: true, idempotent: true });
+    const file = new File(dir, fileName);
+    if (file.exists) file.delete();
+    file.create();
+    file.write(base64, { encoding: 'base64' });
+  },
+  removePhoto: async (fileName) => {
+    const file = new File(Paths.document, 'profile', fileName);
     if (file.exists) file.delete();
   },
 };

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { createQueue } from './queue';
-import { createStore } from './store';
+import { createStore, DATA_REPLACED_MESSAGE } from './store';
 import { useLiveQuery } from './live';
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
@@ -17,6 +17,24 @@ import {
   profileFileNames,
   putProfileFile,
 } from './testing/nodeFiles';
+
+describe('a retired store', () => {
+  it('fails the calls that were waiting behind the swap instead of running them on the closed connection', async () => {
+    resetLocalDataForTests();
+    const db = await openDatabase('retire.db');
+    await migrate(db);
+    const store = createStore(db);
+    const swap = store.read(async () => {
+      store.retire();
+      await db.close();
+    });
+    const waiting = store.write(['patient'], (d) =>
+      d.get('SELECT count(*) AS n FROM patient'),
+    );
+    await swap;
+    await expect(waiting).rejects.toThrow(DATA_REPLACED_MESSAGE);
+  });
+});
 
 describe('the serial queue', () => {
   it('runs calls one at a time, in order, and keeps going after a failure', async () => {

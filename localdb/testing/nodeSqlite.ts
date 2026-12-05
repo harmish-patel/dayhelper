@@ -93,3 +93,30 @@ export async function moveDatabaseAside(
   files.delete(fileName);
   copies.set(asideName, native);
 }
+
+// Renames in the test "folder": a database lives in `files` or, once snapshotted or set aside, in
+// `copies`; after a rename it is a plain file under its new name.
+export async function renameDatabase(from: string, to: string): Promise<void> {
+  if (files.has(to) || copies.has(to)) throw new Error(`${to} already exists`);
+  const native = files.get(from) ?? copies.get(from);
+  if (!native) throw new Error(`${from} does not exist`);
+  files.delete(from);
+  copies.delete(from);
+  files.set(to, native);
+}
+
+export async function deleteDatabase(fileName: string): Promise<void> {
+  for (const map of [files, copies]) {
+    const native = map.get(fileName);
+    if (native?.open) native.close();
+    map.delete(fileName);
+  }
+}
+
+export async function databaseExists(fileName: string): Promise<boolean> {
+  return files.has(fileName) || copies.has(fileName);
+}
+
+export async function listDatabases(): Promise<string[]> {
+  return [...files.keys(), ...copies.keys()];
+}

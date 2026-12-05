@@ -34,6 +34,14 @@ export interface DatabaseFiles {
   // Renames the database file `fileName` to `asideName` (never deletes it). The database must be
   // closed first.
   moveDatabaseAside(fileName: string, asideName: string): Promise<void>;
+  // Renames the database file `from` (and any journal beside it) to `to`, which must not exist
+  // (an error, never an overwrite). The database must be closed first. Atomic: same folder.
+  renameDatabase(from: string, to: string): Promise<void>;
+  // Deletes the file and its journal files; a missing file is not an error.
+  deleteDatabase(fileName: string): Promise<void>;
+  databaseExists(fileName: string): Promise<boolean>;
+  // The names of the database files in the SQLite folder (journal files left out).
+  listDatabases(): Promise<string[]>;
 }
 
 export const DATABASE_FILE = 'alsli-lite.db';

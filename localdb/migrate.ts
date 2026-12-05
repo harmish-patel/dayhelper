@@ -21,6 +21,9 @@ export async function readUserVersion(db: LocalDb): Promise<number> {
 export async function migrate(
   db: LocalDb,
   migrations: readonly Migration[] = MIGRATIONS,
+  // `snapshot: false` skips the pre-version copy: for a temporary import database, which has
+  // nothing worth copying (importData.ts).
+  options: { snapshot?: boolean } = {},
 ): Promise<MigrationResult> {
   const appVersion = migrations[migrations.length - 1]?.version ?? 0;
   try {
@@ -35,7 +38,9 @@ export async function migrate(
     );
     if (fileVersion === appVersion) return { status: 'ready' };
 
-    if (fileVersion > 0) await db.snapshot(`alsli-lite.pre-v${fileVersion}.db`);
+    if (fileVersion > 0 && options.snapshot !== false) {
+      await db.snapshot(`alsli-lite.pre-v${fileVersion}.db`);
+    }
 
     for (const migration of migrations) {
       if (migration.version <= fileVersion) continue;
