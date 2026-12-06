@@ -1,0 +1,30 @@
+# Story #122: after a link takes you to another tab, a visible "‹ Journal" button returns you.
+# Connected app: sign in as demo, tap "Manage medications" on the Journal, see the back button
+# at the top left of the Medications tab, tap it and land on the Journal; the tab bar shows no
+# back button.
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Manage medications'
+- extendedWaitUntil:
+    visible: 'Add medication.*'
+    timeout: 15000
+- assertVisible: '‹ Journal'
+- tapOn:
+    id: 'header-back-button'
+- extendedWaitUntil:
+    visible: 'Manage medications'
+    timeout: 10000
+- assertNotVisible:
+    id: 'header-back-button'
+- tapOn: '.*, Medications'
+- extendedWaitUntil:
+    visible: 'Add medication.*'
+    timeout: 10000
+- assertNotVisible:
+    id: 'header-back-button'
