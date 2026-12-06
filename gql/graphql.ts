@@ -486,6 +486,7 @@ export type CareRoutinesQuery = {
     durationMinutes: number | null;
     instructions: string | null;
     startDate: string;
+    hasLoggedSession: boolean;
     scheduleFrom: string;
     repeat: {
       frequency: RepeatFrequency;
@@ -674,6 +675,7 @@ export type MedicationsTab_ListQuery = {
     frequencyLabel: string;
     scheduleTimes: Array<string>;
     startDate: string;
+    hasLoggedDose: boolean;
     instructions: string | null;
     refillDate: string | null;
     prescriber: string | null;
@@ -2655,6 +2657,10 @@ export const CareRoutinesDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'startDate' } },
                 {
                   kind: 'Field',
+                  name: { kind: 'Name', value: 'hasLoggedSession' },
+                },
+                {
+                  kind: 'Field',
                   name: { kind: 'Name', value: 'scheduleFrom' },
                 },
                 {
@@ -3730,6 +3736,10 @@ export const MedicationsTab_ListDocument = {
                   name: { kind: 'Name', value: 'scheduleTimes' },
                 },
                 { kind: 'Field', name: { kind: 'Name', value: 'startDate' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'hasLoggedDose' },
+                },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'instructions' },

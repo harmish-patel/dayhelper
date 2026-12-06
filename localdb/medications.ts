@@ -17,6 +17,7 @@ import {
   type MedicationSavePlan,
 } from '@alsli-lite/shared/dist/medication/planSave';
 import { assertRemovable } from '@alsli-lite/shared/dist/medication/removable';
+import { isDoseLogged } from '@alsli-lite/shared/dist/occurrence/logged';
 import { rangeToGenerate } from '@alsli-lite/shared/dist/occurrence/generation';
 import {
   planMedicationEnd,
@@ -63,6 +64,9 @@ export type Medication = {
   instructions: string | null;
   refillDate: string | null;
   prescriber: string | null;
+  // Any dose of it, on any date, is ticked (shared's isDoseLogged): the sheet offers Discontinue
+  // instead of Remove (stopAction).
+  hasLoggedDose: boolean;
 };
 
 // One stored dose (GraphQL `MedicationDose`).
@@ -131,7 +135,11 @@ function notFound(message: string): LocalDataError {
   return new LocalDataError('NOT_FOUND', message);
 }
 
-function toMedication(row: MedicationRow, times: string[]): Medication {
+function toMedication(
+  row: MedicationRow,
+  times: string[],
+  hasLoggedDose: boolean,
+): Medication {
   return {
     id: row.id,
     name: row.name,
@@ -144,6 +152,7 @@ function toMedication(row: MedicationRow, times: string[]): Medication {
     instructions: row.instructions,
     refillDate: row.refill_date,
     prescriber: row.prescriber,
+    hasLoggedDose,
   };
 }
 
@@ -183,13 +192,30 @@ async function scheduleTimesOf(
   return rows.map((row) => row.time_of_day);
 }
 
+// The ids of the medications with a ticked dose on any date. The SQL only narrows to rows that
+// can be logged; shared's isDoseLogged decides.
+async function medicationsWithLoggedDose(db: LocalDb): Promise<Set<string>> {
+  const rows = await db.all<{ medication_id: string; taken_at: string }>(
+    'SELECT medication_id, taken_at FROM medication_doses WHERE taken_at IS NOT NULL',
+  );
+  return new Set(
+    rows
+      .filter((row) => isDoseLogged({ takenAt: row.taken_at }))
+      .map((row) => row.medication_id),
+  );
+}
+
 async function readMedication(db: LocalDb, id: string): Promise<Medication> {
   const row = await db.get<MedicationRow>(
     'SELECT * FROM medications WHERE id = ?',
     [id],
   );
   if (!row) throw notFound(MEDICATION_NOT_FOUND);
-  return toMedication(row, await scheduleTimesOf(db, id));
+  return toMedication(
+    row,
+    await scheduleTimesOf(db, id),
+    (await medicationsWithLoggedDose(db)).has(id),
+  );
 }
 
 // A medication row as shared's rules read it: createdAt as ISO text, the row kept to hand back.
@@ -369,9 +395,16 @@ export async function getMedications(
     const listed = orderMedications(rows.map(orderable)).filter(
       (m) => activeOn == null || isActiveOn(m.row.end_date, activeOn),
     );
+    const logged = await medicationsWithLoggedDose(db);
     const medications: Medication[] = [];
     for (const { row } of listed) {
-      medications.push(toMedication(row, await scheduleTimesOf(db, row.id)));
+      medications.push(
+        toMedication(
+          row,
+          await scheduleTimesOf(db, row.id),
+          logged.has(row.id),
+        ),
+      );
     }
     return medications;
   } catch (error) {
@@ -429,12 +462,17 @@ async function readMedicationsForDate(
     notes.map((n) => ({ medicationId: n.medication_id, date, note: n.note })),
     date,
   );
+  const logged = await medicationsWithLoggedDose(tx);
   const result: MedicationForDate[] = [];
   for (const entry of listed) {
     result.push({
       id: `${entry.id}:${date}`,
       date,
-      medication: toMedication(entry.row, await scheduleTimesOf(tx, entry.id)),
+      medication: toMedication(
+        entry.row,
+        await scheduleTimesOf(tx, entry.id),
+        logged.has(entry.id),
+      ),
       doses: entry.doses.map((d) => toDose(d.row)),
       note: entry.note,
     });
@@ -642,7 +680,17 @@ export async function deleteMedication(
         [id],
       );
       if (!row) return false;
-      assertRemovable(row.start_date, today, currentDate());
+      // Every dose row of it goes to shared's rule, which decides what counts as logged (#109).
+      const doses = await tx.all<{ taken_at: string | null }>(
+        'SELECT taken_at FROM medication_doses WHERE medication_id = ?',
+        [id],
+      );
+      assertRemovable(
+        row.start_date,
+        today,
+        doses.map((dose) => ({ takenAt: dose.taken_at })),
+        currentDate(),
+      );
       // The foreign keys cascade to the times, the doses and the day notes.
       await tx.run('DELETE FROM medications WHERE id = ?', [id]);
       return true;

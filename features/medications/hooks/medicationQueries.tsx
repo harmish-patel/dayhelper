@@ -14,6 +14,7 @@ export const MEDICATIONS_LIST_QUERY = graphql(`
       frequencyLabel
       scheduleTimes
       startDate
+      hasLoggedDose
       instructions
       refillDate
       prescriber

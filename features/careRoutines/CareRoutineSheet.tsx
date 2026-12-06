@@ -14,7 +14,10 @@ import DateTimePicker, {
 } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
-import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+import {
+  hasHistory,
+  stopAction,
+} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
 import {
   CATEGORY_OPTIONS,
@@ -63,7 +66,11 @@ export const SAVE_ERROR = 'Could not save this routine. Try again.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
-export type EditableRoutine = StoredRoutine & { id: string; startDate: string };
+export type EditableRoutine = StoredRoutine & {
+  id: string;
+  startDate: string;
+  hasLoggedSession: boolean;
+};
 
 type Props = {
   visible: boolean;
@@ -96,6 +103,11 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 
   // A routine with past sessions keeps its start date: its "EFFECTIVE FROM" offers today or later.
   const history = routine ? hasHistory(routine.startDate, today) : false;
+  // End or Remove (shared's stopAction, §7.1): a routine with past days or a logged session can
+  // only be ended, so exactly one of the two is ever offered and allowed.
+  const ending = routine
+    ? stopAction(routine.startDate, today, routine.hasLoggedSession) === 'end'
+    : false;
   const input = routine
     ? toEditInput(form, routine, today, pickedDate)
     : toCareRoutineInput(form);
@@ -168,8 +180,9 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       else await createCareRoutine(input);
       onClose();
     } catch (err) {
-      reportError(err, 'save a care routine');
-      setError(badUserInputMessage(err) ?? SAVE_ERROR);
+      const refusal = badUserInputMessage(err);
+      if (!refusal) reportError(err, 'save a care routine');
+      setError(refusal ?? SAVE_ERROR);
     }
   }
 
@@ -177,7 +190,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   function confirmStop() {
     if (!routine || saving || confirming.current) return;
     confirming.current = true;
-    const removing = !history;
+    const removing = !ending;
     const verb = removing ? 'Remove' : 'End routine';
     Alert.alert(
       removing ? `Remove ${routine.title}?` : `End ${routine.title}?`,
@@ -206,11 +219,14 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     if (!routine) return;
     setError(null);
     try {
-      await stopCareRoutine(routine.id, !history);
+      await stopCareRoutine(routine.id, !ending);
       onClose();
     } catch (err) {
-      reportError(err, 'stop a care routine');
-      setError(SAVE_ERROR);
+      // The service's refusal ("A care routine with a logged session cannot be removed.") shows as
+      // is and is not reported as an error; anything else is the generic line.
+      const refusal = badUserInputMessage(err);
+      if (!refusal) reportError(err, 'stop a care routine');
+      setError(refusal ?? SAVE_ERROR);
     } finally {
       confirming.current = false;
     }
@@ -266,7 +282,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         <>
           {editing ? (
             <SheetButton
-              label={history ? 'End routine' : 'Remove'}
+              label={ending ? 'End routine' : 'Remove'}
               variant="danger"
               onPress={confirmStop}
               disabled={saving}

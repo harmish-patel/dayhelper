@@ -6,6 +6,7 @@ import {
   assertPlausibleToday,
 } from '@alsli-lite/shared/dist/date/today';
 import { isActiveOn } from '@alsli-lite/shared/dist/medication/dayList';
+import { assertCareRoutineRemovable } from '@alsli-lite/shared/dist/occurrence/careRoutineRemovable';
 import { isSessionLogged } from '@alsli-lite/shared/dist/occurrence/logged';
 import {
   planCareRoutineEnd,
@@ -62,6 +63,9 @@ export type CareRoutine = {
   timeOfDay: string;
   durationMinutes: number | null;
   instructions: string | null;
+  // Any session of it, on any date, is logged (shared's isSessionLogged): the sheet offers End
+  // instead of Remove (stopAction).
+  hasLoggedSession: boolean;
   repeat: {
     frequency: RepeatFrequency;
     interval: number;
@@ -139,7 +143,10 @@ function notFound(message: string): LocalDataError {
   return new LocalDataError('NOT_FOUND', message);
 }
 
-function toCareRoutine(row: RoutineRow): CareRoutine {
+function toCareRoutine(
+  row: RoutineRow,
+  hasLoggedSession: boolean,
+): CareRoutine {
   return {
     id: row.id,
     title: row.title,
@@ -150,6 +157,7 @@ function toCareRoutine(row: RoutineRow): CareRoutine {
     timeOfDay: row.time_of_day,
     durationMinutes: row.duration_minutes,
     instructions: row.instructions,
+    hasLoggedSession,
     repeat: {
       frequency: row.repeat_frequency.toUpperCase() as RepeatFrequency,
       interval: row.repeat_interval,
@@ -162,9 +170,29 @@ function toCareRoutine(row: RoutineRow): CareRoutine {
   };
 }
 
+// The ids of the routines with a logged session on any date. The SQL only narrows to rows that
+// can be logged; shared's isSessionLogged decides.
+async function routinesWithLoggedSession(db: LocalDb): Promise<Set<string>> {
+  const rows = await db.all<{
+    routine_id: string;
+    done: number;
+    note: string | null;
+  }>(
+    'SELECT routine_id, done, note FROM care_routine_occurrences WHERE done = 1 OR note IS NOT NULL',
+  );
+  return new Set(
+    rows
+      .filter((row) =>
+        isSessionLogged({ done: row.done === 1, note: row.note }),
+      )
+      .map((row) => row.routine_id),
+  );
+}
+
 function toSession(
   session: SessionRow,
   routine: RoutineRow,
+  routineLogged: boolean,
 ): CareRoutineSession {
   return {
     id: session.id,
@@ -174,7 +202,7 @@ function toSession(
     instructions: session.instructions,
     done: session.done === 1,
     note: session.note,
-    routine: toCareRoutine(routine),
+    routine: toCareRoutine(routine, routineLogged),
   };
 }
 
@@ -315,6 +343,7 @@ export async function getCareRoutines(
     const rows = await db.all<RoutineRow>(
       'SELECT * FROM care_routines ORDER BY created_at, id',
     );
+    const logged = await routinesWithLoggedSession(db);
     return orderCareRoutines(
       rows
         .filter((row) => activeOn == null || isActiveOn(row.end_date, activeOn))
@@ -323,7 +352,7 @@ export async function getCareRoutines(
           title: row.title,
           timeOfDay: row.time_of_day,
         })),
-    ).map(({ row }) => toCareRoutine(row));
+    ).map(({ row }) => toCareRoutine(row, logged.has(row.id)));
   } catch (error) {
     throw toLocalDataError(error);
   }
@@ -377,8 +406,9 @@ async function sessionsWithRoutines(
         ]
       : [];
   });
+  const logged = await routinesWithLoggedSession(tx);
   return orderCareRoutines(pairs).map(({ session, routine }) =>
-    toSession(session, routine),
+    toSession(session, routine, logged.has(routine.id)),
   );
 }
 
@@ -591,7 +621,10 @@ async function saveCareRoutine(
         [id],
       );
       if (!saved) throw notFound(ROUTINE_NOT_FOUND);
-      return toCareRoutine(saved);
+      return toCareRoutine(
+        saved,
+        (await routinesWithLoggedSession(tx)).has(id),
+      );
     });
   } catch (error) {
     throw toLocalDataError(error);
@@ -656,8 +689,8 @@ export async function endCareRoutine(
   }
 }
 
-// Removes a routine and all its sessions (the foreign key cascades). False for an unknown or
-// malformed id (R-L34).
+// Removes a routine and all its sessions (the foreign key cascades); refused when a session is
+// logged. False for an unknown or malformed id (R-L34).
 export async function deleteCareRoutine(
   db: LocalDb,
   id: string,
@@ -670,6 +703,15 @@ export async function deleteCareRoutine(
         [id],
       );
       if (!row) return false;
+      // Shared's rule (alsli-lite-docs#109): a routine with any logged session is not removed, at
+      // any clock. A date test alone fails after a clock set-back.
+      const sessions = await tx.all<{ done: number; note: string | null }>(
+        'SELECT done, note FROM care_routine_occurrences WHERE routine_id = ?',
+        [id],
+      );
+      assertCareRoutineRemovable(
+        sessions.map((s) => ({ done: s.done === 1, note: s.note })),
+      );
       await tx.run('DELETE FROM care_routines WHERE id = ?', [id]);
       return true;
     });
@@ -711,7 +753,11 @@ async function updateSession(
         [session.routine_id],
       );
       if (!updated || !routine) throw notFound(SESSION_NOT_FOUND);
-      return toSession(updated, routine);
+      return toSession(
+        updated,
+        routine,
+        (await routinesWithLoggedSession(tx)).has(routine.id),
+      );
     });
   } catch (error) {
     throw toLocalDataError(error);

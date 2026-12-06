@@ -1,0 +1,54 @@
+# Story alsli-lite-docs#109: a medication that started today with a dose ticked today offers
+# Discontinue, not Remove; unticking the dose brings Remove back. Connected app (APP_ID default);
+# run right after ./reseed.sh (nothing ticked today, 7 doses a day).
+#   maestro test e2e/109-stop-action.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+
+- tapOn: '.*, Medications'
+- tapOn: 'Add medication'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA Today'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/8 logged today'
+    timeout: 15000
+
+# Tick its dose in the Journal (the 8:00 AM chip of the new medication).
+- tapOn: '.*, Journal'
+- extendedWaitUntil:
+    visible: '0/8 taken'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Mark QA Today 8:00 AM dose taken'
+- tapOn: 'Mark QA Today 8:00 AM dose taken'
+- scrollUntilVisible:
+    element: '1/8 taken'
+    direction: UP
+
+# Started today with a ticked dose: the sheet offers Discontinue, not Remove.
+- tapOn: '.*, Medications'
+- scrollUntilVisible:
+    element: 'Edit QA Today'
+- tapOn: 'Edit QA Today'
+- assertVisible: 'Edit prescription'
+- assertVisible: 'Discontinue'
+- assertNotVisible: 'Remove'
+- takeScreenshot: 109-smoke-discontinue

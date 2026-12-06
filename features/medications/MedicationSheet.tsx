@@ -13,7 +13,10 @@ import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
-import { hasHistory } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+import {
+  hasHistory,
+  stopAction,
+} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
 import type { MedicationsTab_ListQuery } from '../../gql/graphql';
 import { editLine, NO_CHANGE_YET, startLine } from './hooks/medicationEditLine';
@@ -107,6 +110,12 @@ export default function MedicationSheet({
   const fromToday = medication
     ? hasHistory(medication.startDate, today)
     : false;
+  // Remove or Discontinue (shared's stopAction, §7.1): a medication with past days or a ticked
+  // dose can only be discontinued, so exactly one of the two is ever offered and allowed.
+  const ending = medication
+    ? stopAction(medication.startDate, today, medication.hasLoggedDose) ===
+      'end'
+    : false;
   const original = medication
     ? toMedicationInput(formFromMedication(medication))
     : null;
@@ -154,17 +163,16 @@ export default function MedicationSheet({
       else await createMedication(input);
       onClose();
     } catch (err) {
-      reportError(err, 'save a medication');
-      setError(
-        badUserInputMessage(err) ?? (editing ? EDIT_SAVE_ERROR : SAVE_ERROR),
-      );
+      const refusal = badUserInputMessage(err);
+      if (!refusal) reportError(err, 'save a medication');
+      setError(refusal ?? (editing ? EDIT_SAVE_ERROR : SAVE_ERROR));
     }
   }
 
   // Discontinue (past days) or Remove (none): the phone's own confirmation, then the write.
   function confirmStop() {
     if (!medication || saving) return;
-    const removing = !fromToday;
+    const removing = !ending;
     const verb = removing ? 'Remove' : 'Discontinue';
     Alert.alert(
       `${verb} ${medication.name}?`,
@@ -182,11 +190,13 @@ export default function MedicationSheet({
     if (!medication) return;
     setError(null);
     try {
-      await stopMedication(medication.id, !fromToday);
+      await stopMedication(medication.id, !ending);
       onClose();
     } catch (err) {
-      reportError(err, 'stop a medication');
-      setError(STOP_ERROR);
+      const refusal = badUserInputMessage(err);
+      // A refusal is the rule speaking (a permanent answer), not a failure to report.
+      if (!refusal) reportError(err, 'stop a medication');
+      setError(refusal ?? STOP_ERROR);
     }
   }
 
@@ -226,7 +236,7 @@ export default function MedicationSheet({
         <>
           {editing ? (
             <SheetButton
-              label={fromToday ? 'Discontinue' : 'Remove'}
+              label={ending ? 'Discontinue' : 'Remove'}
               variant="danger"
               onPress={confirmStop}
               disabled={saving}
