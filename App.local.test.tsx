@@ -59,6 +59,16 @@ describe('local App', () => {
     expect(screen.queryByText(/sign in/i)).toBeNull();
   });
 
+  it('criterion 4: the first screen mentions no account, login, server, password or username', async () => {
+    await render(<App />);
+    await screen.findByText('Create your care profile');
+
+    const text = JSON.stringify(screen.toJSON());
+    expect(text).not.toMatch(
+      /account|log ?in|sign ?in|server|password|username|e-?mail/i,
+    );
+  });
+
   it('criterion 4: creating the profile shows the start screen with the typed name', async () => {
     await render(<App />);
     await fireEvent.changeText(
