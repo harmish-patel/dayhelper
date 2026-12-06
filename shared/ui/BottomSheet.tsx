@@ -3,7 +3,6 @@ import {
   Animated,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -13,7 +12,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, labelText, radii } from './theme';
-import { KeyboardAvoidingView, keyboardScrollProps } from './keyboardScroll';
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+  keyboardScrollProps,
+  useKeyboardState,
+} from './keyboardScroll';
 import useReducedMotion from './useReducedMotion';
 
 type Props = {
@@ -46,6 +50,9 @@ export default function BottomSheet({
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const { height } = useWindowDimensions();
+  // The keyboard's height while it is open, else 0. The sheet is lifted by that much (padding), so it
+  // must also shrink by it, and its bottom safe-area inset is not needed while the keyboard covers it.
+  const keyboardHeight = useKeyboardState((s) => (s.isVisible ? s.height : 0));
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
   const [mounted, setMounted] = useState(visible);
@@ -86,6 +93,8 @@ export default function BottomSheet({
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
+      // Makes the Modal's window edge-to-edge like the app's, so the keyboard library can measure the
+      // keyboard in it. Do not remove.
       navigationBarTranslucent
     >
       <View style={styles.root}>
@@ -102,8 +111,11 @@ export default function BottomSheet({
             style={[
               styles.sheet,
               {
-                maxHeight: height * 0.92,
-                paddingBottom: insets.bottom,
+                maxHeight: Math.min(
+                  height * 0.92,
+                  height - keyboardHeight - insets.top,
+                ),
+                paddingBottom: keyboardHeight > 0 ? 0 : insets.bottom,
                 transform: [
                   {
                     translateY: progress.interpolate({
@@ -133,16 +145,17 @@ export default function BottomSheet({
                 />
               </Pressable>
             </View>
-            <ScrollView
+            <KeyboardAwareScrollView
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps={
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
               keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
+              bottomOffset={keyboardScrollProps.bottomOffset}
             >
               {children}
-            </ScrollView>
+            </KeyboardAwareScrollView>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </Animated.View>
         </KeyboardAvoidingView>

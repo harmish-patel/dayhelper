@@ -39,6 +39,9 @@ type Props = {
   showError?: boolean;
 };
 
+// iOS text sizes reach about 3.1x; 4 leaves room for "MONTH" at the largest one.
+const MAX_GROW = 4;
+
 // Date of birth as three boxes (Month / Day / Year) that can be typed into, plus a calendar button
 // that fills them. The boxes are the one source of truth: a calendar pick only writes into them.
 export default function DateOfBirthField({
@@ -52,7 +55,7 @@ export default function DateOfBirthField({
   // A box must hold its label (MONTH) and its hint (YYYY) at the phone's text size, so it grows
   // with the font scale and the row wraps to a second line when three no longer fit.
   const { fontScale } = useWindowDimensions();
-  const grow = Math.min(Math.max(fontScale, 1), 2);
+  const grow = Math.min(Math.max(fontScale, 1), MAX_GROW);
   const boxSize = { flexBasis: 64 * grow, minWidth: 64 * grow };
   const yearSize = { flexBasis: 84 * grow, minWidth: 84 * grow };
   const today = toISODateString(now);

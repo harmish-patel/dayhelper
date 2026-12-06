@@ -37,16 +37,29 @@ describe('Date of birth boxes at large text sizes (issue #123)', () => {
     expect(normal.label.props.numberOfLines).toBe(1);
   });
 
-  it('criterion 4: at font scale 2 the month box is twice as wide, and never wider than that for 3', async () => {
-    mockDims.mockReturnValue({
-      width: 393,
-      height: 852,
-      scale: 3,
-      fontScale: 3,
-    });
-    await render(
-      <DateOfBirthField initial={null} now={NOW} onChange={jest.fn()} />,
-    );
-    expect(minWidthOfMonthBox().minWidth).toBe(128);
-  });
+  it.each([
+    [2, 128, 168],
+    [3.1, 198.4, 260.4],
+    [5, 256, 336],
+  ])(
+    'criterion 4: at font scale %s the month and year boxes grow (capped at 4x) and labels stay on one line',
+    async (fontScale, month, year) => {
+      mockDims.mockReturnValue({
+        width: 393,
+        height: 852,
+        scale: 3,
+        fontScale,
+      });
+      await render(
+        <DateOfBirthField initial={null} now={NOW} onChange={jest.fn()} />,
+      );
+      expect(minWidthOfMonthBox().minWidth).toBeCloseTo(month);
+      expect(minWidthOfMonthBox().label.props.numberOfLines).toBe(1);
+      const yearBox = screen.getByText('YEAR').parent!;
+      expect(
+        StyleSheet.flatten(yearBox.props.style).minWidth as number,
+      ).toBeCloseTo(year);
+      expect(screen.getByText('YEAR').props.numberOfLines).toBe(1);
+    },
+  );
 });

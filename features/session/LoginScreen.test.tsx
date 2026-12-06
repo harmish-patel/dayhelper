@@ -21,6 +21,15 @@ describe('LoginScreen', () => {
     mockLogin.mockReset();
   });
 
+  it('criterion 2: the sign-in form scrolls in the keyboard library scroll view, so the focused field and Sign in stay above the keyboard', async () => {
+    await render(<LoginScreen />);
+
+    // Keyboard behaviour needs a device; this pins the mechanism (shared/ui/keyboardScroll.ts).
+    const scroll = screen.getByTestId('login-scroll');
+    expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(scroll.props.bottomOffset).toBe(24);
+  });
+
   it('criterion 1: shows the brand, title, subtitle, both labelled fields and the Sign in button', async () => {
     await render(<LoginScreen />);
 
