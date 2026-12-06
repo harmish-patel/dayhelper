@@ -83,7 +83,7 @@ export async function moveDatabaseAside(
   for (const suffix of suffixes) {
     const source = new File(directoryUri(), fileName + suffix);
     if (source.exists)
-      source.move(new File(directoryUri(), asideName + suffix));
+      await source.move(new File(directoryUri(), asideName + suffix));
   }
 }
 
@@ -99,7 +99,8 @@ export async function renameDatabase(from: string, to: string): Promise<void> {
   }
   for (const suffix of SUFFIXES) {
     const source = new File(directoryUri(), from + suffix);
-    if (source.exists) source.move(new File(directoryUri(), to + suffix));
+    // File.move is asynchronous (expo-file-system 57): the next rename must not start before it ends.
+    if (source.exists) await source.move(new File(directoryUri(), to + suffix));
   }
 }
 

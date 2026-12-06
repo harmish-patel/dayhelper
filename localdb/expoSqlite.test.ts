@@ -1,0 +1,108 @@
+// Issue #115: the real file moves behind renameDatabase / moveDatabaseAside, on a fake file system
+// whose File.move and File.copy are asynchronous, as they are in expo-file-system 57 (the
+// synchronous ones are moveSync / copySync). expo-sqlite itself is not touched here.
+const mockFiles = new Set<string>();
+
+jest.mock('expo-sqlite', () => ({
+  defaultDatabaseDirectory: '/data/SQLite',
+  openDatabaseAsync: jest.fn(),
+}));
+
+jest.mock('expo-file-system', () => {
+  const later = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+  class FakeFile {
+    uri: string;
+    constructor(...parts: unknown[]) {
+      this.uri = parts
+        .map((p) => (typeof p === 'string' ? p : (p as FakeFile).uri))
+        .join('/');
+    }
+    get exists() {
+      return mockFiles.has(this.uri);
+    }
+    get name() {
+      return this.uri.split('/').pop();
+    }
+    delete() {
+      mockFiles.delete(this.uri);
+    }
+    async move(to: FakeFile) {
+      await later();
+      mockFiles.delete(this.uri);
+      mockFiles.add(to.uri);
+    }
+    async copy(to: FakeFile) {
+      await later();
+      mockFiles.add(to.uri);
+    }
+  }
+  class FakeDirectory {
+    uri = '';
+    exists = true;
+    list() {
+      return [];
+    }
+  }
+  return { File: FakeFile, Directory: FakeDirectory };
+});
+
+import {
+  databaseExists,
+  deleteDatabase,
+  moveDatabaseAside,
+  renameDatabase,
+} from './expoSqlite';
+
+const DIR = 'file:///data/SQLite';
+const put = (...names: string[]) =>
+  names.forEach((name) => mockFiles.add(`${DIR}/${name}`));
+const names = () =>
+  [...mockFiles].map((uri) => uri.slice(DIR.length + 1)).sort();
+
+beforeEach(() => mockFiles.clear());
+
+test('criterion 2: the import swap (live aside, then the new file in) finishes each move before the next starts', async () => {
+  put('alsli-lite.db', 'alsli-lite.db-journal', 'import-1.db');
+
+  await renameDatabase('alsli-lite.db', 'pre-import.db');
+  // Before the fix this threw "alsli-lite.db already exists": the first move had not finished.
+  await renameDatabase('import-1.db', 'alsli-lite.db');
+
+  expect(names()).toEqual([
+    'alsli-lite.db',
+    'pre-import.db',
+    'pre-import.db-journal',
+  ]);
+});
+
+test('criterion 2: a rename is complete when it returns (the journal moves with the file)', async () => {
+  put('alsli-lite.db', 'alsli-lite.db-journal');
+
+  await renameDatabase('alsli-lite.db', 'pre-import.db');
+
+  expect(await databaseExists('alsli-lite.db')).toBe(false);
+  expect(names()).toEqual(['pre-import.db', 'pre-import.db-journal']);
+});
+
+test('criterion 3: delete all data renames the live file away, then deletes it, in order', async () => {
+  put('alsli-lite.db', 'alsli-lite.db-journal');
+
+  await renameDatabase('alsli-lite.db', 'alsli-lite.deleting.db');
+  await deleteDatabase('alsli-lite.deleting.db');
+
+  expect(names()).toEqual([]);
+});
+
+test('criterion 3: the migration recovery sets the file aside and a fresh one can take its name at once', async () => {
+  put('alsli-lite.db');
+
+  await moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db');
+
+  expect(await databaseExists('alsli-lite.db')).toBe(false);
+  expect(names()).toEqual(['alsli-lite.failed-v1-1.db']);
+  // A second start-over finds the first copy and refuses to replace it.
+  put('alsli-lite.db');
+  await expect(
+    moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db'),
+  ).rejects.toThrow('already exists');
+});
