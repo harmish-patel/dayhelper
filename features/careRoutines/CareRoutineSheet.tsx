@@ -41,6 +41,7 @@ import { useCreateCareRoutine } from './hooks/useCreateCareRoutine';
 import { usePreviewCareRoutineChange } from './hooks/usePreviewCareRoutineChange';
 import { useStopCareRoutine } from './hooks/useStopCareRoutine';
 import { useUpdateCareRoutine } from './hooks/useUpdateCareRoutine';
+import { reportError } from '../../shared/utils/reportError';
 import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
@@ -167,7 +168,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       else await createCareRoutine(input);
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, 'save a care routine');
       setError(badUserInputMessage(err) ?? SAVE_ERROR);
     }
   }
@@ -208,7 +209,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       await stopCareRoutine(routine.id, !history);
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, 'stop a care routine');
       setError(SAVE_ERROR);
     } finally {
       confirming.current = false;

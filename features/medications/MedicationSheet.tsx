@@ -28,6 +28,7 @@ import { useStopMedication } from './hooks/useStopMedication';
 import { useUpdateMedication } from './hooks/useUpdateMedication';
 import { usePhysicianName } from './hooks/usePhysicianName';
 import { usePreviewMedicationChange } from './hooks/usePreviewMedicationChange';
+import { reportError } from '../../shared/utils/reportError';
 import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
@@ -153,7 +154,7 @@ export default function MedicationSheet({
       else await createMedication(input);
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, 'save a medication');
       setError(
         badUserInputMessage(err) ?? (editing ? EDIT_SAVE_ERROR : SAVE_ERROR),
       );
@@ -184,7 +185,7 @@ export default function MedicationSheet({
       await stopMedication(medication.id, !fromToday);
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, 'stop a medication');
       setError(STOP_ERROR);
     }
   }
