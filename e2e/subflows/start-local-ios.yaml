@@ -1,0 +1,36 @@
+# Starts the LOCAL app on the iOS Simulator from a first launch (cleared app data) and leaves it on
+# its first screen. The iOS twin of start-local.yaml (story #98). Run with
+# APP_ID: com.harmishpatel.alsally.dev on the simulator `qa_ready.py --platform ios` reports READY.
+appId: ${APP_ID}
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - launchApp:
+          clearState: true
+
+# The dev client's launcher shows first (the wipe forgot which Metro server to load).
+- extendedWaitUntil:
+    visible: '(?i).*development servers.*'
+    timeout: 60000
+
+# The dev client's own scheme is its bundle id, so no other ALS Ally variant can answer it. The
+# simulator shares the Mac's network: Metro is localhost:8082 (Android needs 10.0.2.2).
+- openLink: '${APP_ID}://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8082'
+# iOS asks before it hands a link to an app.
+- runFlow:
+    when:
+      visible: 'Open in .*'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Continue'
+    timeout: 90000
+- tapOn: 'Continue'
+# Continue opens the developer menu over the app. iOS has no back key: close it with its button.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: 'Close'
+    commands:
+      - tapOn: 'Close'
