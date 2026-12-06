@@ -117,7 +117,7 @@ describe('local App', () => {
       ).toBeOnTheScreen(),
     );
     expect(screen.getByTestId('header-initials-badge')).toHaveTextContent('DM');
-    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    expect(screen.getByText('ALS Ally')).toBeOnTheScreen();
     for (const tab of tabs) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
       expect(screen.queryByLabelText('Sign out')).toBeNull();

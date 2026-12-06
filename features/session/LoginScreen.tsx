@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { BRAND_NAME } from '../../shared/utils/brand';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 
 import { useSession } from './SessionContext';
@@ -45,7 +46,7 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.brand}>
         <Ionicons name="heart-outline" size={24} color={colors.primary} />
-        <Text style={styles.brandText}>ALSLI</Text>
+        <Text style={styles.brandText}>{BRAND_NAME}</Text>
       </View>
       <Text style={styles.heading}>Welcome back</Text>
       <Text style={styles.subheading}>Sign in to your care dashboard</Text>

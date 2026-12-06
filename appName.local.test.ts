@@ -1,5 +1,6 @@
 // Issue #94: the app is called "ALS Ally". Every source file the local bundle can import is
-// scanned for the old name, so a person-facing "ALSLI-Lite" that slips back in fails CI.
+// scanned for the old names, so a person-facing "ALSLI" or "ALSLI-Lite" that slips back in fails CI.
+// \b: "ALSLI_RELEASE_*" (signing properties) and the lowercase ids do not match.
 // Scanned: all .ts/.tsx/.js outside node_modules (config plugins included, since they write
 // person-facing text into native resources), except tests, the connected half of a hook pair
 // and the Node-only folders (scripts, e2e). The case matters: the internal identifiers
@@ -7,6 +8,8 @@
 // and stay as they are (criterion 6).
 import fs from 'fs';
 import path from 'path';
+
+import { BRAND_NAME } from './shared/utils/brand';
 
 const ROOT = __dirname;
 const SKIP_DIRS = new Set([
@@ -23,20 +26,11 @@ const SKIP_DIRS = new Set([
 const SOURCE = /\.(ts|tsx|js)$/;
 const NOT_SCANNED = /\.(test|connected)\.|\.d\.ts$/;
 
-// A file that says "ALSLI-Lite" on purpose, with its reason.
+// A file where the old name stays on purpose, with its reason (issue #134, criterion 3). Only
+// non-visible strings: nothing a person reads.
 const ALLOWED: Record<string, string> = {
-  'app.config.js':
-    'holds the connected app\'s name "ALSLI-Lite MVP" (out of scope); the local name is asserted in appConfig.local.test.ts',
-};
-
-// A file where a standalone "ALSLI" word is the brand wordmark, not the app's name (the lite-po
-// ruling on #94: the wordmark stays, "ALSLI" as the app's name inside a sentence is "ALS Ally").
-const WORDMARK: Record<string, string> = {
-  'shared/ui/AppHeader.tsx': 'the header logo, heart + "ALSLI" (criterion 5)',
-  'features/session/LoginScreen.tsx':
-    'the same logo on the connected sign-in screen (shared file, never shown in the local app)',
   'shared/utils/reportError.ts':
-    'the greppable log tag "[ALSLI]", not shown to a person',
+    'the greppable log tag "[ALSLI]" in console output, not shown to a person',
 };
 
 function sources(dir: string, out: string[] = []): string[] {
@@ -50,25 +44,18 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe('the local app is called ALS Ally (issue #94)', () => {
-  it('criterion 2: no source file the local bundle imports says "ALSLI-Lite"', () => {
+describe('the local app is called ALS Ally (issues #94, #134)', () => {
+  it('criterion 1: the local brand name is ALS Ally', () => {
+    expect(BRAND_NAME).toBe('ALS Ally');
+  });
+
+  it('criterion 3: no source file the local bundle imports says "ALSLI" or "ALSLI-Lite"', () => {
     const files = sources(ROOT);
     // The scan is real: it reaches the screens, the hooks and the policy text.
     expect(files.length).toBeGreaterThan(50);
     const hits = files
       .map((file) => path.relative(ROOT, file))
       .filter((rel) => !(rel in ALLOWED))
-      .filter((rel) =>
-        fs.readFileSync(path.join(ROOT, rel), 'utf8').includes('ALSLI-Lite'),
-      );
-    expect(hits).toEqual([]);
-  });
-
-  it('criterion 2: "ALSLI" as the app\'s name in a sentence is gone; only the wordmark files keep it', () => {
-    // \b: "ALSLI_RELEASE_*" (signing properties) and "alsli-lite" (lowercase ids) do not match.
-    const hits = sources(ROOT)
-      .map((file) => path.relative(ROOT, file))
-      .filter((rel) => !(rel in WORDMARK) && !(rel in ALLOWED))
       .filter((rel) =>
         /\bALSLI\b/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
       );

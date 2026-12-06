@@ -20,7 +20,7 @@ const FLAVORS = {
     slug: 'alsli-lite-mvp',
     easProjectId: '4551ac9f-836a-4f00-a4fb-c5e049c11bb2',
     baseId: 'com.harmishpatel.alslilite.mvp',
-    baseName: 'ALSLI-Lite MVP',
+    baseName: 'ALS Ally Cloud',
     // Each flavor has its own scheme, and the dev client opens dev-server links on it. The
     // dev client's usual extra scheme exp+<slug> is turned off below: both flavors share the slug,
     // so with both installed a link on it would open either app (or ask which).

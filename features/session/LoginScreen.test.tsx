@@ -24,7 +24,7 @@ describe('LoginScreen', () => {
   it('criterion 1: shows the brand, title, subtitle, both labelled fields and the Sign in button', async () => {
     await render(<LoginScreen />);
 
-    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    expect(screen.getByText('ALS Ally Cloud')).toBeOnTheScreen();
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
     expect(
       screen.getByText('Sign in to your care dashboard'),

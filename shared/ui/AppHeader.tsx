@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BRAND_NAME } from '../utils/brand';
 import AvatarBadge from './AvatarBadge';
 import { colors, fonts } from './theme';
 
@@ -22,7 +23,7 @@ type Props = {
   onBack?: () => void;
 };
 
-// The header every tab shares: heart and "ALSLI" on the left, sign-out icon and initials badge
+// The header every tab shares: heart and the brand name on the left, sign-out icon and initials badge
 // on the right.
 export default function AppHeader({
   initials,
@@ -61,7 +62,7 @@ export default function AppHeader({
           <View style={styles.brand}>
             <Ionicons name="heart-outline" size={24} color={colors.primary} />
             <Text maxFontSizeMultiplier={1.5} style={styles.brandText}>
-              ALSLI
+              {BRAND_NAME}
             </Text>
           </View>
         </View>
@@ -138,8 +139,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // The longer connected name may wrap at large text rather than push the avatar off the bar.
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   brandText: {
+    flexShrink: 1,
     fontFamily: fonts.serif,
     fontSize: 20,
     color: colors.foreground,
