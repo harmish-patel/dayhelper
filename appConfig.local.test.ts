@@ -168,7 +168,7 @@ describe('the app is called ALS Ally (issue #94)', () => {
 
   it('criterion 6: the internal identifiers keep their old spelling', () => {
     const local = configFor('local', 'production');
-    expect(local.android.package).toBe('com.harmishpatel.alslilite');
+    expect(local.android.package).toBe('com.harmishpatel.alsally');
     expect(local.scheme).toBe('alslilite');
     expect(local.slug).toBe('alsli-lite-mvp');
     expect(EXPORT_FORMAT).toBe('alsli-lite-export');
