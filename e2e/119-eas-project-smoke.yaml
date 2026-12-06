@@ -1,0 +1,11 @@
+# Story #119: the slug / EAS project ID now come from the FLAVORS table. Smoke: the local app
+# still starts from a first launch. Run with APP_ID: com.harmishpatel.alsally.dev.
+# The connected app is checked with e2e/subflows/start.yaml (APP_ID: com.harmishpatel.alslilite.mvp.dev),
+# which reaches its sign-in screen.
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: '(?i).*create your care profile.*'
+    timeout: 30000
+- takeScreenshot: 119-local-first-launch
