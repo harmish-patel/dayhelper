@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,9 +10,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker, {
-  DateTimePickerAndroid,
-} from '@react-native-community/datetimepicker';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   CARE_PARTNER_RELATIONS,
@@ -25,15 +21,11 @@ import {
   type CreatePatientForm,
 } from './hooks/useCreatePatient';
 import { currentDate } from '../../localdb/clock';
+import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
-import {
-  calculateAge,
-  formatDate,
-  parseDate,
-  toISODateString,
-} from '../../shared/utils/date';
+import { calculateAge } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
 import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
@@ -68,6 +60,8 @@ type Role = 'myself' | 'someone';
 // First launch of the local app: "Create your care profile" instead of a login (decisions L-D1 and
 // L-D2). Writes the patient and nothing else; the app's gate then shows the start screen. "For
 // myself" or "With or for someone" is not stored, it only shows the care partner boxes.
+const DOB_FIX_FIRST = 'Fix the date of birth above first.';
+
 export default function LocalSetupScreen() {
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
@@ -86,7 +80,8 @@ export default function LocalSetupScreen() {
     carePartnerRelation: 'SPOUSE_PARTNER',
   });
   const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
-  const [showPicker, setShowPicker] = useState(false);
+  const [dobError, setDobError] = useState<string | null>(null);
+  const [dobSubmitted, setDobSubmitted] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [nameHint, setNameHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,27 +125,17 @@ export default function LocalSetupScreen() {
     setOpenList(null);
   }
 
-  function openPicker() {
-    const value = form.dateOfBirth ? parseDate(form.dateOfBirth) : now;
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value,
-        mode: 'date',
-        maximumDate: now,
-        onValueChange: (_event, picked) =>
-          set('dateOfBirth', toISODateString(picked)),
-      });
-    } else {
-      setShowPicker(true);
-    }
-  }
-
   async function handleCreate() {
     if (saving) return;
     // A UI gate, like the edit sheet's disabled Save; the rule itself is shared's
     // normalizePatientProfileInput, run again when the profile is written.
     if (!form.name.trim()) {
       setNameHint(true);
+      return;
+    }
+    if (dobError) {
+      setDobSubmitted(true);
+      setError(DOB_FIX_FIRST);
       return;
     }
     setError(null);
@@ -295,55 +280,15 @@ export default function LocalSetupScreen() {
             <Text style={styles.age}>{age} yrs</Text>
           )}
         </View>
-        <View style={styles.row}>
-          <Touchable
-            style={[styles.select, styles.grow]}
-            onPress={openPicker}
-            accessibilityRole="button"
-            accessibilityLabel="Date of birth"
-          >
-            <Text style={styles.selectText}>
-              {form.dateOfBirth
-                ? formatDate(form.dateOfBirth, {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })
-                : 'Not set'}
-            </Text>
-            <Ionicons
-              name="calendar-outline"
-              size={16}
-              color={colors.mutedForeground}
-            />
-          </Touchable>
-          {form.dateOfBirth !== null && (
-            <Touchable
-              onPress={() => set('dateOfBirth', null)}
-              accessibilityRole="button"
-              accessibilityLabel="Clear date of birth"
-              hitSlop={10}
-            >
-              <Ionicons
-                name="close-circle-outline"
-                size={22}
-                color={colors.mutedForeground}
-              />
-            </Touchable>
-          )}
-        </View>
-        {showPicker && (
-          <DateTimePicker
-            value={form.dateOfBirth ? parseDate(form.dateOfBirth) : now}
-            mode="date"
-            display="inline"
-            maximumDate={now}
-            onValueChange={(_event, picked) => {
-              setShowPicker(false);
-              set('dateOfBirth', toISODateString(picked));
-            }}
-          />
-        )}
+        <DateOfBirthField
+          initial={form.dateOfBirth}
+          now={now}
+          showError={dobSubmitted}
+          onChange={(value, problem) => {
+            set('dateOfBirth', value);
+            setDobError(problem);
+          }}
+        />
 
         <View style={styles.divider} />
         <View style={[styles.row, styles.sectionHead]}>

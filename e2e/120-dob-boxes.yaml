@@ -1,0 +1,35 @@
+# Story #120: the date of birth is three boxes (Month / Day / Year) that can be typed into, plus a
+# calendar button that fills them. Local app first launch: type 07 / 13 / 1961, create the profile,
+# open Edit profile and see the boxes keep that date.
+# Run with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'DATE OF BIRTH.*'
+- assertVisible: 'MONTH'
+- assertVisible: 'DAY'
+- assertVisible: 'YEAR'
+- tapOn: 'Date of birth month'
+- inputText: '07'
+- hideKeyboard
+- tapOn: 'Date of birth day'
+- inputText: '13'
+- hideKeyboard
+- tapOn: 'Date of birth year'
+- inputText: '1961'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 15000
+- tapOn: 'Profile'
+- assertVisible: 'Born July 13, 1961.*'
+- tapOn: 'Edit profile'
+- tapOn: 'Open date of birth calendar'
+- assertVisible: 'Thu, Jul 13'

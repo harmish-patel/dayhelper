@@ -281,7 +281,7 @@ describe('local setup screen (issue #74)', () => {
     mockPicked.date = new Date(2026, 11, 6, 12);
     await renderSetup();
     await fireEvent.changeText(field('Full name'), 'David');
-    await fireEvent.press(screen.getByLabelText('Date of birth'));
+    await fireEvent.press(screen.getByLabelText('Open date of birth calendar'));
     await fireEvent.press(await screen.findByText('Pick date'));
 
     await create();
@@ -294,9 +294,11 @@ describe('local setup screen (issue #74)', () => {
   it('a date of birth that is allowed is stored', async () => {
     await renderSetup();
     await fireEvent.changeText(field('Full name'), 'David');
-    await fireEvent.press(screen.getByLabelText('Date of birth'));
+    await fireEvent.press(screen.getByLabelText('Open date of birth calendar'));
     await fireEvent.press(await screen.findByText('Pick date'));
-    expect(screen.getByText('March 14, 1958')).toBeOnTheScreen();
+    expect(field('Date of birth month').props.value).toBe('03');
+    expect(field('Date of birth day').props.value).toBe('14');
+    expect(field('Date of birth year').props.value).toBe('1958');
 
     await create();
 
@@ -304,5 +306,93 @@ describe('local setup screen (issue #74)', () => {
     expect((await patientRows())[0]).toMatchObject({
       date_of_birth: '1958-03-14',
     });
+  });
+
+  it('criterion 1: the calendar fills the Month / Day / Year boxes, which stay editable and are what is stored', async () => {
+    mockPicked.date = new Date(1961, 6, 13, 12);
+    await renderSetup();
+    await fireEvent.changeText(field('Full name'), 'David');
+    await fireEvent.press(field('Open date of birth calendar'));
+    await fireEvent.press(await screen.findByText('Pick date'));
+    expect(field('Date of birth month').props.value).toBe('07');
+    expect(field('Date of birth day').props.value).toBe('13');
+    expect(field('Date of birth year').props.value).toBe('1961');
+
+    await fireEvent.changeText(field('Date of birth day'), '14');
+    await create();
+
+    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
+    expect((await patientRows())[0]).toMatchObject({
+      date_of_birth: '1961-07-14',
+    });
+  });
+
+  it('criterion 3: a typed date of birth (month and day without a leading zero) is stored as ISO', async () => {
+    await renderSetup();
+    await fireEvent.changeText(field('Full name'), 'David');
+    await fireEvent.changeText(field('Date of birth month'), '7');
+    await fireEvent.changeText(field('Date of birth day'), '3');
+    await fireEvent.changeText(field('Date of birth year'), '1961');
+    expect(screen.queryByText('Enter a real date')).toBeNull();
+
+    await create();
+
+    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
+    expect((await patientRows())[0]).toMatchObject({
+      date_of_birth: '1961-07-03',
+    });
+  });
+
+  it('criterion 3: typing 02/30/1961 shows "Enter a real date" and creates nothing', async () => {
+    await renderSetup();
+    await fireEvent.changeText(field('Full name'), 'David');
+    await fireEvent.changeText(field('Date of birth month'), '02');
+    await fireEvent.changeText(field('Date of birth day'), '30');
+    await fireEvent.changeText(field('Date of birth year'), '1961');
+    expect(screen.getByText('Enter a real date')).toBeOnTheScreen();
+
+    await create();
+
+    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(await totalRows()).toBe(0);
+  });
+
+  it('criterion 3: a half-typed date is refused on Create, not while still typing', async () => {
+    await renderSetup();
+    await fireEvent.changeText(field('Full name'), 'David');
+    await fireEvent.changeText(field('Date of birth month'), '07');
+    expect(screen.queryByText('Enter a real date')).toBeNull();
+
+    await create();
+
+    expect(await screen.findByText('Enter a real date')).toBeOnTheScreen();
+    // Also by the button, where the person is after filling the rest of the form.
+    expect(
+      screen.getByText('Fix the date of birth above first.'),
+    ).toBeOnTheScreen();
+    expect(await totalRows()).toBe(0);
+  });
+
+  it('criterion 3: typing a future date shows the shared "cannot be in the future" message', async () => {
+    await renderSetup();
+    await fireEvent.changeText(field('Date of birth month'), '12');
+    await fireEvent.changeText(field('Date of birth day'), '31');
+    await fireEvent.changeText(field('Date of birth year'), '2999');
+    expect(
+      screen.getByText('The date of birth cannot be in the future.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 3: an empty date of birth is allowed and clearing the boxes empties it', async () => {
+    await renderSetup();
+    await fireEvent.changeText(field('Full name'), 'David');
+    await fireEvent.changeText(field('Date of birth year'), '19');
+    await fireEvent.press(screen.getByLabelText('Clear date of birth'));
+    expect(field('Date of birth year').props.value).toBe('');
+
+    await create();
+
+    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
+    expect((await patientRows())[0]).toMatchObject({ date_of_birth: null });
   });
 });

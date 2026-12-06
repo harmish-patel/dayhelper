@@ -163,7 +163,9 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     }
     expect(screen.getByLabelText('Close')).toBeOnTheScreen();
     expect(field('Full name').props.value).toBe('Margaret Chen');
-    expect(screen.getByText('March 14, 1958')).toBeOnTheScreen();
+    expect(field('Date of birth month').props.value).toBe('03');
+    expect(field('Date of birth day').props.value).toBe('14');
+    expect(field('Date of birth year').props.value).toBe('1958');
     expect(screen.getByText('May')).toBeOnTheScreen();
     expect(screen.getByText('2025')).toBeOnTheScreen();
     expect(field('Lead neurologist / clinician').props.value).toBe(
@@ -187,7 +189,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     tomorrow.setDate(tomorrow.getDate() + 1);
     mockPickedDate = tomorrow;
     try {
-      await fireEvent.press(field('Date of birth'));
+      await fireEvent.press(field('Open date of birth calendar'));
       await fireEvent.press(screen.getByText('Pick date'));
       await save();
     } finally {
@@ -291,13 +293,34 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(sent[0].input).toMatchObject({ dateOfBirth: null });
 
     await openSheet();
-    await fireEvent.press(field('Date of birth'));
+    await fireEvent.press(field('Open date of birth calendar'));
     await fireEvent.press(screen.getByText('Pick date'));
     await save();
 
     expect(
       await screen.findByText(/^Born March 14, 1958 · \d+ years old$/),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 3: in the sheet, typing 02/30/1961 shows "Enter a real date" and sends nothing; a typed real date is sent', async () => {
+    const sent: Sent[] = [];
+    await renderScreen({ sent });
+    await openSheet();
+
+    await fireEvent.changeText(field('Date of birth month'), '02');
+    await fireEvent.changeText(field('Date of birth day'), '30');
+    await fireEvent.changeText(field('Date of birth year'), '1961');
+    await save();
+
+    expect(await screen.findByText('Enter a real date')).toBeOnTheScreen();
+    expect(sent).toHaveLength(0);
+
+    await fireEvent.changeText(field('Date of birth month'), '7');
+    await fireEvent.changeText(field('Date of birth day'), '13');
+    await save();
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].input).toMatchObject({ dateOfBirth: '1961-07-13' });
   });
 
   it('criterion 7: changing the care partner changes the chip; clearing the name removes it', async () => {
