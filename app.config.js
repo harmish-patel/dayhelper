@@ -54,6 +54,35 @@ const FLAVORS = {
         },
       ],
     ],
+    // The iOS privacy manifest (issue #97). The store app tracks nothing and collects nothing
+    // (no network, no accounts). Expo's defaults already declare UserDefaults, FileTimestamp
+    // and SystemBootTime; this adds the DiskSpace category and the file-timestamp reasons
+    // that expo-file-system (backup, export, import) declares in its own manifest, so the
+    // app's manifest lists every required-reason API the app uses. Merged with Expo's defaults.
+    iosPrivacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+          NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+          NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType:
+            'NSPrivacyAccessedAPICategorySystemBootTime',
+          NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+        },
+        {
+          NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+          NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+        },
+      ],
+    },
     // Never requested, whatever a library's own manifest adds.
     blockedPermissions: [
       'android.permission.READ_MEDIA_IMAGES',
@@ -155,6 +184,11 @@ const blockedPermissions = [
 const plugins = [
   // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
   // flavor's own scheme, e.g. when you press `a` in Metro.
+  // The store build asks for no local network on iOS (issue #97): the dev launcher's keys go.
+  // Listed before expo-dev-client: a later plugin's mod runs first, and this must run after.
+  ...(flavor === 'local' && variant === 'production'
+    ? ['./plugins/withIosNoDevNetwork']
+    : []),
   ['expo-dev-client', { addGeneratedScheme: false }],
   ...flavorConfig.plugins,
   '@react-native-community/datetimepicker',
@@ -204,6 +238,9 @@ module.exports = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: id,
+    ...(flavorConfig.iosPrivacyManifests && {
+      privacyManifests: flavorConfig.iosPrivacyManifests,
+    }),
   },
   android: {
     adaptiveIcon: {
