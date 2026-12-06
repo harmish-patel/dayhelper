@@ -183,11 +183,25 @@ describe('the app is called ALS Ally (issue #94)', () => {
     const local = configFor('local', 'production');
     expect(local.android.package).toBe('com.harmishpatel.alsally');
     expect(local.scheme).toBe('alslilite');
-    expect(local.slug).toBe('alsli-lite-mvp');
+    expect(local.slug).toBe('als-ally'); // its own EAS project (#119)
     expect(EXPORT_FORMAT).toBe('alsli-lite-export');
     expect(exportFileName('2026-12-05')).toBe(
       'alsli-lite-2026-12-05.alsli.json',
     );
+  });
+});
+
+describe('EAS project per flavor (issue #119)', () => {
+  it('criterion 1: local is als-ally, connected stays on alsli-lite-mvp, each with its own project id', () => {
+    const local = configFor('local', 'production');
+    const connected = configFor('connected', 'production');
+    expect(local.slug).toBe('als-ally');
+    expect(connected.slug).toBe('alsli-lite-mvp');
+    expect(connected.extra.eas.projectId).toBe(
+      '4551ac9f-836a-4f00-a4fb-c5e049c11bb2',
+    );
+    expect(local.extra.eas.projectId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(local.extra.eas.projectId).not.toBe(connected.extra.eas.projectId);
   });
 });
 
