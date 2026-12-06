@@ -1,0 +1,82 @@
+# Story #115 (local app): after a seed, add a medication, then import the seed's export from a file and
+# tap "Replace everything on this phone": the added medication is gone (the old data is back).
+# Needs the seed's export on the phone's Downloads folder first (export from a fresh seed, then):
+#   adb push good.alsli.json /sdcard/Download/good.alsli.json
+# Run with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: '(?i).*create your care profile.*'
+    timeout: 20000
+- openLink: 'alslilite://dev/seed'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 30000
+- tapOn: 'Meds'
+- extendedWaitUntil:
+    visible: '0/7 logged today'
+    timeout: 10000
+# Change the data: one more medication.
+- tapOn: 'Add medication'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA New'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/8 logged today'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'QA New'
+    timeout: 30000
+# Import the export of the seed and replace.
+- tapOn: 'Profile'
+- scrollUntilVisible:
+    element: 'Your data'
+- tapOn: 'Your data'
+- extendedWaitUntil:
+    visible: '.*not encrypted.*'
+    timeout: 10000
+# The row's heading has the same words as the button, so the button is tapped by position.
+- tapOn:
+    point: 50%,62%
+- extendedWaitUntil:
+    visible: '.*alsli.json.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'good.alsli.json'
+- tapOn: 'good.alsli.json'
+- extendedWaitUntil:
+    visible: '.*Replace everything on this phone.*'
+    timeout: 30000
+- takeScreenshot: 115-preview
+- tapOn: 'Replace everything on this phone'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 30000
+- assertNotVisible: '.*already exists.*'
+- tapOn: 'Meds'
+# The tab keeps its scroll position: the new medication would be last, so look at the end first.
+- assertNotVisible: 'QA New'
+- scrollUntilVisible:
+    element: '0/7 logged today'
+    direction: UP
+    timeout: 30000
+- takeScreenshot: 115-after-replace
+# The restored data survives a relaunch.
+- launchApp
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 30000
+- tapOn: 'Meds'
+- scrollUntilVisible:
+    element: '0/7 logged today'
+    direction: UP
+    timeout: 30000
+- takeScreenshot: 115-after-relaunch
