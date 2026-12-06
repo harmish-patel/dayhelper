@@ -24,7 +24,7 @@ async function renderHeader(
 describe('AppHeader', () => {
   it('criterion 7: the bar grows with large text instead of clipping it', async () => {
     await renderHeader();
-    const row = screen.getByText('ALSLI').parent?.parent;
+    const row = screen.getByText('ALSLI').parent?.parent?.parent;
     const flat = StyleSheet.flatten(row?.props.style);
     expect(flat.height).toBeUndefined();
     expect(flat.minHeight).toBe(56);
