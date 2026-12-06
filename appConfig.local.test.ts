@@ -84,3 +84,23 @@ describe('network permission (issue #89)', () => {
     ).not.toContain('android.permission.INTERNET');
   });
 });
+
+describe('release permissions (issue #90)', () => {
+  it('criterion 5: the local production build blocks the permissions it does not use; dev, preview and connected keep them', () => {
+    const unused = [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.VIBRATE',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+    ];
+    expect(configFor('local', 'production').android.blockedPermissions).toEqual(
+      expect.arrayContaining(unused),
+    );
+    for (const [flavor, variant] of installedNextToIt) {
+      const blocked =
+        configFor(flavor, variant).android.blockedPermissions ?? [];
+      for (const permission of unused)
+        expect(blocked).not.toContain(permission);
+    }
+  });
+});

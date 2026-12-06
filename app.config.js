@@ -125,11 +125,19 @@ if (
 
 // The local store build makes no network call (issue #89, the privacy policy says so), so it
 // does not ask for the INTERNET permission. Dev and preview keep it: Metro and the dev client
-// need it.
+// need it. For the same reason the store build drops what only the dev tools or the connected
+// app use (issue #90): the dev menu's overlay, vibration (the app never vibrates), and
+// biometrics (expo-secure-store holds the connected app's login; the local app has no login).
 const blockedPermissions = [
   ...(flavorConfig.blockedPermissions ?? []),
   ...(flavor === 'local' && variant === 'production'
-    ? ['android.permission.INTERNET']
+    ? [
+        'android.permission.INTERNET',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.VIBRATE',
+        'android.permission.USE_BIOMETRIC',
+        'android.permission.USE_FINGERPRINT',
+      ]
     : []),
 ];
 
