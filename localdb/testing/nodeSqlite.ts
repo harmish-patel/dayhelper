@@ -85,6 +85,16 @@ function wrap(native: Database.Database): LocalDb {
   return db;
 }
 
+// Puts an already open database (a file a test built on disk, say a restored backup) where the
+// app will find it under `fileName`.
+export function adoptTestDatabase(
+  fileName: string,
+  native: Database.Database,
+): void {
+  files.set(fileName, native);
+  touch(fileName);
+}
+
 export async function openDatabase(fileName: string): Promise<LocalDb> {
   let native = files.get(fileName);
   if (!native || !native.open) {
