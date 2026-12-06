@@ -383,7 +383,9 @@ export default function JournalScreen() {
               >
                 <View style={styles.cardTitleRow}>
                   <Ionicons name="medkit-outline" size={16} color="#2f5865" />
-                  <Text style={styles.cardTitle}>Medications</Text>
+                  <Text maxFontSizeMultiplier={1.5} style={styles.cardTitle}>
+                    Medications
+                  </Text>
                 </View>
                 <View style={styles.cardHeaderRight}>
                   <View style={styles.takenPill}>

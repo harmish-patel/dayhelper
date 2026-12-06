@@ -62,7 +62,9 @@ function MedicationCard({
         </View>
         <View style={styles.cardTitleBlock}>
           <View style={styles.nameRow}>
-            <Text style={styles.medName}>{medication.name}</Text>
+            <Text maxFontSizeMultiplier={1.5} style={styles.medName}>
+              {medication.name}
+            </Text>
             {medication.startDate > today ? (
               <View style={styles.startsTag}>
                 <Text style={styles.startsTagText}>
@@ -86,7 +88,9 @@ function MedicationCard({
           onPress={onEdit}
         >
           <Ionicons name="create-outline" size={14} color={colors.primary} />
-          <Text style={styles.editButtonText}>Edit</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.editButtonText}>
+            Edit
+          </Text>
         </Touchable>
       </View>
 
@@ -270,7 +274,9 @@ export default function MedicationsScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.title}>Medications</Text>
+            <Text maxFontSizeMultiplier={1.6} style={styles.title}>
+              Medications
+            </Text>
             <Text style={styles.subtitle}>
               Manage active prescriptions, dosing schedules, and refills
             </Text>
@@ -300,6 +306,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
+    flexShrink: 0,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,

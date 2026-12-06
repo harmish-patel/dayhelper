@@ -28,7 +28,7 @@ export function tabScreenOptions(
     // Custom label so the text follows the phone's text size but cannot outgrow its tab.
     tabBarLabel: ({ color }) => (
       <Text
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={1.1}
         numberOfLines={1}
         style={[tabBarOptions.tabBarLabelStyle, { color }]}
       >
