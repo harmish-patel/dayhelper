@@ -28,6 +28,9 @@ const FIRST_CONFIRM_BODY =
   'Everything recorded in ALSLI-Lite on this phone will be removed: your profile and photo, medications and doses, appointments, tasks, journal and ALSFRS-R history.';
 const LAST_CONFIRM_BODY =
   'This removes everything on this phone from ALSLI-Lite. This cannot be undone.';
+// Android's own backup (the app's backup rules name the records and the photo). Static text.
+const BACKUP_NOTE =
+  "Android may back up your data (the records and your photo) with your phone's own backup.";
 type Ready = Extract<ChooseResult, { status: 'ready' }>;
 
 export default function YourDataSheet({
@@ -237,6 +240,7 @@ export default function YourDataSheet({
           disabled={deleting}
           onPress={confirmDelete}
         />
+        <Text style={styles.note}>{BACKUP_NOTE}</Text>
       </BottomSheet>
       <ImportConfirmSheet
         counts={pending?.counts ?? null}
@@ -263,6 +267,12 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 4,
     marginBottom: 12,
+  },
+  note: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.mutedForeground,
+    marginTop: 16,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

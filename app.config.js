@@ -136,6 +136,12 @@ if (
   plugins.push('./plugins/withReleaseSigning');
 }
 
+// Android's backup of the local app: the database and the profile photo, nothing else. The
+// connected app keeps its data on the server and turns backup off.
+if (flavor === 'local') {
+  plugins.push('./plugins/withAndroidBackup');
+}
+
 module.exports = {
   name,
   // One EAS project for both flavors.

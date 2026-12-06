@@ -75,6 +75,17 @@ describe('Your data (issue #84)', () => {
     ).toBeOnTheScreen();
   });
 
+  it('the sheet says in one line that Android may back up the data (issue #86)', async () => {
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(
+        "Android may back up your data (the records and your photo) with your phone's own backup.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('criterion 3: tapping "Export my data" opens the share sheet with alsli-lite-<today>.alsli.json holding the export, and the cache copy is gone after', async () => {
     let text = '';
     let uriSeen = '';
