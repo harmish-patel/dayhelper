@@ -5,6 +5,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
+import { Linking } from 'react-native';
 
 import { photoFiles } from '../../localdb/expoFiles';
 import { openDatabase } from '../../localdb/expoSqlite';
@@ -169,5 +170,38 @@ describe('Your data (issue #84)', () => {
     expect(
       screen.queryByText('Could not export your data. Try again.'),
     ).toBeNull();
+  });
+});
+
+describe('Privacy policy link (issue #89)', () => {
+  it('criterion 2: the sheet shows the "Privacy policy" link, which opens the published address, and the not-medical-advice line', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText('ALSLI-Lite is not medical advice.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+
+    expect(open).toHaveBeenCalledWith('https://alsli-lite.gitlab.io/privacy/');
+    open.mockRestore();
+  });
+
+  it('criterion 2: when the phone cannot open the address the sheet says so and stays', async () => {
+    const open = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('x'));
+    await renderProfile();
+    await openSheet();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+
+    expect(
+      await screen.findByText(
+        'Could not open the privacy policy on this phone.',
+      ),
+    ).toBeOnTheScreen();
+    open.mockRestore();
   });
 });

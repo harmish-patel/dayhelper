@@ -123,6 +123,16 @@ if (
   );
 }
 
+// The local store build makes no network call (issue #89, the privacy policy says so), so it
+// does not ask for the INTERNET permission. Dev and preview keep it: Metro and the dev client
+// need it.
+const blockedPermissions = [
+  ...(flavorConfig.blockedPermissions ?? []),
+  ...(flavor === 'local' && variant === 'production'
+    ? ['android.permission.INTERNET']
+    : []),
+];
+
 const plugins = [
   // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
   // flavor's own scheme, e.g. when you press `a` in Metro.
@@ -179,9 +189,7 @@ module.exports = {
     },
     predictiveBackGestureEnabled: false,
     package: id,
-    ...(flavorConfig.blockedPermissions && {
-      blockedPermissions: flavorConfig.blockedPermissions,
-    }),
+    ...(blockedPermissions.length > 0 && { blockedPermissions }),
   },
   extra: {
     flavor,
