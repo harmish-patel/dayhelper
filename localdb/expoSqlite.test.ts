@@ -2,6 +2,7 @@
 // whose File.move and File.copy are asynchronous, as they are in expo-file-system 57 (the
 // synchronous ones are moveSync / copySync). expo-sqlite itself is not touched here.
 const mockFiles = new Set<string>();
+let mockFailMove: string | null = null;
 
 jest.mock('expo-sqlite', () => ({
   defaultDatabaseDirectory: '/data/SQLite',
@@ -28,11 +29,15 @@ jest.mock('expo-file-system', () => {
     }
     async move(to: FakeFile) {
       await later();
+      // Like the real File.move: an existing destination is refused, and a test can fail a move.
+      if (mockFiles.has(to.uri)) throw new Error('destination exists');
+      if (mockFailMove === this.uri) throw new Error('move failed');
       mockFiles.delete(this.uri);
       mockFiles.add(to.uri);
     }
     async copy(to: FakeFile) {
       await later();
+      if (mockFiles.has(to.uri)) throw new Error('destination exists');
       mockFiles.add(to.uri);
     }
   }
@@ -59,7 +64,10 @@ const put = (...names: string[]) =>
 const names = () =>
   [...mockFiles].map((uri) => uri.slice(DIR.length + 1)).sort();
 
-beforeEach(() => mockFiles.clear());
+beforeEach(() => {
+  mockFiles.clear();
+  mockFailMove = null;
+});
 
 test('criterion 2: the import swap (live aside, then the new file in) finishes each move before the next starts', async () => {
   put('alsli-lite.db', 'alsli-lite.db-journal', 'import-1.db');
@@ -105,4 +113,31 @@ test('criterion 3: the migration recovery sets the file aside and a fresh one ca
   await expect(
     moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db'),
   ).rejects.toThrow('already exists');
+});
+
+test('criterion 3: a journal move that fails leaves the old data whole (import rollback, start over)', async () => {
+  put('alsli-lite.db', 'alsli-lite.db-journal');
+  mockFailMove = `${DIR}/alsli-lite.db-journal`;
+
+  await expect(
+    renameDatabase('alsli-lite.db', 'pre-import.db'),
+  ).rejects.toThrow('move failed');
+  // The main file did not move first, so nothing sits half-moved and the journal is not lost.
+  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+
+  await expect(
+    moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db'),
+  ).rejects.toThrow('move failed');
+  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+});
+
+test('criterion 3: a failure on the main file puts the already moved journal back', async () => {
+  put('alsli-lite.db', 'alsli-lite.db-journal');
+  mockFailMove = `${DIR}/alsli-lite.db`;
+
+  await expect(
+    renameDatabase('alsli-lite.db', 'alsli-lite.deleting.db'),
+  ).rejects.toThrow('move failed');
+
+  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
 });
