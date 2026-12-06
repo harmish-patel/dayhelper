@@ -11,6 +11,7 @@ import * as databases from './testing/nodeSqlite';
 import { openDatabase, setTestModified } from './testing/nodeSqlite';
 import { PRE_IMPORT_FILE, repairInterruptedSwap } from './importData';
 import { devSeedDummy } from './importTestHelpers';
+import { CACHE_EXPORT as CACHE_EXPORT_NAME } from './deleteData';
 import { migrate } from './migrate';
 import { createPatientProfile, getPatient } from './profile';
 import { DATABASE_FILE, type LocalDb } from './sqlite';
@@ -526,5 +527,13 @@ describe('Delete all my data: files (issue #87)', () => {
     expect(await fingerprint(await openDatabase(DATABASE_FILE))).toEqual(whole);
     expect(allFilePaths()).toEqual(files);
     expect(PENDING_FILE).toBe('alsli-lite.delete-pending.json');
+  });
+});
+
+describe('Delete all my data: leftover export names (issue #134)', () => {
+  it('criterion 3: the cache sweep matches the new export name and earlier exports', () => {
+    expect('als-ally-2026-12-06.json').toMatch(CACHE_EXPORT_NAME);
+    expect('alsli-lite-2026-12-04.alsli.json').toMatch(CACHE_EXPORT_NAME);
+    expect('notes.json').not.toMatch(CACHE_EXPORT_NAME);
   });
 });

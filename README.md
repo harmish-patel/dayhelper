@@ -46,9 +46,9 @@ A build is a pair, both read by `app.config.js`:
 
 | Flavor      | Variant      | App name                 | Android package / iOS bundle ID          | Backend     |
 | ----------- | ------------ | ------------------------ | ---------------------------------------- | ----------- |
-| `connected` | `dev`        | ALSLI-Lite MVP (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
-| `connected` | `preview`    | ALSLI-Lite MVP (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
-| `connected` | `production` | ALSLI-Lite MVP           | `com.harmishpatel.alslilite.mvp`         | AWS         |
+| `connected` | `dev`        | ALS Ally Cloud (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
+| `connected` | `preview`    | ALS Ally Cloud (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
+| `connected` | `production` | ALS Ally Cloud           | `com.harmishpatel.alslilite.mvp`         | AWS         |
 | `local`     | `dev`        | ALS Ally (Dev)           | `com.harmishpatel.alsally.dev`           | none        |
 | `local`     | `preview`    | ALS Ally (Preview)       | `com.harmishpatel.alsally.preview`       | none        |
 | `local`     | `production` | ALS Ally                 | `com.harmishpatel.alsally`               | none        |
@@ -168,7 +168,7 @@ each script regenerates it (`expo prebuild --clean`) before building:
 
 ```bash
 npm install
-npm run android:connected   # build + install ALSLI-Lite MVP (Dev), then Metro on port 8081
+npm run android:connected   # build + install ALS Ally Cloud (Dev), then Metro on port 8081
 npm run android:local       # build + install ALS Ally (Dev), then Metro on port 8082
 ```
 

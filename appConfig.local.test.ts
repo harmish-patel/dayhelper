@@ -139,9 +139,12 @@ describe('the app is called ALS Ally (issue #94)', () => {
     );
   });
 
-  it('criterion 2: the connected app keeps its own name (out of scope)', () => {
-    expect(configFor('connected', 'production').name).toBe('ALSLI-Lite MVP');
-    expect(configFor('connected', 'dev').name).toBe('ALSLI-Lite MVP (Dev)');
+  it('criterion 2: the connected app is named ALS Ally Cloud, suffixes unchanged', () => {
+    expect(configFor('connected', 'production').name).toBe('ALS Ally Cloud');
+    expect(configFor('connected', 'preview').name).toBe(
+      'ALS Ally Cloud (Preview)',
+    );
+    expect(configFor('connected', 'dev').name).toBe('ALS Ally Cloud (Dev)');
   });
 
   it('criterion 3: the store build sits on the warm background with its own monochrome icon', () => {
@@ -185,9 +188,7 @@ describe('the app is called ALS Ally (issue #94)', () => {
     expect(local.scheme).toBe('alslilite');
     expect(local.slug).toBe('als-ally'); // its own EAS project (#119)
     expect(EXPORT_FORMAT).toBe('alsli-lite-export');
-    expect(exportFileName('2026-12-05')).toBe(
-      'alsli-lite-2026-12-05.alsli.json',
-    );
+    expect(exportFileName('2026-12-05')).toBe('als-ally-2026-12-05.json');
   });
 });
 
@@ -275,7 +276,7 @@ describe('iOS identity and privacy (issue #97)', () => {
     // The picker plugin writes the Info.plist keys at prebuild, so `photosPermission: false`
     // (above) is what keeps NSPhotoLibraryUsageDescription out; QA reads the built Info.plist.
     expect(JSON.stringify(configFor('local', 'production'))).not.toMatch(
-      /ALSLI-Lite|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
+      /ALSLI|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
     );
   });
 

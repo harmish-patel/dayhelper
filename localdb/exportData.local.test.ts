@@ -121,7 +121,7 @@ describe('the export (issue #84)', () => {
     await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
     const read = <T>(fn: (d: LocalDb) => Promise<T>) => fn(db);
     let seen: string[] = [];
-    const name = `file:///cache/alsli-lite-${TODAY}.alsli.json`;
+    const name = `file:///cache/als-ally-${TODAY}.json`;
 
     // Sent.
     expect(
@@ -164,7 +164,7 @@ describe('the export (issue #84)', () => {
     expect(cacheFileUris()).toEqual([]);
   });
 
-  it('criterion 3: the file handed to the share sheet is named alsli-lite-<today>.alsli.json and holds the export text', async () => {
+  it('criterion 3: the file handed to the share sheet is named als-ally-<today>.json and holds the export text', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
     let shared: { name: string; text?: string } | null = null;
@@ -177,7 +177,7 @@ describe('the export (issue #84)', () => {
       }),
     );
 
-    expect(shared!.name).toBe('alsli-lite-2026-12-05.alsli.json');
+    expect(shared!.name).toBe('als-ally-2026-12-05.json');
     expect(JSON.parse(shared!.text!).format).toBe(EXPORT_FORMAT);
   });
 
@@ -326,7 +326,7 @@ describe('the export (issue #84)', () => {
     });
 
     expect(seen).toEqual({
-      name: 'alsli-lite-2026-12-05.alsli.json',
+      name: 'als-ally-2026-12-05.json',
       title: 'Save a copy of my data',
     });
   });

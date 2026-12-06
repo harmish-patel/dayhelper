@@ -21,9 +21,8 @@ appId: ${APP_ID}
 # opens the link: pick the dev client, once.
 - runFlow:
     when:
-      visible: 'Open with'
+      visible: 'Open with.*'
     commands:
-      - tapOn: 'ALS Ally \(Dev\)'
       - tapOn: 'Just once'
 - extendedWaitUntil:
     visible: 'Continue'

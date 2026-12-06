@@ -24,16 +24,18 @@ async function renderHeader(
 describe('AppHeader', () => {
   it('criterion 7: the bar grows with large text instead of clipping it', async () => {
     await renderHeader();
-    const row = screen.getByText('ALSLI').parent?.parent?.parent;
+    const row = screen.getByText('ALS Ally Cloud').parent?.parent?.parent;
     const flat = StyleSheet.flatten(row?.props.style);
     expect(flat.height).toBeUndefined();
     expect(flat.minHeight).toBe(56);
-    expect(screen.getByText('ALSLI').props.maxFontSizeMultiplier).toBe(1.5);
+    expect(screen.getByText('ALS Ally Cloud').props.maxFontSizeMultiplier).toBe(
+      1.5,
+    );
   });
 
   it('shows the brand, the sign-out icon and the initials', async () => {
     await renderHeader();
-    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    expect(screen.getByText('ALS Ally Cloud')).toBeOnTheScreen();
     expect(screen.getByLabelText('Sign out')).toBeOnTheScreen();
     expect(screen.getByText('MC')).toBeOnTheScreen();
   });

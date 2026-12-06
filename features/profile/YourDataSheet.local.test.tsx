@@ -107,7 +107,7 @@ describe('Your data (issue #84)', () => {
     expect(screen.queryByText(/iCloud|sync/i)).not.toBeOnTheScreen();
   });
 
-  it('criterion 3: tapping "Export my data" opens the share sheet with alsli-lite-<today>.alsli.json holding the export, and the cache copy is gone after', async () => {
+  it('criterion 3: tapping "Export my data" opens the share sheet with als-ally-<today>.json holding the export, and the cache copy is gone after', async () => {
     let text = '';
     let uriSeen = '';
     (Sharing.shareAsync as jest.Mock).mockImplementation(async (uri) => {
@@ -122,7 +122,7 @@ describe('Your data (issue #84)', () => {
     );
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
-    expect(uriSeen).toBe('file:///cache/alsli-lite-2026-12-05.alsli.json');
+    expect(uriSeen).toBe('file:///cache/als-ally-2026-12-05.json');
     expect(JSON.parse(text)).toMatchObject({
       format: 'alsli-lite-export',
       tables: { patient: [{ name: 'Margaret Chen' }] },

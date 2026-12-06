@@ -37,7 +37,7 @@ describe('TabHeader (local)', () => {
     );
 
     expect(await screen.findByText('MC')).toBeOnTheScreen();
-    expect(screen.getByText('ALSLI')).toBeOnTheScreen();
+    expect(screen.getByText('ALS Ally')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Sign out')).toBeNull();
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
