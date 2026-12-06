@@ -36,22 +36,22 @@ env:
 - assertVisible: '.*, Appointments'
 - takeScreenshot: ${SHOTS}/04-tab-bar-journal
 
-# 1 (and 6). Every tab shows the same header: heart, ALSLI, sign-out icon, initials badge MC.
+# 1 (and 6). Every tab shows the same header: heart, ALS Ally Cloud (#134), sign-out icon, initials badge MC.
 - tapOn: '.*, Profile'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - assertVisible: 'Sign out'
 - assertVisible:
     id: 'header-initials-badge'
 - assertVisible: 'Margaret Chen'
 - takeScreenshot: ${SHOTS}/01-header-profile
 - tapOn: '.*, Medications'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - assertVisible: 'Sign out'
 - assertVisible:
     id: 'header-initials-badge'
 - takeScreenshot: ${SHOTS}/01-header-medications
 - tapOn: '.*, Tasks'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - assertVisible: 'Sign out'
 - assertVisible:
     id: 'header-initials-badge'
@@ -63,13 +63,13 @@ env:
 - assertNotVisible: 'Add routine'
 - takeScreenshot: ${SHOTS}/05-tasks
 - tapOn: '.*, Appointments'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - assertVisible: 'Sign out'
 - assertVisible:
     id: 'header-initials-badge'
 - takeScreenshot: ${SHOTS}/01-header-appointments
 - tapOn: '.*, Journal'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - assertVisible: 'Sign out'
 - assertVisible:
     id: 'header-initials-badge'
@@ -99,7 +99,7 @@ env:
 - tapOn: 'Cancel'
 - assertNotVisible: 'Log out\?'
 - assertVisible: '.*, Medications'
-- assertVisible: 'ALSLI'
+- assertVisible: 'ALS Ally Cloud'
 - tapOn: 'Sign out'
 - tapOn: 'Log out'
 - extendedWaitUntil:
@@ -209,6 +209,6 @@ env:
     commands:
       - openLink: 'alslilite-mvp://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'
 - extendedWaitUntil:
-    visible: 'ALSLI'
+    visible: 'ALS Ally Cloud'
     timeout: 60000
 - takeScreenshot: ${SHOTS}/10-after-relaunch

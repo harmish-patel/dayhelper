@@ -18,8 +18,8 @@ appId: ${APP_ID}
     element: 'Create profile'
 - tapOn: 'Create profile'
 - assertNotVisible: 'Create your care profile'
-# The header logo stays the heart and "ALSLI" wordmark.
-- assertVisible: 'ALSLI'
+# The header logo is the heart and the "ALS Ally" wordmark (#134).
+- assertVisible: 'ALS Ally'
 - tapOn: 'Profile'
 - tapOn: 'Your data'
 - assertVisible: 'Remove everything ALS Ally holds on this phone.'
