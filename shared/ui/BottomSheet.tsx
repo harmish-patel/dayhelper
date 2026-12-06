@@ -53,6 +53,9 @@ export default function BottomSheet({
   // The keyboard's height while it is open, else 0. The sheet is lifted by that much (padding), so it
   // must also shrink by it, and its bottom safe-area inset is not needed while the keyboard covers it.
   const keyboardHeight = useKeyboardState((s) => (s.isVisible ? s.height : 0));
+  // The footer sits between the scrolling body and the keyboard, so the library (which keeps the focused
+  // field above the keyboard) must also keep it above the footer.
+  const [footerHeight, setFooterHeight] = useState(0);
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
   const [mounted, setMounted] = useState(visible);
@@ -147,16 +150,25 @@ export default function BottomSheet({
             </View>
             <KeyboardAwareScrollView
               style={styles.body}
+              testID="sheet-body"
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps={
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
               keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
-              bottomOffset={keyboardScrollProps.bottomOffset}
+              bottomOffset={keyboardScrollProps.bottomOffset + footerHeight}
             >
               {children}
             </KeyboardAwareScrollView>
-            {footer ? <View style={styles.footer}>{footer}</View> : null}
+            {footer ? (
+              <View
+                style={styles.footer}
+                testID="sheet-footer"
+                onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+              >
+                {footer}
+              </View>
+            ) : null}
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
