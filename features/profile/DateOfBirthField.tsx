@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -42,6 +49,12 @@ export default function DateOfBirthField({
 }: Props) {
   const [parts, setParts] = useState<DobParts>(partsFromIso(initial));
   const [showPicker, setShowPicker] = useState(false);
+  // A box must hold its label (MONTH) and its hint (YYYY) at the phone's text size, so it grows
+  // with the font scale and the row wraps to a second line when three no longer fit.
+  const { fontScale } = useWindowDimensions();
+  const grow = Math.min(Math.max(fontScale, 1), 2);
+  const boxSize = { flexBasis: 64 * grow, minWidth: 64 * grow };
+  const yearSize = { flexBasis: 84 * grow, minWidth: 84 * grow };
   const today = toISODateString(now);
   const { value, error } = readDob(parts, today);
   const shownError = error && (isComplete(parts) || showError) ? error : null;
@@ -84,8 +97,10 @@ export default function DateOfBirthField({
   return (
     <View>
       <View style={styles.row}>
-        <View style={styles.box}>
-          <Text style={styles.boxLabel}>MONTH</Text>
+        <View style={[styles.box, boxSize]}>
+          <Text style={styles.boxLabel} numberOfLines={1}>
+            MONTH
+          </Text>
           <TextInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.month}
@@ -97,8 +112,10 @@ export default function DateOfBirthField({
             accessibilityLabel="Date of birth month"
           />
         </View>
-        <View style={styles.box}>
-          <Text style={styles.boxLabel}>DAY</Text>
+        <View style={[styles.box, boxSize]}>
+          <Text style={styles.boxLabel} numberOfLines={1}>
+            DAY
+          </Text>
           <TextInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.day}
@@ -110,8 +127,10 @@ export default function DateOfBirthField({
             accessibilityLabel="Date of birth day"
           />
         </View>
-        <View style={[styles.box, styles.yearBox]}>
-          <Text style={styles.boxLabel}>YEAR</Text>
+        <View style={[styles.box, styles.yearBox, yearSize]}>
+          <Text style={styles.boxLabel} numberOfLines={1}>
+            YEAR
+          </Text>
           <TextInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.year}
@@ -180,8 +199,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 8,
   },
-  box: { flexGrow: 1, flexBasis: 64, minWidth: 64 },
-  yearBox: { flexGrow: 1.5, flexBasis: 84, minWidth: 84 },
+  box: { flexGrow: 1 },
+  yearBox: { flexGrow: 1.5 },
   boxLabel: { ...labelText, marginBottom: 4 },
   input: {
     minHeight: 44,

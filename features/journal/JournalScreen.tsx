@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  AppState,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AppState, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
-import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
+import {
+  KeyboardAwareScrollView,
+  keyboardScrollProps,
+} from '../../shared/ui/keyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -230,10 +226,9 @@ export default function JournalScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
-      <ScrollView
+      <KeyboardAwareScrollView
         testID="journal-scroll"
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
         {...keyboardScrollProps}
         refreshControl={
           <RefreshControl
@@ -575,7 +570,7 @@ export default function JournalScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {alsfrs.sheet}
     </SafeAreaView>
   );

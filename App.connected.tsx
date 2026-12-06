@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { KeyboardProvider } from './shared/ui/keyboardScroll';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from './features/session/SessionContext';
 import { usePrefs, type TabName } from './shared/store/prefStore';
@@ -97,13 +98,15 @@ export default function App() {
   return (
     // Outermost, so a crash inside a provider is caught too.
     <ErrorBoundary>
-      <SafeAreaProvider>
-        <ApolloProvider client={apolloClient}>
-          <SessionProvider>
-            <RootNavigator />
-          </SessionProvider>
-        </ApolloProvider>
-      </SafeAreaProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <ApolloProvider client={apolloClient}>
+            <SessionProvider>
+              <RootNavigator />
+            </SessionProvider>
+          </ApolloProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </ErrorBoundary>
   );
 }

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -28,7 +27,10 @@ import type { CarePartnerRelation } from '../../gql/graphql';
 import { calculateAge } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
-import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
+import {
+  KeyboardAwareScrollView,
+  keyboardScrollProps,
+} from '../../shared/ui/keyboardScroll';
 
 const RELATION_LABELS: Record<CarePartnerRelation, string> = {
   SPOUSE_PARTNER: 'Spouse / Partner',
@@ -160,13 +162,12 @@ export default function LocalSetupScreen() {
   const nameMissing = nameHint && !form.name.trim();
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 },
       ]}
-      keyboardShouldPersistTaps="handled"
       {...keyboardScrollProps}
     >
       <Text style={styles.eyebrow}>WELCOME TO ALS ALLY</Text>
@@ -427,7 +428,7 @@ export default function LocalSetupScreen() {
           )}
         </Touchable>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

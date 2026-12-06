@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, labelText, radii } from './theme';
+import { KeyboardAvoidingView, keyboardScrollProps } from './keyboardScroll';
 import useReducedMotion from './useReducedMotion';
 
 type Props = {
@@ -86,6 +86,7 @@ export default function BottomSheet({
       animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
+      navigationBarTranslucent
     >
       <View style={styles.root}>
         <Animated.View style={[styles.backdrop, { opacity: progress }]}>
@@ -135,8 +136,10 @@ export default function BottomSheet({
             <ScrollView
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps={
+                keyboardScrollProps.keyboardShouldPersistTaps
+              }
+              keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
             >
               {children}
             </ScrollView>

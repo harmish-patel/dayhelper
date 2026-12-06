@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
+import { KeyboardProvider } from './shared/ui/keyboardScroll';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 import ErrorView from './shared/components/ErrorView';
@@ -112,11 +113,13 @@ function Gate() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <SafeAreaProvider>
-        <LocalDbProvider>
-          <Gate />
-        </LocalDbProvider>
-      </SafeAreaProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <LocalDbProvider>
+            <Gate />
+          </LocalDbProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </ErrorBoundary>
   );
 }

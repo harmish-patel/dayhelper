@@ -1370,12 +1370,14 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ).toBe('handled');
   });
 
-  it('criterion 6 (iOS): the Journal scroll view lifts a field above the keyboard and dismisses it on drag', async () => {
+  it('criterion 6: the Journal scroll view keeps a field 24 points above the keyboard (one mechanism, no iOS-only inset prop) and dismisses it on drag', async () => {
     await openToday();
 
-    // iOS does not resize the screen for the keyboard; these props are what keep the field visible.
+    // The keyboard library's scroll view does the lifting on both platforms (shared/ui/keyboardScroll.ts);
+    // the iOS-only inset prop would be a second mechanism on top of it.
     const props = screen.getByTestId('journal-scroll').props;
-    expect(props.automaticallyAdjustKeyboardInsets).toBe(true);
+    expect(props.bottomOffset).toBe(24);
+    expect(props.automaticallyAdjustKeyboardInsets).toBeUndefined();
     expect(props.keyboardDismissMode).toBe('on-drag');
   });
 
