@@ -1370,6 +1370,15 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ).toBe('handled');
   });
 
+  it('criterion 6 (iOS): the Journal scroll view lifts a field above the keyboard and dismisses it on drag', async () => {
+    await openToday();
+
+    // iOS does not resize the screen for the keyboard; these props are what keep the field visible.
+    const props = screen.getByTestId('journal-scroll').props;
+    expect(props.automaticallyAdjustKeyboardInsets).toBe(true);
+    expect(props.keyboardDismissMode).toBe('on-drag');
+  });
+
   it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {
     const saved = jest.fn();
     await openToday({ riluzole: NOTE }, [

@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -236,6 +237,7 @@ export default function JournalScreen() {
         testID="journal-scroll"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        {...keyboardScrollProps}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -381,7 +383,9 @@ export default function JournalScreen() {
               >
                 <View style={styles.cardTitleRow}>
                   <Ionicons name="medkit-outline" size={16} color="#2f5865" />
-                  <Text style={styles.cardTitle}>Medications</Text>
+                  <Text maxFontSizeMultiplier={1.5} style={styles.cardTitle}>
+                    Medications
+                  </Text>
                 </View>
                 <View style={styles.cardHeaderRight}>
                   <View style={styles.takenPill}>

@@ -123,7 +123,9 @@ function ReadView({
           accessibilityRole="button"
         >
           <Ionicons name="pencil-outline" size={14} color={colors.primary} />
-          <Text style={styles.editButtonText}>Edit entry</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.editButtonText}>
+            Edit entry
+          </Text>
         </Touchable>
       </View>
 
@@ -425,9 +427,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  headerText: { flex: 1, gap: 2 },
+  headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
   kicker: { ...labelText, fontSize: 14, color: colors.accent },
   title: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
   formTitle: {

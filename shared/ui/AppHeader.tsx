@@ -23,7 +23,9 @@ export default function AppHeader({ initials, avatarUrl, onSignOut }: Props) {
       <View style={styles.row}>
         <View style={styles.brand}>
           <Ionicons name="heart-outline" size={24} color={colors.primary} />
-          <Text style={styles.brandText}>ALSLI</Text>
+          <Text maxFontSizeMultiplier={1.5} style={styles.brandText}>
+            ALSLI
+          </Text>
         </View>
         <View style={styles.actions}>
           {onSignOut && (
@@ -66,7 +68,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   row: {
-    height: 56,
+    minHeight: 56,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',

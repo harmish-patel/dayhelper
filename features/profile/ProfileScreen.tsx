@@ -521,7 +521,9 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
           accessibilityRole="button"
         >
           <Ionicons name="add" size={14} color={colors.primary} />
-          <Text style={styles.callButtonText}>Add care team</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.callButtonText}>
+            Add care team
+          </Text>
         </Touchable>
       </View>
     );

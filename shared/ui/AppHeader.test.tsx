@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppHeader from './AppHeader';
@@ -18,6 +19,15 @@ async function renderHeader(onSignOut: (() => void) | null = jest.fn()) {
 }
 
 describe('AppHeader', () => {
+  it('criterion 7: the bar grows with large text instead of clipping it', async () => {
+    await renderHeader();
+    const row = screen.getByText('ALSLI').parent?.parent;
+    const flat = StyleSheet.flatten(row?.props.style);
+    expect(flat.height).toBeUndefined();
+    expect(flat.minHeight).toBe(56);
+    expect(screen.getByText('ALSLI').props.maxFontSizeMultiplier).toBe(1.5);
+  });
+
   it('shows the brand, the sign-out icon and the initials', async () => {
     await renderHeader();
     expect(screen.getByText('ALSLI')).toBeOnTheScreen();
