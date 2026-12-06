@@ -86,6 +86,8 @@ type Props = {
 // "Edit patient & care team details": the whole profile in one sheet. The caller gives it a fresh
 // `key` each time it opens, so it starts from the saved values and Cancel leaves nothing behind.
 // A failed save keeps the sheet open with what was entered.
+const DOB_FIX_FIRST = 'Fix the date of birth above first.';
+
 export default function PatientProfileSheet({
   visible,
   patient,
@@ -166,6 +168,7 @@ export default function PatientProfileSheet({
     if (savingRef.current || !form.name.trim()) return;
     if (dobError) {
       setDobSubmitted(true);
+      setError(DOB_FIX_FIRST);
       return;
     }
     // The shared rules, with the phone's today, before anything is sent: the same refusal text in

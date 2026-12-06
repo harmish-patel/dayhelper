@@ -62,7 +62,9 @@ export default function DateOfBirthField({
   }
 
   function openCalendar() {
-    const start = value ? parseDate(value) : now;
+    const typed = value ? parseDate(value) : now;
+    // The calendar never opens below its own lower limit.
+    const start = typed < EARLIEST_PICKER_DATE ? EARLIEST_PICKER_DATE : typed;
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
         value: start,

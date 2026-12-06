@@ -60,6 +60,8 @@ type Role = 'myself' | 'someone';
 // First launch of the local app: "Create your care profile" instead of a login (decisions L-D1 and
 // L-D2). Writes the patient and nothing else; the app's gate then shows the start screen. "For
 // myself" or "With or for someone" is not stored, it only shows the care partner boxes.
+const DOB_FIX_FIRST = 'Fix the date of birth above first.';
+
 export default function LocalSetupScreen() {
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
@@ -133,6 +135,7 @@ export default function LocalSetupScreen() {
     }
     if (dobError) {
       setDobSubmitted(true);
+      setError(DOB_FIX_FIRST);
       return;
     }
     setError(null);

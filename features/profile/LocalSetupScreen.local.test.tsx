@@ -366,6 +366,10 @@ describe('local setup screen (issue #74)', () => {
     await create();
 
     expect(await screen.findByText('Enter a real date')).toBeOnTheScreen();
+    // Also by the button, where the person is after filling the rest of the form.
+    expect(
+      screen.getByText('Fix the date of birth above first.'),
+    ).toBeOnTheScreen();
     expect(await totalRows()).toBe(0);
   });
 

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   fireEvent,
   render,
@@ -14,7 +15,7 @@ import {
   CREATE_FUNCTIONAL_ASSESSMENT_MUTATION,
 } from './hooks/alsfrsOperations';
 import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
-import { toISODateString } from '../../shared/utils/date';
+import { EARLIEST_PICKER_DATE, toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
 
 // Issue #22, the Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real,
@@ -472,6 +473,29 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
       appointmentId: null,
       appointmentDate: null,
     });
+  });
+
+  it('criterion 2: the Android dialog gets a minimumDate as well as the maximumDate (issue #120)', async () => {
+    const { DateTimePickerAndroid } = jest.requireMock(
+      '@react-native-community/datetimepicker',
+    );
+    const realOS = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      await renderScreen();
+      await openSheet();
+      await screen.findByText(/Today \(.*QA ALSFRS visit/);
+      await fireEvent.press(await screen.findByLabelText('Clinic visit'));
+      await fireEvent.press(
+        await screen.findByText('Other clinic visit / after-visit summary'),
+      );
+      await fireEvent.press(screen.getByLabelText('Visit date'));
+      const args = DateTimePickerAndroid.open.mock.calls.at(-1)[0];
+      expect(args.minimumDate).toBe(EARLIEST_PICKER_DATE);
+      expect(args.maximumDate).toBeInstanceOf(Date);
+    } finally {
+      Platform.OS = realOS;
+    }
   });
 
   it('criterion 5: the label field stops at 200 characters', async () => {

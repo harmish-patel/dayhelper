@@ -1,5 +1,7 @@
 import {
+  isComplete,
   NOT_A_REAL_DATE,
+  YEAR_TOO_EARLY,
   partsFromDate,
   partsFromIso,
   readDob,
@@ -38,7 +40,7 @@ describe('date of birth boxes (issue #120)', () => {
   it('criterion 3: a short year is refused, not expanded to 1961 or padded to 0061', () => {
     expect(readDob(parts('07', '13', '61'), TODAY).error).toBe(NOT_A_REAL_DATE);
     expect(readDob(parts('07', '13', '0061'), TODAY).error).toBe(
-      NOT_A_REAL_DATE,
+      YEAR_TOO_EARLY,
     );
   });
 
@@ -64,5 +66,19 @@ describe('date of birth boxes (issue #120)', () => {
     expect(partsFromDate(new Date(1961, 6, 13, 12))).toEqual(
       parts('07', '13', '1961'),
     );
+  });
+
+  it('criterion 3: a year before 1900 is refused with plain wording (1061 is a typo, not a birth year)', () => {
+    expect(readDob(parts('07', '13', '1061'), TODAY)).toEqual({
+      value: null,
+      error: YEAR_TOO_EARLY,
+    });
+    expect(readDob(parts('01', '01', '1900'), TODAY).value).toBe('1900-01-01');
+  });
+
+  it('criterion 3: month and day count as typed only at 2 digits, so the "0" of "07" is not judged', () => {
+    expect(isComplete(parts('0', '13', '1961'))).toBe(false);
+    expect(isComplete(parts('07', '1', '1961'))).toBe(false);
+    expect(isComplete(parts('07', '13', '1961'))).toBe(true);
   });
 });

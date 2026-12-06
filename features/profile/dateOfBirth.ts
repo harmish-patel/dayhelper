@@ -1,11 +1,13 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import { isRealCalendarDate } from '@alsli-lite/shared/dist/date/calendar';
+import { EARLIEST_PICKER_DATE } from '../../shared/utils/date';
 import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
 import { assertPatientProfileDates } from '@alsli-lite/shared/dist/profile/patientProfile';
 
 export type DobParts = { month: string; day: string; year: string };
 
 export const NOT_A_REAL_DATE = 'Enter a real date';
+export const YEAR_TOO_EARLY = `Enter a year from ${EARLIEST_PICKER_DATE.getFullYear()} on`;
 
 export const EMPTY_DOB: DobParts = { month: '', day: '', year: '' };
 
@@ -24,8 +26,13 @@ export function partsFromDate(date: Date): DobParts {
   };
 }
 
+// Month and day count as typed at 2 digits, so the "0" of "07" is not judged on its own.
 export function isComplete(parts: DobParts): boolean {
-  return parts.month !== '' && parts.day !== '' && /^\d{4}$/.test(parts.year);
+  return (
+    /^\d{2}$/.test(parts.month) &&
+    /^\d{2}$/.test(parts.day) &&
+    /^\d{4}$/.test(parts.year)
+  );
 }
 
 // What the boxes mean: the ISO date (null while empty or wrong) and the reason it is wrong.
@@ -45,6 +52,9 @@ export function readDob(
     !/^\d{4}$/.test(year)
   ) {
     return { value: null, error: NOT_A_REAL_DATE };
+  }
+  if (Number(year) < EARLIEST_PICKER_DATE.getFullYear()) {
+    return { value: null, error: YEAR_TOO_EARLY };
   }
   const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   if (!isRealCalendarDate(iso)) return { value: null, error: NOT_A_REAL_DATE };
