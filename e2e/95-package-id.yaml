@@ -1,0 +1,22 @@
+# Story #95: the local app's package id is com.harmishpatel.alsally (.dev for the dev client).
+# Run with APP_ID: com.harmishpatel.alsally.dev (Metro on 8082, no login). The alslilite link
+# scheme in start-local still opens the app, which is part of the proof.
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: 'Create your care profile'
+    timeout: 60000
+- assertVisible: '(?i).*welcome to ALS Ally.*'
+- takeScreenshot: 95-first-launch
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+- tapOn: 'Profile'
+- tapOn: 'Your data'
+- assertVisible: 'ALS Ally is not medical advice.'
+- takeScreenshot: 95-your-data
