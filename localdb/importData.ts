@@ -39,8 +39,12 @@ import { DATABASE_FILE, type DatabaseFiles, type LocalDb } from './sqlite';
 export interface ImportFiles {
   // Opens the system file picker (any file type); the picked file's URI, or null when closed.
   pick(): Promise<string | null>;
-  // The text of the picked file.
-  readText(uri: string): Promise<string>;
+  // The text of the picked file. With `maxBytes`, a file over it is never built into a string
+  // (it is counted as it streams in) and the answer is null: for a size that could not be told.
+  readText(uri: string, maxBytes?: number): Promise<string | null>;
+  // The picked file's size in bytes, read without reading the file; null when the platform cannot
+  // tell (never 0 for a file it could not measure).
+  size(uri: string): Promise<number | null>;
   // Writes `profile/<fileName>` from base64.
   writePhoto(fileName: string, base64: string): Promise<void>;
   // Deletes `profile/<fileName>`; a missing file is not an error.
@@ -75,7 +79,9 @@ export type ImportRefusal =
   // `formatVersion` or `schemaVersion` above what this app knows.
   | { kind: 'newer'; what: 'format' | 'schema' }
   // A row that breaks a rule: its table, its 1-based row, and (for a rule of shared) why.
-  | { kind: 'bad-row'; table: string; row: number; reason?: string };
+  | { kind: 'bad-row'; table: string; row: number; reason?: string }
+  // Over a limit: the file, the photo inside it, or JSON nested deeper than any export is.
+  | { kind: 'too-large'; what: 'file' | 'photo' | 'nesting' };
 
 export interface PreparedImportFile {
   counts: ImportCounts;
@@ -90,8 +96,52 @@ export type PreparedImport =
   ({ ok: true } & PreparedImportFile) | { ok: false; refusal: ImportRefusal };
 
 export const PRE_IMPORT_FILE = 'alsli-lite.pre-import.db';
-// The most text accepted before parsing (the backup size ceiling).
+// The most text accepted before parsing (the backup size ceiling). A second check after the read,
+// for a reader that reported no size.
 export const MAX_IMPORT_CHARS = 25 * 1024 * 1024;
+// The file's size on disk, checked before it is read (about 4 times two years of daily data).
+export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
+// A photo's base64 length: 10 MiB decoded. The app stores a 512 px JPEG, far below this.
+export const MAX_IMPORT_PHOTO_BASE64 = Math.ceil((10 * 1024 * 1024) / 3) * 4;
+// Brackets deep: an export is 4 (root, tables, a table, a row). The limit is far above that so a
+// newer export format that nests a little deeper is still read as "newer" (the version checks
+// come after the parse), and far below what could overflow the parser's stack.
+export const MAX_IMPORT_DEPTH = 64;
+
+// The one place the size decision is made, before the file is read: a refusal, or null to go on
+// (also for an unknown size: the text is checked after the read).
+export function checkImportSize(
+  sizeBytes: number | null,
+): ImportRefusal | null {
+  return sizeBytes !== null && sizeBytes > MAX_IMPORT_BYTES
+    ? { kind: 'too-large', what: 'file' }
+    : null;
+}
+
+// True when brackets nest deeper than `limit`. Iterative (so a hostile file cannot overflow the
+// stack) and string-aware: brackets inside strings, and escaped quotes, do not count. One pass
+// over the text with no allocation (a few tens of milliseconds for 25 MB on a desktop; it ends
+// early on the first excess bracket, and the file is bounded by MAX_IMPORT_BYTES either way).
+export function isNestedTooDeep(text: string, limit: number): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    if (inString) {
+      if (c === 92)
+        i += 1; // backslash: skip the escaped character
+      else if (c === 34) inString = false;
+    } else if (c === 34) {
+      inString = true;
+    } else if (c === 91 || c === 123) {
+      depth += 1;
+      if (depth > limit) return true;
+    } else if (c === 93 || c === 125) {
+      depth -= 1;
+    }
+  }
+  return false;
+}
 
 type Row = Record<string, unknown>;
 
@@ -102,6 +152,8 @@ class Refused extends Error {
 }
 
 const notAnExport = () => new Refused({ kind: 'not-an-export' });
+const tooLarge = (what: 'file' | 'photo' | 'nesting') =>
+  new Refused({ kind: 'too-large', what });
 
 // Standard padded base64 (what the export writes); anything else would fail at the photo write,
 // after the old file was moved aside, instead of being refused here.
@@ -119,8 +171,15 @@ const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 // What the file holds, shape-checked. Newer versions are reported before anything else is judged,
 // because a newer file may be shaped differently.
-function parseFile(text: string, latestSchema: number): ExportFile {
-  if (text.length > MAX_IMPORT_CHARS) throw notAnExport();
+function parseFile(
+  text: string,
+  latestSchema: number,
+  sizeBytes: number | null,
+): ExportFile {
+  const tooBig = checkImportSize(sizeBytes);
+  if (tooBig) throw new Refused(tooBig);
+  if (text.length > MAX_IMPORT_CHARS) throw tooLarge('file');
+  if (isNestedTooDeep(text, MAX_IMPORT_DEPTH)) throw tooLarge('nesting');
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -135,6 +194,12 @@ function parseFile(text: string, latestSchema: number): ExportFile {
   if (!isWholeNumber(value.schemaVersion)) throw notAnExport();
   if (value.schemaVersion > latestSchema) {
     throw new Refused({ kind: 'newer', what: 'schema' });
+  }
+  // An oversized photo is named as such even when a row is also bad.
+  if (isObject(value.photo) && typeof value.photo.base64 === 'string') {
+    if (value.photo.base64.length > MAX_IMPORT_PHOTO_BASE64) {
+      throw tooLarge('photo');
+    }
   }
   if (!isObject(value.tables)) throw notAnExport();
   if (
@@ -186,13 +251,15 @@ export async function prepareImport(
   text: string,
   today: string,
   deps: { databases: ImportDatabases; migrations?: readonly Migration[] },
+  // The file's size in bytes, when known before it was read.
+  options: { sizeBytes?: number | null } = {},
 ): Promise<PreparedImport> {
   const migrations = deps.migrations ?? MIGRATIONS;
   const latest = migrations[migrations.length - 1]?.version ?? 0;
   const tempDbName = `import-${Date.now()}-${newId().slice(0, 8)}.db`;
   let temp: LocalDb | null = null;
   try {
-    const file = parseFile(text, latest);
+    const file = parseFile(text, latest, options.sizeBytes ?? null);
     temp = await deps.databases.openDatabase(tempDbName);
     await migrate(
       temp,

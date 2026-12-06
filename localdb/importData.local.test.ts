@@ -8,7 +8,11 @@ import { buildExport, serializeExport } from './exportData';
 import { dumpDatabase } from './dump';
 import { devSeedDummy } from './importTestHelpers';
 import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_DEPTH,
+  MAX_IMPORT_PHOTO_BASE64,
   PRE_IMPORT_FILE,
+  checkImportSize,
   cleanupAfterImport,
   discardImport,
   prepareImport,
@@ -652,11 +656,174 @@ describe('import (issue #85)', () => {
     });
   });
 
-  it('a file larger than the ceiling is refused before it is parsed', async () => {
+  it('a text larger than the ceiling is refused before it is parsed, even when no size was reported', async () => {
     await seededExport();
     expect(await prepare(' '.repeat(26 * 1024 * 1024))).toEqual({
       ok: false,
-      refusal: { kind: 'not-an-export' },
+      refusal: { kind: 'too-large', what: 'file' },
     });
   });
+
+  it('criterion 1: a file over the size limit is refused by its size alone, one at the limit is not', async () => {
+    const { text } = await seededExport();
+    expect(checkImportSize(MAX_IMPORT_BYTES + 1)).toEqual({
+      kind: 'too-large',
+      what: 'file',
+    });
+    expect(checkImportSize(MAX_IMPORT_BYTES)).toBeNull();
+    expect(checkImportSize(null)).toBeNull();
+    const parse = jest.spyOn(JSON, 'parse');
+    expect(
+      await prepareImport(
+        text,
+        TODAY,
+        { databases },
+        {
+          sizeBytes: MAX_IMPORT_BYTES + 1,
+        },
+      ),
+    ).toEqual({ ok: false, refusal: { kind: 'too-large', what: 'file' } });
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    expect(await dbNames()).toEqual([DATABASE_FILE]);
+    // A file over the limit that is also from a newer app is reported as too large.
+    const newer = JSON.stringify({ ...JSON.parse(text), schemaVersion: 99 });
+    expect(
+      await prepareImport(
+        newer,
+        TODAY,
+        { databases },
+        {
+          sizeBytes: MAX_IMPORT_BYTES + 1,
+        },
+      ),
+    ).toEqual({ ok: false, refusal: { kind: 'too-large', what: 'file' } });
+  });
+
+  it('criterion 2: a photo over the limit is refused as too large, one just under still imports', async () => {
+    const { file } = await seededExport();
+    const over = JSON.stringify({
+      ...file,
+      photo: {
+        ...file.photo!,
+        base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),
+      },
+    });
+    expect(await prepare(over)).toEqual({
+      ok: false,
+      refusal: { kind: 'too-large', what: 'photo' },
+    });
+    const under = JSON.stringify({
+      ...file,
+      photo: { ...file.photo!, base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64) },
+    });
+    const result = await prepared(under);
+    expect(result.counts.hasPhoto).toBe(true);
+    await discardImport(result, { databases });
+  });
+
+  it('criterion 3: JSON nested 100,000 levels deep is refused without parsing or crashing', async () => {
+    await seededExport();
+    const parse = jest.spyOn(JSON, 'parse');
+    for (const text of [
+      '['.repeat(100_000),
+      '{"a":'.repeat(100_000),
+      `${'['.repeat(100_000)}${']'.repeat(100_000)}`,
+    ]) {
+      expect(await prepare(text)).toEqual({
+        ok: false,
+        refusal: { kind: 'too-large', what: 'nesting' },
+      });
+    }
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    expect(await dbNames()).toEqual([DATABASE_FILE]);
+  });
+
+  it('criterion 3: depth exactly at the limit is not refused for nesting, one deeper is', async () => {
+    const at = `${'['.repeat(MAX_IMPORT_DEPTH)}${']'.repeat(MAX_IMPORT_DEPTH)}`;
+    expect(await prepare(at)).toEqual({
+      ok: false,
+      refusal: { kind: 'not-an-export' },
+    });
+    const deeper = `[${at}]`;
+    expect(await prepare(deeper)).toEqual({
+      ok: false,
+      refusal: { kind: 'too-large', what: 'nesting' },
+    });
+  });
+
+  it('a newer-version file nested deeper than an export is today is still told to update the app', async () => {
+    const { file } = await seededExport();
+    const newer = JSON.stringify({
+      ...file,
+      formatVersion: 99,
+      extra: JSON.parse(`${'['.repeat(20)}${']'.repeat(20)}`),
+    });
+    expect(await prepare(newer)).toEqual({
+      ok: false,
+      refusal: { kind: 'newer', what: 'format' },
+    });
+  });
+
+  it('an oversized photo is named as such even when a row is also bad', async () => {
+    const { file } = await seededExport();
+    const broken = JSON.parse(JSON.stringify(file));
+    broken.tables.functional_assessments[0].bulbar = 13;
+    broken.photo = {
+      ...file.photo!,
+      base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),
+    };
+    expect(await prepare(JSON.stringify(broken))).toEqual({
+      ok: false,
+      refusal: { kind: 'too-large', what: 'photo' },
+    });
+  });
+
+  it('criterion 3: brackets and escaped quotes inside strings do not count as nesting', async () => {
+    const { file } = await seededExport();
+    const tricky = '[[[[[[[[[[{{{{{{{{{{ \\" ]]]]]]]]]]}}}}}}}}}}';
+    const text = edit(file, (tables) => {
+      tables.journal_entries[0].notes = tricky;
+    });
+    const result = await prepared(text);
+    await discardImport(result, { databases });
+  });
+
+  it('criterion 4: a real export of two years of daily doses (about 30,000 rows) is still imported', async () => {
+    const { file } = await seededExport();
+    const big = JSON.parse(JSON.stringify(file));
+    const template = big.tables.medication_doses[0] as Record<string, unknown>;
+    const rows: Record<string, unknown>[] = [];
+    for (let day = 0; day < 730; day += 1) {
+      const date = new Date(Date.UTC(2026, 11, 4) - day * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      for (let slot = 0; slot < 41; slot += 1) {
+        const time = `${String(Math.floor(slot / 2)).padStart(2, '0')}:${slot % 2 ? '30' : '00'}`;
+        rows.push({
+          ...template,
+          id: `big-${day}-${slot}`,
+          date,
+          time_of_day: time,
+          taken_at: null,
+        });
+      }
+    }
+    big.tables.medication_doses = rows;
+    const text = JSON.stringify(big);
+    expect(text.length).toBeGreaterThan(5 * 1024 * 1024);
+    expect(text.length).toBeLessThan(MAX_IMPORT_BYTES);
+    const result = await prepareImport(
+      text,
+      TODAY,
+      { databases },
+      {
+        sizeBytes: text.length,
+      },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.refusal));
+    expect(result.counts.doses).toBe(rows.length);
+    await discardImport(result, { databases });
+  }, 120_000);
 });

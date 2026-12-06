@@ -146,17 +146,38 @@ export const exportFiles: ExportFiles = {
 };
 
 // The file the next "Import from a file" picker returns: its text, or null for a closed picker.
-const picked: { text: string | null | undefined } = { text: undefined };
-export function setPickedImportFile(text: string | null): void {
+const picked: {
+  text: string | null | undefined;
+  size: number | null | undefined;
+} = { text: undefined, size: undefined };
+// `size` overrides what the file reports (so a test need not build a 25 MB text); null is a
+// platform that cannot measure.
+export function setPickedImportFile(
+  text: string | null,
+  size?: number | null,
+): void {
   picked.text = text;
+  picked.size = size;
 }
+export const importReads = { count: 0 };
 
 export const importFiles: ImportFiles = {
   pick: async () => {
     if (picked.text === undefined || picked.text === null) return null;
     return 'content://picked/export.alsli.json';
   },
-  readText: async () => picked.text ?? '',
+  readText: async (_uri, maxBytes) => {
+    importReads.count += 1;
+    const text = picked.text ?? '';
+    if (maxBytes !== undefined && Buffer.byteLength(text) > maxBytes) {
+      return null;
+    }
+    return text;
+  },
+  size: async () =>
+    picked.size !== undefined
+      ? picked.size
+      : Buffer.byteLength(picked.text ?? ''),
   writePhoto: async (fileName, base64) => {
     if (failing.copyIn) throw new Error('write failed');
     files.set(`profile/${fileName}`, Buffer.from(base64, 'base64').toString());

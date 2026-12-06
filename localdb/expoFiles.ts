@@ -108,7 +108,33 @@ export const importFiles: ImportFiles = {
     if (result.canceled) return null;
     return result.result.uri;
   },
-  readText: (uri) => new File(uri).text(),
+  readText: async (uri, maxBytes) => {
+    const file = new File(uri);
+    if (maxBytes !== undefined) {
+      // Counted chunk by chunk and thrown away, so a huge file never sits in memory.
+      const reader = file.readableStream().getReader();
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          return null;
+        }
+      }
+    }
+    return file.text();
+  },
+  // null (never 0) when the size cannot be measured, e.g. a content:// URI that reports nothing.
+  size: async (uri) => {
+    try {
+      const bytes = new File(uri).size;
+      return typeof bytes === 'number' && bytes > 0 ? bytes : null;
+    } catch {
+      return null;
+    }
+  },
   writePhoto: async (fileName, base64) => {
     const dir = new Directory(Paths.document, 'profile');
     dir.create({ intermediates: true, idempotent: true });

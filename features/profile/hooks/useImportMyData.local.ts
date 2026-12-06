@@ -5,6 +5,8 @@ import { localToday } from '../../../localdb/clock';
 import { importFiles } from '../../../localdb/expoFiles';
 import * as databases from '../../../localdb/expoSqlite';
 import {
+  MAX_IMPORT_BYTES,
+  checkImportSize,
   discardImport,
   prepareImport,
   type ImportCounts,
@@ -76,6 +78,21 @@ function refusedResult(refusal: ImportRefusal): ChooseResult {
       detail: `${kind}, row ${refusal.row}${refusal.reason ? `: ${refusal.reason}` : ''}`,
     };
   }
+  if (refusal.kind === 'too-large' && refusal.what === 'file') {
+    return {
+      status: 'refused',
+      title: CANT_IMPORT_TITLE,
+      detail: `This file is too big (over ${MAX_IMPORT_BYTES / (1024 * 1024)} MB). Export again from ALS Ally and try that file.`,
+    };
+  }
+  if (refusal.kind === 'too-large' && refusal.what === 'photo') {
+    return {
+      status: 'refused',
+      title: CANT_IMPORT_TITLE,
+      detail: 'The profile photo in this file is too big.',
+    };
+  }
+  // Not an export, and nesting no export has: the same words, from the same place.
   return { status: 'refused', title: CANT_IMPORT_TITLE, detail: null };
 }
 
@@ -114,8 +131,33 @@ export function useImportMyData() {
       await drop();
       const uri = await importFiles.pick();
       if (uri === null) return { status: 'cancelled' };
-      const text = await importFiles.readText(uri);
-      const result = await prepareImport(text, localToday(), { databases });
+      const sizeBytes = await importFiles.size(uri);
+      // Two checks, two units: this one counts bytes on disk, the one in prepareImport counts the
+      // text's UTF-16 units. They differ for non-ASCII text; each is only a ceiling.
+      const tooBig = checkImportSize(sizeBytes);
+      if (tooBig) {
+        // Which check fired, for whoever walks it on a device: this one is before the read.
+        if (__DEV__) console.info('[import] refused before reading', sizeBytes);
+        return refusedResult(tooBig);
+      }
+      // An unknown size is read with a byte cap, so a huge file is never built into a string.
+      const text = await importFiles.readText(
+        uri,
+        sizeBytes === null ? MAX_IMPORT_BYTES : undefined,
+      );
+      if (text === null) {
+        if (__DEV__) console.info('[import] refused while reading');
+        return refusedResult({ kind: 'too-large', what: 'file' });
+      }
+      const result = await prepareImport(
+        text,
+        localToday(),
+        { databases },
+        { sizeBytes },
+      );
+      if (!result.ok && __DEV__ && result.refusal.kind === 'too-large') {
+        console.info('[import] refused after reading', result.refusal.what);
+      }
       if (!result.ok) return refusedResult(result.refusal);
       if (unmounted.current) {
         await discardImport(result, { databases });
