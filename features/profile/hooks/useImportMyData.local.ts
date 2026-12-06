@@ -15,7 +15,7 @@ import { reportError } from '../../../shared/utils/reportError';
 
 export const CANT_IMPORT_TITLE = "This file can't be imported";
 export const NEWER_FILE_TITLE =
-  'This file was made by a newer version of ALSLI-Lite. Update the app first.';
+  'This file was made by a newer version of ALS Ally. Update the app first.';
 
 export type ChooseResult =
   // The picker was closed with no file.

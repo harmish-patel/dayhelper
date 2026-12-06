@@ -262,7 +262,7 @@ describe('Import from a file (issue #85)', () => {
 
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert.mock.calls[0][1]).toContain(
-      'This file was made by a newer version of ALSLI-Lite. Update the app first.',
+      'This file was made by a newer version of ALS Ally. Update the app first.',
     );
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
   });

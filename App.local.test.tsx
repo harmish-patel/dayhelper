@@ -180,7 +180,7 @@ describe('local App', () => {
     await render(<App />);
 
     expect(
-      await screen.findByText("ALSLI-Lite couldn't finish updating your data."),
+      await screen.findByText("ALS Ally couldn't finish updating your data."),
     ).toBeOnTheScreen();
     expect(screen.queryByText('Create your care profile')).toBeNull();
     expect(screen.queryByText('x')).toBeNull();

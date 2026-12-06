@@ -8,9 +8,9 @@ import type { PickPhotoResult } from './photoTypes';
 import { photoResize } from './photoSize';
 
 const CAMERA_DENIED =
-  'ALSLI-Lite needs the camera to take a photo. You can allow it in your phone settings, or choose a picture instead.';
+  'ALS Ally needs the camera to take a photo. You can allow it in your phone settings, or choose a picture instead.';
 const LIBRARY_DENIED =
-  'ALSLI-Lite could not open your pictures. You can allow it in your phone settings.';
+  'ALS Ally could not open your pictures. You can allow it in your phone settings.';
 const FAILED = 'Could not use that photo. Try another one.';
 
 // Picks a profile photo from the library (Android's own photo picker, no permission) or the

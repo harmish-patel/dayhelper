@@ -1,5 +1,5 @@
 # Story #89 (local app, production variant): Profile > Your data shows the "Privacy policy" link
-# and the line "ALSLI-Lite is not medical advice."; the link opens the policy in the browser.
+# and the line "ALS Ally is not medical advice."; the link opens the policy in the browser.
 # Smoke part only. Run with APP_ID: com.harmishpatel.alslilite (the production build, no Metro).
 appId: ${APP_ID}
 ---
@@ -27,9 +27,9 @@ appId: ${APP_ID}
     timeout: 10000
 - scrollUntilVisible:
     element: 'Privacy policy'
-- assertVisible: 'ALSLI-Lite is not medical advice.'
+- assertVisible: 'ALS Ally is not medical advice.'
 - tapOn: 'Privacy policy'
 - waitForAnimationToEnd:
     timeout: 5000
 # The browser is now in front: the app's own text is gone.
-- assertNotVisible: 'ALSLI-Lite is not medical advice.'
+- assertNotVisible: 'ALS Ally is not medical advice.'

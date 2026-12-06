@@ -182,7 +182,7 @@ export default function LocalSetupScreen() {
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.eyebrow}>WELCOME TO ALSLI</Text>
+      <Text style={styles.eyebrow}>WELCOME TO ALS ALLY</Text>
       <Text style={styles.title} accessibilityRole="header">
         Create your care profile
       </Text>
@@ -195,7 +195,7 @@ export default function LocalSetupScreen() {
       </Text>
 
       <Text style={[styles.label, styles.sectionTop]}>
-        WHO IS SETTING UP ALSLI?
+        WHO IS SETTING UP ALS ALLY?
       </Text>
       <RoleCard
         icon="person-outline"

@@ -180,7 +180,7 @@ describe('Privacy policy link (issue #89)', () => {
     await openSheet();
 
     expect(
-      screen.getByText('ALSLI-Lite is not medical advice.'),
+      screen.getByText('ALS Ally is not medical advice.'),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
 
