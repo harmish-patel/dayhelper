@@ -52,6 +52,8 @@ appId: ${APP_ID}
     timeout: 2000
     optional: true
 - takeScreenshot: 123-routine-title
+- scrollUntilVisible:
+    element: '15'
 - tapOn: '15'
 - extendedWaitUntil:
     visible: 'Zzzzzz'
