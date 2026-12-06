@@ -1,0 +1,60 @@
+# Story #90: the signed local release build (package com.harmishpatel.alslilite, no dev client, no Metro)
+# installed on the emulator from the release APK. First launch, create profile, add a medication, tick
+# a dose, close and reopen, and the data is still there.
+# Run with APP_ID: com.harmishpatel.alslilite
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Create your care profile'
+    timeout: 60000
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+- tapOn: 'Meds'
+- extendedWaitUntil:
+    visible: 'Add medication'
+    timeout: 10000
+- tapOn: 'Add medication'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA Release'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/1 logged today'
+    timeout: 15000
+- tapOn: 'Journal'
+- extendedWaitUntil:
+    visible: '0/1 taken'
+    timeout: 10000
+- tapOn: 'Mark QA Release 8:00 AM dose taken'
+- extendedWaitUntil:
+    visible: '1/1 taken'
+    timeout: 10000
+- takeScreenshot: 90-ticked
+# Close the app completely and open it again.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '1/1 taken'
+    timeout: 30000
+- assertVisible: 'QA Release'
+- assertNotVisible: 'Create your care profile'
+- takeScreenshot: 90-after-reopen
+- tapOn: 'Meds'
+- extendedWaitUntil:
+    visible: 'QA Release'
+    timeout: 10000
+- assertVisible: '1/1 logged today'
+- takeScreenshot: 90-meds-after-reopen
