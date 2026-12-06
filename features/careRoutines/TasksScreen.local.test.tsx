@@ -386,9 +386,7 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
         'A care routine with a logged session cannot be removed.',
       ),
     ).toBeOnTheScreen();
-    expect(
-      screen.queryByText(SAVE_ERROR),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByText(SAVE_ERROR)).not.toBeOnTheScreen();
     expect(await db.all('SELECT id FROM care_routines')).toHaveLength(1);
     expect(
       await db.all('SELECT id FROM care_routine_occurrences WHERE done = 1'),
