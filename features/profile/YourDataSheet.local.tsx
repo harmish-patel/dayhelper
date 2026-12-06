@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import {
@@ -18,9 +25,12 @@ import {
   type ChooseResult,
 } from './hooks/useImportMyData.local';
 import ImportConfirmSheet from './ImportConfirmSheet.local';
+import { NOT_MEDICAL_ADVICE, PRIVACY_POLICY_URL } from './privacyPolicy';
+import Touchable from '../../shared/ui/Touchable';
 
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';
+const POLICY_FAILED = 'Could not open the privacy policy on this phone.';
 
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
@@ -46,10 +56,14 @@ export default function YourDataSheet({
   const { deleteAll, deleting } = useDeleteAllMyData();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
+  // The policy link is at the foot, so its failure shows there, not under Export at the top.
+  const [policyMessage, setPolicyMessage] = useState<string | null>(null);
+  const [openingPolicy, setOpeningPolicy] = useState(false);
 
   // An old failure message must not greet the person when the sheet is opened again.
   function close() {
     setMessage(null);
+    setPolicyMessage(null);
     onClose();
   }
 
@@ -59,6 +73,20 @@ export default function YourDataSheet({
     const result = await exportData();
     if (result === 'failed') setMessage(FAILED);
     if (result === 'unavailable') setMessage(UNAVAILABLE);
+  }
+
+  // The phone's browser opens the address; the app itself makes no network call.
+  async function onOpenPolicy() {
+    if (openingPolicy) return;
+    setOpeningPolicy(true);
+    setPolicyMessage(null);
+    try {
+      await Linking.openURL(PRIVACY_POLICY_URL);
+    } catch {
+      setPolicyMessage(POLICY_FAILED);
+    } finally {
+      setOpeningPolicy(false);
+    }
   }
 
   async function onImport() {
@@ -241,6 +269,20 @@ export default function YourDataSheet({
           onPress={confirmDelete}
         />
         <Text style={styles.note}>{BACKUP_NOTE}</Text>
+        <View style={styles.divider} />
+        <Touchable
+          style={styles.link}
+          onPress={onOpenPolicy}
+          accessibilityRole="link"
+          accessibilityLabel="Privacy policy"
+        >
+          <Ionicons name="open-outline" size={16} color={colors.primary} />
+          <Text style={styles.linkText}>Privacy policy</Text>
+        </Touchable>
+        {policyMessage !== null && (
+          <Text style={styles.error}>{policyMessage}</Text>
+        )}
+        <Text style={styles.footLine}>{NOT_MEDICAL_ADVICE}</Text>
       </BottomSheet>
       <ImportConfirmSheet
         counts={pending?.counts ?? null}
@@ -273,6 +315,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 16,
+  },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+  },
+  linkText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.primary,
+  },
+  footLine: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

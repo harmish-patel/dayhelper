@@ -5,6 +5,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
+import { Linking } from 'react-native';
 
 import { photoFiles } from '../../localdb/expoFiles';
 import { openDatabase } from '../../localdb/expoSqlite';
@@ -169,5 +170,74 @@ describe('Your data (issue #84)', () => {
     expect(
       screen.queryByText('Could not export your data. Try again.'),
     ).toBeNull();
+  });
+});
+
+describe('Privacy policy link (issue #89)', () => {
+  it('criterion 2: the sheet shows the "Privacy policy" link, which opens the published address, and the not-medical-advice line', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText('ALSLI-Lite is not medical advice.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+
+    expect(open).toHaveBeenCalledWith('https://alsli-lite.gitlab.io/privacy/');
+    open.mockRestore();
+  });
+
+  it('criterion 2: when the phone cannot open the address the sheet says so and stays', async () => {
+    const open = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('x'));
+    await renderProfile();
+    await openSheet();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+
+    expect(
+      await screen.findByText(
+        'Could not open the privacy policy on this phone.',
+      ),
+    ).toBeOnTheScreen();
+    // The sheet stays, and the message is the one by the link, not under Export.
+    expect(
+      screen.getByRole('link', { name: 'Privacy policy' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Export my data' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getAllByText(/Could not open the privacy policy/),
+    ).toHaveLength(1);
+    open.mockRestore();
+  });
+
+  it('criterion 2: a second tap while the address is still opening does nothing', async () => {
+    let finish: (v: boolean) => void = () => {};
+    const open = jest
+      .spyOn(Linking, 'openURL')
+      .mockImplementation(
+        () => new Promise<boolean>((resolve) => (finish = resolve)),
+      );
+    await renderProfile();
+    await openSheet();
+
+    const link = screen.getByRole('link', { name: 'Privacy policy' });
+    // Not awaited: the handler's promise stays pending until `finish` is called.
+    void fireEvent.press(link);
+    await new Promise((r) => setTimeout(r, 0));
+    void fireEvent.press(link);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(open).toHaveBeenCalledTimes(1);
+
+    open.mockResolvedValue(true);
+    finish(true);
+    await new Promise((r) => setTimeout(r, 0));
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+    expect(open).toHaveBeenCalledTimes(2);
+    open.mockRestore();
   });
 });

@@ -6,6 +6,7 @@ type ExpoConfig = {
   android: {
     package: string;
     adaptiveIcon: { foregroundImage: string };
+    blockedPermissions?: string[];
   };
   plugins: unknown[];
 };
@@ -65,5 +66,21 @@ describe('local production identity', () => {
       './assets/icon.preview.png',
     );
     expect(configFor('connected', 'production').icon).toBe('./assets/icon.png');
+  });
+});
+
+describe('network permission (issue #89)', () => {
+  it('criterion 4: the local production build does not request INTERNET; dev, preview and connected keep it', () => {
+    expect(
+      configFor('local', 'production').android.blockedPermissions,
+    ).toContain('android.permission.INTERNET');
+    for (const [flavor, variant] of installedNextToIt) {
+      expect(
+        configFor(flavor, variant).android.blockedPermissions ?? [],
+      ).not.toContain('android.permission.INTERNET');
+    }
+    expect(
+      configFor('connected', 'production').android.blockedPermissions ?? [],
+    ).not.toContain('android.permission.INTERNET');
   });
 });
