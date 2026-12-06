@@ -1,0 +1,45 @@
+# Story #97: the local app on the iOS Simulator. Run on the dev client (APP_ID: com.harmishpatel.alsally.dev)
+# with the local Metro on 8082 loaded (npm run ios:local). First launch, create a profile, add one
+# medication, tick its dose, close and reopen: the data is still there.
+# iOS note: Maestro taps tab-bar items and some chips by point, not by label, on the simulator.
+appId: ${APP_ID}
+---
+- assertVisible: 'Create your care profile'
+- tapOn: 'For myself'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+# Meds tab (third of five), then the add button.
+- tapOn:
+    point: 50%,93%
+- tapOn:
+    point: 50%,26%
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA Pill'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'QA Pill.*'
+    timeout: 15000
+# Journal tab (second of five): tick the 8:00 AM dose.
+- tapOn:
+    point: 30%,93%
+- extendedWaitUntil:
+    visible: '0/1 taken'
+    timeout: 10000
+- tapOn:
+    point: 21%,59%
+- extendedWaitUntil:
+    visible: '1/1 taken'
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: '1/1 taken'
+    timeout: 30000
+- assertVisible: 'QA Pill.*'
