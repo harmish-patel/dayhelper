@@ -56,6 +56,19 @@ A build is a pair, both read by `app.config.js`:
 An unknown value of either fails with an error listing the valid ones. Every pair installs side by
 side, so both dev clients can sit on one emulator.
 
+### Release bundle of the local app (version code policy)
+
+`eas build --local --platform android --profile local-production` builds a signed Android App
+Bundle (`"buildType": "app-bundle"`), the format Google Play takes. The other profiles stay APKs.
+It is signed with the EAS-managed upload key of `com.harmishpatel.alslilite`
+(`eas credentials`); Google Play App Signing holds the app-signing key.
+
+**Version code policy:** `appVersionSource` is `remote` and `local-production` has
+`autoIncrement: true`. EAS holds one counter per app; every production build, local or cloud, gets
+the previous code plus one, so a cloud build can never reuse a code a local build took. The code is
+never edited by hand. The counter call needs no build quota and runs on the build machine, not in
+the app (the app asks for no network permission).
+
 **How a flavor picks its code.** Code that differs between the apps comes in pairs,
 `name.connected.ts(x)` and `name.local.ts(x)`, with no plain `name.ts(x)` next to them (today:
 `App`). `import App from './App'` resolves to the flavor's file in all three tools: Metro
