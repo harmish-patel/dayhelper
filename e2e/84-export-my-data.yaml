@@ -1,11 +1,11 @@
 # Story #84 (local app): after the dev seed, Profile > Your data > Export my data opens Android's share
 # sheet with als-ally-<date>.json (#134; was alsli-lite-<date>.alsli.json). Smoke part only; the file's content is read by hand.
-# Run with APP_ID: com.harmishpatel.alslilite.dev
+# Run with APP_ID: com.harmishpatel.alsally.dev
 appId: ${APP_ID}
 ---
 - runFlow: subflows/start-local.yaml
 - extendedWaitUntil:
-    visible: '(?i).*welcome to alsli.*'
+    visible: '(?i).*welcome to als ally.*'
     timeout: 20000
 - openLink: 'alslilite://dev/seed'
 - extendedWaitUntil:
