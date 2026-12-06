@@ -2,7 +2,7 @@
 // interface. The only file importing the module; Jest maps it to testing/fakeBackupNative.ts
 // (jest.local.config.js). `native` is null off iOS (Android keeps what it backs up through the
 // include rules of #86, plugins/withAndroidBackup.js).
-import { requireNativeModule } from 'expo';
+import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 export interface BackupNative {
@@ -16,9 +16,11 @@ export interface BackupNative {
   directories(): { documents: string; applicationSupport: string };
 }
 
+// Optional: a dev client built before the module existed has no BackupExclusion, and then the flag
+// is skipped (null) instead of the whole database layer failing to load.
 const native: BackupNative | null =
   Platform.OS === 'ios'
-    ? requireNativeModule<BackupNative>('BackupExclusion')
+    ? requireOptionalNativeModule<BackupNative>('BackupExclusion')
     : null;
 
 // A function, so the fake can switch the platform in a test.

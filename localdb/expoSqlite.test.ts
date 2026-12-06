@@ -37,6 +37,11 @@ jest.mock('expo-file-system', () => {
       if (mockFailMove === this.uri) throw new Error('move failed');
       mockFiles.delete(this.uri);
       mockFiles.add(to.uri);
+      // The iOS flag lives on the file and goes along with a real move.
+      const fake = require('./testing/fakeBackupNative');
+      const tree = (uri: string) =>
+        uri.replace('file:///data/SQLite', `${fake.DOCUMENTS}/SQLite`);
+      fake.renamePath(tree(this.uri), tree(to.uri));
     }
     async copy(to: FakeFile) {
       await later();
@@ -156,9 +161,10 @@ test('criterion 3: a failure on the main file puts the already moved journal bac
 test('criterion 1: a rename onto the live name leaves it unflagged, though the file brought its flag along', async () => {
   const live = `${DOCUMENTS}/SQLite/alsli-lite.db`;
   put('alsli-lite.pre-import.db');
-  putPath(live);
-  // The flag the renamed pre-import file carries (the fake does not move flags by itself).
-  backupNative()?.setExcludedFromBackup(live, true);
+  const preImport = `${DOCUMENTS}/SQLite/alsli-lite.pre-import.db`;
+  putPath(preImport);
+  // The pre-import copy is flagged; the real move carries the flag onto the live name.
+  backupNative()?.setExcludedFromBackup(preImport, true);
 
   await renameDatabase('alsli-lite.pre-import.db', 'alsli-lite.db');
 
@@ -168,7 +174,7 @@ test('criterion 1: a rename onto the live name leaves it unflagged, though the f
 test('criterion 2: start over flags the set-aside database as soon as it is moved', async () => {
   const aside = `${DOCUMENTS}/SQLite/alsli-lite.failed-v1-1.db`;
   put('alsli-lite.db');
-  putPath(aside);
+  putPath(`${DOCUMENTS}/SQLite/alsli-lite.db`);
 
   await moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db');
 

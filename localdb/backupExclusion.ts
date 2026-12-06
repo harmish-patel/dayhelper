@@ -106,7 +106,9 @@ export async function applyBackupPolicy(path: string): Promise<void> {
   }
 }
 
-// Convenience for the file in `SQLite/` and its journal, WAL and shm companions.
+// Convenience for one file in `SQLite/`. A companion (`-journal`, `-wal`, `-shm`) is flagged by its
+// own call (moveFiles does one per file) or by the next launch's sweep; with journal_mode DELETE a
+// journal exists only during a write.
 export async function applyDatabasePolicy(fileName: string): Promise<void> {
   await applyBackupPolicy(`${SQLITE_DIR}/${fileName}`);
 }
@@ -124,7 +126,12 @@ export async function repairBackupFlags(): Promise<void> {
       reportError(error, `backup flags: ${context}`);
     }
   };
-  const { documents, applicationSupport } = native.directories();
+  let documents = '';
+  let applicationSupport = '';
+  step('folders', () => {
+    ({ documents, applicationSupport } = native.directories());
+  });
+  if (!documents) return;
 
   step('databases', () => {
     for (const name of native.listDirectory(`${documents}/${SQLITE_DIR}`)) {
@@ -157,6 +164,9 @@ export async function repairBackupFlags(): Promise<void> {
   });
 
   step('preferences', () => {
+    // AsyncStorage already excludes its own folder when it first sets up (RNCAsyncStorage.mm, default
+    // RCTAsyncStorageExcludeFromBackup = YES), so first-session preferences are not backed up; this
+    // is the belt for a build that sets the key to NO, and it needs the folder to exist.
     // AsyncStorage keeps its folder in Library/Application Support/<bundle id>/ (or directly in
     // it, depending on the React Native version): found by name, never by a guessed path.
     const flag = (path: string) => setIfDifferent(native, path, 'exclude');
