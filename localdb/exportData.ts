@@ -127,5 +127,5 @@ export function serializeExport(file: ExportFile): string {
 }
 
 export function exportFileName(today: string): string {
-  return `alsli-lite-${today}.alsli.json`;
+  return `als-ally-${today}.json`;
 }

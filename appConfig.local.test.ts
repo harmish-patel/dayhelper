@@ -188,9 +188,7 @@ describe('the app is called ALS Ally (issue #94)', () => {
     expect(local.scheme).toBe('alslilite');
     expect(local.slug).toBe('als-ally'); // its own EAS project (#119)
     expect(EXPORT_FORMAT).toBe('alsli-lite-export');
-    expect(exportFileName('2026-12-05')).toBe(
-      'alsli-lite-2026-12-05.alsli.json',
-    );
+    expect(exportFileName('2026-12-05')).toBe('als-ally-2026-12-05.json');
   });
 });
 

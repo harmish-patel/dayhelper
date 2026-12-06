@@ -21,6 +21,7 @@ const NOT_DATE_SENSITIVE = [
   'features/profile/initials.test.ts',
   'localdb/expoSqlite.test.ts',
   'features/session/LoginScreen.test.tsx',
+  'appName.test.ts',
   'features/session/SessionContext.test.tsx',
   'shared/components/TabHeader.test.tsx',
   'shared/ui/AppHeader.test.tsx',

@@ -1,4 +1,4 @@
-// Draws the "ALS Ally" app's artwork (issue #94): the header's heart mark and the "ALSLI"
+// Draws the "ALS Ally" app's artwork (issue #94): the header's heart mark and the "ALS Ally"
 // wordmark in Libre Baskerville, #2D5A6B on the app's #F4F1EC. Run from alsli-mobile on a Mac:
 //
 //   swift scripts/make-local-icons.swift [--no-wordmark-launcher]
@@ -12,6 +12,7 @@
 //   assets/android-icon-foreground.local.png   adaptive foreground, mark inside the 66 dp safe zone
 //   assets/android-icon-monochrome.local.png   themed icon: the same shape, one colour
 //   assets/splash-icon.local.png               splash, transparent
+//   assets/splash-icon.png                     the connected app's splash: the heart alone, transparent
 //
 // With --no-wordmark-launcher the adaptive foreground and the monochrome icon carry the heart only
 // (bigger); the full icon, the Play icon and the splash keep the wordmark.
@@ -54,7 +55,7 @@ func wordmarkLine() -> CTLine {
     NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
     NSAttributedString.Key(kCTKernAttributeName as String): 6,
   ]
-  return CTLineCreateWithAttributedString(NSAttributedString(string: "ALSLI", attributes: attributes))
+  return CTLineCreateWithAttributedString(NSAttributedString(string: "ALS Ally", attributes: attributes))
 }
 
 // Draws the mark centred on (size/2, size/2). `scale` 1 is the full-icon size: the heart 440
@@ -120,8 +121,8 @@ func render(_ file: String, size: Int, fill: CGColor?, scale: CGFloat, wordmark:
 // the mark is scaled to fit inside it. The heart-only mark is bigger because it has no wordmark.
 let adaptiveScale: CGFloat = wordmarkFree ? 0.7 : 0.68
 
-render("assets/icon.local.png", size: 1024, fill: background, scale: 1, wordmark: true, color: primary)
-render("assets/play-icon.local.png", size: 512, fill: background, scale: 1, wordmark: true, color: primary)
+render("assets/icon.local.png", size: 1024, fill: background, scale: 0.88, wordmark: true, color: primary)
+render("assets/play-icon.local.png", size: 512, fill: background, scale: 0.88, wordmark: true, color: primary)
 render(
   "assets/android-icon-foreground.local.png", size: 1024, fill: nil, scale: adaptiveScale,
   wordmark: !wordmarkFree, color: primary)
@@ -129,3 +130,5 @@ render(
   "assets/android-icon-monochrome.local.png", size: 1024, fill: nil, scale: adaptiveScale,
   wordmark: !wordmarkFree, color: black)
 render("assets/splash-icon.local.png", size: 1024, fill: nil, scale: 0.9, wordmark: true, color: primary)
+// The connected app's splash (issue #134): the heart alone, no wordmark, so no old name is drawn in it.
+render("assets/splash-icon.png", size: 1024, fill: nil, scale: 0.9, wordmark: false, color: primary)

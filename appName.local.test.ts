@@ -4,45 +4,17 @@
 // Scanned: all .ts/.tsx/.js outside node_modules (config plugins included, since they write
 // person-facing text into native resources), except tests, the connected half of a hook pair
 // and the Node-only folders (scripts, e2e). The case matters: the internal identifiers
-// (`alsli-lite-export`, `alsli-lite-<date>.alsli.json`, `alsli-lite.pre-v<n>.db`) are lowercase
+// (`alsli-lite-export`, `als-ally-<date>.json`, `alsli-lite.pre-v<n>.db`) are lowercase
 // and stay as they are (criterion 6).
 import fs from 'fs';
 import path from 'path';
 
 import { BRAND_NAME } from './shared/utils/brand';
+import { exportFileName } from './localdb/exportData';
+import { filesWithOldName, sources } from './scripts/brandScan';
 
 const ROOT = __dirname;
-const SKIP_DIRS = new Set([
-  'node_modules',
-  'android',
-  'ios',
-  'dist',
-  '.expo',
-  '.git',
-  'scripts',
-  'e2e',
-  'gql',
-]);
-const SOURCE = /\.(ts|tsx|js)$/;
 const NOT_SCANNED = /\.(test|connected)\.|\.d\.ts$/;
-
-// A file where the old name stays on purpose, with its reason (issue #134, criterion 3). Only
-// non-visible strings: nothing a person reads.
-const ALLOWED: Record<string, string> = {
-  'shared/utils/reportError.ts':
-    'the greppable log tag "[ALSLI]" in console output, not shown to a person',
-};
-
-function sources(dir: string, out: string[] = []): string[] {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(entry.name)) continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) sources(full, out);
-    else if (SOURCE.test(entry.name) && !NOT_SCANNED.test(entry.name))
-      out.push(full);
-  }
-  return out;
-}
 
 describe('the local app is called ALS Ally (issues #94, #134)', () => {
   it('criterion 1: the local brand name is ALS Ally', () => {
@@ -50,16 +22,16 @@ describe('the local app is called ALS Ally (issues #94, #134)', () => {
   });
 
   it('criterion 3: no source file the local bundle imports says "ALSLI" or "ALSLI-Lite"', () => {
-    const files = sources(ROOT);
+    const files = sources(ROOT, NOT_SCANNED);
     // The scan is real: it reaches the screens, the hooks and the policy text.
     expect(files.length).toBeGreaterThan(50);
-    const hits = files
-      .map((file) => path.relative(ROOT, file))
-      .filter((rel) => !(rel in ALLOWED))
-      .filter((rel) =>
-        /\bALSLI\b/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
-      );
-    expect(hits).toEqual([]);
+    expect(filesWithOldName(ROOT, files)).toEqual([]);
+  });
+
+  it('criterion 3: the export file the person shares carries no old name, in any letter case', () => {
+    // The word scan above is case-sensitive, so it cannot see a lowercase file name.
+    expect(exportFileName('2026-12-05')).toBe('als-ally-2026-12-05.json');
+    expect(exportFileName('2026-12-05')).not.toMatch(/alsli/i);
   });
 
   it('criterion 2: the first-launch screen names the app "ALS Ally"', () => {

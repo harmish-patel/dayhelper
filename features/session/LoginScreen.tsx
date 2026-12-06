@@ -9,11 +9,11 @@ import {
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_NAME } from '../../shared/utils/brand';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 
 import { useSession } from './SessionContext';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
+import { BRAND_NAME } from '../../shared/utils/brand';
 
 // The gateway answered and refused the sign-in, as opposed to no answer at all (offline,
 // timeout), which gets its own message.
@@ -93,6 +93,7 @@ const styles = StyleSheet.create({
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: {
+    flexShrink: 1,
     fontFamily: fonts.serif,
     fontSize: 18,
     color: colors.foreground,

@@ -15,7 +15,8 @@ import { DATABASE_FILE } from './sqlite';
 export const DELETING_FILE = 'alsli-lite.deleting.db';
 export const PENDING_FILE = 'alsli-lite.delete-pending.json';
 // What the export leaves in the cache if the app dies while the share sheet is open.
-export const CACHE_EXPORT = /^alsli-lite-.*\.alsli\.json$/;
+export const CACHE_EXPORT =
+  /^(?:alsli-lite-.*\.alsli\.json|als-ally-.*\.json)$/;
 
 export interface PendingRecord {
   // When the record was made (ms since the epoch). A listed file changed after it is newer data
