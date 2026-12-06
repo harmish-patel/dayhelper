@@ -6,6 +6,7 @@ import {
   assertPlausibleToday,
 } from '@alsli-lite/shared/dist/date/today';
 import { isActiveOn } from '@alsli-lite/shared/dist/medication/dayList';
+import { assertCareRoutineRemovable } from '@alsli-lite/shared/dist/occurrence/careRoutineRemovable';
 import { isSessionLogged } from '@alsli-lite/shared/dist/occurrence/logged';
 import {
   planCareRoutineEnd,
@@ -656,7 +657,8 @@ export async function endCareRoutine(
   }
 }
 
-// Removes a routine and all its sessions (the foreign key cascades). False for an unknown or
+// Removes a routine and all its sessions (the foreign key cascades); refused when a session is
+// logged. False for an unknown or
 // malformed id (R-L34).
 export async function deleteCareRoutine(
   db: LocalDb,
@@ -670,6 +672,15 @@ export async function deleteCareRoutine(
         [id],
       );
       if (!row) return false;
+      // Shared's rule (alsli-lite-docs#109): a routine with any logged session is not removed, at
+      // any clock. A date test alone fails after a clock set-back.
+      const sessions = await tx.all<{ done: number; note: string | null }>(
+        'SELECT done, note FROM care_routine_occurrences WHERE routine_id = ?',
+        [id],
+      );
+      assertCareRoutineRemovable(
+        sessions.map((s) => ({ done: s.done === 1, note: s.note })),
+      );
       await tx.run('DELETE FROM care_routines WHERE id = ?', [id]);
       return true;
     });

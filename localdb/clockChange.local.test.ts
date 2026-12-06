@@ -14,8 +14,10 @@ import {
 import { setNowForTests } from './clock';
 import {
   createCareRoutine,
+  deleteCareRoutine,
   getCareRoutinesForDate,
   setCareRoutineDone,
+  setCareRoutineNote,
 } from './careRoutines';
 import { getJournalDayView } from './dayView';
 import { LocalDataError } from './errors';
@@ -355,6 +357,49 @@ describe('criterion 1: the clock is set back a day', () => {
         'SELECT id FROM medication_doses WHERE taken_at IS NOT NULL',
       ),
     ).toHaveLength(1);
+  });
+
+  it('criterion 2: removing a care routine with a done session is refused after a set-back (shared assertCareRoutineRemovable)', async () => {
+    const db = await seeded();
+    const id = (await db.get<{ id: string }>('SELECT id FROM care_routines'))!
+      .id;
+    clockAt(at(2026, 12, 4));
+    let error: unknown;
+    try {
+      await deleteCareRoutine(db, id);
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(LocalDataError);
+    expect((error as LocalDataError).code).toBe('BAD_USER_INPUT');
+    expect((error as LocalDataError).message).toBe(
+      'A care routine with a logged session cannot be removed.',
+    );
+    expect(await rows(db, 'SELECT id FROM care_routines')).toHaveLength(1);
+    expect(
+      await rows(db, 'SELECT id FROM care_routine_occurrences WHERE done = 1'),
+    ).toHaveLength(1);
+  });
+
+  it('criterion 2: removing a care routine with only a noted, not-done session is refused too, and one with no logged session is removed', async () => {
+    const db = await emptyDb();
+    await createCareRoutine(db, routine());
+    const view = await getJournalDayView(db, TODAY);
+    const sessionId = view.careRoutines[0]!.id;
+    const id = (await db.get<{ id: string }>('SELECT id FROM care_routines'))!
+      .id;
+    await setCareRoutineNote(db, sessionId, 'Too tired');
+    clockAt(at(2026, 12, 4));
+    await expect(deleteCareRoutine(db, id)).rejects.toThrow(
+      'A care routine with a logged session cannot be removed.',
+    );
+    clockAt(NOON);
+    await setCareRoutineNote(db, sessionId, '');
+    clockAt(at(2026, 12, 4));
+    await expect(deleteCareRoutine(db, id)).resolves.toBe(true);
+    expect(await rows(db, 'SELECT id FROM care_routine_occurrences')).toEqual(
+      [],
+    );
   });
 
   it('criterion 2: removing a medication with no ticked dose still works after a set-back', async () => {

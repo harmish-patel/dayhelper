@@ -210,7 +210,9 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       onClose();
     } catch (err) {
       reportError(err, 'stop a care routine');
-      setError(SAVE_ERROR);
+      // The service's refusal ("A care routine with a logged session cannot be removed.") shows as
+      // is; anything else is the generic line.
+      setError(badUserInputMessage(err) ?? SAVE_ERROR);
     } finally {
       confirming.current = false;
     }

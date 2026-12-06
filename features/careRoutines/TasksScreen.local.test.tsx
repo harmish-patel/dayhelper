@@ -13,7 +13,9 @@ import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import {
   createCareRoutine,
   getCareRoutinesForDate,
+  setCareRoutineDone,
 } from '../../localdb/careRoutines';
+import { setNowForTests } from '../../localdb/clock';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
 import { migrate } from '../../localdb/migrate';
@@ -24,6 +26,7 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
+import { SAVE_ERROR } from './CareRoutineSheet';
 import TasksScreen from './TasksScreen';
 import { CARE_ROUTINE_SAVE_ERROR } from './hooks/careRoutineHookTypes';
 import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
@@ -350,6 +353,46 @@ describe('Local Tasks tab (a routine with no history)', () => {
     );
     expect(await db.all('SELECT id FROM care_routines')).toEqual([]);
     expect(await db.all('SELECT id FROM care_routine_occurrences')).toEqual([]);
+  });
+});
+
+describe('Local Tasks tab (a routine with a logged session after a clock set-back)', () => {
+  it('criterion 2: "Remove" after the clock is set back a day shows the shared refusal, not the generic error, and keeps the routine and its session', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const db = await openDb();
+    await createCareRoutine(db, {
+      title: 'Set back',
+      category: 'SPEECH',
+      scheduleFrom: TODAY,
+      timeOfDay: '10:00',
+      durationMinutes: 15,
+      instructions: null,
+      repeat: { frequency: 'DAILY', interval: 1 },
+    });
+    const [today] = await getCareRoutinesForDate(db, TODAY);
+    await setCareRoutineDone(db, today!.id, true);
+    // The phone's clock goes back a day: the routine now "starts tomorrow", so the sheet offers
+    // Remove even though a session is done.
+    jest.setSystemTime(localDate(day(-1)));
+    setNowForTests(() => localDate(day(-1)));
+    await renderScreen();
+    await openEdit('Set back');
+    const alert = Alert.alert as unknown as jest.SpyInstance;
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
+    pressDialog(alert, 'Remove');
+
+    expect(
+      await screen.findByText(
+        'A care routine with a logged session cannot be removed.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText(SAVE_ERROR),
+    ).not.toBeOnTheScreen();
+    expect(await db.all('SELECT id FROM care_routines')).toHaveLength(1);
+    expect(
+      await db.all('SELECT id FROM care_routine_occurrences WHERE done = 1'),
+    ).toHaveLength(1);
   });
 });
 
