@@ -1,0 +1,12 @@
+# Story #134: the header brand reads "ALS Ally Cloud" in the connected app (the local app says
+# "ALS Ally"). Connected app: sign in as demo and see the new name on the Journal, never "ALSLI".
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+- assertVisible: 'ALS Ally Cloud'
+- assertNotVisible: '.*ALSLI.*'
