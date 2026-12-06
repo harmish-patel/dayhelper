@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -236,6 +237,7 @@ export default function JournalScreen() {
         testID="journal-scroll"
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        {...keyboardScrollProps}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

@@ -136,6 +136,7 @@ export default function BottomSheet({
               style={styles.body}
               contentContainerStyle={styles.bodyContent}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
             >
               {children}
             </ScrollView>
