@@ -10,7 +10,18 @@ import {
 } from 'react';
 
 import { reportError } from '../shared/utils/reportError';
-import { importFiles, photoFiles } from './expoFiles';
+import {
+  deleteCache,
+  importFiles,
+  pendingRecord,
+  photoFiles,
+} from './expoFiles';
+import {
+  deleteAllData,
+  finishInterruptedDelete,
+  type DeleteDeps,
+  type DeleteOutcome,
+} from './deleteData';
 import * as databases from './expoSqlite';
 import { moveDatabaseAside, openDatabase } from './expoSqlite';
 import {
@@ -46,7 +57,25 @@ type Value = {
   // becomes the live one and a new store is made, so no open screen keeps the old data. A failure
   // leaves the old file open again and is rethrown.
   replaceDatabase(prepared: PreparedImportFile): Promise<void>;
+  // Delete all my data (deleteData.ts): on the store's queue, then the store is retired and a new
+  // empty database opens, so no open screen keeps an old record. 'incomplete' leaves the failed
+  // state ("Try again" finishes the delete); 'failed' means nothing changed and the old file is
+  // open again.
+  deleteAllData(): Promise<DeleteOutcome>;
 };
+
+// What the delete runs over on the phone.
+function deleteDeps(closeLive: () => Promise<void>): DeleteDeps {
+  return {
+    databases,
+    photos: photoFiles,
+    cache: deleteCache,
+    pendingRecord,
+    now: () => Date.now(),
+    closeLive,
+    onCleanupError: (error, step) => reportError(error, `delete: ${step}`),
+  };
+}
 
 const LocalDbContext = createContext<Value | null>(null);
 
@@ -62,6 +91,9 @@ async function openAndMigrate(current: LocalDb | null): Promise<State> {
   let db = current;
   try {
     if (!db) {
+      // A delete the app was killed in finishes first: `repairInterruptedSwap` would otherwise put
+      // the old data back from a leftover pre-import copy.
+      await finishInterruptedDelete(deleteDeps(async () => {}));
       // A swap the app was killed in: the old data comes back before anything is opened.
       await repairInterruptedSwap(databases);
       db = await openDatabase(DATABASE_FILE);
@@ -226,9 +258,58 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
     [load, state.store],
   );
 
+  const deleteAll = useCallback(async (): Promise<DeleteOutcome> => {
+    const store = state.store;
+    const current = dbRef.current;
+    if (!store || !current) throw new Error('The data is not ready');
+    // Set inside the queued call, so it is held in an object the compiler does not narrow.
+    const result: { outcome: DeleteOutcome } = { outcome: 'failed' };
+    try {
+      // On the store's queue, like the import's swap: it waits for any write in flight.
+      await store.read(async () => {
+        result.outcome = await deleteAllData(deleteDeps(() => current.close()));
+        // Calls queued behind the delete must not run on the closed connection.
+        if (result.outcome !== 'failed') store.retire();
+      });
+    } catch (error) {
+      reportError(error, 'delete all my data');
+      result.outcome = 'failed';
+      try {
+        await current.close();
+      } catch {
+        // Already closed.
+      }
+    }
+    const { outcome } = result;
+    // The connection is closed in every case.
+    dbRef.current = null;
+    if (outcome === 'incomplete') {
+      // Nothing opens until "Try again" has finished the delete (see finishInterruptedDelete).
+      setState({
+        status: {
+          status: 'failed',
+          message: 'Your data could not be fully deleted. Try again.',
+        },
+        store: null,
+        db: null,
+      });
+      return outcome;
+    }
+    // 'deleted': a new empty file opens. 'failed': the old file opens again.
+    await load();
+    return outcome;
+  }, [load, state.store]);
+
   const value = useMemo<Value>(
-    () => ({ ...state, retry, startOver, fileVersion, replaceDatabase }),
-    [state, retry, startOver, fileVersion, replaceDatabase],
+    () => ({
+      ...state,
+      retry,
+      startOver,
+      fileVersion,
+      replaceDatabase,
+      deleteAllData: deleteAll,
+    }),
+    [state, retry, startOver, fileVersion, replaceDatabase, deleteAll],
   );
   return (
     <LocalDbContext.Provider value={value}>{children}</LocalDbContext.Provider>

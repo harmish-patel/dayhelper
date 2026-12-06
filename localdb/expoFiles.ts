@@ -2,6 +2,12 @@
 // importing expo-file-system for photos. Jest maps this module to testing/nodeFiles.ts.
 import { Directory, File, Paths } from 'expo-file-system';
 
+import {
+  PENDING_FILE,
+  parsePendingRecord,
+  type CacheFiles,
+  type PendingRecordStore,
+} from './deleteData';
 import type { ExportFiles } from './exportData';
 import type { ImportFiles } from './importData';
 import { createPhotoFiles, type FileAdapter } from './photoFiles';
@@ -38,6 +44,21 @@ const adapter: FileAdapter = {
   removeUri: async (uri) => {
     const file = new File(uri);
     if (file.exists) file.delete();
+  },
+  removeDir: async (dir) => {
+    const folder = new Directory(Paths.document, ...dir.split('/'));
+    if (folder.exists) folder.delete();
+  },
+  listDirs: async (parent) => {
+    const folder = new Directory(
+      Paths.document,
+      ...parent.split('/').filter(Boolean),
+    );
+    if (!folder.exists) return [];
+    return folder
+      .list()
+      .filter((entry): entry is Directory => entry instanceof Directory)
+      .map((dir) => dir.name);
   },
 };
 
@@ -93,5 +114,54 @@ export const importFiles: ImportFiles = {
   removePhoto: async (fileName) => {
     const file = new File(Paths.document, 'profile', fileName);
     if (file.exists) file.delete();
+  },
+};
+
+// What Delete all my data needs besides the database files: the export's leftovers in the cache,
+// and the pending-cleanup record in the documents folder (written to a temporary name and renamed,
+// so it is whole or absent).
+export const deleteCache: CacheFiles = {
+  list: async () => {
+    const folder = new Directory(Paths.cache);
+    if (!folder.exists) return [];
+    return folder
+      .list()
+      .filter((entry): entry is File => entry instanceof File)
+      .map((file) => file.name);
+  },
+  remove: async (name) => {
+    const file = new File(Paths.cache, name);
+    if (file.exists) file.delete();
+  },
+  modifiedMs: async (name) =>
+    new File(Paths.cache, name).modificationTime ?? null,
+};
+
+const TEMP_PENDING_FILE = `${PENDING_FILE}.tmp`;
+
+export const pendingRecord: PendingRecordStore = {
+  read: async () => {
+    const file = new File(Paths.document, PENDING_FILE);
+    if (!file.exists) return null;
+    const record = parsePendingRecord(await file.text());
+    if (!record) throw new Error('The cleanup record cannot be read');
+    return record;
+  },
+  write: async (record) => {
+    const temp = new File(Paths.document, TEMP_PENDING_FILE);
+    if (temp.exists) temp.delete();
+    temp.create();
+    temp.write(JSON.stringify(record));
+    const live = new File(Paths.document, PENDING_FILE);
+    if (live.exists) live.delete();
+    temp.move(live);
+  },
+  remove: async () => {
+    const live = new File(Paths.document, PENDING_FILE);
+    if (live.exists) live.delete();
+  },
+  discardTemp: async () => {
+    const temp = new File(Paths.document, TEMP_PENDING_FILE);
+    if (temp.exists) temp.delete();
   },
 };

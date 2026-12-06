@@ -114,6 +114,10 @@ export async function databaseExists(fileName: string): Promise<boolean> {
   return new File(directoryUri(), fileName).exists;
 }
 
+export async function modifiedMs(fileName: string): Promise<number | null> {
+  return new File(directoryUri(), fileName).modificationTime ?? null;
+}
+
 export async function listDatabases(): Promise<string[]> {
   const folder = new Directory(directoryUri());
   if (!folder.exists) return [];
