@@ -56,10 +56,14 @@ export default function YourDataSheet({
   const { deleteAll, deleting } = useDeleteAllMyData();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
+  // The policy link is at the foot, so its failure shows there, not under Export at the top.
+  const [policyMessage, setPolicyMessage] = useState<string | null>(null);
+  const [openingPolicy, setOpeningPolicy] = useState(false);
 
   // An old failure message must not greet the person when the sheet is opened again.
   function close() {
     setMessage(null);
+    setPolicyMessage(null);
     onClose();
   }
 
@@ -73,11 +77,15 @@ export default function YourDataSheet({
 
   // The phone's browser opens the address; the app itself makes no network call.
   async function onOpenPolicy() {
-    setMessage(null);
+    if (openingPolicy) return;
+    setOpeningPolicy(true);
+    setPolicyMessage(null);
     try {
       await Linking.openURL(PRIVACY_POLICY_URL);
     } catch {
-      setMessage(POLICY_FAILED);
+      setPolicyMessage(POLICY_FAILED);
+    } finally {
+      setOpeningPolicy(false);
     }
   }
 
@@ -271,6 +279,9 @@ export default function YourDataSheet({
           <Ionicons name="open-outline" size={16} color={colors.primary} />
           <Text style={styles.linkText}>Privacy policy</Text>
         </Touchable>
+        {policyMessage !== null && (
+          <Text style={styles.error}>{policyMessage}</Text>
+        )}
         <Text style={styles.footLine}>{NOT_MEDICAL_ADVICE}</Text>
       </BottomSheet>
       <ImportConfirmSheet
