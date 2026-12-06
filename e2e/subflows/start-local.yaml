@@ -17,6 +17,14 @@ appId: ${APP_ID}
 # alslilite is the local app's own scheme, so Android never asks which app opens the link;
 # 10.0.2.2 is the host machine as seen from the emulator and 8082 is the local Metro.
 - openLink: 'alslilite://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8082'
+# When the release build (com.harmishpatel.alsally) is also installed, Android asks which app
+# opens the link: pick the dev client, once.
+- runFlow:
+    when:
+      visible: 'Open with'
+    commands:
+      - tapOn: 'ALS Ally \(Dev\)'
+      - tapOn: 'Just once'
 - extendedWaitUntil:
     visible: 'Continue'
     timeout: 60000

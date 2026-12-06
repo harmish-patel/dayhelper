@@ -20,7 +20,7 @@ const adapter: FileAdapter = {
     const name = parts.pop() as string;
     const dir = new Directory(Paths.document, ...parts);
     dir.create({ intermediates: true, idempotent: true });
-    new File(sourceUri).copy(new File(dir, name));
+    await new File(sourceUri).copy(new File(dir, name));
   },
   remove: async (path) => {
     const file = new File(Paths.document, ...path.split('/'));
@@ -40,7 +40,9 @@ const adapter: FileAdapter = {
     const name = parts.pop() as string;
     const dir = new Directory(Paths.document, ...parts);
     dir.create({ intermediates: true, idempotent: true });
-    new File(Paths.document, ...from.split('/')).move(new File(dir, name));
+    await new File(Paths.document, ...from.split('/')).move(
+      new File(dir, name),
+    );
   },
   removeUri: async (uri) => {
     const file = new File(uri);
@@ -164,7 +166,7 @@ export const pendingRecord: PendingRecordStore = {
     temp.write(JSON.stringify(record));
     const live = new File(Paths.document, PENDING_FILE);
     if (live.exists) live.delete();
-    temp.move(live);
+    await temp.move(live);
   },
   remove: async () => {
     const live = new File(Paths.document, PENDING_FILE);
