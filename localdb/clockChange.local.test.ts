@@ -317,7 +317,7 @@ describe('criterion 1: the clock is set back a day', () => {
       await getJournalDayView(db, TODAY);
     }
     const after = await snapshot();
-    const keep = (r: { id: unknown }) =>
+    const keep = (r: Record<string, unknown>) =>
       before.doses.some((b) => b.id === r.id);
     expect(after.doses.filter(keep)).toEqual(before.doses);
     expect(
