@@ -11,6 +11,7 @@ import {
 } from './deleteData';
 import type { ExportFiles } from './exportData';
 import type { ImportFiles } from './importData';
+import { applyBackupPolicy } from './backupExclusion';
 import { createPhotoFiles, type FileAdapter } from './photoFiles';
 
 // Under the documents directory (`files/` on Android), which backup covers; the cache does not.
@@ -43,6 +44,8 @@ const adapter: FileAdapter = {
     await new File(Paths.document, ...from.split('/')).move(
       new File(dir, name),
     );
+    // Start over moves photos into `profile-failed-*`, which is out of the iPhone's backup.
+    await applyBackupPolicy(to);
   },
   removeUri: async (uri) => {
     const file = new File(uri);
@@ -164,9 +167,11 @@ export const pendingRecord: PendingRecordStore = {
     if (temp.exists) temp.delete();
     temp.create();
     temp.write(JSON.stringify(record));
+    await applyBackupPolicy(TEMP_PENDING_FILE);
     const live = new File(Paths.document, PENDING_FILE);
     if (live.exists) live.delete();
     await temp.move(live);
+    await applyBackupPolicy(PENDING_FILE);
   },
   remove: async () => {
     const live = new File(Paths.document, PENDING_FILE);

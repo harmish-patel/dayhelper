@@ -20,6 +20,7 @@ import { MIGRATIONS } from './migrations';
 import { dumpDatabase } from './dump';
 import { openDatabase } from './expoSqlite';
 import { photoFiles } from './expoFiles';
+import { backupNative } from './backupNative';
 import { DATABASE_FILE } from './sqlite';
 import {
   LocalDbHarness,
@@ -28,6 +29,12 @@ import {
 } from './testing/localDbTestUtils';
 import { hasFile, profileFileNames, putProfileFile } from './testing/nodeFiles';
 import {
+  DOCUMENTS,
+  allFlagged,
+  putPath,
+  resetFakeBackup,
+} from './testing/fakeBackupNative';
+import {
   adoptTestDatabase,
   listDatabases,
   testDatabase,
@@ -35,7 +42,10 @@ import {
 
 const FIXTURES = join(__dirname, 'migrations', 'fixtures');
 
-beforeEach(resetLocalDataForTests);
+beforeEach(() => {
+  resetLocalDataForTests();
+  resetFakeBackup();
+});
 afterAll(restoreLocalClock);
 
 function Probe() {
@@ -146,6 +156,40 @@ describe('a restored backup', () => {
     });
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
     expect(hasFile('profile/photo-aaaa.jpg')).toBe(true);
+  });
+
+  it('criterion 3: an iOS restore of Documents/ (the database and profile/) opens to ready, keeps the photo, and the launch sweep leaves both unflagged', async () => {
+    await restoreFileAt(MIGRATIONS.length);
+    putProfileFile('photo-aaaa.jpg');
+    // The restored layout on the phone: only what the backup held.
+    putPath(`${DOCUMENTS}/SQLite/${DATABASE_FILE}`);
+    putPath(`${DOCUMENTS}/profile/photo-aaaa.jpg`);
+    backupNative()?.setExcludedFromBackup(
+      `${DOCUMENTS}/SQLite/${DATABASE_FILE}`,
+      true,
+    );
+
+    expect(await launch()).toBe('ready');
+
+    expect(allFlagged()).toEqual([]);
+    expect(hasFile('profile/photo-aaaa.jpg')).toBe(true);
+  });
+
+  it('criterion 4: an iOS restore of a copy newer than the app shows newer data and writes nothing to the database', async () => {
+    const db = await openDatabase(DATABASE_FILE);
+    await migrate(db);
+    await db.exec(readFileSync(join(FIXTURES, 'v1.sql'), 'utf8'));
+    const newer = MIGRATIONS.length + 5;
+    await db.exec(`PRAGMA user_version = ${newer}`);
+    putPath(`${DOCUMENTS}/SQLite/${DATABASE_FILE}`);
+    const before = await dumpDatabase(db);
+    const namesBefore = await listDatabases();
+
+    expect(await launch()).toBe(`newer ${newer} ${MIGRATIONS.length}`);
+
+    expect(await readUserVersion(db)).toBe(newer);
+    expect(await dumpDatabase(db)).toEqual(before);
+    expect(await listDatabases()).toEqual(namesBefore);
   });
 
   it('a restore holding only the database file (no snapshots) opens to ready', async () => {

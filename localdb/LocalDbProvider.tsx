@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { reportError } from '../shared/utils/reportError';
+import { failedDatabaseName, repairBackupFlags } from './backupExclusion';
 import {
   deleteCache,
   importFiles,
@@ -96,6 +97,8 @@ async function openAndMigrate(current: LocalDb | null): Promise<State> {
       await finishInterruptedDelete(deleteDeps(async () => {}));
       // A swap the app was killed in: the old data comes back before anything is opened.
       await repairInterruptedSwap(databases);
+      // After both repairs, which rename files: every backup flag is put where it belongs (iOS).
+      await repairBackupFlags();
       db = await openDatabase(DATABASE_FILE);
     }
     const result = await migrate(db);
@@ -179,9 +182,10 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
       }
       // A name no earlier copy has, so a second start-over never replaces the first.
       const stamp = `v${version}-${Date.now()}`;
-      await moveDatabaseAside(DATABASE_FILE, `alsli-lite.failed-${stamp}.db`);
+      await moveDatabaseAside(DATABASE_FILE, failedDatabaseName(stamp));
       // The photos go with the set-aside database that names them; the new empty one has none,
-      // and the orphan sweep would delete them otherwise. Best effort: the database is aside.
+      // and the orphan sweep would delete them otherwise. Best effort: the database is aside. The
+      // photo move flags the new folder (expoFiles move), so nothing more is needed here.
       try {
         await photoFiles.setAside(`profile-failed-${stamp}`);
       } catch (error) {

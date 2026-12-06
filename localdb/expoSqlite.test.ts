@@ -9,6 +9,9 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: jest.fn(),
 }));
 
+// The iOS backup flag: the in-memory fake (a flag per path).
+jest.mock('./backupNative', () => require('./testing/fakeBackupNative'));
+
 jest.mock('expo-file-system', () => {
   const later = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
   class FakeFile {
@@ -34,6 +37,11 @@ jest.mock('expo-file-system', () => {
       if (mockFailMove === this.uri) throw new Error('move failed');
       mockFiles.delete(this.uri);
       mockFiles.add(to.uri);
+      // The iOS flag lives on the file and goes along with a real move.
+      const fake = require('./testing/fakeBackupNative');
+      const tree = (uri: string) =>
+        uri.replace('file:///data/SQLite', `${fake.DOCUMENTS}/SQLite`);
+      fake.renamePath(tree(this.uri), tree(to.uri));
     }
     async copy(to: FakeFile) {
       await later();
@@ -51,6 +59,13 @@ jest.mock('expo-file-system', () => {
   return { File: FakeFile, Directory: FakeDirectory };
 });
 
+import { backupNative } from './backupNative';
+import {
+  DOCUMENTS,
+  isFlagged,
+  putPath,
+  resetFakeBackup,
+} from './testing/fakeBackupNative';
 import {
   databaseExists,
   deleteDatabase,
@@ -67,6 +82,7 @@ const names = () =>
 beforeEach(() => {
   mockFiles.clear();
   mockFailMove = null;
+  resetFakeBackup();
 });
 
 test('criterion 2: the import swap (live aside, then the new file in) finishes each move before the next starts', async () => {
@@ -140,4 +156,27 @@ test('criterion 3: a failure on the main file puts the already moved journal bac
   ).rejects.toThrow('move failed');
 
   expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+});
+
+test('criterion 1: a rename onto the live name leaves it unflagged, though the file brought its flag along', async () => {
+  const live = `${DOCUMENTS}/SQLite/alsli-lite.db`;
+  put('alsli-lite.pre-import.db');
+  const preImport = `${DOCUMENTS}/SQLite/alsli-lite.pre-import.db`;
+  putPath(preImport);
+  // The pre-import copy is flagged; the real move carries the flag onto the live name.
+  backupNative()?.setExcludedFromBackup(preImport, true);
+
+  await renameDatabase('alsli-lite.pre-import.db', 'alsli-lite.db');
+
+  expect(isFlagged(live)).toBe(false);
+});
+
+test('criterion 2: start over flags the set-aside database as soon as it is moved', async () => {
+  const aside = `${DOCUMENTS}/SQLite/alsli-lite.failed-v1-1.db`;
+  put('alsli-lite.db');
+  putPath(`${DOCUMENTS}/SQLite/alsli-lite.db`);
+
+  await moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db');
+
+  expect(isFlagged(aside)).toBe(true);
 });
