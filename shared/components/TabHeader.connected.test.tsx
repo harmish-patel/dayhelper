@@ -11,6 +11,11 @@ jest.mock('../../features/session/SessionContext', () => ({
   useSession: () => ({ logout: mockLogout }),
 }));
 
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
+
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
@@ -40,6 +45,7 @@ async function renderHeader() {
 describe('TabHeader', () => {
   beforeEach(() => {
     mockLogout.mockReset();
+    mockNavigate.mockReset();
     jest
       .spyOn(Alert, 'alert')
       .mockClear()
@@ -77,10 +83,21 @@ describe('TabHeader', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing when the badge is tapped', async () => {
+  it('criterion 1: tapping the avatar opens the Profile tab and does not sign out', async () => {
     await renderHeader();
-    await fireEvent.press(await screen.findByText('MC'));
+    await screen.findByText('MC');
+    await fireEvent.press(screen.getByLabelText('Open profile, Margaret Chen'));
+    expect(mockNavigate).toHaveBeenCalledWith('Profile');
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('criterion 3: the Sign out button stays beside the avatar button', async () => {
+    await renderHeader();
+    await screen.findByText('MC');
+    expect(screen.getByLabelText('Sign out')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: /Open profile/ }),
+    ).toBeOnTheScreen();
   });
 });
