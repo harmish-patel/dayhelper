@@ -1,0 +1,21 @@
+# Story #121: the round photo/initials at the top right opens the Profile tab. Connected app:
+# sign in as demo, then tap the avatar on the Journal and land on Profile (the Sign out button
+# stays beside it).
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: ${APP_ID}
+- assertVisible: 'Sign out'
+# The dev client's floating tools button can sit on the avatar: drag it out of the way.
+- swipe:
+    start: 93%,10%
+    end: 50%,70%
+- tapOn: 'Open profile.*'
+- extendedWaitUntil:
+    visible: 'Edit profile'
+    timeout: 15000
+- assertVisible: 'Sign out'
