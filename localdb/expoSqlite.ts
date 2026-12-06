@@ -3,6 +3,7 @@
 import * as SQLite from 'expo-sqlite';
 import { Directory, File } from 'expo-file-system';
 
+import { applyDatabasePolicy } from './backupExclusion';
 import type { LocalDb, SqlParam } from './sqlite';
 
 function wrap(native: SQLite.SQLiteDatabase): LocalDb {
@@ -49,6 +50,8 @@ function wrap(native: SQLite.SQLiteDatabase): LocalDb {
       await native.execAsync(
         `VACUUM INTO '${directoryPath(fileName).replace(/'/g, "''")}'`,
       );
+      // Out of the iPhone's backup before the migrations run (a no-op off iOS).
+      await applyDatabasePolicy(fileName);
     },
     close: () => native.closeAsync(),
   };
@@ -67,7 +70,11 @@ function directoryPath(fileName: string): string {
 }
 
 export async function openDatabase(fileName: string): Promise<LocalDb> {
-  return wrap(await SQLite.openDatabaseAsync(fileName));
+  const native = await SQLite.openDatabaseAsync(fileName);
+  // The file exists once it is open: a temporary import database is out of the iPhone's backup
+  // from the start (a no-op off iOS).
+  await applyDatabasePolicy(fileName);
+  return wrap(native);
 }
 
 const SUFFIXES = ['', '-journal', '-wal', '-shm'];
@@ -84,6 +91,8 @@ async function moveFiles(from: string, to: string): Promise<void> {
       if (!source.exists) continue;
       await source.move(new File(directoryUri(), to + suffix));
       moved.push(suffix);
+      // A flag travels with a rename: the new name gets the flag its own name calls for.
+      await applyDatabasePolicy(to + suffix);
     }
   } catch (error) {
     for (const suffix of moved.reverse()) {
@@ -91,6 +100,7 @@ async function moveFiles(from: string, to: string): Promise<void> {
         await new File(directoryUri(), to + suffix).move(
           new File(directoryUri(), from + suffix),
         );
+        await applyDatabasePolicy(from + suffix);
       } catch {
         // Nothing more can be done here; the original error is the one to report.
       }

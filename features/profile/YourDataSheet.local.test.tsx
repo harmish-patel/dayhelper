@@ -5,7 +5,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { photoFiles } from '../../localdb/expoFiles';
 import { openDatabase } from '../../localdb/expoSqlite';
@@ -53,6 +53,11 @@ beforeEach(() => {
 });
 afterAll(restoreLocalClock);
 
+const ORIGINAL_OS = Platform.OS;
+afterEach(() => {
+  Platform.OS = ORIGINAL_OS;
+});
+
 describe('Your data (issue #84)', () => {
   it('criterion 1: the Profile tab has a "Your data" entry that opens a screen with "Export my data"', async () => {
     await renderProfile();
@@ -77,6 +82,7 @@ describe('Your data (issue #84)', () => {
   });
 
   it('the sheet says in one line that Android may back up the data (issue #86)', async () => {
+    Platform.OS = 'android';
     await renderProfile();
     await openSheet();
 
@@ -85,6 +91,20 @@ describe('Your data (issue #84)', () => {
         "Android may back up your data (the records and your photo) with your phone's own backup.",
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 5: on iOS the backup line says iOS may back up the data with the iPhone, not Android, and names no iCloud feature', async () => {
+    Platform.OS = 'ios';
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(
+        "iOS may back up your data (the records and your photo) with your iPhone's own backup.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Android/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/iCloud|sync/i)).not.toBeOnTheScreen();
   });
 
   it('criterion 3: tapping "Export my data" opens the share sheet with alsli-lite-<today>.alsli.json holding the export, and the cache copy is gone after', async () => {

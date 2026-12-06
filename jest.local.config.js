@@ -12,5 +12,7 @@ module.exports = {
     '(^|/)expoSqlite$': '<rootDir>/localdb/testing/nodeSqlite',
     // Same for the photo files: an in-memory folder.
     '(^|/)expoFiles$': '<rootDir>/localdb/testing/nodeFiles',
+    // And the iOS backup flag: an in-memory folder tree with a flag per path.
+    '(^|/)backupNative$': '<rootDir>/localdb/testing/fakeBackupNative',
   },
 };

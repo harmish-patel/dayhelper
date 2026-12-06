@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -38,9 +39,13 @@ const FIRST_CONFIRM_BODY =
   'Everything recorded in ALS Ally on this phone will be removed: your profile and photo, medications and doses, appointments, tasks, journal and ALSFRS-R history.';
 const LAST_CONFIRM_BODY =
   'This removes everything on this phone from ALS Ally. This cannot be undone.';
-// Android's own backup (the app's backup rules name the records and the photo). Static text.
-const BACKUP_NOTE =
-  "Android may back up your data (the records and your photo) with your phone's own backup.";
+// The phone's own backup: Android's (the app's backup rules name the records and the photo) or
+// iOS's (the database and photo are in it; snapshots and preferences are flagged out). Static text.
+// A function, read when the sheet draws, so the platform is not fixed at import.
+const backupNote = () =>
+  Platform.OS === 'ios'
+    ? "iOS may back up your data (the records and your photo) with your iPhone's own backup."
+    : "Android may back up your data (the records and your photo) with your phone's own backup.";
 type Ready = Extract<ChooseResult, { status: 'ready' }>;
 
 export default function YourDataSheet({
@@ -268,7 +273,7 @@ export default function YourDataSheet({
           disabled={deleting}
           onPress={confirmDelete}
         />
-        <Text style={styles.note}>{BACKUP_NOTE}</Text>
+        <Text style={styles.note}>{backupNote()}</Text>
         <View style={styles.divider} />
         <Touchable
           style={styles.link}
