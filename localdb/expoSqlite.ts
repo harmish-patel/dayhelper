@@ -70,24 +70,46 @@ export async function openDatabase(fileName: string): Promise<LocalDb> {
   return wrap(await SQLite.openDatabaseAsync(fileName));
 }
 
+const SUFFIXES = ['', '-journal', '-wal', '-shm'];
+
+// Moves the journal/WAL/shm files first and the main file last, so "the main file is at the new
+// name" means every file moved. A move that rejects puts the files already moved back (best
+// effort), so a failure leaves the files where they were: callers may judge by the main file.
+// File.move is asynchronous (expo-file-system 57): each move ends before the next starts.
+async function moveFiles(from: string, to: string): Promise<void> {
+  const moved: string[] = [];
+  try {
+    for (const suffix of [...SUFFIXES].reverse()) {
+      const source = new File(directoryUri(), from + suffix);
+      if (!source.exists) continue;
+      await source.move(new File(directoryUri(), to + suffix));
+      moved.push(suffix);
+    }
+  } catch (error) {
+    for (const suffix of moved.reverse()) {
+      try {
+        await new File(directoryUri(), to + suffix).move(
+          new File(directoryUri(), from + suffix),
+        );
+      } catch {
+        // Nothing more can be done here; the original error is the one to report.
+      }
+    }
+    throw error;
+  }
+}
+
 // Moves the file and any journal/WAL/shm beside it to `asideName`. Never deletes: a name that is
 // taken is an error, not an overwrite.
 export async function moveDatabaseAside(
   fileName: string,
   asideName: string,
 ): Promise<void> {
-  const suffixes = ['', '-journal', '-wal', '-shm'];
-  if (suffixes.some((s) => new File(directoryUri(), asideName + s).exists)) {
+  if (SUFFIXES.some((s) => new File(directoryUri(), asideName + s).exists)) {
     throw new Error(`${asideName} already exists`);
   }
-  for (const suffix of suffixes) {
-    const source = new File(directoryUri(), fileName + suffix);
-    if (source.exists)
-      source.move(new File(directoryUri(), asideName + suffix));
-  }
+  await moveFiles(fileName, asideName);
 }
-
-const SUFFIXES = ['', '-journal', '-wal', '-shm'];
 
 export async function renameDatabase(from: string, to: string): Promise<void> {
   if (SUFFIXES.some((s) => new File(directoryUri(), to + s).exists)) {
@@ -97,10 +119,7 @@ export async function renameDatabase(from: string, to: string): Promise<void> {
   if (!new File(directoryUri(), from).exists) {
     throw new Error(`${from} does not exist`);
   }
-  for (const suffix of SUFFIXES) {
-    const source = new File(directoryUri(), from + suffix);
-    if (source.exists) source.move(new File(directoryUri(), to + suffix));
-  }
+  await moveFiles(from, to);
 }
 
 export async function deleteDatabase(fileName: string): Promise<void> {

@@ -19,6 +19,7 @@ const NOT_DATE_SENSITIVE = [
   'features/journal/dayDots.test.ts',
   'features/medications/StopMedication.test.tsx',
   'features/profile/initials.test.ts',
+  'localdb/expoSqlite.test.ts',
   'features/session/LoginScreen.test.tsx',
   'features/session/SessionContext.test.tsx',
   'shared/components/TabHeader.test.tsx',
