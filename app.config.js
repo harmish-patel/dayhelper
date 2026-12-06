@@ -29,6 +29,14 @@ const FLAVORS = {
     baseId: 'com.harmishpatel.alslilite',
     baseName: 'ALSLI-Lite',
     scheme: 'alslilite',
+    // The store app has its own artwork files (the heart mark on the app's colours), so it can
+    // change without touching the connected app. The dev and preview variants keep the shared
+    // badged icons, so a badge tells them from the store build.
+    productionAssets: {
+      icon: './assets/icon.local.png',
+      androidForeground: './assets/android-icon-foreground.local.png',
+      splash: './assets/splash-icon.local.png',
+    },
     // The profile photo. `photosPermission: false` leaves the library to Android's system photo
     // picker (no READ_MEDIA_IMAGES, which Google Play restricts to apps whose core purpose is
     // photos); only "Take photo" needs CAMERA. The connected app has no photo, so no plugin.
@@ -90,7 +98,15 @@ const variantConfig = pick(VARIANTS, variant, 'APP_VARIANT');
 
 const id = `${flavorConfig.baseId}${variantConfig.idSuffix}`;
 const name = `${flavorConfig.baseName}${variantConfig.nameSuffix}`;
-const { icon, androidForeground } = variantConfig;
+const assets =
+  variant === 'production' && flavorConfig.productionAssets
+    ? flavorConfig.productionAssets
+    : {
+        icon: variantConfig.icon,
+        androidForeground: variantConfig.androidForeground,
+        splash: './assets/splash-icon.png',
+      };
+const { icon, androidForeground, splash } = assets;
 // Only the connected app has a backend.
 const gatewayURL =
   flavor === 'connected' ? variantConfig.gatewayURL : undefined;
@@ -116,7 +132,7 @@ const plugins = [
   [
     'expo-splash-screen',
     {
-      image: './assets/splash-icon.png',
+      image: splash,
       backgroundColor: '#f4f1ec',
       imageWidth: 200,
       resizeMode: 'contain',
