@@ -26,6 +26,9 @@ import {
   cacheExportNames,
   hasTempPending,
   putCacheExport,
+  putCachedFile,
+  cachedFileUris,
+  PICKER_CACHE,
   putFile,
   putPendingRecordText,
   putProfileFile,
@@ -76,6 +79,7 @@ function makeDeps(
       list: guard('cache.list', deleteCache.list),
       remove: guard('cache.remove', deleteCache.remove),
       modifiedMs: deleteCache.modifiedMs,
+      removePickerCache: guard('pickerCache', deleteCache.removePickerCache),
     },
     pendingRecord: {
       read: pendingRecord.read,
@@ -358,6 +362,96 @@ describe('Delete all my data: files (issue #87)', () => {
 
     expect(await databases.databaseExists(SNAPSHOT)).toBe(false);
     expect(pendingRecordText()).toBeUndefined();
+  });
+
+  it("criterion 4: the image picker's cached photos are removed with the rest", async () => {
+    await oldPhone();
+    putCachedFile(`${PICKER_CACHE}abc.jpg`);
+    putCachedFile('file:///cache/other/keep.txt');
+
+    await deleteAllData(makeDeps());
+
+    expect(cachedFileUris()).toEqual(['file:///cache/other/keep.txt']);
+  });
+
+  it('criterion 6: a rename that throws when the marker check also cannot be read is "incomplete", not "failed"', async () => {
+    await oldPhone();
+    const base = makeDeps((s) => s.startsWith('rename'));
+
+    const outcome = await deleteAllData({
+      ...base,
+      databases: {
+        ...base.databases,
+        databaseExists: async () => {
+          throw new Error('cannot tell');
+        },
+      },
+    });
+
+    expect(outcome).toBe('incomplete');
+  });
+
+  it('criterion 6: a recorded copy is deleted when the phone clock moved back before the record was made', async () => {
+    await oldPhone();
+    // Every old file is "newer" than the record's time, as after a clock set back.
+    await deleteAllData(
+      makeDeps((s) => s === 'deleteDatabase:' + SNAPSHOT, { now: () => 1 }),
+    );
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(true);
+
+    await launch();
+
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(false);
+    expect(pendingRecordText()).toBeUndefined();
+  });
+
+  it('criterion 6: a recorded name made again after the delete is left alone even when its time is not after the record', async () => {
+    await oldPhone();
+    await deleteAllData(
+      makeDeps((s) => s === 'deleteDatabase:' + SNAPSHOT, { now: () => 1 }),
+    );
+    setTestModified(SNAPSHOT, 12345);
+
+    await launch();
+
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(true);
+  });
+
+  it('criterion 6: a write killed between deleting the old record and moving the new one in leaves the temporary file as the record, and its copies are removed', async () => {
+    await oldPhone();
+    await deleteAllData(makeDeps((s) => s === 'deleteDatabase:' + SNAPSHOT));
+    const text = pendingRecordText()!;
+    // The kill: the record file is gone, the whole temporary file is there.
+    await pendingRecord.remove();
+    putTempPendingText(text);
+
+    await launch();
+
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(false);
+    expect(hasTempPending()).toBe(false);
+    expect(pendingRecordText()).toBeUndefined();
+  });
+
+  it('criterion 6: a passing read error leaves the record for the next launch; only a record that is not a record is dropped', async () => {
+    await oldPhone();
+    await deleteAllData(makeDeps((s) => s === 'deleteDatabase:' + SNAPSHOT));
+    const text = pendingRecordText()!;
+
+    await finishInterruptedDelete(
+      makeDeps(() => false, {
+        pendingRecord: {
+          ...pendingRecord,
+          read: async () => {
+            throw new Error('disk busy');
+          },
+        },
+      }),
+    );
+    expect(pendingRecordText()).toBe(text);
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(true);
+
+    await launch();
+    expect(await databases.databaseExists(SNAPSHOT)).toBe(false);
   });
 
   it('criterion 4: the record never names the live database or the marker', async () => {

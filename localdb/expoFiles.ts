@@ -4,6 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import {
   PENDING_FILE,
+  CorruptPendingRecord,
   parsePendingRecord,
   type CacheFiles,
   type PendingRecordStore,
@@ -135,6 +136,11 @@ export const deleteCache: CacheFiles = {
   },
   modifiedMs: async (name) =>
     new File(Paths.cache, name).modificationTime ?? null,
+  // expo-image-picker copies a chosen or taken photo into this folder of the cache.
+  removePickerCache: async () => {
+    const folder = new Directory(Paths.cache, 'ImagePicker');
+    if (folder.exists) folder.delete();
+  },
 };
 
 const TEMP_PENDING_FILE = `${PENDING_FILE}.tmp`;
@@ -142,9 +148,13 @@ const TEMP_PENDING_FILE = `${PENDING_FILE}.tmp`;
 export const pendingRecord: PendingRecordStore = {
   read: async () => {
     const file = new File(Paths.document, PENDING_FILE);
-    if (!file.exists) return null;
+    if (!file.exists) {
+      // A write killed after it deleted the old record and before it moved the new one in.
+      const temp = new File(Paths.document, TEMP_PENDING_FILE);
+      return temp.exists ? parsePendingRecord(await temp.text()) : null;
+    }
     const record = parsePendingRecord(await file.text());
-    if (!record) throw new Error('The cleanup record cannot be read');
+    if (!record) throw new CorruptPendingRecord();
     return record;
   },
   write: async (record) => {

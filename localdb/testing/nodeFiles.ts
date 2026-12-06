@@ -2,6 +2,7 @@
 // ./expoFiles here). Never imported by app code.
 import {
   PENDING_FILE,
+  CorruptPendingRecord,
   parsePendingRecord,
   type CacheFiles,
   type PendingRecordStore,
@@ -28,6 +29,10 @@ export function resetTestFiles(): void {
 // Puts a file where the picker would leave one.
 export function putCachedFile(uri: string): void {
   files.set(uri, uri);
+}
+
+export function cachedFileUris(): string[] {
+  return [...files.keys()].filter((uri) => uri.startsWith('file:///cache/'));
 }
 
 // Any file under the files directory, by path (`profile-failed-v1-1/photo-x.jpg`).
@@ -168,6 +173,9 @@ const cacheFolder = new Map<string, { text: string; modified: number }>();
 const documents = new Map<string, string>();
 const TEMP_PENDING_FILE = `${PENDING_FILE}.tmp`;
 
+// Where expo-image-picker leaves the photos it copies.
+export const PICKER_CACHE = 'file:///cache/ImagePicker/';
+
 export function putCacheExport(name: string, modified = Date.now()): void {
   cacheFolder.set(name, { text: 'health data', modified });
 }
@@ -193,14 +201,22 @@ export const deleteCache: CacheFiles = {
     cacheFolder.delete(name);
   },
   modifiedMs: async (name) => cacheFolder.get(name)?.modified ?? null,
+  removePickerCache: async () => {
+    for (const uri of [...files.keys()]) {
+      if (uri.startsWith(PICKER_CACHE)) files.delete(uri);
+    }
+  },
 };
 
 export const pendingRecord: PendingRecordStore = {
   read: async () => {
     const text = documents.get(PENDING_FILE);
-    if (text === undefined) return null;
+    if (text === undefined) {
+      const temp = documents.get(TEMP_PENDING_FILE);
+      return temp === undefined ? null : parsePendingRecord(temp);
+    }
     const record = parsePendingRecord(text);
-    if (!record) throw new Error('The cleanup record cannot be read');
+    if (!record) throw new CorruptPendingRecord();
     return record;
   },
   write: async (record) => {

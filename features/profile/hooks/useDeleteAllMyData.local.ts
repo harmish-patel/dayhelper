@@ -8,7 +8,9 @@ import { reportError } from '../../../shared/utils/reportError';
 // any, is removed at the next launch). 'incomplete': a required step failed after the point of no
 // return; the app shows its data problem screen and "Try again" finishes the delete. 'failed':
 // nothing was changed.
-export type DeleteResult = DeleteOutcome;
+// 'not-ready': the delete did not start (the data is not open, or the call threw); nothing is known
+// about the phone's files, so no claim is made about them.
+export type DeleteResult = DeleteOutcome | 'not-ready';
 
 // "Delete all my data": one delete at a time (a call while one runs returns that one's result).
 export function useDeleteAllMyData() {
@@ -22,7 +24,7 @@ export function useDeleteAllMyData() {
     const run = deleteAllData()
       .catch((error): DeleteResult => {
         reportError(error, 'delete all my data');
-        return 'failed';
+        return 'not-ready';
       })
       .finally(() => {
         running.current = null;

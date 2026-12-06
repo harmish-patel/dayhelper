@@ -267,9 +267,15 @@ export function LocalDbProvider({ children }: { children: ReactNode }) {
     try {
       // On the store's queue, like the import's swap: it waits for any write in flight.
       await store.read(async () => {
-        result.outcome = await deleteAllData(deleteDeps(() => current.close()));
-        // Calls queued behind the delete must not run on the closed connection.
-        if (result.outcome !== 'failed') store.retire();
+        try {
+          result.outcome = await deleteAllData(
+            deleteDeps(() => current.close()),
+          );
+        } finally {
+          // The connection is closed by now in every outcome (`closeLive` runs first), so calls
+          // queued behind the delete must not run on it. `load()` below opens a new store.
+          store.retire();
+        }
       });
     } catch (error) {
       reportError(error, 'delete all my data');

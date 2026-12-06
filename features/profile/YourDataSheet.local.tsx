@@ -100,15 +100,15 @@ export default function YourDataSheet({
   }
 
   async function onExportThenConfirm() {
-    if (!exporting) {
-      const result = await exportData();
-      if (result !== 'shared') {
-        // Back to the confirmation once the failure has been read.
-        Alert.alert(result === 'failed' ? FAILED : UNAVAILABLE, undefined, [
-          { text: 'OK', onPress: confirmDelete },
-        ]);
-        return;
-      }
+    // A running export is waited for (`exportData` returns it), so the delete is never offered
+    // before the export file has been written and shared.
+    const result = await exportData();
+    if (result !== 'shared') {
+      // Back to the confirmation once the failure has been read.
+      Alert.alert(result === 'failed' ? FAILED : UNAVAILABLE, undefined, [
+        { text: 'OK', onPress: confirmDelete },
+      ]);
+      return;
     }
     confirmDelete();
   }
@@ -132,6 +132,9 @@ export default function YourDataSheet({
       close();
     } else if (result === 'failed') {
       Alert.alert('Could not delete your data', NOT_CHANGED);
+    } else if (result === 'not-ready') {
+      // Nothing checked what was or was not changed, so nothing is claimed about it.
+      Alert.alert('Could not delete your data', 'Please try again.');
     }
     // 'incomplete': the app's data problem screen is showing and offers "Try again".
   }

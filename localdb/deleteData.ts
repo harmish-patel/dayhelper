@@ -24,10 +24,25 @@ export interface PendingRecord {
   databases: string[];
   photoDirs: string[];
   cacheFiles: string[];
+  // The modification time each listed database and cache file had when the record was made. A file
+  // whose time is different now was made again under the same name and is left alone. This holds
+  // when the phone's clock moved back, which the `writtenAt` comparison alone cannot handle (it
+  // stays the rule for a name with no time here: a record from before this field, or no time).
+  modified?: Record<string, number>;
+}
+
+// A record that is there but is not a record. It is the only read failure that drops the record.
+export class CorruptPendingRecord extends Error {
+  constructor() {
+    super('The cleanup record cannot be read');
+  }
 }
 
 export interface PendingRecordStore {
-  // The record, or null when there is none. Throws on a record that cannot be read.
+  // The record, or null when there is none. When the record file is missing but the temporary file
+  // of a write killed between its two steps is whole, that is the record. Throws
+  // CorruptPendingRecord for a record that is there and is not one; any other throw is an I/O
+  // error that may pass.
   read(): Promise<PendingRecord | null>;
   // Whole or absent: written to a temporary name and renamed into place.
   write(record: PendingRecord): Promise<void>;
@@ -42,6 +57,8 @@ export interface CacheFiles {
   list(): Promise<string[]>;
   remove(name: string): Promise<void>;
   modifiedMs(name: string): Promise<number | null>;
+  // Removes the image picker's cache folder (the profile photos it copied there).
+  removePickerCache(): Promise<void>;
 }
 
 export interface DeleteDeps {
@@ -77,15 +94,31 @@ async function removeOldData(deps: DeleteDeps): Promise<PendingRecord> {
   await databases.deleteDatabase(PRE_IMPORT_FILE);
   // After the new database opens this folder may belong to new data.
   await photos.removeProfile();
+  // The photos the picker copied to the cache are old health data too.
+  await cache.removePickerCache();
   await pendingRecord.discardTemp();
   const writtenAt = deps.now();
+  const databaseNames = (await databases.listDatabases()).filter(
+    (name) => name !== DATABASE_FILE && name !== DELETING_FILE,
+  );
+  const cacheNames = (await cache.list()).filter((name) =>
+    CACHE_EXPORT.test(name),
+  );
+  const modified: Record<string, number> = {};
+  for (const name of databaseNames) {
+    const ms = await databases.modifiedMs(name);
+    if (ms !== null) modified[name] = ms;
+  }
+  for (const name of cacheNames) {
+    const ms = await cache.modifiedMs(name);
+    if (ms !== null) modified[name] = ms;
+  }
   const record: PendingRecord = {
     writtenAt,
-    databases: (await databases.listDatabases()).filter(
-      (name) => name !== DATABASE_FILE && name !== DELETING_FILE,
-    ),
+    databases: databaseNames,
     photoDirs: await photos.listFailedDirs(),
-    cacheFiles: (await cache.list()).filter((name) => CACHE_EXPORT.test(name)),
+    cacheFiles: cacheNames,
+    modified,
   };
   await pendingRecord.write(record);
   // The old records leave the phone here, before the new database can open.
@@ -103,20 +136,30 @@ async function cleanUp(deps: DeleteDeps, record: PendingRecord): Promise<void> {
     databases: [],
     photoDirs: [],
     cacheFiles: [],
+    modified: {},
   };
-  // A file changed after the record was made is new data under a reused name (a snapshot of the
-  // same name, say): skipped and dropped. No time from the system counts as not newer.
-  const isNewer = async (time: Promise<number | null>) => {
+  // A file changed since the record was made is new data under a reused name (a snapshot of the
+  // same name, say): skipped and dropped. The time the record holds for the name is the one to
+  // match; without one, a time after `writtenAt` counts as changed. No time from the system counts
+  // as not changed.
+  const isChanged = async (name: string, time: Promise<number | null>) => {
     const ms = await time;
-    return ms !== null && ms > record.writtenAt;
+    if (ms === null) return false;
+    const recorded = record.modified?.[name];
+    return recorded === undefined ? ms > record.writtenAt : ms !== recorded;
+  };
+  const keep = (name: string) => {
+    const ms = record.modified?.[name];
+    if (ms !== undefined && left.modified) left.modified[name] = ms;
   };
   for (const name of record.databases) {
     try {
-      if (await isNewer(databases.modifiedMs(name))) continue;
+      if (await isChanged(name, databases.modifiedMs(name))) continue;
       await databases.deleteDatabase(name);
     } catch (error) {
       deps.onCleanupError?.(error, `delete ${name}`);
       left.databases.push(name);
+      keep(name);
     }
   }
   for (const name of record.photoDirs) {
@@ -129,11 +172,12 @@ async function cleanUp(deps: DeleteDeps, record: PendingRecord): Promise<void> {
   }
   for (const name of record.cacheFiles) {
     try {
-      if (await isNewer(cache.modifiedMs(name))) continue;
+      if (await isChanged(name, cache.modifiedMs(name))) continue;
       await cache.remove(name);
     } catch (error) {
       deps.onCleanupError?.(error, `delete ${name}`);
       left.cacheFiles.push(name);
+      keep(name);
     }
   }
   try {
@@ -176,7 +220,19 @@ export function parsePendingRecord(text: string): PendingRecord | null {
     databases: r.databases,
     photoDirs: r.photoDirs,
     cacheFiles: r.cacheFiles,
+    modified: parseModified(r.modified),
   };
+}
+
+function parseModified(value: unknown): Record<string, number> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const result: Record<string, number> = {};
+  for (const [name, ms] of Object.entries(value)) {
+    if (typeof ms === 'number') result[name] = ms;
+  }
+  return result;
 }
 
 // The delete. The caller closed nothing yet: `closeLive` does it, on the store's queue.
@@ -191,8 +247,11 @@ export async function deleteAllData(deps: DeleteDeps): Promise<DeleteOutcome> {
     let moved = false;
     try {
       moved = await databases.databaseExists(DELETING_FILE);
-    } catch {
-      // Cannot tell: treated as not moved; the old file is reopened and its state shows.
+    } catch (checkError) {
+      // Cannot tell whether the marker is there. Reopening the old file could find a marker and
+      // delete it behind the person's back, so nothing opens and "Try again" decides at launch.
+      deps.onCleanupError?.(checkError, 'check the data set aside');
+      return 'incomplete';
     }
     if (!moved) {
       deps.onCleanupError?.(error, 'set the data aside');
@@ -223,12 +282,18 @@ export async function finishInterruptedDelete(deps: DeleteDeps): Promise<void> {
   // Case B: the old data is gone; only the names on the record remain, and nothing else is touched
   // (not the live database, its journals, `profile/`, nor a name created after the delete).
   try {
-    await pendingRecord.discardTemp();
+    // The temporary file is read only when the record file is missing (a write killed between
+    // its two steps), and removed once the cleanup has run.
     const record = await pendingRecord.read();
     if (record) await cleanUp(deps, record);
+    await pendingRecord.discardTemp();
   } catch (error) {
     deps.onCleanupError?.(error, 'finish the cleanup');
-    // A record that cannot be read would be tried for ever; it names only old copies.
-    await pendingRecord.remove().catch(() => undefined);
+    // A record that is not a record would be tried for ever; it names only old copies. Any other
+    // failure may pass, so the record stays for the next launch.
+    if (error instanceof CorruptPendingRecord) {
+      await pendingRecord.remove().catch(() => undefined);
+      await pendingRecord.discardTemp().catch(() => undefined);
+    }
   }
 }
