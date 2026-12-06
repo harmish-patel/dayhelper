@@ -1,3 +1,4 @@
+/* global describe, it, expect */
 const { applyBundleEnv } = require('./withIosBundleEnv');
 
 const BASE = '# header\nexport NODE_BINARY=$(command -v node)\n';
