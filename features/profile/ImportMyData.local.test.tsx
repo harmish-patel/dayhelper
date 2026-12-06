@@ -13,6 +13,10 @@ import { photoFiles } from '../../localdb/expoFiles';
 import * as databases from '../../localdb/expoSqlite';
 import { openDatabase } from '../../localdb/expoSqlite';
 import { buildExport, serializeExport } from '../../localdb/exportData';
+import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_PHOTO_BASE64,
+} from '../../localdb/importData';
 import { devSeedDummy } from '../../localdb/importTestHelpers';
 import { useLiveQuery } from '../../localdb/live';
 import { migrate } from '../../localdb/migrate';
@@ -27,6 +31,7 @@ import {
   failFileOperations,
   profileFileNames,
   putProfileFile,
+  importReads,
   setPickedImportFile,
 } from '../../localdb/testing/nodeFiles';
 import { useImportMyData } from './hooks/useImportMyData.local';
@@ -250,6 +255,70 @@ describe('Import from a file (issue #85)', () => {
       "This file can't be imported",
       'ALSFRS-R entries, row 3\n\nNothing on this phone was changed.',
     );
+  });
+
+  it('criterion 1: a file over the size limit is refused before it is read, with the reason, and nothing is replaced', async () => {
+    setPickedImportFile(await exportOfDemoPhone(), MAX_IMPORT_BYTES + 1);
+    await renderOtherPhone();
+    importReads.count = 0;
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'This file is too big (over 25 MB). Export again from ALS Ally and try that file.\n\nNothing on this phone was changed.',
+    );
+    expect(importReads.count).toBe(0);
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+  });
+
+  it('criterion 1: a platform that cannot tell the size still reads the file and imports it', async () => {
+    setPickedImportFile(await exportOfDemoPhone(), null);
+    await renderOtherPhone();
+    importReads.count = 0;
+
+    await openImportConfirm();
+
+    await screen.findByText('Replace your data?');
+    expect(importReads.count).toBe(1);
+  });
+
+  it('criterion 2: a photo over the limit says the photo is too big and nothing is replaced', async () => {
+    const file = JSON.parse(await exportOfDemoPhone());
+    file.tables.patient[0].photo_file = 'photo-aaaa.jpg';
+    file.photo = {
+      fileName: 'photo-aaaa.jpg',
+      mimeType: 'image/jpeg',
+      base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),
+    };
+    setPickedImportFile(JSON.stringify(file));
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'The profile photo in this file is too big.\n\nNothing on this phone was changed.',
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+  });
+
+  it('criterion 3: a deeply nested file is refused like any file that is not an export', async () => {
+    setPickedImportFile('['.repeat(100_000));
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'Nothing on this phone was changed.',
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
   });
 
   it('criterion 5: a file from a newer version says to update the app first', async () => {

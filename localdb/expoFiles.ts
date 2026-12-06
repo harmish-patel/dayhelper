@@ -109,6 +109,15 @@ export const importFiles: ImportFiles = {
     return result.result.uri;
   },
   readText: (uri) => new File(uri).text(),
+  // null (never 0) when the size cannot be measured, e.g. a content:// URI that reports nothing.
+  size: async (uri) => {
+    try {
+      const bytes = new File(uri).size;
+      return typeof bytes === 'number' && bytes > 0 ? bytes : null;
+    } catch {
+      return null;
+    }
+  },
   writePhoto: async (fileName, base64) => {
     const dir = new Directory(Paths.document, 'profile');
     dir.create({ intermediates: true, idempotent: true });
