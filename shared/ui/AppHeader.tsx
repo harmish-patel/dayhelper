@@ -16,6 +16,9 @@ type Props = {
   onOpenProfile?: () => void;
   // The person's name, added to the button's label once known.
   personName?: string | null;
+  // After a link jumped here from another tab: that tab's name; draws "‹ <name>" at the left.
+  backLabel?: string | null;
+  onBack?: () => void;
 };
 
 // The header every tab shares: heart and "ALSLI" on the left, sign-out icon and initials badge
@@ -26,6 +29,8 @@ export default function AppHeader({
   onSignOut,
   onOpenProfile,
   personName,
+  backLabel,
+  onBack,
 }: Props) {
   const insets = useSafeAreaInsets();
   const badge = (
@@ -39,6 +44,17 @@ export default function AppHeader({
   );
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
+      {backLabel && onBack && (
+        <Pressable
+          onPress={onBack}
+          accessibilityRole="button"
+          accessibilityLabel={`Back to ${backLabel}`}
+          style={styles.back}
+          testID="header-back-button"
+        >
+          <Text style={styles.backText}>{`‹ ${backLabel}`}</Text>
+        </Pressable>
+      )}
       <View style={styles.row}>
         <View style={styles.brand}>
           <Ionicons name="heart-outline" size={24} color={colors.primary} />
@@ -88,6 +104,18 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  back: {
+    minHeight: 44,
+    minWidth: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  backText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 16,
+    color: colors.primary,
   },
   avatarButton: {
     minWidth: 44,

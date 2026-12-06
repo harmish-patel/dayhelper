@@ -3,8 +3,6 @@ import { StyleSheet, Text, View, FlatList, RefreshControl } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
 import { useAppointments } from './hooks/useAppointments';
 import { shownPrepNotes } from './hooks/appointmentHookTypes';
 import { useCanLoadAppointments } from './hooks/useCanLoadAppointments';
@@ -13,7 +11,7 @@ import type {
   UpcomingAppointmentsQuery,
 } from '../../gql/graphql';
 import { useJournalRequests } from '../journal/journalStore';
-import type { TabName } from '../../shared/store/prefStore';
+import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import { formatVisitDateTime } from '../../shared/utils/date';
 import { formatRepeatSummary } from '../../shared/utils/repeat';
 import {
@@ -393,8 +391,7 @@ type OutcomeSheetState = { key: number; open: boolean; visit: LoggableVisit };
 
 export default function AppointmentsScreen() {
   const canLoad = useCanLoadAppointments();
-  const navigation =
-    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+  const jumpTo = useJumpTo('Appointments');
   const showJournalDate = useJournalRequests((s) => s.showDate);
   const { today, upcoming, past, needsOutcomeCount, loading, error, refetch } =
     useAppointments(!canLoad);
@@ -455,7 +452,7 @@ export default function AppointmentsScreen() {
 
   function openJournalOn(date: string) {
     showJournalDate(date);
-    navigation.navigate('Journal');
+    jumpTo('Journal');
   }
 
   async function handleRefresh() {
@@ -612,8 +609,8 @@ export default function AppointmentsScreen() {
               isToday={item.date === today}
               onViewJournal={() => openJournalOn(item.date)}
               onLogOutcome={() => openOutcomeSheet(item)}
-              onUpdateMedications={() => navigation.navigate('Medications')}
-              onUpdateRoutines={() => navigation.navigate('Tasks')}
+              onUpdateMedications={() => jumpTo('Medications')}
+              onUpdateRoutines={() => jumpTo('Tasks')}
               onUpdateAlsfrs={() => alsfrs.open(item)}
             />
           )}

@@ -11,8 +11,6 @@ import Touchable from '../../shared/ui/Touchable';
 import { keyboardScrollProps } from '../../shared/ui/keyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
 
 import {
   formatDate,
@@ -24,7 +22,7 @@ import {
 } from '../../shared/utils/date';
 import { DOT_LABELS, dayDots } from './dayDots';
 import { useJournalRequests } from './journalStore';
-import type { TabName } from '../../shared/store/prefStore';
+import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import { useCanLoadJournal } from './hooks/useCanLoadJournal';
 import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
@@ -72,8 +70,7 @@ function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
 export default function JournalScreen() {
   const [today, setToday] = useState(() => new Date());
   const canLoad = useCanLoadJournal();
-  const navigation =
-    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+  const jumpTo = useJumpTo('Journal');
   // A day asked for by another tab before this one first opened (e.g. "View in Journal").
   const [selectedDate, setSelectedDate] = useState(() => {
     const requested = useJournalRequests.getState().date;
@@ -396,7 +393,7 @@ export default function JournalScreen() {
                     </Text>
                   </View>
                   <Touchable
-                    onPress={() => navigation.navigate('Medications')}
+                    onPress={() => jumpTo('Medications')}
                     hitSlop={8}
                     accessibilityRole="button"
                   >
@@ -529,9 +526,9 @@ export default function JournalScreen() {
               isToday={isToday}
               onLog={(args) => logVisitOutcome(args, 'journal')}
               onSavePrep={setPrepNotes}
-              onManageAppointments={() => navigation.navigate('Appointments')}
-              onUpdateMedications={() => navigation.navigate('Medications')}
-              onUpdateRoutines={() => navigation.navigate('Tasks')}
+              onManageAppointments={() => jumpTo('Appointments')}
+              onUpdateMedications={() => jumpTo('Medications')}
+              onUpdateRoutines={() => jumpTo('Tasks')}
               onUpdateAlsfrs={(visit) =>
                 alsfrs.open({
                   id: visit.id,
@@ -553,7 +550,7 @@ export default function JournalScreen() {
               onSaveNote={(session, text) =>
                 setCareRoutineNote({ sessionId: session.id, note: text })
               }
-              onManageRoutines={() => navigation.navigate('Tasks')}
+              onManageRoutines={() => jumpTo('Tasks')}
             />
 
             {isFuture ? (

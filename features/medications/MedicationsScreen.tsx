@@ -2,15 +2,13 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationsTab_ListQuery } from '../../gql/graphql';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
 import { useCanLoadMedications } from './hooks/useCanLoadMedications';
 import { useJournalRequests } from '../journal/journalStore';
-import type { TabName } from '../../shared/store/prefStore';
+import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import {
   formatDate,
   formatTimeOfDay,
@@ -174,8 +172,7 @@ function JournalBanner({
 
 export default function MedicationsScreen() {
   const canLoad = useCanLoadMedications();
-  const navigation =
-    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+  const jumpTo = useJumpTo('Medications');
   const showJournalToday = useJournalRequests((s) => s.showToday);
   // The same local date the Journal opens on, so the banner and the Journal read one cache entry.
   const today = toISODateString(new Date());
@@ -215,7 +212,7 @@ export default function MedicationsScreen() {
 
   function openJournal() {
     showJournalToday();
-    navigation.navigate('Journal');
+    jumpTo('Journal');
   }
 
   if (loading || !canLoad) {

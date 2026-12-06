@@ -18,6 +18,7 @@ import AppointmentsScreen from './features/appointments/AppointmentsScreen';
 import TasksScreen from './features/careRoutines/TasksScreen';
 import MedicationsScreen from './features/medications/MedicationsScreen';
 import ProfileScreen from './features/profile/ProfileScreen';
+import { backListeners } from './shared/navigation/backListeners';
 import TabHeader from './shared/components/TabHeader';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
@@ -45,12 +46,17 @@ function TabNavigator() {
       <NavigationContainer>
         <Tab.Navigator
           initialRouteName={usePrefs.getState().lastTab}
-          screenListeners={({ route }) => ({
-            focus: () => setLastTab(route.name),
+          backBehavior="history"
+          screenListeners={(props) => ({
+            ...backListeners(props),
+            focus: () => {
+              backListeners(props).focus();
+              setLastTab(props.route.name);
+            },
           })}
           screenOptions={({ route }) => ({
             ...tabScreenOptions(route.name),
-            header: () => <TabHeader />,
+            header: () => <TabHeader tab={route.name} />,
           })}
         >
           <Tab.Screen name="Profile" component={ProfileScreen} />
