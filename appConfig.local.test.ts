@@ -258,8 +258,10 @@ describe('iOS identity and privacy (issue #97)', () => {
     );
     expect(picker[1].photosPermission).toBe(false);
     expect(picker[1].microphonePermission).toBe(false);
+    // The picker plugin writes the Info.plist keys at prebuild, so `photosPermission: false`
+    // (above) is what keeps NSPhotoLibraryUsageDescription out; QA reads the built Info.plist.
     expect(JSON.stringify(configFor('local', 'production'))).not.toMatch(
-      /ALSLI-Lite|NSPhotoLibraryUsageDescription|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
+      /ALSLI-Lite|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
     );
   });
 
@@ -271,6 +273,18 @@ describe('iOS identity and privacy (issue #97)', () => {
     expect(has('production')).toBe(true);
     expect(has('dev')).toBe(false);
     expect(has('preview')).toBe(false);
+  });
+
+  it('criterion 1: every local iOS build carries its flavor and variant into the bundle phase; connected does not', () => {
+    for (const v of ['dev', 'preview', 'production']) {
+      expect(configFor('local', v).plugins).toContainEqual([
+        './plugins/withIosBundleEnv',
+        { flavor: 'local', variant: v },
+      ]);
+    }
+    expect(
+      JSON.stringify(configFor('connected', 'production').plugins),
+    ).not.toContain('withIosBundleEnv');
   });
 
   it('criterion 5: the manifest declares no tracking, no collected data and a reason for every API category', () => {

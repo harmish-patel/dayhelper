@@ -57,8 +57,9 @@ const FLAVORS = {
     // The iOS privacy manifest (issue #97). The store app tracks nothing and collects nothing
     // (no network, no accounts). Expo's defaults already declare UserDefaults, FileTimestamp
     // and SystemBootTime; this adds the DiskSpace category and the file-timestamp reasons
-    // that expo-file-system (backup, export, import) declares in its own manifest, so the
-    // app's manifest lists every required-reason API the app uses. Merged with Expo's defaults.
+    // for the app's own file access (backup, export, import: C617.1 files in the app container,
+    // 3B52.1 files the user gave the app). 0A2A.1 is for third-party SDK wrappers and is left to
+    // expo-file-system's own manifest. Merged with Expo's defaults.
     iosPrivacyManifests: {
       NSPrivacyTracking: false,
       NSPrivacyTrackingDomains: [],
@@ -70,7 +71,7 @@ const FLAVORS = {
         },
         {
           NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
-          NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+          NSPrivacyAccessedAPITypeReasons: ['C617.1', '3B52.1'],
         },
         {
           NSPrivacyAccessedAPIType:
@@ -182,9 +183,14 @@ const blockedPermissions = [
 ];
 
 const plugins = [
+  // The iOS project carries its own flavor, so a Release build embeds the right bundle (#97).
+  ...(flavor === 'local'
+    ? [['./plugins/withIosBundleEnv', { flavor, variant }]]
+    : []),
   // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
   // flavor's own scheme, e.g. when you press `a` in Metro.
   // The store build asks for no local network on iOS (issue #97): the dev launcher's keys go.
+  // Production is built as a Release configuration only (a Debug build could not find Metro).
   // Listed before expo-dev-client: a later plugin's mod runs first, and this must run after.
   ...(flavor === 'local' && variant === 'production'
     ? ['./plugins/withIosNoDevNetwork']

@@ -260,7 +260,7 @@ file fresh is a manual step.
 | `npm run android:connected` / `android:local`       | Prebuild, build, install that dev client, start Metro                                                                     |
 | `npm run android:local:production`                  | Release build of the store app (ALS Ally, `com.harmishpatel.alsally`), installed next to the dev clients; no Metro needed |
 | `npm run android`                                   | Same as `android:connected`                                                                                               |
-| `npm run ios`                                       | Build and install the dev client on iOS                                                                                   |
+| `npm run ios`                                       | Build and install the connected dev client on iOS (the connected app is Android only for now; use `ios:local`)            |
 | `npm run ios:local`                                 | Prebuild, build, install the local dev client on the iOS Simulator, start Metro on 8082                                   |
 | `npm run lint`                                      | ESLint                                                                                                                    |
 | `npm run format` / `format:check`                   | Prettier                                                                                                                  |
