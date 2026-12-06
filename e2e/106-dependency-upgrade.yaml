@@ -1,0 +1,45 @@
+# Story #106: smoke after the dependency upgrade. Connected app signs in; local app creates a
+# profile and adds a medication. Run with no env: each half names its own app.
+appId: com.harmishpatel.alslilite.mvp.dev
+---
+- runFlow:
+    file: signin.yaml
+    env:
+      APP_ID: com.harmishpatel.alslilite.mvp.dev
+- runFlow:
+    file: subflows/start-local.yaml
+    env:
+      APP_ID: com.harmishpatel.alsally.dev
+- extendedWaitUntil:
+    visible: 'Create your care profile'
+    timeout: 60000
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+- tapOn: 'Meds'
+- extendedWaitUntil:
+    visible: 'Add medication'
+    timeout: 10000
+- tapOn: 'Add medication'
+- tapOn: 'e.g. Dextromethorphan-quinidine'
+- inputText: 'QA Upgrade'
+- tapOn: 'e.g. 20 mg'
+- inputText: '20 mg'
+- runFlow:
+    when:
+      notVisible: 'Save medication'
+    commands:
+      - hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: '0/1 logged today'
+    timeout: 15000
+- tapOn: 'Journal'
+- extendedWaitUntil:
+    visible: '0/1 taken'
+    timeout: 10000
+- takeScreenshot: 106-local-journal
