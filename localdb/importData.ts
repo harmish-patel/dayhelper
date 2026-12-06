@@ -39,8 +39,9 @@ import { DATABASE_FILE, type DatabaseFiles, type LocalDb } from './sqlite';
 export interface ImportFiles {
   // Opens the system file picker (any file type); the picked file's URI, or null when closed.
   pick(): Promise<string | null>;
-  // The text of the picked file.
-  readText(uri: string): Promise<string>;
+  // The text of the picked file. With `maxBytes`, a file over it is never built into a string
+  // (it is counted as it streams in) and the answer is null: for a size that could not be told.
+  readText(uri: string, maxBytes?: number): Promise<string | null>;
   // The picked file's size in bytes, read without reading the file; null when the platform cannot
   // tell (never 0 for a file it could not measure).
   size(uri: string): Promise<number | null>;
@@ -102,8 +103,10 @@ export const MAX_IMPORT_CHARS = 25 * 1024 * 1024;
 export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 // A photo's base64 length: 10 MiB decoded. The app stores a 512 px JPEG, far below this.
 export const MAX_IMPORT_PHOTO_BASE64 = Math.ceil((10 * 1024 * 1024) / 3) * 4;
-// Brackets deep: an export is 4 (root, tables, a table, a row), 6 leaves slack.
-export const MAX_IMPORT_DEPTH = 6;
+// Brackets deep: an export is 4 (root, tables, a table, a row). The limit is far above that so a
+// newer export format that nests a little deeper is still read as "newer" (the version checks
+// come after the parse), and far below what could overflow the parser's stack.
+export const MAX_IMPORT_DEPTH = 64;
 
 // The one place the size decision is made, before the file is read: a refusal, or null to go on
 // (also for an unknown size: the text is checked after the read).
@@ -116,7 +119,9 @@ export function checkImportSize(
 }
 
 // True when brackets nest deeper than `limit`. Iterative (so a hostile file cannot overflow the
-// stack) and string-aware: brackets inside strings, and escaped quotes, do not count.
+// stack) and string-aware: brackets inside strings, and escaped quotes, do not count. One pass
+// over the text with no allocation (a few tens of milliseconds for 25 MB on a desktop; it ends
+// early on the first excess bracket, and the file is bounded by MAX_IMPORT_BYTES either way).
 export function isNestedTooDeep(text: string, limit: number): boolean {
   let depth = 0;
   let inString = false;
@@ -190,6 +195,12 @@ function parseFile(
   if (value.schemaVersion > latestSchema) {
     throw new Refused({ kind: 'newer', what: 'schema' });
   }
+  // An oversized photo is named as such even when a row is also bad.
+  if (isObject(value.photo) && typeof value.photo.base64 === 'string') {
+    if (value.photo.base64.length > MAX_IMPORT_PHOTO_BASE64) {
+      throw tooLarge('photo');
+    }
+  }
   if (!isObject(value.tables)) throw notAnExport();
   if (
     value.unreadableTables !== undefined &&
@@ -218,13 +229,6 @@ function parseFile(
   }
   if (value.photo !== null && value.photo !== undefined) {
     const photo = value.photo;
-    if (
-      isObject(photo) &&
-      typeof photo.base64 === 'string' &&
-      photo.base64.length > MAX_IMPORT_PHOTO_BASE64
-    ) {
-      throw tooLarge('photo');
-    }
     if (
       !isObject(photo) ||
       typeof photo.fileName !== 'string' ||

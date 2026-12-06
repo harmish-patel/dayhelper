@@ -166,9 +166,13 @@ export const importFiles: ImportFiles = {
     if (picked.text === undefined || picked.text === null) return null;
     return 'content://picked/export.alsli.json';
   },
-  readText: async () => {
+  readText: async (_uri, maxBytes) => {
     importReads.count += 1;
-    return picked.text ?? '';
+    const text = picked.text ?? '';
+    if (maxBytes !== undefined && Buffer.byteLength(text) > maxBytes) {
+      return null;
+    }
+    return text;
   },
   size: async () =>
     picked.size !== undefined

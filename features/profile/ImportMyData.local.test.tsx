@@ -285,6 +285,22 @@ describe('Import from a file (issue #85)', () => {
     expect(importReads.count).toBe(1);
   });
 
+  it('criterion 1: a platform that cannot tell the size does not read an over-limit file whole', async () => {
+    setPickedImportFile(' '.repeat(MAX_IMPORT_BYTES + 1), null);
+    await renderOtherPhone();
+    importReads.count = 0;
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'This file is too big (over 25 MB). Export again from ALS Ally and try that file.\n\nNothing on this phone was changed.',
+    );
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+  });
+
   it('criterion 2: a photo over the limit says the photo is too big and nothing is replaced', async () => {
     const file = JSON.parse(await exportOfDemoPhone());
     file.tables.patient[0].photo_file = 'photo-aaaa.jpg';

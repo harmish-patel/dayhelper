@@ -132,13 +132,23 @@ export function useImportMyData() {
       const uri = await importFiles.pick();
       if (uri === null) return { status: 'cancelled' };
       const sizeBytes = await importFiles.size(uri);
+      // Two checks, two units: this one counts bytes on disk, the one in prepareImport counts the
+      // text's UTF-16 units. They differ for non-ASCII text; each is only a ceiling.
       const tooBig = checkImportSize(sizeBytes);
       if (tooBig) {
         // Which check fired, for whoever walks it on a device: this one is before the read.
         if (__DEV__) console.info('[import] refused before reading', sizeBytes);
         return refusedResult(tooBig);
       }
-      const text = await importFiles.readText(uri);
+      // An unknown size is read with a byte cap, so a huge file is never built into a string.
+      const text = await importFiles.readText(
+        uri,
+        sizeBytes === null ? MAX_IMPORT_BYTES : undefined,
+      );
+      if (text === null) {
+        if (__DEV__) console.info('[import] refused while reading');
+        return refusedResult({ kind: 'too-large', what: 'file' });
+      }
       const result = await prepareImport(
         text,
         localToday(),

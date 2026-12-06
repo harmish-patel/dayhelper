@@ -742,7 +742,6 @@ describe('import (issue #85)', () => {
 
   it('criterion 3: depth exactly at the limit is not refused for nesting, one deeper is', async () => {
     const at = `${'['.repeat(MAX_IMPORT_DEPTH)}${']'.repeat(MAX_IMPORT_DEPTH)}`;
-    expect((await prepare(at)).ok).toBe(false);
     expect(await prepare(at)).toEqual({
       ok: false,
       refusal: { kind: 'not-an-export' },
@@ -751,6 +750,33 @@ describe('import (issue #85)', () => {
     expect(await prepare(deeper)).toEqual({
       ok: false,
       refusal: { kind: 'too-large', what: 'nesting' },
+    });
+  });
+
+  it('a newer-version file nested deeper than an export is today is still told to update the app', async () => {
+    const { file } = await seededExport();
+    const newer = JSON.stringify({
+      ...file,
+      formatVersion: 99,
+      extra: JSON.parse(`${'['.repeat(20)}${']'.repeat(20)}`),
+    });
+    expect(await prepare(newer)).toEqual({
+      ok: false,
+      refusal: { kind: 'newer', what: 'format' },
+    });
+  });
+
+  it('an oversized photo is named as such even when a row is also bad', async () => {
+    const { file } = await seededExport();
+    const broken = JSON.parse(JSON.stringify(file));
+    broken.tables.functional_assessments[0].bulbar = 13;
+    broken.photo = {
+      ...file.photo!,
+      base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),
+    };
+    expect(await prepare(JSON.stringify(broken))).toEqual({
+      ok: false,
+      refusal: { kind: 'too-large', what: 'photo' },
     });
   });
 
