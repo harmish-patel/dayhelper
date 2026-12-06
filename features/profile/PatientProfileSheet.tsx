@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,9 +9,6 @@ import {
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker, {
-  DateTimePickerAndroid,
-} from '@react-native-community/datetimepicker';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   assertPatientProfileDates,
@@ -27,14 +23,11 @@ import {
   type PatientProfileForm,
 } from './hooks/patientProfileInput';
 import { usePickPhoto } from './hooks/usePickPhoto';
+import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
-import {
-  formatDate,
-  parseDate,
-  toISODateString,
-} from '../../shared/utils/date';
+import { toISODateString } from '../../shared/utils/date';
 import {
   BottomSheet,
   SheetButton,
@@ -119,7 +112,8 @@ export default function PatientProfileSheet({
     carePartnerRelation: patient.carePartnerRelation ?? 'SPOUSE_PARTNER',
   });
   const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
-  const [showPicker, setShowPicker] = useState(false);
+  const [dobError, setDobError] = useState<string | null>(null);
+  const [dobSubmitted, setDobSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function set<K extends keyof PatientProfileForm>(
@@ -158,21 +152,6 @@ export default function PatientProfileSheet({
     setOpenList(null);
   }
 
-  function openPicker() {
-    const value = form.dateOfBirth ? parseDate(form.dateOfBirth) : now;
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value,
-        mode: 'date',
-        maximumDate: now,
-        onValueChange: (_event, picked) =>
-          set('dateOfBirth', toISODateString(picked)),
-      });
-    } else {
-      setShowPicker(true);
-    }
-  }
-
   // What is on show in the photo section: the picked picture, none after "Remove photo", or the
   // saved one.
   const shownPhoto =
@@ -185,6 +164,10 @@ export default function PatientProfileSheet({
 
   async function handleSave() {
     if (savingRef.current || !form.name.trim()) return;
+    if (dobError) {
+      setDobSubmitted(true);
+      return;
+    }
     // The shared rules, with the phone's today, before anything is sent: the same refusal text in
     // both apps (the server and the local data layer check again).
     try {
@@ -269,55 +252,15 @@ export default function PatientProfileSheet({
       />
 
       <Text style={styles.label}>DATE OF BIRTH</Text>
-      <View style={styles.row}>
-        <Touchable
-          style={[styles.select, styles.grow]}
-          onPress={openPicker}
-          accessibilityRole="button"
-          accessibilityLabel="Date of birth"
-        >
-          <Text style={styles.selectText}>
-            {form.dateOfBirth
-              ? formatDate(form.dateOfBirth, {
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric',
-                })
-              : 'Not set'}
-          </Text>
-          <Ionicons
-            name="calendar-outline"
-            size={16}
-            color={colors.mutedForeground}
-          />
-        </Touchable>
-        {form.dateOfBirth !== null && (
-          <Touchable
-            onPress={() => set('dateOfBirth', null)}
-            accessibilityRole="button"
-            accessibilityLabel="Clear date of birth"
-            hitSlop={10}
-          >
-            <Ionicons
-              name="close-circle-outline"
-              size={22}
-              color={colors.mutedForeground}
-            />
-          </Touchable>
-        )}
-      </View>
-      {showPicker && (
-        <DateTimePicker
-          value={form.dateOfBirth ? parseDate(form.dateOfBirth) : now}
-          mode="date"
-          display="inline"
-          maximumDate={now}
-          onValueChange={(_event, picked) => {
-            setShowPicker(false);
-            set('dateOfBirth', toISODateString(picked));
-          }}
-        />
-      )}
+      <DateOfBirthField
+        initial={patient.dateOfBirth}
+        now={now}
+        showError={dobSubmitted}
+        onChange={(value, problem) => {
+          set('dateOfBirth', value);
+          setDobError(problem);
+        }}
+      />
 
       <View style={[styles.row, styles.sectionHead]}>
         <Text style={styles.sectionLabel}>DIAGNOSIS TIMELINE</Text>

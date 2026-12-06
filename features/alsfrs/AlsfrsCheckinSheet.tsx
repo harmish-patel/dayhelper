@@ -32,6 +32,7 @@ import { useCreateFunctionalAssessment } from './hooks/useCreateFunctionalAssess
 import { useDeleteFunctionalAssessment } from './hooks/useDeleteFunctionalAssessment';
 import { useUpdateFunctionalAssessment } from './hooks/useUpdateFunctionalAssessment';
 import {
+  EARLIEST_PICKER_DATE,
   formatDate,
   parseDate,
   toISODateString,
@@ -259,6 +260,7 @@ export default function AlsfrsCheckinSheet({
       DateTimePickerAndroid.open({
         value,
         mode: 'date',
+        minimumDate: EARLIEST_PICKER_DATE,
         maximumDate: new Date(),
         onValueChange: (_event, picked) =>
           setDateOverride(toISODateString(picked)),
@@ -432,6 +434,7 @@ export default function AlsfrsCheckinSheet({
           value={parseDate(date)}
           mode="date"
           display="inline"
+          minimumDate={EARLIEST_PICKER_DATE}
           maximumDate={new Date()}
           onValueChange={(_event, picked) => {
             setShowPicker(false);

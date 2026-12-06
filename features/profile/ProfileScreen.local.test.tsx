@@ -147,7 +147,7 @@ describe('Local Profile tab', () => {
     expect(field('Full name').props.value).toBe('Margaret Chen');
 
     await fireEvent.changeText(field('Full name'), 'Maggie Chen');
-    await fireEvent.press(field('Date of birth'));
+    await fireEvent.press(field('Open date of birth calendar'));
     await fireEvent.press(screen.getByText('Pick date'));
     await fireEvent.press(field('Diagnosis month'));
     await fireEvent.press(screen.getByText('June'));
@@ -208,7 +208,7 @@ describe('Local Profile tab', () => {
     tomorrow.setDate(tomorrow.getDate() + 1);
     mockPickedDate = tomorrow;
 
-    await fireEvent.press(field('Date of birth'));
+    await fireEvent.press(field('Open date of birth calendar'));
     await fireEvent.press(screen.getByText('Pick date'));
     await save();
 
