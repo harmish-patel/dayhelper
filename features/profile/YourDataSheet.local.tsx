@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   note: {
     fontFamily: fonts.sans,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.mutedForeground,
     marginTop: 16,
   },
