@@ -198,3 +198,16 @@ describe('package id (issue #95)', () => {
     );
   });
 });
+
+describe('exported components (issue #107)', () => {
+  it('criterion 2: only the local production build un-exports the profile installer receiver', () => {
+    const has = (flavor: string, variant: string) =>
+      configFor(flavor, variant).plugins.includes(
+        './plugins/withReleaseUnexported',
+      );
+    expect(has('local', 'production')).toBe(true);
+    for (const [flavor, variant] of installedNextToIt) {
+      expect(has(flavor, variant)).toBe(false);
+    }
+  });
+});

@@ -1,9 +1,13 @@
+import { appVariant } from './appVariant';
 import { reportError } from './reportError';
+
+jest.mock('./appVariant', () => ({ appVariant: jest.fn() }));
 
 describe('reportError', () => {
   let spy: jest.SpyInstance;
 
   beforeEach(() => {
+    (appVariant as jest.Mock).mockReturnValue('dev');
     spy = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -42,5 +46,19 @@ describe('reportError', () => {
       },
     };
     expect(() => reportError(hostile, 'ctx')).not.toThrow();
+  });
+
+  it('criterion 5: a production build logs the context and error kind, never the message or stack', () => {
+    (appVariant as jest.Mock).mockReturnValue('production');
+    const error = new RangeError('UNIQUE failed: medications.name = Riluzole');
+    reportError(error, 'save a medication');
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith('[ALSLI] save a medication: RangeError');
+    const logged = JSON.stringify(spy.mock.calls);
+    expect(logged).not.toContain('Riluzole');
+
+    reportError('Riluzole 50mg', 'ctx');
+    expect(JSON.stringify(spy.mock.calls)).not.toContain('50mg');
   });
 });

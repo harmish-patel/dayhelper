@@ -37,6 +37,7 @@ import {
 } from './hooks/appointmentForm';
 import { usePreviewAppointmentChange } from './hooks/usePreviewAppointmentChange';
 import { useSaveAppointment } from './hooks/useSaveAppointment';
+import { reportError } from '../../shared/utils/reportError';
 import { badUserInputMessage } from '../../shared/utils/dataErrors';
 import {
   formatDate,
@@ -174,7 +175,7 @@ export default function AppointmentSheet({
       await save(input, appointment?.id);
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, 'save an appointment');
       setError(badUserInputMessage(err) ?? SAVE_ERROR);
     }
   }

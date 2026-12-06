@@ -187,6 +187,11 @@ if (flavor === 'local') {
   plugins.push('./plugins/withAndroidBackup');
 }
 
+// The store build exports only its main activity (issue #107).
+if (flavor === 'local' && variant === 'production') {
+  plugins.push('./plugins/withReleaseUnexported');
+}
+
 module.exports = {
   name,
   // One EAS project for both flavors.
