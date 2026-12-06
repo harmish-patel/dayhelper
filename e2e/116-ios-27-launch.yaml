@@ -1,0 +1,8 @@
+# Story #116: the local app launches on iOS 27 (UIScene life cycle). From cleared app data, the iOS
+# start subflow, then the first-launch screen. Run with APP_ID: com.harmishpatel.alsally.dev, e.g.
+#   alsli-lite-docs/tools/qa-ready/run_flow.py --platform ios e2e/116-ios-27-launch.yaml
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: 'Create your care profile'
+- takeScreenshot: 116-first-launch

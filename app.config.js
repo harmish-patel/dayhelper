@@ -187,6 +187,9 @@ const plugins = [
   ...(flavor === 'local'
     ? [['./plugins/withIosBundleEnv', { flavor, variant }]]
     : []),
+  // iOS 27 refuses an app without the UIScene life cycle (issue #116). Not tied to the flavor:
+  // the connected app can opt in with the same line.
+  ...(flavor === 'local' ? ['./plugins/withIosSceneLifecycle'] : []),
   // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
   // flavor's own scheme, e.g. when you press `a` in Metro.
   // The store build asks for no local network on iOS (issue #97): the dev launcher's keys go.
