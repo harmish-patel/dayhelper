@@ -56,8 +56,8 @@ describe('local production identity', () => {
     expect(splash[1].backgroundColor).toBe('#f4f1ec');
   });
 
-  it('criterion 3: has package com.harmishpatel.alslilite, different from every other build', () => {
-    expect(local.android.package).toBe('com.harmishpatel.alslilite');
+  it('criterion 3: has package com.harmishpatel.alsally, different from every other build', () => {
+    expect(local.android.package).toBe('com.harmishpatel.alsally');
     for (const [flavor, variant] of installedNextToIt) {
       expect(configFor(flavor, variant).android.package).not.toBe(
         local.android.package,
@@ -174,6 +174,27 @@ describe('the app is called ALS Ally (issue #94)', () => {
     expect(EXPORT_FORMAT).toBe('alsli-lite-export');
     expect(exportFileName('2026-12-05')).toBe(
       'alsli-lite-2026-12-05.alsli.json',
+    );
+  });
+});
+
+describe('package id (issue #95)', () => {
+  it('criterion 1: local ids are com.harmishpatel.alsally with .preview and .dev; scheme and connected ids unchanged', () => {
+    expect(configFor('local', 'production').android.package).toBe(
+      'com.harmishpatel.alsally',
+    );
+    expect(configFor('local', 'preview').android.package).toBe(
+      'com.harmishpatel.alsally.preview',
+    );
+    expect(configFor('local', 'dev').android.package).toBe(
+      'com.harmishpatel.alsally.dev',
+    );
+    expect(configFor('local', 'production').scheme).toBe('alslilite');
+    expect(configFor('connected', 'production').android.package).toBe(
+      'com.harmishpatel.alslilite.mvp',
+    );
+    expect(configFor('connected', 'dev').android.package).toBe(
+      'com.harmishpatel.alslilite.mvp.dev',
     );
   });
 });
