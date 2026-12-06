@@ -24,6 +24,7 @@ jest.mock('react-native-gifted-charts', () => {
     LineChart: ({
       data,
       onBackgroundPress,
+      showReferenceLine1,
     }: {
       data: {
         label: string;
@@ -32,8 +33,10 @@ jest.mock('react-native-gifted-charts', () => {
         dataPointColor?: string;
       }[];
       onBackgroundPress: () => void;
+      showReferenceLine1?: boolean;
     }) => (
       <View>
+        {showReferenceLine1 && <View testID="chart-reference-line" />}
         <Pressable testID="chart-background" onPress={onBackgroundPress} />
         {data.map((point, i) => (
           <Pressable
@@ -190,6 +193,22 @@ function box() {
   return within(screen.getByTestId('chart-point-box'));
 }
 describe('ProfileScreen chart point details', () => {
+  it('criterion 1: the chart draws no reference line and shows no threshold caption', async () => {
+    await renderScreen([OLDEST, PRIOR, NEWEST]);
+
+    expect(screen.getByTestId('point-0')).toBeOnTheScreen();
+    expect(screen.queryByTestId('chart-reference-line')).toBeNull();
+    expect(screen.queryByText(/threshold/i)).toBeNull();
+    expect(screen.queryByText(/dashed line/i)).toBeNull();
+  });
+
+  it('criterion 2: no text on the Profile calls a score mild, moderate or severe', async () => {
+    await renderScreen([OLDEST, PRIOR, NEWEST]);
+    await fireEvent.press(screen.getByTestId('point-1'));
+
+    expect(screen.queryByText(/\b(mild|moderate|severe)/i)).toBeNull();
+  });
+
   it('criterion 5: tapping a point opens a box with its details and highlights it; tapping the chart closes it', async () => {
     await renderScreen([OLDEST, PRIOR, NEWEST]);
     expect(screen.queryByTestId('chart-point-box')).toBeNull();

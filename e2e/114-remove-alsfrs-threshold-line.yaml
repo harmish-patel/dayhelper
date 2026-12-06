@@ -1,0 +1,44 @@
+# Story #114 (local app): the ALSFRS-R chart shows only the use's own scores: no dashed line at 24,
+# no "moderate-severe threshold" caption. Smoke part only.
+# Run with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 15000
+- tapOn: 'Profile'
+- scrollUntilVisible:
+    element: 'No scores recorded yet'
+- tapOn: 'Add first check-in'
+- tapOn: 'Clinic or provider label'
+- inputText: 'Neurology clinic'
+- hideKeyboard
+- tapOn: 'Bulbar score 9'
+- scrollUntilVisible:
+    element: 'Fine Motor score 8'
+- tapOn: 'Fine Motor score 8'
+- scrollUntilVisible:
+    element: 'Gross Motor score 7'
+- tapOn: 'Gross Motor score 7'
+- scrollUntilVisible:
+    element: 'Respiratory score 6'
+- tapOn: 'Respiratory score 6'
+- tapOn: 'Save post-visit scores'
+- extendedWaitUntil:
+    visible: '.*30/48.*'
+    timeout: 10000
+- assertNotVisible: 'No scores recorded yet'
+- scrollUntilVisible:
+    element: '.*Functional Rating Scale.*'
+- scroll
+- assertNotVisible: '.*moderate-severe.*'
+- assertNotVisible: '.*Dashed line.*'
+- assertNotVisible: '(?i)mild|moderate|severe'
+- takeScreenshot: 114-chart-no-threshold

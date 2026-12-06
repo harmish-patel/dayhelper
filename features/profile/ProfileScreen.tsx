@@ -342,15 +342,6 @@ function drawChartCard(
         rulesColor="#eee"
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}
-        showReferenceLine1
-        referenceLine1Position={24}
-        referenceLine1Config={{
-          color: '#c0392b',
-          type: 'dashed',
-          dashWidth: 4,
-          dashGap: 4,
-          thickness: 1,
-        }}
       />
 
       {selected && (
@@ -374,10 +365,6 @@ function drawChartCard(
       )}
 
       <ChartLegend showWeight={weightChart !== null} />
-
-      <Text style={styles.chartCaption}>
-        Dashed line = moderate-severe threshold (24)
-      </Text>
     </View>
   );
 }
@@ -828,7 +815,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   updateButtonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  chartCaption: { fontSize: 14, color: colors.mutedForeground, marginTop: 8 },
   axisText: { fontSize: 14, color: colors.mutedForeground },
 
   //function card
