@@ -1,3 +1,4 @@
+import { useQuery } from '@apollo/client/react';
 import { act, renderHook } from '@testing-library/react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
@@ -5,7 +6,10 @@ import type { ReactNode } from 'react';
 import Toast from 'react-native-toast-message';
 
 import { GET_DAY_VIEW } from '../../journal/hooks/journalQueries';
-import { MEDICATION_DOSES_FOR_DAY_QUERY } from './medicationQueries';
+import {
+  MEDICATIONS_LIST_QUERY,
+  MEDICATION_DOSES_FOR_DAY_QUERY,
+} from './medicationQueries';
 import { SET_DOSE_TAKEN_MUTATION } from './setDoseTaken';
 import { useSetDoseTaken } from './useSetDoseTaken';
 
@@ -36,7 +40,13 @@ describe('useSetDoseTaken', () => {
     jest.clearAllMocks();
     jest.useFakeTimers({
       now: new Date(2026, 10, 28, 23, 50, 0),
-      doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick'],
+      doNotFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setImmediate',
+        'nextTick',
+        'queueMicrotask',
+      ],
     });
   });
   afterEach(() => jest.useRealTimers());
@@ -196,5 +206,78 @@ describe('useSetDoseTaken', () => {
     });
     expect(day?.dayView.medications[0].doses[0].taken).toBe(true);
     expect(tab?.medicationsForDate[0].doses[0].taken).toBe(true);
+  });
+
+  it('criterion 3: reads the medications list again after a save, so hasLoggedDose is current', async () => {
+    const med = (hasLoggedDose: boolean) => ({
+      __typename: 'Medication',
+      id: 'm-bac',
+      name: 'Baclofen',
+      category: null,
+      dosage: '5 mg',
+      frequencyLabel: 'Daily',
+      scheduleTimes: ['07:00'],
+      startDate: '2026-11-01',
+      hasLoggedDose,
+      instructions: null,
+      refillDate: null,
+      prescriber: null,
+    });
+    const second = jest.fn(() => ({ data: { medications: [med(true)] } }));
+    // The list is already in the cache, as it is once the Medications tab has opened.
+    const cache = new InMemoryCache();
+    cache.writeQuery({
+      query: MEDICATIONS_LIST_QUERY,
+      variables: { activeOn: '2026-11-28' },
+      data: { medications: [med(false)] } as never,
+    });
+    const mocks = [
+      {
+        request: {
+          query: SET_DOSE_TAKEN_MUTATION,
+          variables: { doseId: 'dose-1', today: '2026-11-28', taken: true },
+        },
+        result: {
+          data: {
+            setDoseTaken: {
+              __typename: 'MedicationDose',
+              ...DOSE,
+              taken: true,
+              takenAt: '2026-11-28T23:50:00.000Z',
+            },
+          },
+        },
+      },
+      {
+        request: {
+          query: MEDICATIONS_LIST_QUERY,
+          variables: { activeOn: '2026-11-28' },
+        },
+        result: second,
+      },
+    ];
+    const { result: hook } = await renderHook(
+      () => ({
+        list: useQuery(MEDICATIONS_LIST_QUERY, {
+          variables: { activeOn: '2026-11-28' },
+        }),
+        dose: useSetDoseTaken(),
+      }),
+      { wrapper: wrapperFor(mocks, cache) },
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(hook.current.list.data?.medications[0].hasLoggedDose).toBe(false);
+
+    await act(async () => {
+      await hook.current.dose.setDoseTaken({ dose: DOSE, taken: true });
+    });
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(hook.current.list.data?.medications[0].hasLoggedDose).toBe(true);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 });
