@@ -6,18 +6,37 @@ import AvatarBadge from './AvatarBadge';
 import { colors, fonts } from './theme';
 
 type Props = {
-  // Initials shown in the badge; the badge is display only.
+  // Initials shown in the badge.
   initials: string;
   // The profile photo's URI (the local app); the badge shows it in place of the initials.
   avatarUrl?: string | null;
   // Absent in the local app (no account): then no sign-out icon is drawn.
   onSignOut?: () => void;
+  // Makes the badge a button (a shortcut to the Profile tab). Absent: the badge is display only.
+  onOpenProfile?: () => void;
+  // The person's name, added to the button's label once known.
+  personName?: string | null;
 };
 
 // The header every tab shares: heart and "ALSLI" on the left, sign-out icon and initials badge
 // on the right.
-export default function AppHeader({ initials, avatarUrl, onSignOut }: Props) {
+export default function AppHeader({
+  initials,
+  avatarUrl,
+  onSignOut,
+  onOpenProfile,
+  personName,
+}: Props) {
   const insets = useSafeAreaInsets();
+  const badge = (
+    <AvatarBadge
+      initials={initials}
+      uri={avatarUrl}
+      style={styles.badge}
+      textStyle={styles.badgeText}
+      testID="header-initials-badge"
+    />
+  );
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.row}>
@@ -42,13 +61,21 @@ export default function AppHeader({ initials, avatarUrl, onSignOut }: Props) {
               />
             </Pressable>
           )}
-          <AvatarBadge
-            initials={initials}
-            uri={avatarUrl}
-            style={styles.badge}
-            textStyle={styles.badgeText}
-            testID="header-initials-badge"
-          />
+          {onOpenProfile ? (
+            <Pressable
+              onPress={onOpenProfile}
+              accessibilityRole="button"
+              accessibilityLabel={
+                personName ? `Open profile, ${personName}` : 'Open profile'
+              }
+              style={styles.avatarButton}
+              testID="header-avatar-button"
+            >
+              {badge}
+            </Pressable>
+          ) : (
+            badge
+          )}
         </View>
       </View>
     </View>
@@ -57,6 +84,12 @@ export default function AppHeader({ initials, avatarUrl, onSignOut }: Props) {
 
 const styles = StyleSheet.create({
   signOut: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarButton: {
     minWidth: 44,
     minHeight: 44,
     alignItems: 'center',

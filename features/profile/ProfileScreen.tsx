@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Dimensions,
   Linking,
@@ -45,6 +45,7 @@ import {
   weightBoxText,
   WEIGHT_AXIS_SECTIONS,
 } from '../alsfrs/weightChart';
+import { useOnProfileScrollTop } from '../../shared/utils/profileScroll';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
@@ -575,6 +576,14 @@ export default function ProfileScreen() {
   const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
+  // The header avatar scrolls the screen back to the top.
+  const scrollRef = useRef<ScrollView>(null);
+  useOnProfileScrollTop(
+    useCallback(
+      () => scrollRef.current?.scrollTo({ y: 0, animated: true }),
+      [],
+    ),
+  );
   // `sheetKey` changes on every open, so the sheet starts from the newest entry each time.
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState(0);
@@ -642,6 +651,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl

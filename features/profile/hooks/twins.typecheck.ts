@@ -16,6 +16,8 @@ import { usePatientAvatarUrl as connectedUsePatientAvatarUrl } from './usePatien
 import { usePatientAvatarUrl as localUsePatientAvatarUrl } from './usePatientAvatarUrl.local';
 import { usePatientInitials as connectedUsePatientInitials } from './usePatientInitials.connected';
 import { usePatientInitials as localUsePatientInitials } from './usePatientInitials.local';
+import { usePatientName as connectedUsePatientName } from './usePatientName.connected';
+import { usePatientName as localUsePatientName } from './usePatientName.local';
 import ConnectedYourDataRow from '../YourDataRow.connected';
 import LocalYourDataRow from '../YourDataRow.local';
 
@@ -42,6 +44,10 @@ export const twins = {
     localUsePatientInitials as typeof connectedUsePatientInitials,
   usePatientInitialsConnectedAsLocal:
     connectedUsePatientInitials as typeof localUsePatientInitials,
+  usePatientNameLocalAsConnected:
+    localUsePatientName as typeof connectedUsePatientName,
+  usePatientNameConnectedAsLocal:
+    connectedUsePatientName as typeof localUsePatientName,
   YourDataRowLocalAsConnected: LocalYourDataRow as typeof ConnectedYourDataRow,
   YourDataRowConnectedAsLocal: ConnectedYourDataRow as typeof LocalYourDataRow,
 };

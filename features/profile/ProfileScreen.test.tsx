@@ -1,7 +1,10 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ScrollView } from 'react-native';
+
+import { requestProfileScrollTop } from '../../shared/utils/profileScroll';
 import { LOAD_PROFILE_QUERY } from './hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
@@ -74,5 +77,22 @@ describe('ProfileScreen next visit', () => {
     await renderScreen([]);
 
     expect(await screen.findByText('None scheduled')).toBeOnTheScreen();
+  });
+});
+
+describe('ProfileScreen header avatar', () => {
+  it('criterion 1: a header avatar tap scrolls the screen back to the top', async () => {
+    const scrollTo = jest
+      .spyOn(ScrollView.prototype, 'scrollTo')
+      .mockImplementation(() => {});
+    await renderScreen([]);
+    await screen.findByText('None scheduled');
+
+    await act(() => {
+      requestProfileScrollTop();
+    });
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+    scrollTo.mockRestore();
   });
 });
