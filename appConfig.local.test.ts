@@ -1,6 +1,11 @@
+import fs from 'fs';
+
+import { EXPORT_FORMAT, exportFileName } from './localdb/exportData';
+
 // The store app's identity, read from the config Expo builds the production variant from.
 type ExpoConfig = {
   name: string;
+  slug: string;
   scheme: string;
   icon: string;
   android: {
@@ -37,8 +42,8 @@ const installedNextToIt = [
 describe('local production identity', () => {
   const local = configFor('local', 'production');
 
-  it('criterion 1: is called ALSLI-Lite, with its own icon, adaptive icon and splash', () => {
-    expect(local.name).toBe('ALSLI-Lite');
+  it('criterion 1: is called ALS Ally, with its own icon, adaptive icon and splash', () => {
+    expect(local.name).toBe('ALS Ally');
     expect(local.icon).toBe('./assets/icon.local.png');
     expect(local.android.adaptiveIcon.foregroundImage).toBe(
       './assets/android-icon-foreground.local.png',
@@ -102,5 +107,73 @@ describe('release permissions (issue #90)', () => {
       for (const permission of unused)
         expect(blocked).not.toContain(permission);
     }
+  });
+});
+
+describe('the app is called ALS Ally (issue #94)', () => {
+  it('criterion 1: production reads "ALS Ally"; dev and preview keep a suffix that tells them apart', () => {
+    expect(configFor('local', 'production').name).toBe('ALS Ally');
+    expect(configFor('local', 'dev').name).toBe('ALS Ally (Dev)');
+    expect(configFor('local', 'preview').name).toBe('ALS Ally (Preview)');
+  });
+
+  it('criterion 2: the camera permission text names ALS Ally', () => {
+    const picker = configFor('local', 'production').plugins.find(
+      (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
+    ) as [string, { cameraPermission: string }];
+    expect(picker[1].cameraPermission).toBe(
+      'ALS Ally uses the camera only when you take a profile photo.',
+    );
+  });
+
+  it('criterion 2: the connected app keeps its own name (out of scope)', () => {
+    expect(configFor('connected', 'production').name).toBe('ALSLI-Lite MVP');
+    expect(configFor('connected', 'dev').name).toBe('ALSLI-Lite MVP (Dev)');
+  });
+
+  it('criterion 3: the store build sits on the warm background with its own monochrome icon', () => {
+    const local = configFor('local', 'production') as unknown as {
+      android: {
+        adaptiveIcon: { backgroundColor: string; monochromeImage: string };
+      };
+    };
+    expect(local.android.adaptiveIcon.backgroundColor).toBe('#f4f1ec');
+    expect(local.android.adaptiveIcon.monochromeImage).toBe(
+      './assets/android-icon-monochrome.local.png',
+    );
+    // The badged dev build and the connected app keep the shared art.
+    const dev = configFor('local', 'dev') as unknown as typeof local;
+    expect(dev.android.adaptiveIcon.backgroundColor).toBe('#2d5a6b');
+    expect(dev.android.adaptiveIcon.monochromeImage).toBe(
+      './assets/android-icon-monochrome.png',
+    );
+  });
+
+  it('criterion 3: the artwork files exist, and the Play icon is 512 x 512', () => {
+    const png = (file: string) =>
+      fs.readFileSync(`${__dirname}/assets/${file}`);
+    for (const file of [
+      'icon.local.png',
+      'android-icon-foreground.local.png',
+      'android-icon-monochrome.local.png',
+      'splash-icon.local.png',
+    ]) {
+      expect(png(file).subarray(1, 4).toString()).toBe('PNG');
+    }
+    const play = png('play-icon.local.png');
+    expect(play.subarray(1, 4).toString()).toBe('PNG');
+    expect(play.readUInt32BE(16)).toBe(512); // IHDR width
+    expect(play.readUInt32BE(20)).toBe(512); // IHDR height
+  });
+
+  it('criterion 6: the internal identifiers keep their old spelling', () => {
+    const local = configFor('local', 'production');
+    expect(local.android.package).toBe('com.harmishpatel.alslilite');
+    expect(local.scheme).toBe('alslilite');
+    expect(local.slug).toBe('alsli-lite-mvp');
+    expect(EXPORT_FORMAT).toBe('alsli-lite-export');
+    expect(exportFileName('2026-12-05')).toBe(
+      'alsli-lite-2026-12-05.alsli.json',
+    );
   });
 });

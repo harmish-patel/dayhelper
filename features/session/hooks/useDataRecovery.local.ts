@@ -41,7 +41,7 @@ export function useDataRecovery() {
   const sendReport = useCallback(async (): Promise<void> => {
     const version = await fileVersion();
     const lines = [
-      'ALSLI-Lite problem report',
+      'ALS Ally problem report',
       `App version: ${Constants.expoConfig?.version ?? 'unknown'}`,
       `Data version on this phone: ${version ?? 'unknown'}`,
       `Data version this app expects: ${LATEST_VERSION}`,
@@ -55,7 +55,7 @@ export function useDataRecovery() {
     ];
     try {
       await Share.share({
-        title: 'ALSLI-Lite problem report',
+        title: 'ALS Ally problem report',
         message: lines.join('\n'),
       });
     } catch (error) {

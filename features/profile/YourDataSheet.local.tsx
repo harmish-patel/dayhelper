@@ -35,9 +35,9 @@ const POLICY_FAILED = 'Could not open the privacy policy on this phone.';
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
 const FIRST_CONFIRM_BODY =
-  'Everything recorded in ALSLI-Lite on this phone will be removed: your profile and photo, medications and doses, appointments, tasks, journal and ALSFRS-R history.';
+  'Everything recorded in ALS Ally on this phone will be removed: your profile and photo, medications and doses, appointments, tasks, journal and ALSFRS-R history.';
 const LAST_CONFIRM_BODY =
-  'This removes everything on this phone from ALSLI-Lite. This cannot be undone.';
+  'This removes everything on this phone from ALS Ally. This cannot be undone.';
 // Android's own backup (the app's backup rules name the records and the photo). Static text.
 const BACKUP_NOTE =
   "Android may back up your data (the records and your photo) with your phone's own backup.";
@@ -260,7 +260,7 @@ export default function YourDataSheet({
         <View style={styles.divider} />
         <Text style={styles.heading}>Delete all my data</Text>
         <Text style={styles.body}>
-          Remove everything ALSLI-Lite holds on this phone.
+          Remove everything ALS Ally holds on this phone.
         </Text>
         <SheetButton
           label="Delete all my data"

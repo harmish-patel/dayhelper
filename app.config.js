@@ -27,7 +27,7 @@ const FLAVORS = {
   },
   local: {
     baseId: 'com.harmishpatel.alslilite',
-    baseName: 'ALSLI-Lite',
+    baseName: 'ALS Ally',
     scheme: 'alslilite',
     // The store app has its own artwork files (the heart mark on the app's colours), so it can
     // change without touching the connected app. The dev and preview variants keep the shared
@@ -35,6 +35,9 @@ const FLAVORS = {
     productionAssets: {
       icon: './assets/icon.local.png',
       androidForeground: './assets/android-icon-foreground.local.png',
+      androidMonochrome: './assets/android-icon-monochrome.local.png',
+      // The mark is the primary colour on the app's warm background (issue #94).
+      androidBackground: '#f4f1ec',
       splash: './assets/splash-icon.local.png',
     },
     // The profile photo. `photosPermission: false` leaves the library to Android's system photo
@@ -46,7 +49,7 @@ const FLAVORS = {
         {
           photosPermission: false,
           cameraPermission:
-            'ALSLI-Lite uses the camera only when you take a profile photo.',
+            'ALS Ally uses the camera only when you take a profile photo.',
           microphonePermission: false,
         },
       ],
@@ -104,9 +107,17 @@ const assets =
     : {
         icon: variantConfig.icon,
         androidForeground: variantConfig.androidForeground,
+        androidMonochrome: './assets/android-icon-monochrome.png',
+        androidBackground: '#2d5a6b',
         splash: './assets/splash-icon.png',
       };
-const { icon, androidForeground, splash } = assets;
+const {
+  icon,
+  androidForeground,
+  androidMonochrome,
+  androidBackground,
+  splash,
+} = assets;
 // Only the connected app has a backend.
 const gatewayURL =
   flavor === 'connected' ? variantConfig.gatewayURL : undefined;
@@ -191,9 +202,9 @@ module.exports = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: '#2d5a6b',
+      backgroundColor: androidBackground,
       foregroundImage: androidForeground,
-      monochromeImage: './assets/android-icon-monochrome.png',
+      monochromeImage: androidMonochrome,
     },
     predictiveBackGestureEnabled: false,
     package: id,

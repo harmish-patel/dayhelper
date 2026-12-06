@@ -97,7 +97,7 @@ describe('the data problem screens (issue #74)', () => {
     await renderProblem();
 
     expect(
-      await screen.findByText("ALSLI-Lite couldn't finish updating your data."),
+      await screen.findByText("ALS Ally couldn't finish updating your data."),
     ).toBeOnTheScreen();
     for (const label of [
       'Try again',
@@ -113,19 +113,19 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: Try again runs the update again, and shows the problem again while it still fails', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
     expect(
-      await screen.findByText("ALSLI-Lite couldn't finish updating your data."),
+      await screen.findByText("ALS Ally couldn't finish updating your data."),
     ).toBeOnTheScreen();
   });
 
   it('criterion 9: Try again gets through once the cause is gone', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
     const db = await openDatabase(DATABASE_FILE);
     await db.exec('DROP TABLE patient');
 
@@ -133,7 +133,7 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText("ALSLI-Lite couldn't finish updating your data."),
+        screen.queryByText("ALS Ally couldn't finish updating your data."),
       ).toBeNull(),
     );
   });
@@ -141,7 +141,7 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: "Start over" never runs by itself and asks twice; the file is moved aside, never deleted', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
     // Showing the screen did nothing to the file.
     expect(alertSpy).not.toHaveBeenCalled();
     expect(testDatabase(DATABASE_FILE)).toBeDefined();
@@ -168,7 +168,7 @@ describe('the data problem screens (issue #74)', () => {
     ).toEqual([{ note: 'my records' }]);
     await waitFor(() =>
       expect(
-        screen.queryByText("ALSLI-Lite couldn't finish updating your data."),
+        screen.queryByText("ALS Ally couldn't finish updating your data."),
       ).toBeNull(),
     );
     expect(
@@ -181,7 +181,7 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: cancelling at any step leaves the file where it was', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Cancel');
@@ -205,7 +205,7 @@ describe('the data problem screens (issue #74)', () => {
       .mockRejectedValueOnce(new Error('disk full'));
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog("Don't save a copy");
@@ -214,7 +214,7 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() => expect(lastAlert()[0]).toBe("Couldn't start over"));
     expect(
-      await screen.findByText("ALSLI-Lite couldn't finish updating your data."),
+      await screen.findByText("ALS Ally couldn't finish updating your data."),
     ).toBeOnTheScreen();
     expect(asideNames()).toEqual([]);
     expect(
@@ -237,7 +237,7 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: choosing "Save a copy" in Start over saves the copy first and only then asks to start over', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Save a copy');
@@ -256,7 +256,7 @@ describe('the data problem screens (issue #74)', () => {
     (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(false);
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Save a copy');
@@ -271,7 +271,7 @@ describe('the data problem screens (issue #74)', () => {
     });
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALSLI-Lite couldn't finish updating your data.");
+    await screen.findByText("ALS Ally couldn't finish updating your data.");
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Save a copy of my data' }),
@@ -298,7 +298,7 @@ describe('the data problem screens (issue #74)', () => {
 
     expect(
       await screen.findByText(
-        'This data was saved by a newer version of ALSLI-Lite.',
+        'This data was saved by a newer version of ALS Ally.',
       ),
     ).toBeOnTheScreen();
     expect(
@@ -320,7 +320,7 @@ describe('the data problem screens (issue #74)', () => {
     await makeNewerFile();
     await renderProblem();
     await screen.findByText(
-      'This data was saved by a newer version of ALSLI-Lite.',
+      'This data was saved by a newer version of ALS Ally.',
     );
 
     await fireEvent.press(

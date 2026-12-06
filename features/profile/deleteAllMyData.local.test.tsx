@@ -129,7 +129,7 @@ describe('Delete all my data (issue #87)', () => {
 
     expect(last().title).toBe(FIRST_TITLE);
     expect(last().message).toMatch(
-      /^Everything recorded in ALSLI-Lite on this phone will be removed/,
+      /^Everything recorded in ALS Ally on this phone will be removed/,
     );
     expect(last().buttons.map((b) => b.text)).toEqual([
       'Export my data first',
@@ -177,7 +177,7 @@ describe('Delete all my data (issue #87)', () => {
     await press(FIRST_TITLE, 'Continue');
     expect(last().title).toBe(LAST_TITLE);
     expect(last().message).toBe(
-      'This removes everything on this phone from ALSLI-Lite. This cannot be undone.',
+      'This removes everything on this phone from ALS Ally. This cannot be undone.',
     );
     await press(LAST_TITLE, 'Cancel');
 
