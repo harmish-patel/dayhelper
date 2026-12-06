@@ -15,6 +15,8 @@ import { setNowForTests } from './clock';
 import {
   createCareRoutine,
   deleteCareRoutine,
+  endCareRoutine,
+  getCareRoutines,
   getCareRoutinesForDate,
   setCareRoutineDone,
   setCareRoutineNote,
@@ -27,6 +29,8 @@ import { migrate } from './migrate';
 import {
   createMedication,
   deleteMedication,
+  endMedication,
+  getMedications,
   getMedicationsForDate,
   setDoseTaken,
 } from './medications';
@@ -279,11 +283,11 @@ describe('criterion 1: the clock is set back a day', () => {
     );
 
     clockAt(at(2026, 12, 4));
+    // The day before the start: nothing is scheduled there, and reading it again changes nothing.
     const view = await getJournalDayView(db, day(-1));
-    expect(view.medications.length).toBeLessThanOrEqual(1);
+    expect(view.medications).toEqual([]);
     await getJournalDayView(db, TODAY);
-    const ahead = await getJournalDayView(db, day(-1));
-    expect(ahead).toBeDefined();
+    expect(await getJournalDayView(db, day(-1))).toEqual(view);
 
     const after = await doseSlots(db);
     expect(after.filter((k) => before.includes(k))).toEqual(before);
@@ -410,5 +414,58 @@ describe('criterion 1: the clock is set back a day', () => {
     const id = (await db.get<{ id: string }>('SELECT id FROM medications'))!.id;
     await expect(deleteMedication(db, id)).resolves.toBe(true);
     expect(await doseSlots(db)).toEqual([]);
+  });
+
+  it('criterion 2: after a set-back a medication with a ticked dose reads hasLoggedDose, is ended (not removed) at start - 1, and keeps the dose', async () => {
+    const db = await seeded();
+    const id = (await db.get<{ id: string }>('SELECT id FROM medications'))!.id;
+    clockAt(at(2026, 12, 4));
+    expect((await getMedications(db))[0]!.hasLoggedDose).toBe(true);
+    await expect(endMedication(db, id)).resolves.toEqual({
+      id,
+      endDate: day(-1),
+    });
+    expect(
+      await rows(
+        db,
+        'SELECT id FROM medication_doses WHERE taken_at IS NOT NULL',
+      ),
+    ).toHaveLength(1);
+    expect(
+      (await db.get<{ end_date: string }>('SELECT end_date FROM medications'))!
+        .end_date,
+    ).toBe(day(-1));
+  });
+
+  it('criterion 2: a medication with nothing ticked reads hasLoggedDose false and, after a set-back, is removed rather than ended', async () => {
+    const db = await emptyDb();
+    await createMedication(db, medication());
+    await getMedicationsForDate(db, TODAY);
+    clockAt(at(2026, 12, 4));
+    const id = (await db.get<{ id: string }>('SELECT id FROM medications'))!.id;
+    expect((await getMedications(db))[0]!.hasLoggedDose).toBe(false);
+    await expect(endMedication(db, id)).rejects.toBeInstanceOf(LocalDataError);
+  });
+
+  it('criterion 2: after a set-back a care routine with a done session reads hasLoggedSession, is ended at start - 1, and keeps the session', async () => {
+    const db = await seeded();
+    const id = (await db.get<{ id: string }>('SELECT id FROM care_routines'))!
+      .id;
+    clockAt(at(2026, 12, 4));
+    expect((await getCareRoutines(db))[0]!.hasLoggedSession).toBe(true);
+    await expect(endCareRoutine(db, id)).resolves.toEqual({
+      id,
+      endDate: day(-1),
+    });
+    expect(
+      await rows(db, 'SELECT id FROM care_routine_occurrences WHERE done = 1'),
+    ).toHaveLength(1);
+  });
+
+  it('criterion 2: a routine with no logged session reads hasLoggedSession false', async () => {
+    const db = await emptyDb();
+    await createCareRoutine(db, routine());
+    await getCareRoutinesForDate(db, TODAY);
+    expect((await getCareRoutines(db))[0]!.hasLoggedSession).toBe(false);
   });
 });

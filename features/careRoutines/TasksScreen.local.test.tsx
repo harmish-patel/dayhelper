@@ -357,11 +357,10 @@ describe('Local Tasks tab (a routine with no history)', () => {
 });
 
 describe('Local Tasks tab (a routine with a logged session after a clock set-back)', () => {
-  it('criterion 2: "Remove" after the clock is set back a day shows the shared refusal, not the generic error, and keeps the routine and its session', async () => {
-    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  async function routineWithDoneSession(title: string) {
     const db = await openDb();
     await createCareRoutine(db, {
-      title: 'Set back',
+      title,
       category: 'SPEECH',
       scheduleFrom: TODAY,
       timeOfDay: '10:00',
@@ -369,17 +368,61 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
       instructions: null,
       repeat: { frequency: 'DAILY', interval: 1 },
     });
-    const [today] = await getCareRoutinesForDate(db, TODAY);
-    await setCareRoutineDone(db, today!.id, true);
-    // The phone's clock goes back a day: the routine now "starts tomorrow", so the sheet offers
-    // Remove even though a session is done.
+    await getCareRoutinesForDate(db, TODAY);
+    const routine = await db.get<{ id: string }>(
+      'SELECT id FROM care_routines',
+    );
+    return { db, id: routine!.id };
+  }
+
+  it('criterion 2: after the clock is set back a day, a routine with a done session offers "End routine", not Remove, and ending keeps the session', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { db, id } = await routineWithDoneSession('Set back');
+    await setCareRoutineDone(
+      db,
+      (await getCareRoutinesForDate(db, TODAY))[0]!.id,
+      true,
+    );
+    // The phone's clock goes back a day: the routine now "starts tomorrow", but a session is done.
     jest.setSystemTime(localDate(day(-1)));
     setNowForTests(() => localDate(day(-1)));
     await renderScreen();
     await openEdit('Set back');
-    const alert = Alert.alert as unknown as jest.SpyInstance;
+
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
+    expect(alert.mock.calls[0]![0]).toBe('End Set back?');
+    pressDialog(alert as unknown as jest.SpyInstance, 'End routine');
+
+    await waitFor(async () =>
+      expect(
+        (
+          await db.get<{ end_date: string }>(
+            'SELECT end_date FROM care_routines WHERE id = ?',
+            [id],
+          )
+        )?.end_date,
+      ).toBe(day(-1)),
+    );
+    expect(
+      await db.all('SELECT id FROM care_routine_occurrences WHERE done = 1'),
+    ).toHaveLength(1);
+  });
+
+  it('criterion 2: a Remove refused because a session was logged meanwhile shows the shared refusal, not the generic error, and keeps the routine and its session', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { db } = await routineWithDoneSession('Raced');
+    jest.setSystemTime(localDate(day(-1)));
+    setNowForTests(() => localDate(day(-1)));
+    await renderScreen();
+    await openEdit('Raced');
+    // Nothing is logged yet, so the sheet offers Remove; a session is then logged behind it.
+    await db.run(
+      'UPDATE care_routine_occurrences SET done = 1 WHERE date = ?',
+      [TODAY],
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
-    pressDialog(alert, 'Remove');
+    pressDialog(alert as unknown as jest.SpyInstance, 'Remove');
 
     expect(
       await screen.findByText(

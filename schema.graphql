@@ -72,6 +72,7 @@ type CareRoutine {
   createdAt: DateTime!
   durationMinutes: Int
   endDate: Date
+  hasLoggedSession: Boolean!
   id: ID!
   instructions: String
   patientId: ID!
@@ -218,6 +219,7 @@ type Medication {
   dosage: String!
   endDate: Date
   frequencyLabel: String!
+  hasLoggedDose: Boolean!
   id: ID!
   instructions: String
   name: String!

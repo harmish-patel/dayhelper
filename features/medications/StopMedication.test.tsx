@@ -53,6 +53,7 @@ const base = {
   instructions: null,
   refillDate: null,
   prescriber: 'OTC',
+  hasLoggedDose: false,
 };
 const MELATONIN = {
   ...base,
@@ -76,6 +77,7 @@ let listed: (typeof MELATONIN)[];
 let ended: { id: string; today: string }[];
 let deleted: { id: string; today: string }[];
 let writeFails: boolean;
+let deleteRefusal: string | null;
 let alertSpy: jest.SpyInstance;
 
 function client() {
@@ -115,6 +117,14 @@ function client() {
       request: { query: DELETE_MEDICATION_MUTATION, variables: anyVariables },
       result: ({ id, today }: { id: string; today: string }) => {
         if (writeFails) return { errors: [new GraphQLError('Unavailable')] };
+        if (deleteRefusal)
+          return {
+            errors: [
+              new GraphQLError(deleteRefusal, {
+                extensions: { code: 'BAD_USER_INPUT' },
+              }),
+            ],
+          };
         deleted.push({ id, today });
         listed = listed.filter((m) => m.id !== id);
         return { data: { deleteMedication: true } };
@@ -157,6 +167,7 @@ beforeEach(() => {
   ended = [];
   deleted = [];
   writeFails = false;
+  deleteRefusal = null;
   jest.spyOn(console, 'error').mockImplementation(() => {});
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -223,6 +234,41 @@ describe('discontinue or remove a medication (issue #8)', () => {
 
     expect(screen.getByRole('button', { name: 'Remove' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Discontinue' })).toBeNull();
+  });
+
+  it('criterion 6: a medication that starts today with a ticked dose has Discontinue, not Remove', async () => {
+    listed = [{ ...QA_REMOVE, hasLoggedDose: true }];
+    await renderScreen('QA Remove');
+    await openSheet('QA Remove');
+
+    expect(
+      screen.getByRole('button', { name: 'Discontinue' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
+    await pressDialog('Discontinue');
+    await waitFor(() => expect(ended).toHaveLength(1));
+    expect(deleted).toHaveLength(0);
+  });
+
+  it('criterion 2: a Remove the service refuses shows its message, not "Try again", and the card stays', async () => {
+    listed = [QA_REMOVE];
+    deleteRefusal = 'A medication with a logged dose cannot be removed.';
+    await renderScreen('QA Remove');
+    await openSheet('QA Remove');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
+    await pressDialog('Remove');
+
+    expect(
+      await screen.findByText(
+        'A medication with a logged dose cannot be removed.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Could not stop this medication. Try again.'),
+    ).not.toBeOnTheScreen();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
+    expect(deleted).toHaveLength(0);
   });
 
   it('criterion 7: Remove asks with its own wording, then deletes by id and drops the card', async () => {

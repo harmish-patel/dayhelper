@@ -90,6 +90,7 @@ const CALF = {
   instructions: 'Hold each stretch for 20 seconds.',
   startDate: '2026-01-05',
   scheduleFrom: '2026-01-05',
+  hasLoggedSession: false,
   repeat: repeatOf('DAILY'),
 };
 const SPEECH = {
@@ -464,6 +465,19 @@ describe('edit care routine (issue #15)', () => {
     pressDialog(alert, 'Remove');
     await waitFor(() => expect(removed).toEqual(['r9']));
     expect(ended).toHaveLength(0);
+  });
+
+  it('criterion 11: a routine that starts today with a logged session shows "End routine", not "Remove", and ends it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    routines = [{ ...FUTURE, startDate: TODAY, hasLoggedSession: true }];
+    await renderScreen('QA Remove');
+    await openSheet('QA Remove');
+
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
+    pressDialog(alert, 'End routine');
+    await waitFor(() => expect(ended).toEqual(['r9']));
+    expect(removed).toHaveLength(0);
   });
 
   it('criterion 12: Cancel, the X and the dimmed area save nothing', async () => {
