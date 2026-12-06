@@ -9,6 +9,7 @@ import {
   fonts,
   radii,
 } from '../../shared/ui';
+import { useDeleteAllMyData } from './hooks/useDeleteAllMyData.local';
 import { useExportMyData } from './hooks/useExportMyData.local';
 import {
   CANT_IMPORT_TITLE,
@@ -21,9 +22,12 @@ import ImportConfirmSheet from './ImportConfirmSheet.local';
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';
 
-// "Your data": what the person can do with what is on the phone. Export and import now; Delete
-// all my data comes with its own story.
+// "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
+const FIRST_CONFIRM_BODY =
+  'Everything recorded in ALSLI-Lite on this phone will be removed: your profile and photo, medications and doses, appointments, tasks, journal and ALSFRS-R history.';
+const LAST_CONFIRM_BODY =
+  'This removes everything on this phone from ALSLI-Lite. This cannot be undone.';
 type Ready = Extract<ChooseResult, { status: 'ready' }>;
 
 export default function YourDataSheet({
@@ -36,6 +40,7 @@ export default function YourDataSheet({
   const { exportData, exporting } = useExportMyData();
   const { chooseFile, confirmImport, cancelImport, choosing, importing } =
     useImportMyData();
+  const { deleteAll, deleting } = useDeleteAllMyData();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
 
@@ -77,6 +82,61 @@ export default function YourDataSheet({
     const result = await exportData();
     if (result === 'failed') Alert.alert(FAILED);
     if (result === 'unavailable') Alert.alert(UNAVAILABLE);
+  }
+
+  // Delete: two Android dialogs. An Alert closes on any button, so "Export my data first" shows the
+  // first one again once the export is over.
+  function confirmDelete() {
+    Alert.alert(
+      'Delete all your data?',
+      FIRST_CONFIRM_BODY,
+      [
+        { text: 'Export my data first', onPress: onExportThenConfirm },
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Continue', onPress: confirmDeleteLast },
+      ],
+      { cancelable: true },
+    );
+  }
+
+  async function onExportThenConfirm() {
+    // A running export is waited for (`exportData` returns it), so the delete is never offered
+    // before the export file has been written and shared.
+    const result = await exportData();
+    if (result !== 'shared') {
+      // Back to the confirmation once the failure has been read.
+      Alert.alert(result === 'failed' ? FAILED : UNAVAILABLE, undefined, [
+        { text: 'OK', onPress: confirmDelete },
+      ]);
+      return;
+    }
+    confirmDelete();
+  }
+
+  function confirmDeleteLast() {
+    Alert.alert(
+      'Delete everything?',
+      LAST_CONFIRM_BODY,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete everything', style: 'destructive', onPress: onDelete },
+      ],
+      { cancelable: true },
+    );
+  }
+
+  async function onDelete() {
+    if (deleting) return;
+    const result = await deleteAll();
+    if (result === 'deleted') {
+      close();
+    } else if (result === 'failed') {
+      Alert.alert('Could not delete your data', NOT_CHANGED);
+    } else if (result === 'not-ready') {
+      // Nothing checked what was or was not changed, so nothing is claimed about it.
+      Alert.alert('Could not delete your data', 'Please try again.');
+    }
+    // 'incomplete': the app's data problem screen is showing and offers "Try again".
   }
 
   async function onReplace() {
@@ -166,6 +226,17 @@ export default function YourDataSheet({
             </Text>
           </View>
         </SheetButton>
+        <View style={styles.divider} />
+        <Text style={styles.heading}>Delete all my data</Text>
+        <Text style={styles.body}>
+          Remove everything ALSLI-Lite holds on this phone.
+        </Text>
+        <SheetButton
+          label="Delete all my data"
+          variant="danger"
+          disabled={deleting}
+          onPress={confirmDelete}
+        />
       </BottomSheet>
       <ImportConfirmSheet
         counts={pending?.counts ?? null}

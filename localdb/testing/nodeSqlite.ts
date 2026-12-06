@@ -10,6 +10,15 @@ import type { LocalDb, SqlParam } from '../sqlite';
 
 const files = new Map<string, Database.Database>();
 const copies = new Map<string, Database.Database>();
+// When each file was last changed (ms since the epoch); a test sets one with `setTestModified`.
+const modified = new Map<string, number>();
+const touch = (name: string) => modified.set(name, Date.now());
+
+// Pretends the file `fileName` was last changed at `ms` (null: the system gave no time).
+export function setTestModified(fileName: string, ms: number | null): void {
+  if (ms === null) modified.delete(fileName);
+  else modified.set(fileName, ms);
+}
 
 export function resetTestDatabases(): void {
   for (const db of [...files.values(), ...copies.values()]) {
@@ -17,6 +26,7 @@ export function resetTestDatabases(): void {
   }
   files.clear();
   copies.clear();
+  modified.clear();
 }
 
 // The database a test sees behind a file name (a snapshot is under its own name).
@@ -67,6 +77,7 @@ function wrap(native: Database.Database): LocalDb {
       if (old?.open) old.close();
       // better-sqlite3 serializes a database to a Buffer, which opens as a new database.
       copies.set(name, new Database(native.serialize()));
+      touch(name);
     },
     // Kept open in `files`, so the next open of the same name sees the data.
     close: async () => {},
@@ -79,6 +90,7 @@ export async function openDatabase(fileName: string): Promise<LocalDb> {
   if (!native || !native.open) {
     native = new Database(':memory:');
     files.set(fileName, native);
+    touch(fileName);
   }
   return wrap(native);
 }
@@ -92,6 +104,9 @@ export async function moveDatabaseAside(
   if (copies.has(asideName)) throw new Error(`${asideName} already exists`);
   files.delete(fileName);
   copies.set(asideName, native);
+  const time = modified.get(fileName);
+  modified.delete(fileName);
+  if (time !== undefined) modified.set(asideName, time);
 }
 
 // Renames in the test "folder": a database lives in `files` or, once snapshotted or set aside, in
@@ -103,6 +118,9 @@ export async function renameDatabase(from: string, to: string): Promise<void> {
   files.delete(from);
   copies.delete(from);
   files.set(to, native);
+  const time = modified.get(from);
+  modified.delete(from);
+  if (time !== undefined) modified.set(to, time);
 }
 
 export async function deleteDatabase(fileName: string): Promise<void> {
@@ -111,10 +129,15 @@ export async function deleteDatabase(fileName: string): Promise<void> {
     if (native?.open) native.close();
     map.delete(fileName);
   }
+  modified.delete(fileName);
 }
 
 export async function databaseExists(fileName: string): Promise<boolean> {
   return files.has(fileName) || copies.has(fileName);
+}
+
+export async function modifiedMs(fileName: string): Promise<number | null> {
+  return modified.get(fileName) ?? null;
 }
 
 export async function listDatabases(): Promise<string[]> {

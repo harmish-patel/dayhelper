@@ -40,6 +40,9 @@ export interface DatabaseFiles {
   // Deletes the file and its journal files; a missing file is not an error.
   deleteDatabase(fileName: string): Promise<void>;
   databaseExists(fileName: string): Promise<boolean>;
+  // When the file was last changed, in milliseconds since the epoch; null when the system gives no
+  // time.
+  modifiedMs(fileName: string): Promise<number | null>;
   // The names of the database files in the SQLite folder (journal files left out).
   listDatabases(): Promise<string[]>;
 }
