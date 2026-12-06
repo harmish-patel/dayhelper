@@ -1,5 +1,5 @@
 # Starts the LOCAL app from a first launch (cleared app data) and leaves it on its first screen.
-# Local flows use APP_ID: com.harmishpatel.alslilite.dev (Metro on 8082, everything on the phone,
+# Local flows use APP_ID: com.harmishpatel.alsally.dev (Metro on 8082, everything on the phone,
 # no login). Modelled on start.yaml.
 appId: ${APP_ID}
 ---

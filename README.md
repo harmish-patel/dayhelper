@@ -49,9 +49,9 @@ A build is a pair, both read by `app.config.js`:
 | `connected` | `dev`        | ALSLI-Lite MVP (Dev)     | `com.harmishpatel.alslilite.mvp.dev`     | local stack |
 | `connected` | `preview`    | ALSLI-Lite MVP (Preview) | `com.harmishpatel.alslilite.mvp.preview` | AWS         |
 | `connected` | `production` | ALSLI-Lite MVP           | `com.harmishpatel.alslilite.mvp`         | AWS         |
-| `local`     | `dev`        | ALS Ally (Dev)           | `com.harmishpatel.alslilite.dev`         | none        |
-| `local`     | `preview`    | ALS Ally (Preview)       | `com.harmishpatel.alslilite.preview`     | none        |
-| `local`     | `production` | ALS Ally                 | `com.harmishpatel.alslilite`             | none        |
+| `local`     | `dev`        | ALS Ally (Dev)           | `com.harmishpatel.alsally.dev`           | none        |
+| `local`     | `preview`    | ALS Ally (Preview)       | `com.harmishpatel.alsally.preview`       | none        |
+| `local`     | `production` | ALS Ally                 | `com.harmishpatel.alsally`               | none        |
 
 An unknown value of either fails with an error listing the valid ones. Every pair installs side by
 side, so both dev clients can sit on one emulator.
@@ -60,8 +60,8 @@ side, so both dev clients can sit on one emulator.
 
 `eas build --local --platform android --profile local-production` builds a signed Android App
 Bundle (`"buildType": "app-bundle"`), the format Google Play takes. The other profiles stay APKs.
-It is signed with the EAS-managed upload key of `com.harmishpatel.alslilite`
-(`eas credentials`); Google Play App Signing holds the app-signing key.
+It is signed with the EAS-managed upload key of `com.harmishpatel.alsally`
+(`eas credentials`, created fresh for this id); Google Play App Signing holds the app-signing key.
 
 **Version code policy:** `appVersionSource` is `remote` and `local-production` has
 `autoIncrement: true`. EAS holds one counter per app; every production build, local or cloud, gets
@@ -241,29 +241,29 @@ file fresh is a manual step.
 
 ## Scripts
 
-| Script                                              | Purpose                                                                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `npm start` / `npm run start:connected`             | Metro for the connected dev client (port 8081)                                                                              |
-| `npm run start:local`                               | Metro for the local dev client (port 8082)                                                                                  |
-| `npm run start:preview`                             | Connected, variant `preview` (AWS backend), `--clear`                                                                       |
-| `npm run start:production`                          | Connected, variant `production`, `--clear`                                                                                  |
-| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/`, connected (`--clean`)                                                                                |
-| `npm run android:connected` / `android:local`       | Prebuild, build, install that dev client, start Metro                                                                       |
-| `npm run android:local:production`                  | Release build of the store app (ALS Ally, `com.harmishpatel.alslilite`), installed next to the dev clients; no Metro needed |
-| `npm run android`                                   | Same as `android:connected`                                                                                                 |
-| `npm run ios`                                       | Build and install the dev client on iOS                                                                                     |
-| `npm run lint`                                      | ESLint                                                                                                                      |
-| `npm run format` / `format:check`                   | Prettier                                                                                                                    |
-| `npm run typecheck`                                 | TypeScript, both flavors                                                                                                    |
-| `npm run check:flavors`                             | Fail on a half-made `.local`/`.connected` pair                                                                              |
-| `npm run localdb:schema`                            | Rewrite `localdb/schema.sql` from the migrations                                                                            |
-| `npm test`                                          | Jest, connected and flavor-independent tests                                                                                |
-| `npm run test:local`                                | Jest, local flavor's `*.local.test.*` only                                                                                  |
-| `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`)                                                                       |
-| `npm run test:tz:local`                             | Jest, local tests, for the hook's time-zone runs                                                                            |
-| `npm run e2e`                                       | Every Maestro flow in `e2e/` (see below)                                                                                    |
-| `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`                                                                                     |
-| `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)                                                                             |
+| Script                                              | Purpose                                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `npm start` / `npm run start:connected`             | Metro for the connected dev client (port 8081)                                                                            |
+| `npm run start:local`                               | Metro for the local dev client (port 8082)                                                                                |
+| `npm run start:preview`                             | Connected, variant `preview` (AWS backend), `--clear`                                                                     |
+| `npm run start:production`                          | Connected, variant `production`, `--clear`                                                                                |
+| `npm run prebuild:dev` / `:preview` / `:production` | Regenerate `android/`, connected (`--clean`)                                                                              |
+| `npm run android:connected` / `android:local`       | Prebuild, build, install that dev client, start Metro                                                                     |
+| `npm run android:local:production`                  | Release build of the store app (ALS Ally, `com.harmishpatel.alsally`), installed next to the dev clients; no Metro needed |
+| `npm run android`                                   | Same as `android:connected`                                                                                               |
+| `npm run ios`                                       | Build and install the dev client on iOS                                                                                   |
+| `npm run lint`                                      | ESLint                                                                                                                    |
+| `npm run format` / `format:check`                   | Prettier                                                                                                                  |
+| `npm run typecheck`                                 | TypeScript, both flavors                                                                                                  |
+| `npm run check:flavors`                             | Fail on a half-made `.local`/`.connected` pair                                                                            |
+| `npm run localdb:schema`                            | Rewrite `localdb/schema.sql` from the migrations                                                                          |
+| `npm test`                                          | Jest, connected and flavor-independent tests                                                                              |
+| `npm run test:local`                                | Jest, local flavor's `*.local.test.*` only                                                                                |
+| `npm run test:tz`                                   | Jest, date-sensitive tests only (`jest.tz.config.js`)                                                                     |
+| `npm run test:tz:local`                             | Jest, local tests, for the hook's time-zone runs                                                                          |
+| `npm run e2e`                                       | Every Maestro flow in `e2e/` (see below)                                                                                  |
+| `npm run codegen`                                   | Regenerate `gql/` from `schema.graphql`                                                                                   |
+| `npm run codegen:schema`                            | Refresh `schema.graphql` (needs the gateway up)                                                                           |
 
 ## Checks before push, and CI
 

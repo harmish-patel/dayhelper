@@ -26,7 +26,7 @@ const FLAVORS = {
     blockedPermissions: ['android.permission.CAMERA'],
   },
   local: {
-    baseId: 'com.harmishpatel.alslilite',
+    baseId: 'com.harmishpatel.alsally',
     baseName: 'ALS Ally',
     scheme: 'alslilite',
     // The store app has its own artwork files (the heart mark on the app's colours), so it can
