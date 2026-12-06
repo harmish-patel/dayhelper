@@ -169,6 +169,15 @@ reloads from its own. Switching flavor never needs `--clear`: the flavor only ch
 Metro resolves. Save a file and Fast Refresh updates the app; press `r` in a Metro terminal to
 reload.
 
+**iOS Simulator (local app only).** Needs Xcode and CocoaPods. `npm run ios:local` regenerates
+`ios/` for the local dev variant (`ALS Ally (Dev)`, `com.harmishpatel.alsally.dev`), builds it,
+installs it on a booted simulator and starts Metro on port 8082. The preview and production
+variants build the same way with `APP_VARIANT=preview` or `production` and
+`expo run:ios --configuration Release --no-bundler`. The store build's iOS privacy manifest, camera
+text and bundle ids are set in `app.config.js` (no photo-library key: the system picker needs
+none; the dev launcher's local-network keys are removed from the production build by
+`plugins/withIosNoDevNetwork.js`). The connected flavor is Android only for now.
+
 Pointing the connected dev client at AWS needs no build, only `npm run start:preview`. That changes
 the backend URL but not the installed app: its name and ID are fixed when it is built. To install
 the connected preview build itself, run `npm run prebuild:preview` and then
@@ -251,7 +260,8 @@ file fresh is a manual step.
 | `npm run android:connected` / `android:local`       | Prebuild, build, install that dev client, start Metro                                                                     |
 | `npm run android:local:production`                  | Release build of the store app (ALS Ally, `com.harmishpatel.alsally`), installed next to the dev clients; no Metro needed |
 | `npm run android`                                   | Same as `android:connected`                                                                                               |
-| `npm run ios`                                       | Build and install the dev client on iOS                                                                                   |
+| `npm run ios`                                       | Build and install the connected dev client on iOS (the connected app is Android only for now; use `ios:local`)            |
+| `npm run ios:local`                                 | Prebuild, build, install the local dev client on the iOS Simulator, start Metro on 8082                                   |
 | `npm run lint`                                      | ESLint                                                                                                                    |
 | `npm run format` / `format:check`                   | Prettier                                                                                                                  |
 | `npm run typecheck`                                 | TypeScript, both flavors                                                                                                  |

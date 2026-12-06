@@ -8,6 +8,19 @@ type ExpoConfig = {
   slug: string;
   scheme: string;
   icon: string;
+  ios: {
+    bundleIdentifier: string;
+    privacyManifests?: {
+      NSPrivacyTracking: boolean;
+      NSPrivacyTrackingDomains: string[];
+      NSPrivacyCollectedDataTypes: unknown[];
+      NSPrivacyAccessedAPITypes: {
+        NSPrivacyAccessedAPIType: string;
+        NSPrivacyAccessedAPITypeReasons: string[];
+      }[];
+    };
+    infoPlist?: Record<string, unknown>;
+  };
   android: {
     package: string;
     adaptiveIcon: { foregroundImage: string };
@@ -209,5 +222,100 @@ describe('exported components (issue #107)', () => {
     for (const [flavor, variant] of installedNextToIt) {
       expect(has(flavor, variant)).toBe(false);
     }
+  });
+});
+
+describe('iOS identity and privacy (issue #97)', () => {
+  it('criterion 2: the three local variants have bundle ids ending nothing, .preview and .dev', () => {
+    expect(configFor('local', 'production').ios.bundleIdentifier).toBe(
+      'com.harmishpatel.alsally',
+    );
+    expect(configFor('local', 'preview').ios.bundleIdentifier).toBe(
+      'com.harmishpatel.alsally.preview',
+    );
+    expect(configFor('local', 'dev').ios.bundleIdentifier).toBe(
+      'com.harmishpatel.alsally.dev',
+    );
+  });
+
+  it('criterion 2: no local bundle id equals a connected one', () => {
+    const connected = ['dev', 'preview', 'production'].map(
+      (v) => configFor('connected', v).ios.bundleIdentifier,
+    );
+    for (const v of ['dev', 'preview', 'production']) {
+      expect(connected).not.toContain(
+        configFor('local', v).ios.bundleIdentifier,
+      );
+    }
+  });
+
+  it('criterion 4: the photo plugin asks for the camera in plain words naming ALS Ally, nothing for library or microphone', () => {
+    const picker = configFor('local', 'production').plugins.find(
+      (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
+    ) as [string, Record<string, unknown>];
+    expect(picker[1].cameraPermission).toBe(
+      'ALS Ally uses the camera only when you take a profile photo.',
+    );
+    expect(picker[1].photosPermission).toBe(false);
+    expect(picker[1].microphonePermission).toBe(false);
+    // The picker plugin writes the Info.plist keys at prebuild, so `photosPermission: false`
+    // (above) is what keeps NSPhotoLibraryUsageDescription out; QA reads the built Info.plist.
+    expect(JSON.stringify(configFor('local', 'production'))).not.toMatch(
+      /ALSLI-Lite|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
+    );
+  });
+
+  it('criterion 4: only the production build drops the dev launcher local-network keys', () => {
+    const has = (variant: string) =>
+      configFor('local', variant).plugins.includes(
+        './plugins/withIosNoDevNetwork',
+      );
+    expect(has('production')).toBe(true);
+    expect(has('dev')).toBe(false);
+    expect(has('preview')).toBe(false);
+  });
+
+  it('criterion 1: every local iOS build carries its flavor and variant into the bundle phase; connected does not', () => {
+    for (const v of ['dev', 'preview', 'production']) {
+      expect(configFor('local', v).plugins).toContainEqual([
+        './plugins/withIosBundleEnv',
+        { flavor: 'local', variant: v },
+      ]);
+    }
+    expect(
+      JSON.stringify(configFor('connected', 'production').plugins),
+    ).not.toContain('withIosBundleEnv');
+  });
+
+  it('criterion 5: the manifest declares no tracking, no collected data and a reason for every API category', () => {
+    const manifest = configFor('local', 'production').ios.privacyManifests!;
+    expect(manifest.NSPrivacyTracking).toBe(false);
+    expect(manifest.NSPrivacyTrackingDomains).toEqual([]);
+    expect(manifest.NSPrivacyCollectedDataTypes).toEqual([]);
+    const categories = manifest.NSPrivacyAccessedAPITypes.map(
+      (t) => t.NSPrivacyAccessedAPIType,
+    );
+    expect(categories).toEqual(
+      expect.arrayContaining([
+        'NSPrivacyAccessedAPICategoryUserDefaults',
+        'NSPrivacyAccessedAPICategoryFileTimestamp',
+        'NSPrivacyAccessedAPICategorySystemBootTime',
+        'NSPrivacyAccessedAPICategoryDiskSpace',
+      ]),
+    );
+    for (const t of manifest.NSPrivacyAccessedAPITypes) {
+      expect(t.NSPrivacyAccessedAPITypeReasons.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('criterion 6: the connected config gets no iOS privacy manifest and no photo plugin', () => {
+    const connected = configFor('connected', 'production');
+    expect(connected.ios.privacyManifests).toBeUndefined();
+    expect(connected.ios.infoPlist).toBeUndefined();
+    expect(
+      connected.plugins.some(
+        (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
+      ),
+    ).toBe(false);
   });
 });
