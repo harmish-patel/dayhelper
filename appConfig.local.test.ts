@@ -195,13 +195,13 @@ describe('EAS project per flavor (issue #119)', () => {
   it('criterion 1: local is als-ally, connected stays on alsli-lite-mvp, each with its own project id', () => {
     const local = configFor('local', 'production');
     const connected = configFor('connected', 'production');
+    const projectId = (c: unknown) =>
+      (c as { extra: { eas: { projectId: string } } }).extra.eas.projectId;
     expect(local.slug).toBe('als-ally');
     expect(connected.slug).toBe('alsli-lite-mvp');
-    expect(connected.extra.eas.projectId).toBe(
-      '4551ac9f-836a-4f00-a4fb-c5e049c11bb2',
-    );
-    expect(local.extra.eas.projectId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(local.extra.eas.projectId).not.toBe(connected.extra.eas.projectId);
+    expect(projectId(connected)).toBe('4551ac9f-836a-4f00-a4fb-c5e049c11bb2');
+    expect(projectId(local)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(projectId(local)).not.toBe(projectId(connected));
   });
 });
 
