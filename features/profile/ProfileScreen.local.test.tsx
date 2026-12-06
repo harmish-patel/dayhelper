@@ -23,6 +23,10 @@ import {
 import TabHeader from '../../shared/components/TabHeader';
 import ProfileScreen from './ProfileScreen';
 
+// The header avatar navigates; the test renders no navigator.
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: jest.fn() }),
+}));
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 let mockPickedDate = new Date(1958, 2, 14, 12);
