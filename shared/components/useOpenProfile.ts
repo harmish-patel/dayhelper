@@ -1,15 +1,13 @@
-import { useNavigation } from '@react-navigation/native';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-
 import type { TabName } from '../store/prefStore';
+import { useJumpTo } from '../navigation/useJumpTo';
 import { requestProfileScrollTop } from '../utils/profileScroll';
 
 // What the header avatar does: open the Profile tab, scrolled to the top (also when already there).
-export function useOpenProfile(): () => void {
-  const navigation =
-    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+// `tab` is the tab the header is on, so Profile can offer the way back.
+export function useOpenProfile(tab: TabName = 'Profile'): () => void {
+  const jumpTo = useJumpTo(tab);
   return () => {
-    navigation.navigate('Profile');
+    jumpTo('Profile');
     requestProfileScrollTop();
   };
 }

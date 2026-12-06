@@ -9,15 +9,13 @@ import {
 import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useNavigation } from '@react-navigation/native';
 
 import ErrorView from '../../shared/components/ErrorView';
 import LoadingView from '../../shared/components/LoadingView';
 import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
 import { useCareRoutines } from './hooks/useCareRoutines';
 import { useJournalRequests } from '../journal/journalStore';
-import type { TabName } from '../../shared/store/prefStore';
+import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import { PrimaryAddButton, colors, fonts, radii } from '../../shared/ui';
 import { formatTimeOfDay } from '../../shared/utils/date';
 import { formatRoutineRepeat } from '../../shared/utils/repeat';
@@ -55,8 +53,7 @@ const CATEGORY_CHIPS: Record<
 
 export default function TasksScreen() {
   const canLoad = useCanLoadCareRoutines();
-  const navigation =
-    useNavigation<BottomTabNavigationProp<Record<TabName, undefined>>>();
+  const jumpTo = useJumpTo('Tasks');
   const showJournalToday = useJournalRequests((s) => s.showToday);
   const { routines, loggedToday, scheduledToday, loading, error, refetch } =
     useCareRoutines(!canLoad);
@@ -143,7 +140,7 @@ export default function TasksScreen() {
               style={styles.bannerLink}
               onPress={() => {
                 showJournalToday();
-                navigation.navigate('Journal');
+                jumpTo('Journal');
               }}
               accessibilityRole="button"
             >
