@@ -58,6 +58,21 @@ side, so both dev clients can sit on one emulator.
 
 ### Release bundle of the local app (version code policy)
 
+**One codebase, two EAS projects**. Each flavor has its own project under the
+`harmish-expo` account, with its own builds, credentials and version counter; `app.config.js` picks
+the slug and project ID from the FLAVORS table:
+
+| Flavor      | EAS project                    | Slug             | Profiles                                                 |
+| ----------- | ------------------------------ | ---------------- | -------------------------------------------------------- |
+| `connected` | `@harmish-expo/alsli-lite-mvp` | `alsli-lite-mvp` | `development`, `preview`, `production`                   |
+| `local`     | `@harmish-expo/als-ally`       | `als-ally`       | `local-development`, `local-preview`, `local-production` |
+
+`eas` commands must run with the profile's flavor (pass `--profile`, or `APP_FLAVOR=local` for
+`eas credentials` and `eas build:version:*`), or they act on the wrong project. A new EAS project's
+ID is copied into the FLAVORS table by hand (`eas init` cannot write a dynamic config). The local
+app's upload key was moved over from `alsli-lite-mvp` with `eas credentials` (download, then upload
+in the new project); the old project keeps its copy, which is harmless.
+
 `eas build --local --platform android --profile local-production` builds a signed Android App
 Bundle (`"buildType": "app-bundle"`), the format Google Play takes. The other profiles stay APKs.
 It is signed with the EAS-managed upload key of `com.harmishpatel.alsally`
@@ -119,8 +134,8 @@ opened through `expo-sqlite` (`localdb/expoSqlite.ts`, the only file importing i
 **Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev client opens
 `<scheme>://expo-development-client/?url=…` links on it, so a link meant for one dev client never
 asks Android which app should open it. The dev client's usual extra scheme, `exp+<slug>`, is turned
-off (`addGeneratedScheme: false` in `app.config.js`): both flavors share the slug (one EAS project),
-so that scheme would open either app. Expo CLI then launches each dev client on its own scheme,
+off (`addGeneratedScheme: false` in `app.config.js`): it is kept off so a link can never reach the
+wrong app, whatever the slug. Expo CLI then launches each dev client on its own scheme,
 for example when you press `a` in Metro. A dev client built before 2026-12-04 has only
 `exp+alsli-lite-mvp`; rebuild it (`npm run android:connected`) before running the e2e flows.
 

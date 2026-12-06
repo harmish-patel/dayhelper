@@ -9,11 +9,16 @@
 const flavor = process.env.APP_FLAVOR || 'connected';
 const variant = process.env.APP_VARIANT || 'dev';
 
-const EAS_PROJECT_ID = '4551ac9f-836a-4f00-a4fb-c5e049c11bb2';
 const GATEWAY_URL = 'https://api.alsli-lite.harmishpatel.com/graphql';
 
+// Each flavor is its own EAS project: its own builds, credentials and
+// version counter. The slug is the project's name under the Expo account (@harmish-expo/<slug>)
+// and the project ID is what EAS CLI reads from `extra.eas.projectId` (the CLI cannot write it
+// into a dynamic config, so it is copied here by hand after `eas init`).
 const FLAVORS = {
   connected: {
+    slug: 'alsli-lite-mvp',
+    easProjectId: '4551ac9f-836a-4f00-a4fb-c5e049c11bb2',
     baseId: 'com.harmishpatel.alslilite.mvp',
     baseName: 'ALSLI-Lite MVP',
     // Each flavor has its own scheme, and the dev client opens dev-server links on it. The
@@ -26,6 +31,8 @@ const FLAVORS = {
     blockedPermissions: ['android.permission.CAMERA'],
   },
   local: {
+    slug: 'als-ally',
+    easProjectId: '51bfbc35-7d61-48d8-abf5-066a1dceb4ee',
     baseId: 'com.harmishpatel.alsally',
     baseName: 'ALS Ally',
     scheme: 'alslilite',
@@ -237,8 +244,7 @@ if (flavor === 'local' && variant === 'production') {
 
 module.exports = {
   name,
-  // One EAS project for both flavors.
-  slug: 'alsli-lite-mvp',
+  slug: flavorConfig.slug,
   scheme: flavorConfig.scheme,
   version: '1.0.0',
   orientation: 'portrait',
@@ -265,7 +271,7 @@ module.exports = {
     flavor,
     variant,
     gatewayURL,
-    eas: { projectId: EAS_PROJECT_ID },
+    eas: { projectId: flavorConfig.easProjectId },
   },
   web: {
     favicon: './assets/favicon.png',
