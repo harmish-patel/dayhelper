@@ -12,7 +12,10 @@ import JournalScreen from './features/journal/JournalScreen';
 import MedicationsScreen from './features/medications/MedicationsScreen';
 import ProfileScreen from './features/profile/ProfileScreen';
 import TasksScreen from './features/careRoutines/TasksScreen';
-import { backListeners } from './shared/navigation/backListeners';
+import {
+  backListeners,
+  useResetJumpWithNavigator,
+} from './shared/navigation/backListeners';
 import TabHeader from './shared/components/TabHeader';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 import { ApolloProvider } from '@apollo/client/react';
@@ -24,6 +27,7 @@ const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 
 function TabNavigator() {
   const setLastTab = usePrefs((s) => s.setLastTab);
+  useResetJumpWithNavigator();
 
   return (
     <>

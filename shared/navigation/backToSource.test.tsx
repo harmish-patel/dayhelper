@@ -10,7 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useBackStore } from '../store/backStore';
 import type { TabName } from '../store/prefStore';
 import { AppHeader } from '../ui';
-import { backListeners } from './backListeners';
+import { backListeners, useResetJumpWithNavigator } from './backListeners';
 import { useBackToSource } from './useBackToSource';
 import { useJumpTo } from './useJumpTo';
 
@@ -141,11 +141,6 @@ describe('back to the tab a link came from', () => {
   });
 
   it('criterion 3: a link to the tab you are already on records no jump', async () => {
-    await renderApp('Profile');
-    await act(async () => {
-      useBackStore.getState().setJump('Journal', 'Profile');
-      useBackStore.getState().clear();
-    });
     function Probe() {
       const jumpTo = useJumpTo('Profile');
       return (
@@ -167,6 +162,25 @@ describe('back to the tab a link came from', () => {
   });
 });
 
+describe('the jump does not outlive the tab navigator', () => {
+  function Host() {
+    useResetJumpWithNavigator();
+    return null;
+  }
+
+  it('criterion 3: a jump left in memory is cleared when the navigator mounts and when it unmounts (sign out, then in)', async () => {
+    useBackStore.getState().setJump('Journal', 'Medications');
+    const view = await render(<Host />);
+    expect(useBackStore.getState().to).toBeNull();
+
+    await act(async () => {
+      useBackStore.getState().setJump('Journal', 'Medications');
+    });
+    await view.unmount();
+    expect(useBackStore.getState().to).toBeNull();
+  });
+});
+
 describe('the back button (AppHeader)', () => {
   async function renderHeader(label?: string) {
     await render(
@@ -175,6 +189,14 @@ describe('the back button (AppHeader)', () => {
       </SafeAreaProvider>,
     );
   }
+
+  it('criterion 1: the back button sits in the header row, left of the brand', async () => {
+    await renderHeader('Journal');
+    const row = screen.getByTestId('header-back-button').parent?.parent;
+    expect(row?.props.style).toEqual(
+      expect.objectContaining({ flexDirection: 'row' }),
+    );
+  });
 
   it('criterion 4: role button, label "Back to Journal", 44 pt target, wraps with large text', async () => {
     await renderHeader('Journal');

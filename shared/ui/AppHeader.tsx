@@ -16,7 +16,8 @@ type Props = {
   onOpenProfile?: () => void;
   // The person's name, added to the button's label once known.
   personName?: string | null;
-  // After a link jumped here from another tab: that tab's name; draws "‹ <name>" at the left.
+  // After a link jumped here from another tab: that tab's name (the full screen name, as the screen
+  // titles it); draws "‹ <name>" in the header row, left of the brand.
   backLabel?: string | null;
   onBack?: () => void;
 };
@@ -44,23 +45,25 @@ export default function AppHeader({
   );
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
-      {backLabel && onBack && (
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel={`Back to ${backLabel}`}
-          style={styles.back}
-          testID="header-back-button"
-        >
-          <Text style={styles.backText}>{`‹ ${backLabel}`}</Text>
-        </Pressable>
-      )}
       <View style={styles.row}>
-        <View style={styles.brand}>
-          <Ionicons name="heart-outline" size={24} color={colors.primary} />
-          <Text maxFontSizeMultiplier={1.5} style={styles.brandText}>
-            ALSLI
-          </Text>
+        <View style={styles.left}>
+          {backLabel && onBack && (
+            <Pressable
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel={`Back to ${backLabel}`}
+              style={styles.back}
+              testID="header-back-button"
+            >
+              <Text style={styles.backText}>{`‹ ${backLabel}`}</Text>
+            </Pressable>
+          )}
+          <View style={styles.brand}>
+            <Ionicons name="heart-outline" size={24} color={colors.primary} />
+            <Text maxFontSizeMultiplier={1.5} style={styles.brandText}>
+              ALSLI
+            </Text>
+          </View>
         </View>
         <View style={styles.actions}>
           {onSignOut && (
@@ -105,12 +108,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  left: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
   back: {
     minHeight: 44,
     minWidth: 44,
-    alignSelf: 'flex-start',
+    flexShrink: 1,
     justifyContent: 'center',
-    paddingHorizontal: 16,
   },
   backText: {
     fontFamily: fonts.sansSemiBold,

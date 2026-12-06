@@ -18,7 +18,10 @@ import AppointmentsScreen from './features/appointments/AppointmentsScreen';
 import TasksScreen from './features/careRoutines/TasksScreen';
 import MedicationsScreen from './features/medications/MedicationsScreen';
 import ProfileScreen from './features/profile/ProfileScreen';
-import { backListeners } from './shared/navigation/backListeners';
+import {
+  backListeners,
+  useResetJumpWithNavigator,
+} from './shared/navigation/backListeners';
 import TabHeader from './shared/components/TabHeader';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
@@ -40,6 +43,7 @@ const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 // The same five tabs as the connected app, with no sign-out in the header (no account here).
 function TabNavigator() {
   const setLastTab = usePrefs((s) => s.setLastTab);
+  useResetJumpWithNavigator();
 
   return (
     <>

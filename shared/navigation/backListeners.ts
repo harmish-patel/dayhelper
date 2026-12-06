@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { useBackStore } from '../store/backStore';
 
 // Screen listeners both apps' tab navigators share. Pressing any tab in the tab bar, or landing on
@@ -11,4 +13,13 @@ export function backListeners({ route }: { route: { name: string } }) {
       }
     },
   };
+}
+
+// The jump lives in module memory, so it must not outlive the tab navigator (sign out, or the
+// session going to checking/error and back): clear it when the navigator mounts and unmounts.
+export function useResetJumpWithNavigator() {
+  useEffect(() => {
+    useBackStore.getState().clear();
+    return () => useBackStore.getState().clear();
+  }, []);
 }
