@@ -642,7 +642,12 @@ export async function deleteMedication(
         [id],
       );
       if (!row) return false;
-      assertRemovable(row.start_date, today, currentDate());
+      // A ticked dose blocks removal even when the clock was set back (shared's rule, #109).
+      const logged = await tx.get(
+        'SELECT 1 AS present FROM medication_doses WHERE medication_id = ? AND taken_at IS NOT NULL LIMIT 1',
+        [id],
+      );
+      assertRemovable(row.start_date, today, currentDate(), logged != null);
       // The foreign keys cascade to the times, the doses and the day notes.
       await tx.run('DELETE FROM medications WHERE id = ?', [id]);
       return true;
