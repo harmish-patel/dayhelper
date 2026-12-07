@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -290,6 +291,26 @@ describe('Profile tab, weight with an ALSFRS-R check-in (issue #66)', () => {
       expect(sent).toHaveLength(0);
     },
   );
+
+  it('criterion 3 (#100): a refused weight shows its message under the weight box and closes the keyboard', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await renderScreen();
+    await openNew();
+    await fireEvent.changeText(box(), '600');
+    await save('Save post-visit scores');
+
+    const message = await screen.findByText(
+      'The weight must be from 40 to 500 lbs.',
+    );
+    expect(message.props.accessibilityRole).toBe('alert');
+    expect(dismiss).toHaveBeenCalled();
+
+    // Typing again clears it.
+    await fireEvent.changeText(box(), '150');
+    expect(
+      screen.queryByText('The weight must be from 40 to 500 lbs.'),
+    ).not.toBeOnTheScreen();
+  });
 
   it('criterion 9: the buttons stop at 40 and at 500', async () => {
     await renderScreen();

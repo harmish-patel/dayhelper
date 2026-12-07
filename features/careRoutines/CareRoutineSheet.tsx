@@ -381,10 +381,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
             pickerFor === 'startDate' ? parseDate(form.startDate) : timeValue()
           }
           mode={pickerFor === 'startDate' ? 'date' : 'time'}
-          display="inline"
+          // iOS: time uses wheels that stay open until "Close picker" (the inline time pill reports
+          // every wheel turn, so closing on change makes it vanish); a date closes on the tap.
+          display={pickerFor === 'time' ? 'spinner' : 'inline'}
           minimumDate={pickerFor === 'startDate' ? minimumStart() : undefined}
           onValueChange={(_event, date) => {
-            setPickerFor(null);
+            if (pickerFor !== 'time') setPickerFor(null);
             pick(pickerFor, date);
           }}
         />

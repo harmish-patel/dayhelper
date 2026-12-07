@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   Platform,
   StyleSheet,
   Text,
@@ -182,6 +183,9 @@ export default function AlsfrsCheckinSheet({
     entry?.weightLbs == null ? '' : String(entry.weightLbs),
   );
   const [error, setError] = useState<string | null>(null);
+  // A weight the rule refuses shows under the weight box: the sheet's other messages sit at the
+  // bottom of a long form, out of sight while the number keyboard is open.
+  const [weightError, setWeightError] = useState<string | null>(null);
 
   // An entry linked to a visit keeps that visit in the list, even once the visit no longer
   // qualifies (it was cancelled since) or has not loaded yet.
@@ -220,6 +224,7 @@ export default function AlsfrsCheckinSheet({
     const typed = weightText.trim() === '' ? NaN : Number(weightText);
     const current = Number.isFinite(typed) ? typed : null;
     setWeightText(String(stepWeightLbs(current, prior, direction)));
+    setWeightError(null);
   }
 
   const total = functionalAssessmentTotal(scores);
@@ -272,6 +277,7 @@ export default function AlsfrsCheckinSheet({
 
   async function handleSave() {
     if (savingRef.current) return;
+    setWeightError(null);
     const label = selectedVisit ? selectedVisit.label : customLabel.trim();
     if (!label) {
       setError(LABEL_ERROR);
@@ -284,7 +290,10 @@ export default function AlsfrsCheckinSheet({
         weightText.trim() === '' ? null : Number(weightText),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : WEIGHT_ERROR);
+      setError(null);
+      // The keyboard covers the message under the weight box: close it so the message shows.
+      Keyboard.dismiss();
+      setWeightError(e instanceof Error ? e.message : WEIGHT_ERROR);
       return;
     }
     savingRef.current = true;
@@ -477,7 +486,10 @@ export default function AlsfrsCheckinSheet({
           <TextInput
             style={[styles.input, styles.weightInput]}
             value={weightText}
-            onChangeText={setWeightText}
+            onChangeText={(text) => {
+              setWeightText(text);
+              setWeightError(null);
+            }}
             keyboardType="decimal-pad"
             accessibilityLabel="Weight in pounds"
           />
@@ -490,6 +502,11 @@ export default function AlsfrsCheckinSheet({
             <Text style={styles.weightButtonText}>+ 1 lb</Text>
           </Touchable>
         </View>
+        {weightError && (
+          <Text style={styles.weightErrorText} accessibilityRole="alert">
+            {weightError}
+          </Text>
+        )}
       </View>
 
       <View style={styles.summary}>
@@ -694,6 +711,7 @@ const styles = StyleSheet.create({
   },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   weightInput: { flex: 1 },
+  weightErrorText: { color: colors.destructive, marginTop: 8 },
   weightButton: {
     minHeight: 44,
     paddingHorizontal: 12,

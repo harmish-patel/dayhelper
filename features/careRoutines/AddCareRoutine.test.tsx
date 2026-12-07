@@ -41,10 +41,15 @@ jest.mock('@react-native-community/datetimepicker', () => {
     __esModule: true,
     default: ({
       onValueChange,
+      display,
     }: {
       onValueChange: (e: unknown, d: Date) => void;
+      display?: string;
     }) => (
-      <Pressable onPress={() => onValueChange({}, mockPicked)}>
+      <Pressable
+        testID={`picker-${display}`}
+        onPress={() => onValueChange({}, mockPicked)}
+      >
         <Text>Pick date</Text>
       </Pressable>
     ),
@@ -266,6 +271,29 @@ describe('add care routine (issue #14)', () => {
 
     await fireEvent.changeText(titleField(), '   ');
     expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it('criterion 2 (#100): the time picker is wheels that stay open until Close picker, a date closes when picked', async () => {
+    await renderScreen();
+    await openSheet();
+
+    // A date closes on the pick.
+    mockPicked = localDate(TODAY);
+    await fireEvent.press(screen.getByLabelText('Start date'));
+    expect(screen.getByTestId('picker-inline')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Pick date'));
+    expect(screen.queryByTestId('picker-inline')).not.toBeOnTheScreen();
+
+    // The time stays: iOS reports each wheel turn, so closing on the first would cut the pick short.
+    mockPicked = new Date(2026, 0, 1, 14, 30);
+    await fireEvent.press(screen.getByText('10:00 AM'));
+    expect(screen.getByTestId('picker-spinner')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Pick date'));
+    expect(screen.getByTestId('picker-spinner')).toBeOnTheScreen();
+    expect(screen.getByText('2:30 PM')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Close picker'));
+    expect(screen.queryByTestId('picker-spinner')).not.toBeOnTheScreen();
   });
 
   it('criterion 3: the live line names the first session, and saving lists the card', async () => {

@@ -881,8 +881,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 8,
+    // Three actions share one row: on a narrow phone (iPhone SE) a label wraps inside its cell
+    // instead of spilling over the divider and the card edge.
+    paddingHorizontal: 4,
   },
-  actionText: { fontFamily: fonts.sans, fontSize: 14 },
+  actionText: {
+    flexShrink: 1,
+    textAlign: 'center',
+    fontFamily: fonts.sans,
+    fontSize: 14,
+  },
   actionDivider: { width: 1, height: 16, backgroundColor: colors.border },
   pastFooter: {
     borderTopWidth: 1,
