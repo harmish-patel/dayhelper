@@ -270,6 +270,9 @@ const styles = StyleSheet.create({
   bodyContent: { padding: 20 },
   footer: {
     flexDirection: 'row',
+    // Three buttons (Remove, Cancel, Save) do not fit side by side on a narrow phone or at a large
+    // text size: the last one drops to a second line instead of running off the screen edge.
+    flexWrap: 'wrap',
     justifyContent: 'flex-end',
     gap: 12,
     paddingHorizontal: 20,

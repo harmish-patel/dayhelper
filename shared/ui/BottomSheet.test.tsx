@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BottomSheet, { SheetButton } from './BottomSheet';
@@ -33,6 +33,12 @@ async function renderSheet(visible: boolean, onClose = jest.fn()) {
 }
 
 describe('BottomSheet', () => {
+  it('criterion 4 (#100): the footer wraps its buttons, so a third one is never pushed off a narrow screen', async () => {
+    await renderSheet(true);
+    const footer = screen.getByTestId('sheet-footer');
+    expect(StyleSheet.flatten(footer.props.style).flexWrap).toBe('wrap');
+  });
+
   it('shows the label, title, body and footer when visible', async () => {
     await renderSheet(true);
     expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();

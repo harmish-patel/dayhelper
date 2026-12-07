@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { isBox } from '../../shared/test-utils/isBox';
 import {
   fireEvent,
@@ -273,6 +274,16 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Dr. Rivera')).toBeOnTheScreen();
     expect(screen.getByText('City Clinic, Room 4')).toBeOnTheScreen();
     expect(screen.getByText('Bring the symptom log')).toBeOnTheScreen();
+  });
+
+  it('criterion 4 (#100): a card action label wraps inside its cell instead of overflowing on a narrow phone', async () => {
+    await renderScreen([upcoming([NEUROLOGY])]);
+    await screen.findByText('Neurology follow-up');
+
+    for (const label of ['View in Journal', 'Prep notes', 'Edit']) {
+      const style = StyleSheet.flatten(screen.getByText(label).props.style);
+      expect(style.flexShrink).toBe(1);
+    }
   });
 
   it('matches the snapshot with one appointment', async () => {

@@ -323,10 +323,13 @@ export default function AppointmentSheet({
           <DateTimePicker
             value={valueFor(pickerFor)}
             mode={pickerFor === 'time' ? 'time' : 'date'}
-            display="inline"
+            // iOS: the inline time picker is a small pill that opens a popover and reports every
+            // wheel turn, so a closing picker would vanish under the first turn. Time uses wheels that
+            // stay open until "Close picker"; a date closes on the tap that picks it.
+            display={pickerFor === 'time' ? 'spinner' : 'inline'}
             minimumDate={minimumFor(pickerFor)}
             onValueChange={(_event, date) => {
-              setPickerFor(null);
+              if (pickerFor !== 'time') setPickerFor(null);
               pick(pickerFor, date);
             }}
           />
