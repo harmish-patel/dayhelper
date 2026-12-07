@@ -123,6 +123,14 @@ describe('Your data (issue #84)', () => {
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
     expect(uriSeen).toBe('file:///cache/als-ally-2026-12-05.json');
+    // iOS needs the type to show the file as JSON in Files.
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      uriSeen,
+      expect.objectContaining({
+        mimeType: 'application/json',
+        UTI: 'public.json',
+      }),
+    );
     expect(JSON.parse(text)).toMatchObject({
       format: 'alsli-lite-export',
       tables: { patient: [{ name: 'Margaret Chen' }] },
@@ -190,6 +198,27 @@ describe('Your data (issue #84)', () => {
     expect(
       screen.queryByText('Could not export your data. Try again.'),
     ).toBeNull();
+  });
+});
+
+describe('Your data on iOS (issue #101)', () => {
+  it('criterion 6: on iOS the sheet names ALS Ally, says not medical advice, and its backup line is the iOS one', async () => {
+    Platform.OS = 'ios';
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(/Remove everything ALS Ally holds on this phone/),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('ALS Ally is not medical advice.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "iOS may back up your data (the records and your photo) with your iPhone's own backup.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Android/)).not.toBeOnTheScreen();
   });
 });
 

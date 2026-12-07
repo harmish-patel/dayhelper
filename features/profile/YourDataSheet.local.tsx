@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
 
 import {
   BottomSheet,
@@ -61,6 +62,25 @@ export default function YourDataSheet({
   const { deleteAll, deleting } = useDeleteAllMyData();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
+  // iOS presents one modal at a time: a second one started while another is still sliding out or
+  // in is dropped, and the screen is left covered. So the two sheets take turns. `pending` hands
+  // the screen to the confirm step; the confirm shows (`confirmOpen`) only once "Your data" has
+  // slid out, and "Your data" comes back only once the confirm has slid out.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  // What to show once the confirm has gone (an alert is a modal too).
+  const afterConfirm = useRef<(() => void) | null>(null);
+  // A sheet reports "dismissed" once at mount too (it slides "out" from nothing), so the confirm's
+  // report counts only after it was shown.
+  const confirmShown = useRef(false);
+  // True from the moment the confirm starts sliding out (Replace or Cancel was chosen) until it is
+  // gone: its buttons, the backdrop and Android back do nothing meanwhile, so a chosen Replace
+  // cannot be cancelled and a second tap cannot start a second hand-off.
+  const leaving = useRef(false);
+  // Read after an await, where the `visible` of the render that started it is stale.
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
   // The policy link is at the foot, so its failure shows there, not under Export at the top.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
   const [openingPolicy, setOpeningPolicy] = useState(false);
@@ -99,6 +119,12 @@ export default function YourDataSheet({
     setMessage(null);
     const result = await chooseFile();
     if (result.status === 'cancelled') return;
+    if (!visibleRef.current) {
+      // "Your data" was closed while the file was checked: no sheet is left to hand over from, and
+      // the person walked away, so the checked file is dropped rather than confirmed unseen.
+      if (result.status === 'ready') await cancelImport();
+      return;
+    }
     if (result.status === 'refused') {
       const why =
         result.title === NEWER_FILE_TITLE ? NEWER_FILE_TITLE : result.detail;
@@ -114,13 +140,13 @@ export default function YourDataSheet({
   // The export's failures show on this sheet's own message, which is hidden behind the confirm
   // step, so they come as dialogs here.
   async function onExportFirst() {
-    if (exporting) return;
+    if (exporting || leaving.current) return;
     const result = await exportData();
     if (result === 'failed') Alert.alert(FAILED);
     if (result === 'unavailable') Alert.alert(UNAVAILABLE);
   }
 
-  // Delete: two Android dialogs. An Alert closes on any button, so "Export my data first" shows the
+  // Delete: two dialogs. An Alert closes on any button, so "Export my data first" shows the
   // first one again once the export is over.
   function confirmDelete() {
     Alert.alert(
@@ -175,26 +201,70 @@ export default function YourDataSheet({
     // 'incomplete': the app's data problem screen is showing and offers "Try again".
   }
 
-  async function onReplace() {
-    if (importing) return;
-    const result = await confirmImport();
-    setPending(null);
-    if (result === 'imported') {
-      close();
-    } else {
-      Alert.alert('Could not replace your data', NOT_CHANGED);
-    }
+  // The swap remounts the screens under the sheets (the store changes), and iOS leaves a modal
+  // that is unmounted while it is on screen behind as a dead layer. So both sheets are gone
+  // before the swap starts, and the result (an alert is a modal too) comes after it. A sheet cannot
+  // show the wait then, so a toast (not a modal, outside the remounted screens) does.
+  function onReplace() {
+    if (importing || leaving.current) return;
+    leaving.current = true;
+    afterConfirm.current = async () => {
+      Toast.show({
+        type: 'info',
+        text1: 'Replacing your data',
+        text2:
+          'Keep the app open. If anything goes wrong, your data stays as it is.',
+        autoHide: false,
+      });
+      let result: Awaited<ReturnType<typeof confirmImport>> = 'failed';
+      try {
+        result = await confirmImport();
+      } catch {
+        // Treated like a failed replace: the same alert below.
+      } finally {
+        Toast.hide();
+      }
+      if (result !== 'imported') {
+        Alert.alert('Could not replace your data', NOT_CHANGED);
+      }
+    };
+    // "Your data" is closed first (it is hidden behind the confirm), so when the confirm leaves it
+    // does not slide back in under the swap.
+    close();
+    setConfirmOpen(false);
   }
 
   async function onCancelImport() {
-    setPending(null);
+    if (leaving.current) return;
+    leaving.current = true;
+    setConfirmOpen(false);
     await cancelImport();
+  }
+
+  // "Your data" is gone: now the confirm may come.
+  function onYourDataDismissed() {
+    if (pending === null) return;
+    confirmShown.current = true;
+    setConfirmOpen(true);
+  }
+
+  // The confirm is gone: "Your data" comes back, then whatever waited for the screen to be free.
+  function onConfirmDismissed() {
+    if (!confirmShown.current) return;
+    confirmShown.current = false;
+    leaving.current = false;
+    setPending(null);
+    const next = afterConfirm.current;
+    afterConfirm.current = null;
+    // A beat after the sheet's Modal unmounts, so it is gone before the swap or an alert starts.
+    if (next) setTimeout(next, 100);
   }
 
   return (
     <>
       <BottomSheet
         visible={visible && pending === null}
+        onDismissed={onYourDataDismissed}
         onClose={close}
         eyebrow="PROFILE"
         title="Your data"
@@ -290,13 +360,14 @@ export default function YourDataSheet({
         <Text style={styles.footLine}>{NOT_MEDICAL_ADVICE}</Text>
       </BottomSheet>
       <ImportConfirmSheet
-        counts={pending?.counts ?? null}
+        counts={confirmOpen ? (pending?.counts ?? null) : null}
         summary={pending?.summary ?? ''}
         replacing={importing}
         exporting={exporting}
         onExportFirst={onExportFirst}
         onReplace={onReplace}
         onCancel={onCancelImport}
+        onDismissed={onConfirmDismissed}
       />
     </>
   );

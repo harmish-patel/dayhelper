@@ -8,6 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
+import Toast from 'react-native-toast-message';
 
 import { photoFiles } from '../../localdb/expoFiles';
 import * as databases from '../../localdb/expoSqlite';
@@ -31,6 +32,7 @@ import {
   failFileOperations,
   profileFileNames,
   putProfileFile,
+  importFiles as importFilesApi,
   importReads,
   setPickedImportFile,
 } from '../../localdb/testing/nodeFiles';
@@ -205,6 +207,12 @@ describe('Import from a file (issue #85)', () => {
     await renderOtherPhone(<MedicationsProbe />);
 
     await openImportConfirm();
+    // iOS drops a modal presented while another is still sliding away (the screen is left covered):
+    // when the confirm is up, "Your data" is already gone.
+    await screen.findByText('Replace your data?');
+    expect(
+      screen.queryByRole('button', { name: 'Import from a file' }),
+    ).not.toBeOnTheScreen();
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Cancel' }),
     );
@@ -212,6 +220,10 @@ describe('Import from a file (issue #85)', () => {
     await waitFor(() =>
       expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
     );
+    // And back: "Your data" returns only after the confirm is gone.
+    expect(
+      await screen.findByRole('button', { name: 'Import from a file' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
     expect(screen.getByText('medications: 0')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-old.jpg']);
@@ -381,5 +393,92 @@ describe('Import from a file (issue #85)', () => {
     expect(screen.getByText('medications: 0')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-old.jpg']);
     expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+
+  it('round 3: Cancel tapped while the confirm slides out after Replace does not drop the import', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+    // Straight away, while the sheet is still on its way out.
+    const cancel = screen.queryByRole('button', { name: 'Cancel' });
+    if (cancel) await fireEvent.press(cancel);
+
+    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(alert).not.toHaveBeenCalledWith(
+      'Could not replace your data',
+      expect.anything(),
+    );
+  });
+
+  it('round 4: "Your data" does not slide back in after Replace (it is closed before the confirm leaves)', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+
+    await screen.findByText('Margaret Chen');
+    await waitFor(() =>
+      expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Import from a file' }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('round 3: the wait is shown as a toast while the swap runs, and is hidden after', async () => {
+    const show = jest.spyOn(Toast, 'show');
+    const hide = jest.spyOn(Toast, 'hide');
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+
+    await screen.findByText('Margaret Chen');
+    expect(show).toHaveBeenCalledWith(
+      expect.objectContaining({ text1: 'Replacing your data' }),
+    );
+    expect(hide).toHaveBeenCalled();
+    show.mockRestore();
+    hide.mockRestore();
+  });
+
+  it('round 3: closing "Your data" while the file is checked drops the import instead of confirming it unseen', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+    const original = importFilesApi.pick;
+    // Android back (or a backdrop tap) while the picker is up.
+    const pick = jest
+      .spyOn(importFilesApi, 'pick')
+      .mockImplementation(async () => {
+        await fireEvent.press(screen.getByTestId('sheet-backdrop'));
+        // The picker is slow: the sheet has rendered closed by the time it returns.
+        await new Promise((r) => setTimeout(r, 400));
+        return original();
+      });
+    await fireEvent.press(screen.getByRole('button', { name: 'Your data' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Import from a file' }),
+    );
+
+    await waitFor(() => expect(pick).toHaveBeenCalled());
+    expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen();
+    expect(alert).not.toHaveBeenCalled();
+    // The checked file's temporary database was dropped, and nothing was replaced.
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+    expect(screen.getByText('Someone Else')).toBeOnTheScreen();
+    pick.mockRestore();
   });
 });

@@ -100,7 +100,7 @@ export const exportFiles: ExportFiles = {
   },
 };
 
-// What the import needs: Android's system file picker (any type: `.alsli.json` has no registered
+// What the import needs: the system file picker, Android's or iOS's (any type: `.alsli.json` has no registered
 // type, so the file is judged by its content), its text, and the profile photo's file.
 export const importFiles: ImportFiles = {
   pick: async () => {
