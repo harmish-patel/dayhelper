@@ -143,8 +143,19 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  rowLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
+  // Wraps, so at large text a count drops under its label instead of running off the table.
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: 8,
+  },
+  rowLabel: {
+    flexShrink: 1,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
   rowValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.foreground },
   body: {
     fontFamily: fonts.sans,

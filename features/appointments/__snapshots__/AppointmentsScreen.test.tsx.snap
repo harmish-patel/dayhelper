@@ -177,8 +177,10 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                   style={
                     {
                       "color": "#FFFFFF",
+                      "flexShrink": 1,
                       "fontFamily": "Inter_500Medium",
                       "fontSize": 16,
+                      "textAlign": "center",
                     }
                   }
                 >
@@ -312,6 +314,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "color": "#525866",
+                        "flexShrink": 1,
                         "fontFamily": "Inter_400Regular",
                         "fontSize": 14,
                       },
@@ -405,6 +408,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     [
                       {
                         "color": "#525866",
+                        "flexShrink": 1,
                         "fontFamily": "Inter_400Regular",
                         "fontSize": 14,
                       },

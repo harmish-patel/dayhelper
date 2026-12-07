@@ -61,6 +61,7 @@ import {
   fonts,
   labelText,
   radii,
+  usePlaceholder,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this routine. Try again.';
@@ -84,6 +85,7 @@ type PickerField = 'startDate' | 'time';
 // The add and edit form for a care routine, shown as a bottom sheet. The caller gives it a fresh
 // `key` each time it opens, so the fields start from the defaults (or the routine) every time.
 export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
+  const hint = usePlaceholder();
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
   // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
   const [today] = useState(() => toISODateString(new Date()));
@@ -318,7 +320,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         style={styles.input}
         value={form.title}
         onChangeText={(title) => update({ title })}
-        placeholder="e.g. Seated leg exercises"
+        placeholder={hint('e.g. Seated leg exercises')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         onSubmitEditing={() => instructionsRef.current?.focus()}
@@ -403,7 +405,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           value={form.duration}
           onChangeText={(text) => update({ duration: digitsOnly(text) })}
           keyboardType="number-pad"
-          placeholder="No duration"
+          placeholder={hint('No duration')}
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel="Duration in minutes"
         />
@@ -488,7 +490,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
-        placeholder="Instructions or safety notes..."
+        placeholder={hint('Instructions or safety notes...')}
         placeholderTextColor={colors.mutedForeground}
       />
 
@@ -572,7 +574,12 @@ const styles = StyleSheet.create({
   },
   repeatHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   repeatTitle: { fontFamily: fonts.sansMedium, fontSize: 14 },
-  everyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  everyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
   everyText: {
     fontFamily: fonts.sans,
     fontSize: 14,
@@ -580,7 +587,8 @@ const styles = StyleSheet.create({
   },
   intervalInput: {
     minHeight: 44,
-    width: 56,
+    minWidth: 56,
+    paddingHorizontal: 6,
     textAlign: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -592,10 +600,12 @@ const styles = StyleSheet.create({
   },
   // Seven 44 dp tap areas fit one row; the 36 dp circle is drawn inside each.
   weekdayRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekdayHit: { width: 44, height: 44, alignItems: 'center' },
+  weekdayHit: { minWidth: 44, minHeight: 44, alignItems: 'center' },
+  // Minimum sizes, so at large text the circle grows with its letter instead of clipping it.
   weekday: {
-    width: 36,
-    height: 36,
+    minWidth: 36,
+    minHeight: 36,
+    paddingHorizontal: 4,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',

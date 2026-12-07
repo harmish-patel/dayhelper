@@ -414,6 +414,7 @@ export default function AppointmentsScreen() {
   const { today, upcoming, past, needsOutcomeCount, loading, error, refetch } =
     useAppointments(!canLoad);
   const [mode, setMode] = useState<Mode>('upcoming');
+  const largeText = useLargeText();
   const [refreshing, setRefreshing] = useState(false);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [outcomeSheet, setOutcomeSheet] = useState<OutcomeSheetState | null>(
@@ -515,11 +516,11 @@ export default function AppointmentsScreen() {
         <PrimaryAddButton label="Add appointment" onPress={() => openSheet()} />
       </View>
 
-      <View style={styles.banner}>
+      <View style={largeText ? [styles.banner, styles.stacked] : styles.banner}>
         <View style={styles.bannerIcon}>
           <Ionicons name="medkit-outline" size={16} color={colors.primary} />
         </View>
-        <View style={styles.flex}>
+        <View style={largeText ? undefined : styles.flex}>
           <Text style={styles.bannerTitle}>
             Log visit outcomes here or directly from your daily Journal
           </Text>
@@ -549,7 +550,8 @@ export default function AppointmentsScreen() {
         </View>
       </View>
 
-      <View style={styles.switch}>
+      {/* At large text the two options go one under the other, so neither runs off the screen. */}
+      <View style={largeText ? [styles.switch, styles.stacked] : styles.switch}>
         {(
           [
             ['upcoming', 'Upcoming', upcoming.length],
@@ -558,7 +560,12 @@ export default function AppointmentsScreen() {
         ).map(([value, label, count]) => (
           <Touchable
             key={value}
-            style={[styles.switchOption, mode === value && styles.switchOn]}
+            style={[
+              largeText
+                ? [styles.switchOption, styles.switchOptionStacked]
+                : styles.switchOption,
+              mode === value && styles.switchOn,
+            ]}
             onPress={() => setMode(value)}
             accessibilityRole="button"
             accessibilityState={{ selected: mode === value }}
@@ -766,8 +773,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radii.md,
   },
+  switchOptionStacked: { flex: 0, flexWrap: 'wrap' },
   switchOn: { backgroundColor: colors.card },
   switchText: {
+    flexShrink: 1,
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.mutedForeground,

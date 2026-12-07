@@ -35,6 +35,8 @@ import {
   fonts,
   labelText,
   radii,
+  useLargeText,
+  usePlaceholder,
 } from '../../shared/ui';
 
 export const RELATION_LABELS: Record<CarePartnerRelation, string> = {
@@ -93,6 +95,9 @@ export default function PatientProfileSheet({
   patient,
   onClose,
 }: Props) {
+  const hint = usePlaceholder();
+  // At large text the month and year pickers go one under the other, so neither is squeezed.
+  const largeText = useLargeText();
   const { save, saving } = useSavePatientProfile();
   const { discard } = usePickPhoto();
   const savingRef = useRef(false);
@@ -287,9 +292,15 @@ export default function PatientProfileSheet({
           <Text style={styles.checkText}>Under diagnostic evaluation</Text>
         </Pressable>
       </View>
-      <View style={[styles.row, pickersOff && styles.off]}>
+      <View
+        style={[
+          styles.row,
+          largeText && styles.stacked,
+          pickersOff && styles.off,
+        ]}
+      >
         <Touchable
-          style={[styles.select, styles.grow]}
+          style={[styles.select, !largeText && styles.grow]}
           disabled={pickersOff}
           onPress={() => setOpenList(openList === 'month' ? null : 'month')}
           accessibilityRole="button"
@@ -304,7 +315,7 @@ export default function PatientProfileSheet({
           />
         </Touchable>
         <Touchable
-          style={[styles.select, styles.grow]}
+          style={[styles.select, !largeText && styles.grow]}
           disabled={pickersOff}
           onPress={() => setOpenList(openList === 'year' ? null : 'year')}
           accessibilityRole="button"
@@ -372,7 +383,7 @@ export default function PatientProfileSheet({
         value={form.physicianName}
         onChangeText={(v) => set('physicianName', v)}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder="Dr. Amara Osei-Bonsu"
+        placeholder={hint('Dr. Amara Osei-Bonsu')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Lead neurologist / clinician"
       />
@@ -382,7 +393,7 @@ export default function PatientProfileSheet({
         value={form.careCenterName}
         onChangeText={(v) => set('careCenterName', v)}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder="Stanford ALS Center"
+        placeholder={hint('Stanford ALS Center')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="ALS clinic / center"
       />
@@ -393,7 +404,7 @@ export default function PatientProfileSheet({
         onChangeText={(v) => set('physicianPhone', v)}
         maxLength={PATIENT_PROFILE_PHONE_MAX_LENGTH}
         keyboardType="phone-pad"
-        placeholder="+1 (650) 723-4000"
+        placeholder={hint('+1 (650) 723-4000')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Clinic phone"
       />
@@ -406,7 +417,7 @@ export default function PatientProfileSheet({
         value={form.carePartnerName}
         onChangeText={(v) => set('carePartnerName', v)}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder="Caregiver name (e.g. James Chen)"
+        placeholder={hint('Caregiver name (e.g. James Chen)')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Care partner name"
       />
@@ -460,6 +471,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   off: { opacity: 0.4 },
   sectionHead: {
     justifyContent: 'space-between',
@@ -475,6 +487,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   checkText: {
+    flexShrink: 1,
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.mutedForeground,

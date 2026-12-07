@@ -13,7 +13,13 @@ import {
   type CareSessionRow,
   type SetCareRoutineNoteResult,
 } from '../careRoutines/hooks/careRoutineHookTypes';
-import { colors, fonts, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  HEADING_MAX_SCALE,
+  radii,
+  useLargeText,
+} from '../../shared/ui';
 import { formatTimeOfDay } from '../../shared/utils/date';
 
 export type CareSession = CareSessionRow & { done: boolean };
@@ -87,6 +93,7 @@ export default function CareTasksCard({
   onManageRoutines,
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const largeText = useLargeText();
   const doneCount = sessions.filter((session) => session.done).length;
 
   return (
@@ -94,7 +101,9 @@ export default function CareTasksCard({
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <Ionicons name="clipboard-outline" size={16} color={colors.primary} />
-          <Text style={styles.title}>Care tasks</Text>
+          <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+            Care tasks
+          </Text>
         </View>
         <View style={styles.headerRight}>
           {sessions.length > 0 && (
@@ -121,119 +130,136 @@ export default function CareTasksCard({
           const editing = !isFuture && editingId === session.id;
           const title = session.routine.title;
           const toggle = () => onToggle(session);
-          return (
-            <View key={session.id} style={styles.row}>
-              <View style={styles.rowMain}>
-                <Touchable
-                  disabled={isFuture}
-                  onPress={toggle}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    session.done
-                      ? `Mark ${title} ${isPast ? 'skipped' : 'incomplete'}`
-                      : `Mark ${title} complete`
-                  }
-                  accessibilityState={{
-                    disabled: isFuture,
-                    checked: session.done,
-                  }}
-                  testID={
-                    isFuture
-                      ? 'care-circle-future'
-                      : session.done
-                        ? 'care-circle-done'
-                        : 'care-circle-open'
-                  }
-                  style={styles.circleHit}
-                >
-                  <View
-                    style={[
-                      styles.circle,
-                      isFuture && styles.circleFuture,
-                      !isFuture && session.done && styles.circleDone,
-                    ]}
-                  >
-                    {!isFuture && session.done && (
-                      <Ionicons
-                        name="checkmark"
-                        size={14}
-                        color={colors.primaryForeground}
-                      />
-                    )}
-                  </View>
-                </Touchable>
-
-                <View style={styles.rowText}>
-                  {/* Tapping the title or detail also toggles; the circle is the one accessible
-                      control, so a screen reader does not meet the same action twice. */}
-                  <Touchable
-                    accessible={false}
-                    disabled={isFuture}
-                    onPress={toggle}
-                  >
-                    <View style={styles.titleLine}>
-                      <Text
-                        style={[
-                          styles.routineTitle,
-                          session.done && styles.routineTitleDone,
-                        ]}
-                      >
-                        {title}
-                      </Text>
-                      {isPast && (
-                        <View
-                          style={[
-                            styles.chip,
-                            session.done ? styles.chipDone : styles.chipSkipped,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.chipText,
-                              session.done
-                                ? styles.chipTextDone
-                                : styles.chipTextSkipped,
-                            ]}
-                          >
-                            {session.done ? 'Completed' : 'Skipped'}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={styles.detail}>{detailLine(session)}</Text>
-                  </Touchable>
-                  {!editing && !!session.note && (
-                    <Text style={styles.noteText}>{session.note}</Text>
-                  )}
-                </View>
-
-                {isFuture ? (
+          const trailing = isFuture ? (
+            <Ionicons
+              testID="care-repeat-icon"
+              name="repeat"
+              size={16}
+              color={colors.accent}
+              style={styles.repeat}
+            />
+          ) : (
+            <Touchable
+              style={styles.noteButton}
+              onPress={() => setEditingId(editing ? null : session.id)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${session.note ? 'Edit' : 'Add'} note for ${title}`}
+            >
+              <Ionicons
+                name="pencil-outline"
+                size={12}
+                color={colors.mutedForeground}
+              />
+              <Text style={styles.noteButtonText}>
+                {session.note ? 'Edit note' : 'Add note'}
+              </Text>
+            </Touchable>
+          );
+          const circle = (
+            <Touchable
+              disabled={isFuture}
+              onPress={toggle}
+              accessibilityRole="button"
+              accessibilityLabel={
+                session.done
+                  ? `Mark ${title} ${isPast ? 'skipped' : 'incomplete'}`
+                  : `Mark ${title} complete`
+              }
+              accessibilityState={{
+                disabled: isFuture,
+                checked: session.done,
+              }}
+              testID={
+                isFuture
+                  ? 'care-circle-future'
+                  : session.done
+                    ? 'care-circle-done'
+                    : 'care-circle-open'
+              }
+              style={styles.circleHit}
+            >
+              <View
+                style={[
+                  styles.circle,
+                  isFuture && styles.circleFuture,
+                  !isFuture && session.done && styles.circleDone,
+                ]}
+              >
+                {!isFuture && session.done && (
                   <Ionicons
-                    testID="care-repeat-icon"
-                    name="repeat"
-                    size={16}
-                    color={colors.accent}
-                    style={styles.repeat}
+                    name="checkmark"
+                    size={14}
+                    color={colors.primaryForeground}
                   />
-                ) : (
-                  <Touchable
-                    style={styles.noteButton}
-                    onPress={() => setEditingId(editing ? null : session.id)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${session.note ? 'Edit' : 'Add'} note for ${title}`}
-                  >
-                    <Ionicons
-                      name="pencil-outline"
-                      size={12}
-                      color={colors.mutedForeground}
-                    />
-                    <Text style={styles.noteButtonText}>
-                      {session.note ? 'Edit note' : 'Add note'}
-                    </Text>
-                  </Touchable>
                 )}
               </View>
+            </Touchable>
+          );
+          const rowText = (
+            <View style={largeText ? undefined : styles.rowText}>
+              {/* Tapping the title or detail also toggles; the circle is the one accessible
+                  control, so a screen reader does not meet the same action twice. */}
+              <Touchable
+                accessible={false}
+                disabled={isFuture}
+                onPress={toggle}
+              >
+                <View style={styles.titleLine}>
+                  <Text
+                    style={[
+                      styles.routineTitle,
+                      session.done && styles.routineTitleDone,
+                    ]}
+                  >
+                    {title}
+                  </Text>
+                  {isPast && (
+                    <View
+                      style={[
+                        styles.chip,
+                        session.done ? styles.chipDone : styles.chipSkipped,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          session.done
+                            ? styles.chipTextDone
+                            : styles.chipTextSkipped,
+                        ]}
+                      >
+                        {session.done ? 'Completed' : 'Skipped'}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={styles.detail}>{detailLine(session)}</Text>
+              </Touchable>
+              {!editing && !!session.note && (
+                <Text style={styles.noteText}>{session.note}</Text>
+              )}
+            </View>
+          );
+          return (
+            <View key={session.id} style={styles.row}>
+              {/* At large text the circle and the note button share the top line and the title gets
+                  the row's whole width below them, instead of a narrow column between them. */}
+              {largeText ? (
+                <>
+                  <View style={styles.topRowLarge}>
+                    {circle}
+                    {trailing}
+                  </View>
+                  {rowText}
+                </>
+              ) : (
+                <View style={styles.rowMain}>
+                  {circle}
+                  {rowText}
+                  {trailing}
+                </View>
+              )}
 
               {editing && (
                 <MedicationNoteEditor
@@ -272,7 +298,14 @@ const styles = StyleSheet.create({
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontFamily: fonts.serif, fontSize: 16 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    flexShrink: 1,
+    rowGap: 4,
+    columnGap: 12,
+  },
   count: {
     fontFamily: fonts.mono,
     fontSize: 14,
@@ -344,7 +377,14 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   repeat: { marginTop: 4 },
+  topRowLarge: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 4,
+  },
   noteButton: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -355,6 +395,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   noteButtonText: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,

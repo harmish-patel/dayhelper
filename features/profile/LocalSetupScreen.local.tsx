@@ -26,7 +26,13 @@ import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
 import { calculateAge } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  labelText,
+  radii,
+  usePlaceholder,
+} from '../../shared/ui';
 import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
@@ -65,6 +71,7 @@ type Role = 'myself' | 'someone';
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
 
 export default function LocalSetupScreen() {
+  const hint = usePlaceholder();
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
   const now = currentDate();
@@ -210,7 +217,7 @@ export default function LocalSetupScreen() {
             value={form.carePartnerName}
             onChangeText={(v) => set('carePartnerName', v)}
             maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-            placeholder="e.g. Elena Morales"
+            placeholder={hint('e.g. Elena Morales')}
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Your name"
           />
@@ -268,7 +275,7 @@ export default function LocalSetupScreen() {
             if (v.trim()) setNameHint(false);
           }}
           maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-          placeholder="e.g. David Morales"
+          placeholder={hint('e.g. David Morales')}
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel="Full name"
         />

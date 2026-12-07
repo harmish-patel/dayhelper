@@ -26,7 +26,14 @@ import CarePlanFollowUp from '../appointments/CarePlanFollowUp';
 import MedicationNoteEditor, {
   type NoteEditorCopy,
 } from './MedicationNoteEditor';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  HEADING_MAX_SCALE,
+  labelText,
+  radii,
+  useLargeText,
+} from '../../shared/ui';
 
 export type JournalVisit =
   JournalScreen_DayViewQuery['dayView']['appointments'][number];
@@ -105,7 +112,9 @@ export default function JournalAppointmentsCard({
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <Ionicons name="calendar-outline" size={16} color={colors.primary} />
-          <Text style={styles.title}>Appointments</Text>
+          <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+            Appointments
+          </Text>
         </View>
         <View style={styles.headerRight}>
           {visits.length > 0 && (isFuture || summary) ? (
@@ -189,6 +198,7 @@ function VisitRow({
     ? pending.value !== null || summary !== null
     : visit.logged;
   const prep = shownPrepNotes(visit);
+  const largeText = useLargeText();
   const notHeld = isClosedWithoutVisit(outcome);
 
   async function pressOutcome(value: VisitOutcome) {
@@ -220,8 +230,8 @@ function VisitRow({
 
   return (
     <View style={styles.visit}>
-      <View style={styles.visitHeader}>
-        <View style={styles.visitTitleBlock}>
+      <View style={[styles.visitHeader, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.visitTitleBlock}>
           <View style={styles.chipRow}>
             <Text style={styles.visitTitle}>{visit.appointment.title}</Text>
             {!isFuture && outcome ? (
@@ -255,7 +265,7 @@ function VisitRow({
             ) : null}
           </View>
         </View>
-        <View style={styles.timeBlock}>
+        <View style={[styles.timeBlock, largeText && styles.timeBlockStacked]}>
           <Text style={styles.time}>{formatTimeOfDay(visit.timeOfDay)}</Text>
           {isFuture ? (
             <Touchable
@@ -454,6 +464,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   visitTitleBlock: { flex: 1 },
+  // At large text the time and its button go under the title, so the title keeps the card's width.
+  stacked: { flexDirection: 'column' },
+  timeBlockStacked: { alignItems: 'flex-start' },
   chipRow: {
     flexDirection: 'row',
     alignItems: 'center',

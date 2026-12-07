@@ -42,7 +42,7 @@ import { useVisitAlsfrsCheckin } from '../alsfrs/VisitAlsfrsCheckin';
 import CareTasksCard from './CareTasksCard';
 import JournalAppointmentsCard from './JournalAppointmentsCard';
 import MedicationNoteEditor from './MedicationNoteEditor';
-import { colors, fonts, radii } from '../../shared/ui';
+import { colors, fonts, HEADING_MAX_SCALE, radii } from '../../shared/ui';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 
@@ -375,7 +375,10 @@ export default function JournalScreen() {
               >
                 <View style={styles.cardTitleRow}>
                   <Ionicons name="medkit-outline" size={16} color="#2f5865" />
-                  <Text maxFontSizeMultiplier={1.5} style={styles.cardTitle}>
+                  <Text
+                    maxFontSizeMultiplier={HEADING_MAX_SCALE}
+                    style={styles.cardTitle}
+                  >
                     Medications
                   </Text>
                 </View>
@@ -587,10 +590,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 12,
   },
+  // Wraps, so at large text "Today" and the week arrows drop under the month instead of being pushed
+  // off the card.
   monthHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    rowGap: 8,
+    columnGap: 8,
     paddingHorizontal: 16,
     marginBottom: 12,
   },
@@ -625,6 +633,8 @@ const styles = StyleSheet.create({
   dayDots: { flexDirection: 'row', gap: 2, marginTop: 4, height: 6 },
   selectedDateRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,

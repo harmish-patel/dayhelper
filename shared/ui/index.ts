@@ -7,6 +7,7 @@ export { colors, fonts, radii, labelText } from './theme';
 export { default as PrimaryAddButton } from './PrimaryAddButton';
 export {
   default as useLargeText,
+  usePlaceholder,
   LARGE_TEXT_SCALE,
   HEADING_MAX_SCALE,
 } from './useLargeText';

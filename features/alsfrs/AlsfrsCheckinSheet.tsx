@@ -47,6 +47,7 @@ import {
   labelText,
   radii,
   useLargeText,
+  usePlaceholder,
 } from '../../shared/ui';
 
 type DomainKey = 'bulbar' | 'fineMotor' | 'grossMotor' | 'respiratory';
@@ -155,6 +156,7 @@ export default function AlsfrsCheckinSheet({
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
   const largeText = useLargeText();
+  const hint = usePlaceholder();
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const { visits } = useAlsfrsVisits(today, !opened);
@@ -397,7 +399,10 @@ export default function AlsfrsCheckinSheet({
         accessibilityRole="button"
         accessibilityLabel="Clinic visit"
       >
-        <Text style={styles.selectText} numberOfLines={1}>
+        <Text
+          style={styles.selectText}
+          numberOfLines={largeText ? undefined : 1}
+        >
           {selectedVisit ? visitText(selectedVisit) : OTHER_LABEL}
         </Text>
         <Ionicons
@@ -464,7 +469,9 @@ export default function AlsfrsCheckinSheet({
             value={customLabel}
             onChangeText={setCustomLabel}
             maxLength={FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH}
-            placeholder="e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu"
+            placeholder={hint(
+              'e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu',
+            )}
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Clinic or provider label"
             {...NEXT_KEY}
@@ -516,7 +523,7 @@ export default function AlsfrsCheckinSheet({
       </View>
 
       <View style={styles.summary}>
-        <View style={styles.summaryRow}>
+        <View style={[styles.summaryRow, largeText && styles.wrapRow]}>
           <Text style={styles.total}>
             {total}
             <Text style={styles.totalOf}>/48</Text>
@@ -642,7 +649,9 @@ export default function AlsfrsCheckinSheet({
         onChangeText={setNotes}
         multiline
         maxLength={FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH}
-        placeholder="Any clinician context (e.g., FVC 68%, switched dinner texture, adjusted nightly BiPAP)..."
+        placeholder={hint(
+          'Any clinician context (e.g., FVC 68%, switched dinner texture, adjusted nightly BiPAP)...',
+        )}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Optional visit note"
       />
@@ -760,6 +769,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   pill: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,
@@ -853,8 +863,9 @@ const styles = StyleSheet.create({
   // 13 cells of 44 dp wrap onto several rows instead of overflowing the sheet.
   scale: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   cell: {
-    width: 44,
-    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 2,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: colors.border,

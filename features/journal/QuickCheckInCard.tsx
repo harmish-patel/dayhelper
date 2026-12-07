@@ -3,7 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import Touchable from '../../shared/ui/Touchable';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  HEADING_MAX_SCALE,
+  labelText,
+  radii,
+} from '../../shared/ui';
 import {
   QUICK_CHECK_IN_ERROR,
   QUICK_CHECK_IN_PRESETS,
@@ -44,7 +50,9 @@ export default function QuickCheckInCard({
   return (
     <View style={styles.card}>
       <Text style={styles.kicker}>ONE-TAP CHECK-IN</Text>
-      <Text style={styles.title}>Quick-action presets</Text>
+      <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+        Quick-action presets
+      </Text>
       <Text style={styles.hint}>Tap once to log without typing</Text>
       {disabled && (
         <Text style={styles.hint}>

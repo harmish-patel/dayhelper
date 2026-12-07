@@ -24,6 +24,7 @@ import {
   HEADING_MAX_SCALE,
   labelText,
   PrimaryAddButton,
+  useLargeText,
 } from '../../shared/ui';
 import type { ProfileScreenQuery } from '../../gql/graphql';
 import {
@@ -97,6 +98,7 @@ function drawProfileCard(
   nextVisitLabel: string | null,
   onEdit: () => void,
   photoSupported: boolean,
+  largeText: boolean,
 ) {
   const birthLine = patient.dateOfBirth
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
@@ -116,7 +118,7 @@ function drawProfileCard(
           <Text
             maxFontSizeMultiplier={HEADING_MAX_SCALE}
             style={styles.name}
-            numberOfLines={2}
+            numberOfLines={largeText ? undefined : 2}
             ellipsizeMode="tail"
           >
             {patient.name}
@@ -150,14 +152,15 @@ function drawProfileCard(
         </View>
       )}
 
-      <View style={styles.infoRow}>
-        <View style={styles.infoCol}>
+      {/* At large text the two columns go one under the other, so neither is squeezed. */}
+      <View style={[styles.infoRow, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.infoCol}>
           <Text style={styles.infoLabel}>PHYSICIAN</Text>
           <Text style={styles.infoValue}>
             {patient.physicianName ?? 'Not added yet'}
           </Text>
         </View>
-        <View style={styles.infoCol}>
+        <View style={largeText ? undefined : styles.infoCol}>
           <Text style={styles.infoLabel}>CENTER</Text>
           <Text style={styles.infoValue}>
             {patient.careCenterName ?? 'Not added yet'}
@@ -215,6 +218,7 @@ function drawChartCard(
   onSelect: (id: string) => void,
   onClear: () => void,
   onUpdateAfterVisit: () => void,
+  largeText: boolean,
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 36;
@@ -271,9 +275,17 @@ function drawChartCard(
 
   return (
     <View style={styles.card}>
-      <View style={styles.chartHeaderRow}>
-        <View style={styles.chartTitleGroup}>
-          <Text style={[styles.cardTitle, styles.chartTitle]}>
+      <View style={[styles.chartHeaderRow, largeText && styles.stacked]}>
+        <View
+          style={[
+            styles.chartTitleGroup,
+            largeText && styles.chartTitleStacked,
+          ]}
+        >
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={[styles.cardTitle, styles.chartTitle]}
+          >
             ALS Functional Rating Scale
           </Text>
           {drawChangeChip(change)}
@@ -361,7 +373,7 @@ function drawChartCard(
 
       {selected && (
         <View style={styles.pointBox} testID="chart-point-box">
-          <View style={styles.pointBoxRow}>
+          <View style={[styles.pointBoxRow, styles.wrapRow]}>
             <Text style={styles.pointBoxDate}>
               {formatDate(selected.assessmentDate, SHORT_DATE)}
             </Text>
@@ -388,7 +400,9 @@ function drawChartCard(
 function drawEmptyAlsfrsCard(onAddFirst: () => void) {
   return (
     <View style={[styles.card, styles.contactEmpty]}>
-      <Text style={styles.cardTitle}>ALS Functional Rating Scale</Text>
+      <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.cardTitle}>
+        ALS Functional Rating Scale
+      </Text>
       <Text style={styles.emptyText}>No scores recorded yet</Text>
       <PrimaryAddButton label="Add first check-in" onPress={onAddFirst} />
     </View>
@@ -438,7 +452,10 @@ function drawFunctionCard(
     <View style={styles.card}>
       <View style={styles.functionHeaderRow}>
         <View style={styles.functionTitle}>
-          <Text style={[styles.cardTitle, styles.functionTitleText]}>
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={[styles.cardTitle, styles.functionTitleText]}
+          >
             Function by Domain
           </Text>
           <Text style={styles.asOf}>
@@ -517,7 +534,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
   if (!patient.physicianName && !patient.careCenterName) {
     return (
       <View style={[styles.card, styles.contactCard, styles.contactEmpty]}>
-        <View style={styles.contactInfo}>
+        <View style={[styles.contactInfo, styles.contactInfoShrink]}>
           <View style={styles.contactIcon}>
             <Ionicons name="medkit-outline" size={18} color={colors.primary} />
           </View>
@@ -547,11 +564,11 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
   const phone = patient.physicianPhone;
   return (
     <View style={[styles.card, styles.contactCard]}>
-      <View style={styles.contactInfo}>
+      <View style={[styles.contactInfo, styles.contactInfoShrink]}>
         <View style={styles.contactIcon}>
           <Ionicons name="medkit-outline" size={18} color={colors.primary} />
         </View>
-        <View>
+        <View style={styles.contactText}>
           <Text style={styles.contactName}>
             {patient.physicianName ?? patient.careCenterName}
           </Text>
@@ -587,6 +604,7 @@ export default function ProfileScreen() {
   const canLoad = useCanLoadProfile();
   // The card shows a photo only where the app keeps one (the header does the same).
   const photoSupported = usePhotoSupported();
+  const largeText = useLargeText();
   const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
@@ -681,6 +699,7 @@ export default function ProfileScreen() {
           nextVisitLabel,
           openEdit,
           photoSupported,
+          largeText,
         )}
         {functionalAssessments.length === 0 &&
           drawEmptyAlsfrsCard(() => {
@@ -699,6 +718,7 @@ export default function ProfileScreen() {
               setSheetKey((k) => k + 1);
               setSheetOpen(true);
             },
+            largeText,
           )}
         {latestAssessment &&
           drawFunctionCard(
@@ -774,7 +794,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 12,
   },
-  conditionText: { fontSize: 14, color: '#2f5865', fontWeight: '600' },
+  conditionText: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: '#2f5865',
+    fontWeight: '600',
+  },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -789,6 +814,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   editButtonText: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,
@@ -804,9 +830,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 8,
   },
-  partnerText: { fontSize: 14, color: colors.accent, fontWeight: '600' },
+  partnerText: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: colors.accent,
+    fontWeight: '600',
+  },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
+  stacked: { flexDirection: 'column' },
+  chartTitleStacked: { flex: 0 },
+  wrapRow: { flexWrap: 'wrap', columnGap: 8 },
   infoLabel: { ...labelText, fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
 
@@ -840,7 +874,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginBottom: 12,
   },
-  updateButtonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  updateButtonText: {
+    flexShrink: 1,
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   axisText: { fontSize: 14, color: colors.mutedForeground },
 
   //function card
@@ -914,7 +953,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  adjustButtonText: { color: '#2f5865', fontSize: 14, fontWeight: '600' },
+  adjustButtonText: {
+    flexShrink: 1,
+    color: '#2f5865',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',
@@ -959,6 +1003,7 @@ const styles = StyleSheet.create({
   },
   contactText: { flexShrink: 1 },
   contactInfo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  contactInfoShrink: { flexShrink: 1 },
   contactIcon: {
     width: 36,
     height: 36,
@@ -980,5 +1025,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  callButtonText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  callButtonText: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary,
+  },
 });

@@ -10,7 +10,14 @@ import {
   type ReflectionDraft,
 } from './hooks/journalHookTypes';
 import { parseDate } from '../../shared/utils/date';
-import { colors, fonts, labelText, radii, useLargeText } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  HEADING_MAX_SCALE,
+  labelText,
+  radii,
+  useLargeText,
+} from '../../shared/ui';
 
 // Each feeling's colour: the week-strip dot and the feeling button.
 export const FEELING_COLORS: Record<Feeling, string> = {
@@ -106,7 +113,9 @@ function ReadView({
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
           <Text style={styles.kicker}>WRITTEN REFLECTION</Text>
-          <Text style={styles.title}>Daily log</Text>
+          <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+            Daily log
+          </Text>
           <Text
             style={[
               styles.summary,
@@ -241,7 +250,12 @@ function Form({
         <Text style={styles.kicker}>
           {entry ? 'EDITING SAVED ENTRY' : 'NEW REFLECTION'}
         </Text>
-        <Text style={styles.formTitle}>{title}</Text>
+        <Text
+          maxFontSizeMultiplier={HEADING_MAX_SCALE}
+          style={styles.formTitle}
+        >
+          {title}
+        </Text>
       </View>
 
       <View style={styles.formBody}>
@@ -339,7 +353,12 @@ function Form({
         <TextInput
           style={styles.noteInput}
           multiline
-          placeholder="Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team."
+          // The field has no label; at large text the long prompt would be cut off, so it shortens.
+          placeholder={
+            largeText
+              ? 'Start writing…'
+              : 'Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team.'
+          }
           placeholderTextColor={colors.mutedForeground}
           value={note}
           onChangeText={(text) => {
@@ -354,7 +373,7 @@ function Form({
           </Text>
           <TextInput
             style={styles.topicsInput}
-            placeholder="Family, nutrition, breathing"
+            placeholder={largeText ? undefined : 'Family, nutrition, breathing'}
             placeholderTextColor={colors.mutedForeground}
             value={topicsLine}
             onChangeText={setTopicsLine}

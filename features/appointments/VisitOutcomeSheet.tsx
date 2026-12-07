@@ -29,6 +29,7 @@ import {
   labelText,
   radii,
   useLargeText,
+  usePlaceholder,
 } from '../../shared/ui';
 
 // The visit the sheet logs, with the details it shows locked. Both cards (Upcoming and Past)
@@ -77,6 +78,7 @@ export default function VisitOutcomeSheet({
   onUpdateAlsfrs,
   onDismissed,
 }: Props) {
+  const hint = usePlaceholder();
   const { logVisitOutcome, saving } = useLogVisitOutcome();
   // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
   // user picks one, so editing its summary never sets one.
@@ -227,7 +229,9 @@ export default function VisitOutcomeSheet({
         onChangeText={setSummary}
         multiline
         maxLength={VISIT_SUMMARY_MAX_LENGTH}
-        placeholder={notHeld ? PLACEHOLDER_NOT_HELD : PLACEHOLDER_ATTENDED}
+        placeholder={hint(
+          notHeld ? PLACEHOLDER_NOT_HELD : PLACEHOLDER_ATTENDED,
+        )}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Visit summary"
       />

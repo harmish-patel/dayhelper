@@ -39,7 +39,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 16,
   },
+  // Shrinks, so at large text the label wraps inside the button instead of running past its edges.
   label: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontFamily: fonts.sansMedium,
     fontSize: 16,
     color: colors.primaryForeground,
