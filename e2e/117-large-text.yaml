@@ -1,0 +1,26 @@
+# Story #117 (local app): the smoke part. From a first launch with the dev seed, open every tab and the
+# Journal's new-reflection form. The largest text size is set outside the flow, before it runs:
+# iOS  xcrun simctl ui <UDID> content_size accessibility-extra-extra-extra-large
+# Android  adb shell settings put system font_scale 2.0
+# Run with APP_ID: com.harmishpatel.alsally.dev (iOS: the start subflow is start-local-ios.yaml).
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- openLink: 'alslilite://dev/seed'
+- runFlow:
+    when:
+      visible: 'Just once'
+    commands:
+      - tapOn: 'Just once'
+- extendedWaitUntil:
+    visible: 'Tab 2 of 5, Journal'
+    timeout: 30000
+- tapOn: 'Tab 1 of 5, Profile'
+- tapOn: 'Tab 3 of 5, Medications'
+- tapOn: 'Tab 4 of 5, Tasks'
+- tapOn: 'Tab 5 of 5, Appointments'
+- tapOn: 'Tab 2 of 5, Journal'
+- scrollUntilVisible:
+    element: 'How was today?'
+    timeout: 60000
+- assertVisible: 'Overall feeling'
