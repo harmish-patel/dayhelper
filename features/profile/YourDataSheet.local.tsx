@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
 
 import {
   BottomSheet,
@@ -71,6 +72,13 @@ export default function YourDataSheet({
   // A sheet reports "dismissed" once at mount too (it slides "out" from nothing), so the confirm's
   // report counts only after it was shown.
   const confirmShown = useRef(false);
+  // True from the moment the confirm starts sliding out (Replace or Cancel was chosen) until it is
+  // gone: its buttons, the backdrop and Android back do nothing meanwhile, so a chosen Replace
+  // cannot be cancelled and a second tap cannot start a second hand-off.
+  const leaving = useRef(false);
+  // Read after an await, where the `visible` of the render that started it is stale.
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   // The policy link is at the foot, so its failure shows there, not under Export at the top.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
   const [openingPolicy, setOpeningPolicy] = useState(false);
@@ -109,6 +117,12 @@ export default function YourDataSheet({
     setMessage(null);
     const result = await chooseFile();
     if (result.status === 'cancelled') return;
+    if (!visibleRef.current) {
+      // "Your data" was closed while the file was checked: no sheet is left to hand over from, and
+      // the person walked away, so the checked file is dropped rather than confirmed unseen.
+      if (result.status === 'ready') await cancelImport();
+      return;
+    }
     if (result.status === 'refused') {
       const why =
         result.title === NEWER_FILE_TITLE ? NEWER_FILE_TITLE : result.detail;
@@ -124,7 +138,7 @@ export default function YourDataSheet({
   // The export's failures show on this sheet's own message, which is hidden behind the confirm
   // step, so they come as dialogs here.
   async function onExportFirst() {
-    if (exporting) return;
+    if (exporting || leaving.current) return;
     const result = await exportData();
     if (result === 'failed') Alert.alert(FAILED);
     if (result === 'unavailable') Alert.alert(UNAVAILABLE);
@@ -187,12 +201,26 @@ export default function YourDataSheet({
 
   // The swap remounts the screens under the sheets (the store changes), and iOS leaves a modal
   // that is unmounted while it is on screen behind as a dead layer. So both sheets are gone
-  // before the swap starts, and the result (an alert is a modal too) comes after it.
+  // before the swap starts, and the result (an alert is a modal too) comes after it. A sheet cannot
+  // show the wait then, so a toast (not a modal, outside the remounted screens) does.
   function onReplace() {
-    if (importing) return;
+    if (importing || leaving.current) return;
+    leaving.current = true;
     afterConfirm.current = async () => {
       close();
-      const result = await confirmImport();
+      Toast.show({
+        type: 'info',
+        text1: 'Replacing your data',
+        text2:
+          'Keep the app open. If anything goes wrong, your data stays as it is.',
+        autoHide: false,
+      });
+      let result: Awaited<ReturnType<typeof confirmImport>>;
+      try {
+        result = await confirmImport();
+      } finally {
+        Toast.hide();
+      }
       if (result !== 'imported') {
         Alert.alert('Could not replace your data', NOT_CHANGED);
       }
@@ -201,6 +229,8 @@ export default function YourDataSheet({
   }
 
   async function onCancelImport() {
+    if (leaving.current) return;
+    leaving.current = true;
     setConfirmOpen(false);
     await cancelImport();
   }
@@ -216,10 +246,12 @@ export default function YourDataSheet({
   function onConfirmDismissed() {
     if (!confirmShown.current) return;
     confirmShown.current = false;
+    leaving.current = false;
     setPending(null);
     const next = afterConfirm.current;
     afterConfirm.current = null;
-    next?.();
+    // A beat after the sheet's Modal unmounts, so it is gone before the swap or an alert starts.
+    if (next) setTimeout(next, 100);
   }
 
   return (
