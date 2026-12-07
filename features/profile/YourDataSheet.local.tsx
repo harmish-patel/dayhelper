@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -78,7 +78,9 @@ export default function YourDataSheet({
   const leaving = useRef(false);
   // Read after an await, where the `visible` of the render that started it is stale.
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
+  useEffect(() => {
+    visibleRef.current = visible;
+  }, [visible]);
   // The policy link is at the foot, so its failure shows there, not under Export at the top.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
   const [openingPolicy, setOpeningPolicy] = useState(false);
