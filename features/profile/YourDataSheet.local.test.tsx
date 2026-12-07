@@ -193,6 +193,27 @@ describe('Your data (issue #84)', () => {
   });
 });
 
+describe('Your data on iOS (issue #101)', () => {
+  it('criterion 6: on iOS the sheet names ALS Ally, says not medical advice, and its backup line is the iOS one', async () => {
+    Platform.OS = 'ios';
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(/Remove everything ALS Ally holds on this phone/),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('ALS Ally is not medical advice.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "iOS may back up your data (the records and your photo) with your iPhone's own backup.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Android/)).not.toBeOnTheScreen();
+  });
+});
+
 describe('Privacy policy link (issue #89)', () => {
   it('criterion 2: the sheet shows the "Privacy policy" link, which opens the published address, and the not-medical-advice line', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
