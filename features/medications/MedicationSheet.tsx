@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { NEXT_KEY } from '../../shared/ui/nextKey';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -81,6 +82,11 @@ export default function MedicationSheet({
   const { stopMedication, stopping } = useStopMedication();
   const saving = creating || updating || stopping;
 
+  const dosageRef = useRef<TextInput>(null);
+  const scheduleRef = useRef<TextInput>(null);
+  const timesRef = useRef<TextInput>(null);
+  const prescriberRef = useRef<TextInput>(null);
+  const instructionsRef = useRef<TextInput>(null);
   const [form, setForm] = useState<MedicationForm>(() =>
     medication
       ? formFromMedication(medication)
@@ -272,14 +278,19 @@ export default function MedicationSheet({
         onChangeText={(name) => update({ name })}
         placeholder="e.g. Dextromethorphan-quinidine"
         placeholderTextColor={colors.mutedForeground}
+        {...NEXT_KEY}
+        onSubmitEditing={() => dosageRef.current?.focus()}
       />
 
       <Text style={styles.label}>DOSE</Text>
       <TextInput
+        ref={dosageRef}
         style={styles.input}
         value={form.dosage}
         onChangeText={(dosage) => update({ dosage })}
         placeholder="e.g. 20 mg"
+        {...NEXT_KEY}
+        onSubmitEditing={() => scheduleRef.current?.focus()}
       />
 
       <Text style={styles.label}>CATEGORY</Text>
@@ -309,10 +320,13 @@ export default function MedicationSheet({
 
       <Text style={styles.label}>SCHEDULE</Text>
       <TextInput
+        ref={scheduleRef}
         style={styles.input}
         value={form.schedule}
         onChangeText={(schedule) => update({ schedule })}
         placeholder="e.g. Twice daily"
+        {...NEXT_KEY}
+        onSubmitEditing={() => timesRef.current?.focus()}
       />
 
       {fromToday ? (
@@ -340,11 +354,14 @@ export default function MedicationSheet({
 
       <Text style={styles.label}>DOSE TIMES · COMMA SEPARATED</Text>
       <TextInput
+        ref={timesRef}
         style={styles.input}
         value={form.times}
         onChangeText={(times) => update({ times })}
         placeholder="8:00 AM, 8:00 PM"
         autoCapitalize="none"
+        {...NEXT_KEY}
+        onSubmitEditing={() => prescriberRef.current?.focus()}
       />
       {timesError ? <Text style={styles.error}>{timesError}</Text> : null}
 
@@ -396,6 +413,7 @@ export default function MedicationSheet({
 
       <Text style={styles.label}>PRESCRIBER</Text>
       <TextInput
+        ref={prescriberRef}
         style={styles.input}
         value={prescriber}
         onChangeText={(text) => {
@@ -403,10 +421,13 @@ export default function MedicationSheet({
           update({ prescriber: text });
         }}
         placeholder="Dr. Osei-Bonsu"
+        {...NEXT_KEY}
+        onSubmitEditing={() => instructionsRef.current?.focus()}
       />
 
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
+        ref={instructionsRef}
         style={[styles.input, styles.instructionsInput]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
@@ -449,6 +470,9 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // stays above the keyboard and the sheet's Save button stays reachable.
+    maxHeight: 160,
     textAlignVertical: 'top',
   },
   valueText: {

@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { TextInput } from 'react-native';
 import type { ReactNode } from 'react';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
@@ -216,6 +217,42 @@ describe('Local Appointments tab', () => {
     expect(screen.getByLabelText('Number of occurrences').props.value).toBe(
       '4',
     );
+  });
+
+  it("#136 criterion 3: the keyboard's Next key moves from Title to Provider to Location to Notes, keeping what was typed", async () => {
+    await openDb();
+    await renderScreen();
+    await openAdd();
+
+    // Jest's TextInput stand-in shares one focus() mock; `this` names the field it was called on.
+    const focus = (TextInput.prototype as unknown as { focus: jest.Mock })
+      .focus;
+    const placeholders = [
+      'Appointment title',
+      'Provider or care team',
+      'Clinic or address',
+      'Preparation notes, questions, or reminders...',
+    ];
+    await fireEvent.changeText(titleField(), '  Neuro check  ');
+    for (let i = 0; i < placeholders.length - 1; i++) {
+      const from = screen.getByPlaceholderText(placeholders[i]!);
+      expect(from.props.returnKeyType).toBe('next');
+      expect(from.props.submitBehavior).toBe('submit');
+      focus.mockClear();
+      await fireEvent(from, 'submitEditing');
+      expect(focus).toHaveBeenCalledTimes(1);
+      expect(
+        (focus.mock.contexts[0] as { props: { placeholder?: string } }).props
+          .placeholder,
+      ).toBe(placeholders[i + 1]);
+    }
+    // Presentation only: nothing is trimmed or checked on the way, and the sheet stays open.
+    expect(titleField().props.value).toBe('  Neuro check  ');
+    expect(screen.getByText('Save appointment')).toBeOnTheScreen();
+    // Notes is multi-line: its return key adds a new line, it does not move on.
+    expect(
+      screen.getByPlaceholderText(placeholders[3]!).props.returnKeyType,
+    ).toBeUndefined();
   });
 
   it('criterion 10: two quick taps on Save save one appointment', async () => {

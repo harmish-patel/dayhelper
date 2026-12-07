@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { NEXT_KEY } from '../../shared/ui/nextKey';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -160,6 +161,7 @@ export default function AlsfrsCheckinSheet({
   const { remove, removing } = useDeleteFunctionalAssessment();
   const saving = creating || updating || removing;
   const savingRef = useRef(false);
+  const notesRef = useRef<TextInput>(null);
 
   const [scores, setScores] = useState<DomainScores>({
     bulbar: start?.bulbar ?? 0,
@@ -463,6 +465,8 @@ export default function AlsfrsCheckinSheet({
             placeholder="e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu"
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Clinic or provider label"
+            {...NEXT_KEY}
+            onSubmitEditing={() => notesRef.current?.focus()}
           />
         </>
       )}
@@ -630,6 +634,7 @@ export default function AlsfrsCheckinSheet({
 
       <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
       <TextInput
+        ref={notesRef}
         style={[styles.input, styles.notes]}
         value={notes}
         onChangeText={setNotes}
@@ -689,7 +694,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.foreground,
   },
-  notes: { minHeight: 70, textAlignVertical: 'top' },
+  notes: {
+    minHeight: 70,
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // stays above the keyboard and the sheet's Save button stays reachable.
+    maxHeight: 160,
+    textAlignVertical: 'top',
+  },
   weightBox: {
     marginTop: 16,
     borderWidth: 1,

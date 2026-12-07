@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { NEXT_KEY } from '../../shared/ui/nextKey';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -91,6 +92,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const { updateCareRoutine, saving: updating } = useUpdateCareRoutine(today);
   const { stopCareRoutine, stopping } = useStopCareRoutine(today);
   const saving = creating || updating || stopping;
+  const instructionsRef = useRef<TextInput>(null);
   const [form, setForm] = useState<CareRoutineForm>(() =>
     routine ? formFromRoutine(routine, today) : initialForm(today),
   );
@@ -318,6 +320,8 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         onChangeText={(title) => update({ title })}
         placeholder="e.g. Seated leg exercises"
         placeholderTextColor={colors.mutedForeground}
+        {...NEXT_KEY}
+        onSubmitEditing={() => instructionsRef.current?.focus()}
       />
 
       <Text style={styles.label}>CATEGORY</Text>
@@ -479,6 +483,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
+        ref={instructionsRef}
         style={[styles.input, styles.instructionsInput]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
@@ -604,6 +609,9 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // stays above the keyboard and the sheet's Save button stays reachable.
+    maxHeight: 160,
     textAlignVertical: 'top',
   },
   error: { color: colors.destructive, marginTop: 8 },
