@@ -205,6 +205,12 @@ describe('Import from a file (issue #85)', () => {
     await renderOtherPhone(<MedicationsProbe />);
 
     await openImportConfirm();
+    // iOS drops a modal presented while another is still sliding away (the screen is left covered):
+    // when the confirm is up, "Your data" is already gone.
+    await screen.findByText('Replace your data?');
+    expect(
+      screen.queryByRole('button', { name: 'Import from a file' }),
+    ).not.toBeOnTheScreen();
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Cancel' }),
     );
@@ -212,6 +218,10 @@ describe('Import from a file (issue #85)', () => {
     await waitFor(() =>
       expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
     );
+    // And back: "Your data" returns only after the confirm is gone.
+    expect(
+      await screen.findByRole('button', { name: 'Import from a file' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
     expect(screen.getByText('medications: 0')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-old.jpg']);

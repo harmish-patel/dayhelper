@@ -123,6 +123,14 @@ describe('Your data (issue #84)', () => {
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
     expect(uriSeen).toBe('file:///cache/als-ally-2026-12-05.json');
+    // iOS needs the type to show the file as JSON in Files.
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      uriSeen,
+      expect.objectContaining({
+        mimeType: 'application/json',
+        UTI: 'public.json',
+      }),
+    );
     expect(JSON.parse(text)).toMatchObject({
       format: 'alsli-lite-export',
       tables: { patient: [{ name: 'Margaret Chen' }] },

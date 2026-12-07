@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -61,6 +61,16 @@ export default function YourDataSheet({
   const { deleteAll, deleting } = useDeleteAllMyData();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
+  // iOS presents one modal at a time: a second one started while another is still sliding out or
+  // in is dropped, and the screen is left covered. So the two sheets take turns. `pending` hands
+  // the screen to the confirm step; the confirm shows (`confirmOpen`) only once "Your data" has
+  // slid out, and "Your data" comes back only once the confirm has slid out.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  // What to show once the confirm has gone (an alert is a modal too).
+  const afterConfirm = useRef<(() => void) | null>(null);
+  // A sheet reports "dismissed" once at mount too (it slides "out" from nothing), so the confirm's
+  // report counts only after it was shown.
+  const confirmShown = useRef(false);
   // The policy link is at the foot, so its failure shows there, not under Export at the top.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
   const [openingPolicy, setOpeningPolicy] = useState(false);
@@ -120,7 +130,7 @@ export default function YourDataSheet({
     if (result === 'unavailable') Alert.alert(UNAVAILABLE);
   }
 
-  // Delete: two Android dialogs. An Alert closes on any button, so "Export my data first" shows the
+  // Delete: two dialogs. An Alert closes on any button, so "Export my data first" shows the
   // first one again once the export is over.
   function confirmDelete() {
     Alert.alert(
@@ -175,26 +185,48 @@ export default function YourDataSheet({
     // 'incomplete': the app's data problem screen is showing and offers "Try again".
   }
 
-  async function onReplace() {
+  // The swap remounts the screens under the sheets (the store changes), and iOS leaves a modal
+  // that is unmounted while it is on screen behind as a dead layer. So both sheets are gone
+  // before the swap starts, and the result (an alert is a modal too) comes after it.
+  function onReplace() {
     if (importing) return;
-    const result = await confirmImport();
-    setPending(null);
-    if (result === 'imported') {
+    afterConfirm.current = async () => {
       close();
-    } else {
-      Alert.alert('Could not replace your data', NOT_CHANGED);
-    }
+      const result = await confirmImport();
+      if (result !== 'imported') {
+        Alert.alert('Could not replace your data', NOT_CHANGED);
+      }
+    };
+    setConfirmOpen(false);
   }
 
   async function onCancelImport() {
-    setPending(null);
+    setConfirmOpen(false);
     await cancelImport();
+  }
+
+  // "Your data" is gone: now the confirm may come.
+  function onYourDataDismissed() {
+    if (pending === null) return;
+    confirmShown.current = true;
+    setConfirmOpen(true);
+  }
+
+  // The confirm is gone: "Your data" comes back, then whatever waited for the screen to be free.
+  function onConfirmDismissed() {
+    if (!confirmShown.current) return;
+    confirmShown.current = false;
+    setPending(null);
+    const next = afterConfirm.current;
+    afterConfirm.current = null;
+    next?.();
   }
 
   return (
     <>
       <BottomSheet
         visible={visible && pending === null}
+        onDismissed={onYourDataDismissed}
         onClose={close}
         eyebrow="PROFILE"
         title="Your data"
@@ -290,13 +322,14 @@ export default function YourDataSheet({
         <Text style={styles.footLine}>{NOT_MEDICAL_ADVICE}</Text>
       </BottomSheet>
       <ImportConfirmSheet
-        counts={pending?.counts ?? null}
+        counts={confirmOpen ? (pending?.counts ?? null) : null}
         summary={pending?.summary ?? ''}
         replacing={importing}
         exporting={exporting}
         onExportFirst={onExportFirst}
         onReplace={onReplace}
         onCancel={onCancelImport}
+        onDismissed={onConfirmDismissed}
       />
     </>
   );

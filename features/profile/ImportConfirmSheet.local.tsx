@@ -29,6 +29,7 @@ export default function ImportConfirmSheet({
   onExportFirst,
   onReplace,
   onCancel,
+  onDismissed,
 }: {
   counts: ImportCounts | null;
   summary: string;
@@ -37,6 +38,8 @@ export default function ImportConfirmSheet({
   onExportFirst: () => void;
   onReplace: () => void;
   onCancel: () => void;
+  // Once the sheet has slid out and is gone from the screen.
+  onDismissed?: () => void;
 }) {
   const rows: [string, number][] = counts
     ? [
@@ -55,6 +58,7 @@ export default function ImportConfirmSheet({
   return (
     <BottomSheet
       visible={counts !== null}
+      onDismissed={onDismissed}
       onClose={replacing ? () => undefined : onCancel}
       eyebrow="IMPORT"
       title={replacing ? 'Replacing your data' : 'Replace your data?'}
