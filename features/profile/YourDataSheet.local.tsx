@@ -209,7 +209,6 @@ export default function YourDataSheet({
     if (importing || leaving.current) return;
     leaving.current = true;
     afterConfirm.current = async () => {
-      close();
       Toast.show({
         type: 'info',
         text1: 'Replacing your data',
@@ -217,9 +216,11 @@ export default function YourDataSheet({
           'Keep the app open. If anything goes wrong, your data stays as it is.',
         autoHide: false,
       });
-      let result: Awaited<ReturnType<typeof confirmImport>>;
+      let result: Awaited<ReturnType<typeof confirmImport>> = 'failed';
       try {
         result = await confirmImport();
+      } catch {
+        // Treated like a failed replace: the same alert below.
       } finally {
         Toast.hide();
       }
@@ -227,6 +228,9 @@ export default function YourDataSheet({
         Alert.alert('Could not replace your data', NOT_CHANGED);
       }
     };
+    // "Your data" is closed first (it is hidden behind the confirm), so when the confirm leaves it
+    // does not slide back in under the swap.
+    close();
     setConfirmOpen(false);
   }
 

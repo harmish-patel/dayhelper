@@ -415,6 +415,25 @@ describe('Import from a file (issue #85)', () => {
     );
   });
 
+  it('round 4: "Your data" does not slide back in after Replace (it is closed before the confirm leaves)', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+
+    await screen.findByText('Margaret Chen');
+    await waitFor(() =>
+      expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Import from a file' }),
+    ).not.toBeOnTheScreen();
+  });
+
   it('round 3: the wait is shown as a toast while the swap runs, and is hidden after', async () => {
     const show = jest.spyOn(Toast, 'show');
     const hide = jest.spyOn(Toast, 'hide');
