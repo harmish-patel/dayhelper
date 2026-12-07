@@ -21,6 +21,7 @@ import {
   AvatarBadge,
   colors,
   fonts,
+  HEADING_MAX_SCALE,
   labelText,
   PrimaryAddButton,
 } from '../../shared/ui';
@@ -113,7 +114,7 @@ function drawProfileCard(
         />
         <View style={styles.identityText}>
           <Text
-            maxFontSizeMultiplier={1.6}
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
             style={styles.name}
             numberOfLines={2}
             ellipsizeMode="tail"
@@ -203,6 +204,7 @@ function drawChangeChip(change: AssessmentChange | null) {
   );
 }
 
+const AXIS_MAX_SCALE = 1.3;
 const X_LABEL_WIDTH = 64; // room for "Mar '25" at the axis font size
 
 function drawChartCard(
@@ -216,6 +218,13 @@ function drawChartCard(
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 36;
+  // The axis labels sit in fixed-width columns (36 and 64 wide), so they stop growing at 1.3x: at 3x
+  // "48" and "Mar '25" would overlap their neighbours. Everything else on the card scales fully.
+  const fontScale = Dimensions.get('window').fontScale;
+  const axisTextStyle = [
+    styles.axisText,
+    { fontSize: (14 * Math.min(fontScale, AXIS_MAX_SCALE)) / fontScale },
+  ];
 
   // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
   // plot area passed as `width` must already have that column's space carved out.
@@ -241,7 +250,7 @@ function drawChartCard(
           labelComponent: () => (
             <View style={{ width: spacing, alignItems: 'center' }}>
               <Text
-                style={[styles.axisText, { width: X_LABEL_WIDTH }]}
+                style={[axisTextStyle, { width: X_LABEL_WIDTH }]}
                 numberOfLines={1}
               >
                 {formatShortMonthYear(a.assessmentDate)}
@@ -331,7 +340,7 @@ function drawChartCard(
             yAxisSide: 1 as yAxisSides, // RIGHT; the enum itself is a runtime import the tests' chart mock lacks
             yAxisLabelWidth,
             yAxisColor: '#ddd',
-            yAxisTextStyle: styles.axisText,
+            yAxisTextStyle: axisTextStyle,
           },
           secondaryLineConfig: {
             color: WEIGHT_COLOR,
@@ -346,8 +355,8 @@ function drawChartCard(
         xAxisColor="#ddd"
         rulesType="solid"
         rulesColor="#eee"
-        yAxisTextStyle={styles.axisText}
-        xAxisLabelTextStyle={styles.axisText}
+        yAxisTextStyle={axisTextStyle}
+        xAxisLabelTextStyle={axisTextStyle}
       />
 
       {selected && (

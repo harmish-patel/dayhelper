@@ -46,6 +46,7 @@ import {
   fonts,
   labelText,
   radii,
+  useLargeText,
 } from '../../shared/ui';
 
 type DomainKey = 'bulbar' | 'fineMotor' | 'grossMotor' | 'respiratory';
@@ -153,6 +154,7 @@ export default function AlsfrsCheckinSheet({
   const today = toISODateString(new Date());
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
+  const largeText = useLargeText();
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const { visits } = useAlsfrsVisits(today, !opened);
@@ -472,13 +474,13 @@ export default function AlsfrsCheckinSheet({
       )}
 
       <View style={styles.weightBox}>
-        <View style={styles.weightHeader}>
+        <View style={[styles.weightHeader, largeText && styles.wrapRow]}>
           <Text style={styles.weightLabel}>WEIGHT (LBS)</Text>
           {prior !== null && (
             <Text style={styles.weightPrior}>{`Prior: ${prior} lbs`}</Text>
           )}
         </View>
-        <View style={styles.weightRow}>
+        <View style={[styles.weightRow, largeText && styles.wrapRow]}>
           <Touchable
             style={styles.weightButton}
             onPress={() => stepWeight(-1)}
@@ -556,8 +558,8 @@ export default function AlsfrsCheckinSheet({
         const delta = prev === null ? 0 : value - prev;
         return (
           <View key={domain.key} style={styles.domain}>
-            <View style={styles.domainTop}>
-              <View style={styles.domainText}>
+            <View style={[styles.domainTop, largeText && styles.stackColumn]}>
+              <View style={[styles.domainText, largeText && styles.flexNone]}>
                 <View style={styles.domainTitleRow}>
                   <View
                     style={[styles.dot, { backgroundColor: domain.color }]}
@@ -720,6 +722,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
   },
+  // At large text parts that shared a row wrap or go one under the other, so no control is clipped.
+  wrapRow: { flexWrap: 'wrap', gap: 6 },
+  flexNone: { flex: 0 },
+  stackColumn: { flexDirection: 'column' },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   weightInput: { flex: 1 },
   weightErrorText: { color: colors.destructive, marginTop: 8 },

@@ -28,6 +28,7 @@ import {
   fonts,
   labelText,
   radii,
+  useLargeText,
 } from '../../shared/ui';
 
 // The visit the sheet logs, with the details it shows locked. Both cards (Upcoming and Past)
@@ -79,6 +80,7 @@ export default function VisitOutcomeSheet({
   const { logVisitOutcome, saving } = useLogVisitOutcome();
   // A new log starts on "Attended"; a visit that has only a summary keeps no outcome until the
   // user picks one, so editing its summary never sets one.
+  const largeText = useLargeText();
   const [outcome, setOutcome] = useState<VisitOutcome | null>(
     visit.outcome ?? (visit.visitSummary?.trim() ? null : 'ATTENDED'),
   );
@@ -148,7 +150,7 @@ export default function VisitOutcomeSheet({
       }
     >
       <View style={styles.locked}>
-        <View style={styles.lockedHeader}>
+        <View style={[styles.lockedHeader, largeText && styles.wrapRow]}>
           <View style={styles.lockedTitleRow}>
             <Ionicons
               name="lock-closed-outline"
@@ -161,8 +163,8 @@ export default function VisitOutcomeSheet({
         </View>
         <Text style={styles.visitTitle}>{visit.appointment.title}</Text>
         <Text style={styles.provider}>{visit.providerName}</Text>
-        <View style={styles.lockedRow}>
-          <View style={styles.lockedCell}>
+        <View style={[styles.lockedRow, largeText && styles.stackColumn]}>
+          <View style={[styles.lockedCell, largeText && styles.flexNone]}>
             <Text style={styles.cellLabel}>Occurred</Text>
             <Text style={styles.cellValue}>
               {`${formatDate(visit.date, {
@@ -173,7 +175,7 @@ export default function VisitOutcomeSheet({
               })} · ${formatTimeOfDay(visit.timeOfDay)}`}
             </Text>
           </View>
-          <View style={styles.lockedCell}>
+          <View style={[styles.lockedCell, largeText && styles.flexNone]}>
             <Text style={styles.cellLabel}>Location</Text>
             <Text style={styles.cellValue}>{visit.location}</Text>
           </View>
@@ -187,12 +189,13 @@ export default function VisitOutcomeSheet({
       </View>
 
       <Text style={styles.label}>ATTENDANCE STATUS</Text>
-      <View style={styles.outcomeRow}>
+      <View style={[styles.outcomeRow, largeText && styles.stackColumn]}>
         {VISIT_OUTCOMES.map((value) => (
           <Touchable
             key={value}
             style={[
               styles.outcomeOption,
+              largeText && styles.flexNone,
               outcome === value && styles.outcomeOptionSelected,
             ]}
             onPress={() => setOutcome(value)}
@@ -316,6 +319,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  // At large text the title and modality wrap, and side-by-side parts go one under the other.
+  wrapRow: { flexWrap: 'wrap', gap: 6 },
+  flexNone: { flex: 0 },
+  stackColumn: { flexDirection: 'column' },
   outcomeRow: { flexDirection: 'row', gap: 8 },
   outcomeOption: {
     flex: 1,

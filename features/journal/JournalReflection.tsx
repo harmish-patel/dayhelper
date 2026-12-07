@@ -258,6 +258,7 @@ function Form({
                   key={option.value}
                   style={[
                     styles.feelingButton,
+                    largeText && styles.feelingButtonStacked,
                     selected && {
                       borderColor: tint,
                       backgroundColor: `${tint}26`,
@@ -281,7 +282,7 @@ function Form({
             <Text style={styles.label}>ENERGY</Text>
             <Text style={styles.energyValue}>{energy} / 5</Text>
           </View>
-          <View style={styles.energyRow}>
+          <View style={[styles.energyRow, largeText && styles.energyRowWrap]}>
             {[1, 2, 3, 4, 5].map((level) => {
               const selected = energy >= level;
               return (
@@ -289,6 +290,7 @@ function Form({
                   key={level}
                   style={[
                     styles.energyButton,
+                    largeText && styles.energyButtonLarge,
                     selected && styles.energyButtonSelected,
                   ]}
                   onPress={() => setEnergy(level)}
@@ -495,6 +497,7 @@ const styles = StyleSheet.create({
   feelingRow: { flexDirection: 'row', gap: 8 },
   // At large text the three feelings go one under the other, so no word breaks.
   feelingRowStacked: { flexDirection: 'column' },
+  feelingButtonStacked: { flex: 0 },
   feelingButton: {
     flex: 1,
     borderWidth: 1,
@@ -512,10 +515,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   energyValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
-  energyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  energyRow: { flexDirection: 'row', gap: 8 },
+  // At large text the digits are wider than five buttons fit in a row, so they wrap.
+  energyRowWrap: { flexWrap: 'wrap' },
+  energyButtonLarge: { minWidth: 56 },
   energyButton: {
     flex: 1,
-    minWidth: 56,
     minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,

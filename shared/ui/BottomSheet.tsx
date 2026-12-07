@@ -93,6 +93,16 @@ export default function BottomSheet({
     }
   }, [visible, progress, reduceMotion]);
 
+  const closeButton = (
+    <Pressable
+      onPress={onClose}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      style={styles.closeButton}
+    >
+      <Ionicons name="close" size={24} color={colors.mutedForeground} />
+    </Pressable>
+  );
   const headerView = (
     <View style={styles.header}>
       <View style={styles.headerText}>
@@ -101,21 +111,18 @@ export default function BottomSheet({
           {title}
         </Text>
       </View>
-      <Pressable
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        style={styles.closeButton}
-      >
-        <Ionicons name="close" size={24} color={colors.mutedForeground} />
-      </Pressable>
+      {!largeText && closeButton}
     </View>
   );
   const footerView = footer ? (
     <View
       style={[styles.footer, largeText && styles.footerStacked]}
       testID="sheet-footer"
-      onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+      onLayout={
+        largeText
+          ? undefined
+          : (e) => setFooterHeight(e.nativeEvent.layout.height)
+      }
     >
       {footer}
     </View>
@@ -162,7 +169,12 @@ export default function BottomSheet({
               },
             ]}
           >
-            {!largeText && headerView}
+            {largeText ? (
+              // The Close button stays pinned (the header scrolls away) so the sheet can always be dismissed.
+              <View style={styles.pinnedClose}>{closeButton}</View>
+            ) : (
+              headerView
+            )}
             <KeyboardAwareScrollView
               style={styles.body}
               testID="sheet-body"
@@ -275,6 +287,7 @@ const styles = StyleSheet.create({
     marginTop: -10,
     marginRight: -10,
   },
+  pinnedClose: { alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 8 },
   eyebrow: { ...labelText, color: colors.accent },
   title: {
     fontFamily: fonts.serif,

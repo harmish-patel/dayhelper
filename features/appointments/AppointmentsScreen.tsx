@@ -183,7 +183,13 @@ function UpcomingCard({
           </View>
           <Text style={styles.provider}>{visit.providerName}</Text>
         </View>
-        <ModalityChip modality={visit.modality} />
+        {largeText ? (
+          <View style={styles.chipAlignStart}>
+            <ModalityChip modality={visit.modality} />
+          </View>
+        ) : (
+          <ModalityChip modality={visit.modality} />
+        )}
       </View>
 
       <DetailBoxes
@@ -303,7 +309,13 @@ function PastCard({
           </View>
           <Text style={styles.provider}>{visit.providerName}</Text>
         </View>
-        <ModalityChip modality={visit.modality} />
+        {largeText ? (
+          <View style={styles.chipAlignStart}>
+            <ModalityChip modality={visit.modality} />
+          </View>
+        ) : (
+          <ModalityChip modality={visit.modality} />
+        )}
       </View>
 
       <DetailBoxes dateLabel="DATE & TIME" visit={visit} />
@@ -795,6 +807,7 @@ const styles = StyleSheet.create({
   cardTitleBlock: { flex: 1 },
   // At large text side-by-side parts go one under the other, so each keeps the full width.
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  chipAlignStart: { alignSelf: 'flex-start' },
   actionStacked: { flex: 0, justifyContent: 'flex-start' },
   chipRow: {
     flexDirection: 'row',
