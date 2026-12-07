@@ -130,6 +130,9 @@ opened through `expo-sqlite` (`localdb/expoSqlite.ts`, the only file importing i
   `READ_MEDIA_IMAGES`; the connected app blocks `CAMERA`).
 - **The dev client needs a rebuild** after `expo-sqlite`, `expo-file-system`, `expo-sharing`,
   `expo-crypto`, `expo-image-picker` or `expo-image-manipulator` is added: `npm run android:local`.
+- **Keyboard avoidance** is `react-native-keyboard-controller` (with `react-native-reanimated` and
+  `react-native-worklets`), in both flavors; the rule is written in `shared/ui/keyboardScroll.ts`.
+  Rebuild both dev clients after it was added (`android:connected`, `android:local`, `ios:local`).
 
 **Link schemes.** Each flavor has its own (`alslilite-mvp`, `alslilite`), and the dev client opens
 `<scheme>://expo-development-client/?url=…` links on it, so a link meant for one dev client never

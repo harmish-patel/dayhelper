@@ -79,4 +79,18 @@ describe('BottomSheet', () => {
     await waitFor(() => expect(onDismissed).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Body')).not.toBeOnTheScreen();
   });
+
+  it('criterion 2: the focused field stops above the footer, not only above the keyboard', async () => {
+    await renderSheet(true);
+    const body = () => screen.getByTestId('sheet-body');
+    const before = body().props.bottomOffset;
+    // The footer sits between the body and the keyboard: its measured height joins the offset.
+    const footer = screen.getByTestId('sheet-footer');
+    await act(async () =>
+      fireEvent(footer, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 70 } },
+      }),
+    );
+    expect(body().props.bottomOffset).toBe(before + 70);
+  });
 });

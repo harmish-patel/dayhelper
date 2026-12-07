@@ -8,3 +8,9 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'Ionicons',
   MaterialCommunityIcons: 'MaterialCommunityIcons',
 }));
+
+// The keyboard library's own Jest mock: a plain KeyboardAvoidingView / KeyboardAwareScrollView
+// with no native module behind them (keyboard behaviour is checked on a device, not in Jest).
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);

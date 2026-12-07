@@ -14,6 +14,10 @@ import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { useSession } from './SessionContext';
 import { colors, fonts, labelText, radii } from '../../shared/ui';
 import { BRAND_NAME } from '../../shared/utils/brand';
+import {
+  KeyboardAwareScrollView,
+  keyboardScrollProps,
+} from '../../shared/ui/keyboardScroll';
 
 // The gateway answered and refused the sign-in, as opposed to no answer at all (offline,
 // timeout), which gets its own message.
@@ -43,57 +47,62 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.brand}>
-        <Ionicons name="heart-outline" size={24} color={colors.primary} />
-        <Text style={styles.brandText}>{BRAND_NAME}</Text>
-      </View>
-      <Text style={styles.heading}>Welcome back</Text>
-      <Text style={styles.subheading}>Sign in to your care dashboard</Text>
-      <Text style={styles.label}>USERNAME</Text>
-      <TextInput
-        style={styles.input}
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        accessibilityLabel="Username"
-      />
-      <Text style={styles.label}>PASSWORD</Text>
-      <TextInput
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        accessibilityLabel="Password"
-      />
-      {error && <Text style={styles.error}>{error}</Text>}
-      <Pressable
-        style={styles.button}
-        onPress={handleSubmit}
-        disabled={submitting}
-        accessibilityRole="button"
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAwareScrollView
+        testID="login-scroll"
+        contentContainerStyle={styles.screen}
+        {...keyboardScrollProps}
       >
-        {submitting ? (
-          <ActivityIndicator color={colors.primaryForeground} />
-        ) : (
-          <Text style={styles.buttonText}>Sign in →</Text>
-        )}
-      </Pressable>
+        <View style={styles.brand}>
+          <Ionicons name="heart-outline" size={24} color={colors.primary} />
+          <Text style={styles.brandText}>{BRAND_NAME}</Text>
+        </View>
+        <Text style={styles.heading}>Welcome back</Text>
+        <Text style={styles.subheading}>Sign in to your care dashboard</Text>
+        <Text style={styles.label}>USERNAME</Text>
+        <TextInput
+          style={styles.input}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Username"
+        />
+        <Text style={styles.label}>PASSWORD</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          accessibilityLabel="Password"
+        />
+        {error && <Text style={styles.error}>{error}</Text>}
+        <Pressable
+          style={styles.button}
+          onPress={handleSubmit}
+          disabled={submitting}
+          accessibilityRole="button"
+        >
+          {submitting ? (
+            <ActivityIndicator color={colors.primaryForeground} />
+          ) : (
+            <Text style={styles.buttonText}>Sign in →</Text>
+          )}
+        </Pressable>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
   screen: {
-    flex: 1,
-    backgroundColor: colors.background,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: {
-    flexShrink: 1,
     fontFamily: fonts.serif,
     fontSize: 18,
     color: colors.foreground,
