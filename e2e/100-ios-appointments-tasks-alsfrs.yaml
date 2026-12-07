@@ -1,0 +1,67 @@
+# Story #100 (iOS, local app): the smoke part. From a first launch with the dev seed, add an
+# appointment, add a care routine, and enter an out-of-range weight in the ALSFRS-R check-in, which
+# shows the shared validation message. Run on the iPhone 17 simulator (the points are for a
+# 402 x 874 screen) with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- openLink: 'alslilite://dev/seed'
+- runFlow:
+    when:
+      visible: 'Open in .*'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Mark Melatonin 9:30 PM dose taken'
+    timeout: 30000
+
+# Appointments: add one (the title field is the first on the sheet).
+- tapOn: 'Tab 5 of 5, Appointments'
+- extendedWaitUntil:
+    visible: '.*Add appointment'
+    timeout: 10000
+- tapOn: '.*Add appointment'
+- waitForAnimationToEnd
+- tapOn:
+    point: 150,215
+- inputText: 'QA iOS visit'
+- hideKeyboard
+- tapOn: '.*Save appointment.*'
+- extendedWaitUntil:
+    visible: '.*Upcoming.*6.*'
+    timeout: 10000
+- scrollUntilVisible:
+    element: '.*QA iOS visit.*'
+    timeout: 30000
+
+# Tasks: add a care routine.
+- tapOn: 'Tab 4 of 5, Tasks'
+- extendedWaitUntil:
+    visible: '.*Add routine'
+    timeout: 10000
+- tapOn: '.*Add routine'
+- waitForAnimationToEnd
+- tapOn:
+    point: 150,215
+- inputText: 'QA iOS stretch'
+- hideKeyboard
+- tapOn: '.*Save routine.*'
+- scrollUntilVisible:
+    element: '.*QA iOS stretch.*'
+    timeout: 30000
+
+# ALSFRS-R and weight: a weight outside 40 to 500 shows the message and saves nothing.
+- tapOn: 'Tab 1 of 5, Profile'
+- scrollUntilVisible:
+    element: '.*Update after visit.*'
+    timeout: 40000
+    centerElement: true
+- tapOn: '.*Update after visit.*'
+- waitForAnimationToEnd
+- tapOn:
+    point: 140,416
+- inputText: '30'
+- tapOn: '.*Save post-visit scores.*'
+- extendedWaitUntil:
+    visible: 'The weight must be from 40 to 500 lbs.'
+    timeout: 10000
