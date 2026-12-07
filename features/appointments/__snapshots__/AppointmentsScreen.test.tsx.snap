@@ -98,6 +98,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                 }
               >
                 <Text
+                  maxFontSizeMultiplier={1.6}
                   style={
                     {
                       "fontFamily": "LibreBaskerville_400Regular",
@@ -468,12 +469,15 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
           >
             <View
               style={
-                {
-                  "alignItems": "flex-start",
-                  "flexDirection": "row",
-                  "gap": 8,
-                  "justifyContent": "space-between",
-                }
+                [
+                  {
+                    "alignItems": "flex-start",
+                    "flexDirection": "row",
+                    "gap": 8,
+                    "justifyContent": "space-between",
+                  },
+                  false,
+                ]
               }
             >
               <View
@@ -554,20 +558,26 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
             </View>
             <View
               style={
-                {
-                  "flexDirection": "row",
-                  "gap": 8,
-                }
+                [
+                  {
+                    "flexDirection": "row",
+                    "gap": 8,
+                  },
+                  false,
+                ]
               }
             >
               <View
                 style={
-                  {
-                    "backgroundColor": "rgba(230, 226, 218, 0.4)",
-                    "borderRadius": 8,
-                    "flex": 1,
-                    "padding": 10,
-                  }
+                  [
+                    {
+                      "backgroundColor": "rgba(230, 226, 218, 0.4)",
+                      "borderRadius": 8,
+                      "flex": 1,
+                      "padding": 10,
+                    },
+                    false,
+                  ]
                 }
               >
                 <Text
@@ -598,12 +608,15 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
               </View>
               <View
                 style={
-                  {
-                    "backgroundColor": "rgba(230, 226, 218, 0.4)",
-                    "borderRadius": 8,
-                    "flex": 1,
-                    "padding": 10,
-                  }
+                  [
+                    {
+                      "backgroundColor": "rgba(230, 226, 218, 0.4)",
+                      "borderRadius": 8,
+                      "flex": 1,
+                      "padding": 10,
+                    },
+                    false,
+                  ]
                 }
               >
                 <Text
@@ -661,13 +674,16 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
             </View>
             <View
               style={
-                {
-                  "alignItems": "center",
-                  "borderTopColor": "rgba(26, 31, 46, 0.24)",
-                  "borderTopWidth": 1,
-                  "flexDirection": "row",
-                  "paddingTop": 4,
-                }
+                [
+                  {
+                    "alignItems": "center",
+                    "borderTopColor": "rgba(26, 31, 46, 0.24)",
+                    "borderTopWidth": 1,
+                    "flexDirection": "row",
+                    "paddingTop": 4,
+                  },
+                  false,
+                ]
               }
             >
               <View

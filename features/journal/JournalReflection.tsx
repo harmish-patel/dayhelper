@@ -10,7 +10,7 @@ import {
   type ReflectionDraft,
 } from './hooks/journalHookTypes';
 import { parseDate } from '../../shared/utils/date';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import { colors, fonts, labelText, radii, useLargeText } from '../../shared/ui';
 
 // Each feeling's colour: the week-strip dot and the feeling button.
 export const FEELING_COLORS: Record<Feeling, string> = {
@@ -172,6 +172,7 @@ function Form({
   onSave: (draft: ReflectionDraft) => Promise<boolean>;
   onUnsavedChange?: (unsaved: boolean) => void;
 }) {
+  const largeText = useLargeText();
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
   );
@@ -246,7 +247,9 @@ function Form({
       <View style={styles.formBody}>
         <View>
           <Text style={styles.label}>OVERALL FEELING</Text>
-          <View style={styles.feelingRow}>
+          <View
+            style={[styles.feelingRow, largeText && styles.feelingRowStacked]}
+          >
             {FEELINGS.map((option) => {
               const selected = feeling === option.value;
               const tint = FEELING_COLORS[option.value];
@@ -490,6 +493,8 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: fonts.mono, fontSize: 14, color: colors.accent },
 
   feelingRow: { flexDirection: 'row', gap: 8 },
+  // At large text the three feelings go one under the other, so no word breaks.
+  feelingRowStacked: { flexDirection: 'column' },
   feelingButton: {
     flex: 1,
     borderWidth: 1,
@@ -501,14 +506,17 @@ const styles = StyleSheet.create({
   feelingText: { fontFamily: fonts.sansMedium, fontSize: 14 },
   energyHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   energyValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
-  energyRow: { flexDirection: 'row', gap: 8 },
+  energyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   energyButton: {
     flex: 1,
-    height: 36,
+    minWidth: 56,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,

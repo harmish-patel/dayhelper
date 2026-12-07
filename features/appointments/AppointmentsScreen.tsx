@@ -25,6 +25,8 @@ import {
   fonts,
   labelText,
   radii,
+  HEADING_MAX_SCALE,
+  useLargeText,
 } from '../../shared/ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
@@ -100,15 +102,16 @@ function DetailBoxes({
   dateLabel: string;
   visit: UpcomingVisit | PastVisit;
 }) {
+  const largeText = useLargeText();
   return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailBox}>
+    <View style={[styles.detailRow, largeText && styles.stacked]}>
+      <View style={[styles.detailBox, largeText && styles.detailBoxStacked]}>
         <Text style={styles.detailLabel}>{dateLabel}</Text>
         <Text style={styles.detailValue}>
           {formatVisitDateTime(visit.date, visit.timeOfDay)}
         </Text>
       </View>
-      <View style={styles.detailBox}>
+      <View style={[styles.detailBox, largeText && styles.detailBoxStacked]}>
         <Text style={styles.detailLabel}>LOCATION</Text>
         <Text style={styles.detailValue}>{visit.location}</Text>
       </View>
@@ -127,9 +130,10 @@ function ActionButton({
   color: string;
   onPress: () => void;
 }) {
+  const largeText = useLargeText();
   return (
     <Touchable
-      style={styles.action}
+      style={[styles.action, largeText && styles.actionStacked]}
       onPress={onPress}
       accessibilityRole="button"
     >
@@ -152,12 +156,13 @@ function UpcomingCard({
   onLogOutcome: () => void;
   onEdit: () => void;
 }) {
+  const largeText = useLargeText();
   const notes = shownPrepNotes(visit);
   const repeat = visit.appointment.repeat;
   return (
     <View style={[styles.card, isToday && styles.cardToday]}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitleBlock}>
+      <View style={[styles.cardHeader, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.cardTitleBlock}>
           <View style={styles.chipRow}>
             <Text style={styles.title}>{visit.appointment.title}</Text>
             {isToday ? (
@@ -204,7 +209,7 @@ function UpcomingCard({
         </View>
       ) : null}
 
-      <View style={styles.actionRow}>
+      <View style={[styles.actionRow, largeText && styles.stacked]}>
         {isToday && !visit.logged ? (
           <ActionButton
             label="Log visit outcome"
@@ -220,13 +225,13 @@ function UpcomingCard({
             onPress={onViewJournal}
           />
         )}
-        <View style={styles.actionDivider} />
+        {!largeText && <View style={styles.actionDivider} />}
         <ActionButton
           label="Prep notes"
           color={colors.mutedForeground}
           onPress={onEdit}
         />
-        <View style={styles.actionDivider} />
+        {!largeText && <View style={styles.actionDivider} />}
         <ActionButton
           label="Edit"
           icon="pencil-outline"
@@ -256,14 +261,15 @@ function PastCard({
   onUpdateRoutines: () => void;
   onUpdateAlsfrs: () => void;
 }) {
+  const largeText = useLargeText();
   const notes = shownPrepNotes(visit);
   const summary = visit.visitSummary?.trim() ? visit.visitSummary : null;
   const isSeries = visit.appointment.repeat != null;
   const closedWithoutVisit = isClosedWithoutVisit(visit.outcome);
   return (
     <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitleBlock}>
+      <View style={[styles.cardHeader, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.cardTitleBlock}>
           <View style={styles.chipRow}>
             <Text style={styles.title}>{visit.appointment.title}</Text>
             {visit.needsOutcome ? (
@@ -483,7 +489,12 @@ export default function AppointmentsScreen() {
     <View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>Appointments</Text>
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={styles.headerTitle}
+          >
+            Appointments
+          </Text>
           <Text style={styles.headerSubtitle}>
             Schedule upcoming visits and review clinical takeaways across your
             care history
@@ -782,6 +793,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitleBlock: { flex: 1 },
+  // At large text side-by-side parts go one under the other, so each keeps the full width.
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  actionStacked: { flex: 0, justifyContent: 'flex-start' },
   chipRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -811,6 +825,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: 10,
   },
+  detailBoxStacked: { flex: 0 },
   detailLabel: { ...labelText, fontSize: 14 },
   detailValue: {
     fontFamily: fonts.sansMedium,

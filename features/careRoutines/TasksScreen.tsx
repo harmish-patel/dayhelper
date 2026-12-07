@@ -16,7 +16,14 @@ import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
 import { useCareRoutines } from './hooks/useCareRoutines';
 import { useJournalRequests } from '../journal/journalStore';
 import { useJumpTo } from '../../shared/navigation/useJumpTo';
-import { PrimaryAddButton, colors, fonts, radii } from '../../shared/ui';
+import {
+  HEADING_MAX_SCALE,
+  PrimaryAddButton,
+  useLargeText,
+  colors,
+  fonts,
+  radii,
+} from '../../shared/ui';
 import { formatTimeOfDay } from '../../shared/utils/date';
 import { formatRoutineRepeat } from '../../shared/utils/repeat';
 import CareRoutineSheet, { type EditableRoutine } from './CareRoutineSheet';
@@ -52,6 +59,7 @@ const CATEGORY_CHIPS: Record<
 };
 
 export default function TasksScreen() {
+  const largeText = useLargeText();
   const canLoad = useCanLoadCareRoutines();
   const jumpTo = useJumpTo('Tasks');
   const showJournalToday = useJournalRequests((s) => s.showToday);
@@ -113,17 +121,19 @@ export default function TasksScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
       >
-        <Text style={styles.title}>Care routines</Text>
+        <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+          Care routines
+        </Text>
         <Text style={styles.subtitle}>
           Manage exercises and recurring schedules prescribed by your care team
         </Text>
         <PrimaryAddButton label="Add routine" onPress={() => openSheet()} />
 
-        <View style={styles.banner}>
+        <View style={[styles.banner, largeText && styles.stacked]}>
           <View style={styles.bannerIcon}>
             <Ionicons name="book-outline" size={16} color={colors.primary} />
           </View>
-          <View style={styles.flex}>
+          <View style={largeText ? undefined : styles.flex}>
             <Text style={styles.bannerTitle}>
               Daily check-offs & session notes live in Journal
             </Text>
@@ -171,7 +181,10 @@ export default function TasksScreen() {
         {routines.map((routine) => {
           const chip = CATEGORY_CHIPS[routine.category];
           return (
-            <View key={routine.id} style={styles.card}>
+            <View
+              key={routine.id}
+              style={[styles.card, largeText && styles.stacked]}
+            >
               <View style={styles.cardIcon}>
                 <Ionicons
                   name="barbell-outline"
@@ -179,7 +192,7 @@ export default function TasksScreen() {
                   color={colors.primary}
                 />
               </View>
-              <View style={styles.flex}>
+              <View style={largeText ? undefined : styles.flex}>
                 <View style={styles.chipRow}>
                   <Text style={styles.cardTitle}>{routine.title}</Text>
                   <View
@@ -255,6 +268,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, paddingBottom: 32 },
   flex: { flex: 1 },
+  // At large text icon, text and button go one under the other, so the text keeps the full width.
+  stacked: { flexDirection: 'column', gap: 8 },
   title: { fontFamily: fonts.serif, fontSize: 24, color: colors.foreground },
   subtitle: {
     fontFamily: fonts.sans,

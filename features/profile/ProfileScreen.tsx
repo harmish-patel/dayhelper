@@ -112,7 +112,12 @@ function drawProfileCard(
           textStyle={styles.avatarInitials}
         />
         <View style={styles.identityText}>
-          <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+          <Text
+            maxFontSizeMultiplier={1.6}
+            style={styles.name}
+            numberOfLines={2}
+            ellipsizeMode="tail"
+          >
             {patient.name}
           </Text>
           <Text style={styles.meta}>{birthLine}</Text>
@@ -831,13 +836,15 @@ const styles = StyleSheet.create({
 
   //function card
   cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
+  // Wraps, so at large text the Adjust button drops under the title instead of being squeezed.
   functionHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 8,
   },
-  functionTitle: { flexShrink: 1 },
+  functionTitle: { flexShrink: 1, flexGrow: 1 },
   functionTitleText: { marginBottom: 2 },
   asOf: { fontSize: 14, color: colors.mutedForeground, marginBottom: 16 },
   chartTitleGroup: {
@@ -902,6 +909,8 @@ const styles = StyleSheet.create({
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 8,
     justifyContent: 'space-between',
     marginBottom: 6,
   },
