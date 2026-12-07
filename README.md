@@ -1,7 +1,13 @@
 # alsli-mobile
 
 React Native (TypeScript, Expo) mobile client for
-[ALSLI-Lite](https://gitlab.com/alsli-lite) — a prototype ALS patient management platform.
+[ALS Ally](https://gitlab.com/alsli-lite) — a prototype ALS patient management platform. It builds two apps: **ALS Ally**
+(the local app, on Google Play) and **ALS Ally Cloud** (the connected app and its backend).
+
+A note on names: the product is called ALS Ally, but technical names keep their original
+`alsli` spelling so nothing breaks: the GitLab group and repository paths (`alsli-*`, the "backend
+repos"), the npm scope `@alsli-lite/*`, link schemes, package ids, EAS project slugs and the
+`[ALSLI]` log prefix.
 
 ## Status
 
@@ -16,7 +22,7 @@ the profile has loaded. Codegen rerun against the sandbox gateway; unit tests pa
 simulator.
 
 **Two apps from one codebase (2026-12-04):** the same code builds the **connected** app (this
-README's backend-connected app) and the **local** app (everything on the phone in SQLite, no
+README's backend-connected app, ALS Ally Cloud) and the **local** app (ALS Ally: everything on the phone in SQLite, no
 accounts; going to Google Play). See [Two apps: flavors and variants](#two-apps-flavors-and-variants).
 The local app's data layer (`localdb/`) lands one domain at a time: first launch (database,
 migrations, "Create your care profile") and the Profile tab (edit, profile photo) are in; the other tabs follow. See [The local app's data](#the-local-apps-data).
