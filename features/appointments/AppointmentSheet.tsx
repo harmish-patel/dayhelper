@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { NEXT_KEY } from '../../shared/ui/nextKey';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
@@ -92,6 +93,9 @@ export default function AppointmentSheet({
 }: Props) {
   const editing = appointment !== undefined;
   const { save, saving } = useSaveAppointment(today);
+  const providerRef = useRef<TextInput>(null);
+  const locationRef = useRef<TextInput>(null);
+  const notesRef = useRef<TextInput>(null);
   const [form, setForm] = useState<AppointmentForm>(() =>
     appointment ? formFromStored(appointment) : initialForm(today),
   );
@@ -275,14 +279,19 @@ export default function AppointmentSheet({
         onChangeText={(title) => update({ title })}
         placeholder="Appointment title"
         placeholderTextColor={colors.mutedForeground}
+        {...NEXT_KEY}
+        onSubmitEditing={() => providerRef.current?.focus()}
       />
       <Text style={styles.label}>PROVIDER</Text>
       <TextInput
+        ref={providerRef}
         style={styles.input}
         value={form.providerName}
         onChangeText={(providerName) => update({ providerName })}
         placeholder="Provider or care team"
         placeholderTextColor={colors.mutedForeground}
+        {...NEXT_KEY}
+        onSubmitEditing={() => locationRef.current?.focus()}
       />
 
       <View style={styles.pairRow}>
@@ -366,6 +375,7 @@ export default function AppointmentSheet({
 
       <Text style={styles.label}>LOCATION</Text>
       <TextInput
+        ref={locationRef}
         style={styles.input}
         value={form.location}
         onChangeText={(location) => update({ location })}
@@ -375,6 +385,8 @@ export default function AppointmentSheet({
             : 'Clinic or address'
         }
         placeholderTextColor={colors.mutedForeground}
+        {...NEXT_KEY}
+        onSubmitEditing={() => notesRef.current?.focus()}
       />
 
       <View style={styles.repeatBlock}>
@@ -527,6 +539,7 @@ export default function AppointmentSheet({
 
       <Text style={styles.label}>NOTES</Text>
       <TextInput
+        ref={notesRef}
         style={[styles.input, styles.notesInput]}
         value={form.notes}
         onChangeText={(notes) => update({ notes })}

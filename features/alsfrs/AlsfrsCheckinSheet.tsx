@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
+import { NEXT_KEY } from '../../shared/ui/nextKey';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -160,6 +161,7 @@ export default function AlsfrsCheckinSheet({
   const { remove, removing } = useDeleteFunctionalAssessment();
   const saving = creating || updating || removing;
   const savingRef = useRef(false);
+  const notesRef = useRef<TextInput>(null);
 
   const [scores, setScores] = useState<DomainScores>({
     bulbar: start?.bulbar ?? 0,
@@ -463,6 +465,8 @@ export default function AlsfrsCheckinSheet({
             placeholder="e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu"
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Clinic or provider label"
+            {...NEXT_KEY}
+            onSubmitEditing={() => notesRef.current?.focus()}
           />
         </>
       )}
@@ -630,6 +634,7 @@ export default function AlsfrsCheckinSheet({
 
       <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
       <TextInput
+        ref={notesRef}
         style={[styles.input, styles.notes]}
         value={notes}
         onChangeText={setNotes}
