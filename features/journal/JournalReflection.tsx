@@ -541,6 +541,9 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.primaryForeground },
   noteInput: {
     minHeight: 160,
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // stays above the keyboard and the sheet's Save button stays reachable.
+    maxHeight: 160,
     backgroundColor: `${colors.inputBackground}99`,
     borderRadius: radii.xl,
     padding: 16,

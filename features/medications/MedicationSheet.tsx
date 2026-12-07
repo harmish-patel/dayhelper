@@ -449,6 +449,9 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // stays above the keyboard and the sheet's Save button stays reachable.
+    maxHeight: 160,
     textAlignVertical: 'top',
   },
   valueText: {
