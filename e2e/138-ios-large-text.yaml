@@ -13,8 +13,9 @@ appId: ${APP_ID}
       visible: 'Open in .*'
     commands:
       - tapOn: 'Open'
+# The seeded profile's avatar (on the iPhone SE the first dose row is below the fold).
 - extendedWaitUntil:
-    visible: 'Mark Melatonin 9:30 PM dose taken'
+    visible: 'Open profile, Margaret Chen'
     timeout: 30000
 - tapOn: 'Tab 3 of 5, Medications'
 - extendedWaitUntil:
