@@ -145,7 +145,12 @@ function ReadView({
       {entry.symptoms.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.label}>SYMPTOMS</Text>
-          <View style={[styles.chipRow, largeText && styles.chipRowLarge]}>
+          <View
+            style={[
+              styles.chipRow,
+              largeText && [styles.chipRowLarge, styles.readChipRowLarge],
+            ]}
+          >
             {entry.symptoms.map((symptom) => (
               <View
                 key={symptom}
@@ -173,7 +178,7 @@ function ReadView({
           style={[
             styles.chipRow,
             styles.tagRow,
-            largeText && styles.chipRowLarge,
+            largeText && [styles.chipRowLarge, styles.readChipRowLarge],
           ]}
         >
           {entry.topics.map((topic) => (
@@ -545,6 +550,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginHorizontal: -17,
   },
+  // The saved card has only 4 pt side padding at large text (readCardLarge), so its rows reach through
+  // 4 + 1 (border), not 16 + 1, or the chips would start outside the card (#138 review round 4).
+  readChipRowLarge: { marginHorizontal: -5 },
   // Almost no side padding (and a smaller radius, so the rounded ends do not cut into a wrapped line).
   chipLarge: { maxWidth: '100%', paddingHorizontal: 1, borderRadius: radii.lg },
   readChip: {

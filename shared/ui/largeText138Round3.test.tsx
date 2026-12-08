@@ -198,4 +198,42 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     );
     expect(style(card as never).paddingHorizontal).toBe(4);
   });
+
+  it("review round 4: at the largest text the saved card's symptom and topic rows reach only through its 4 pt padding and 1 pt border, so the chips stay inside the card", async () => {
+    setScale(AX5);
+    await render(
+      <JournalReflection
+        date="2026-12-01"
+        isToday
+        entry={{
+          overallFeeling: 'GOOD',
+          energyLevel: 4,
+          notes: 'A calm day.',
+          symptoms: ['Fatigue'],
+          topics: ['Family'],
+        }}
+        onSave={jest.fn()}
+      />,
+    );
+    const card = hostParent(
+      hostParent(
+        hostParent(screen.getByText('WRITTEN REFLECTION')) as never,
+      ) as never,
+    );
+    const cardStyle = style(card as never);
+    const reach = -(
+      (cardStyle.paddingHorizontal as number) +
+      (cardStyle.borderWidth as number)
+    );
+    expect(reach).toBe(-5);
+    // text -> chip -> row
+    const symptomRow = hostParent(
+      hostParent(screen.getByText('Fatigue')) as never,
+    );
+    const topicRow = hostParent(
+      hostParent(screen.getByText('#Family')) as never,
+    );
+    expect(style(symptomRow as never).marginHorizontal).toBe(reach);
+    expect(style(topicRow as never).marginHorizontal).toBe(reach);
+  });
 });
