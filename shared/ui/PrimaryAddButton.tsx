@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text } from 'react-native';
 import Touchable from './Touchable';
+import useLargeText from './useLargeText';
 
 import { colors, fonts, radii } from './theme';
 
@@ -13,9 +14,12 @@ export default function PrimaryAddButton({
   label: string;
   onPress: () => void;
 }) {
+  // At large text the icon goes above the label and the side padding shrinks, so a long word like
+  // "medication" keeps the button's full width and is not broken (issue #138).
+  const largeText = useLargeText();
   return (
     <Touchable
-      style={styles.button}
+      style={[styles.button, largeText && styles.buttonLarge]}
       onPress={onPress}
       accessibilityRole="button"
     >
@@ -38,6 +42,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     marginBottom: 16,
+  },
+  buttonLarge: {
+    flexDirection: 'column',
+    gap: 2,
+    paddingHorizontal: 6,
   },
   // Shrinks, so at large text the label wraps inside the button instead of running past its edges.
   label: {

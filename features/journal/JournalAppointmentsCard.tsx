@@ -31,6 +31,7 @@ import {
   fonts,
   HEADING_MAX_SCALE,
   labelText,
+  largeTextStyles,
   radii,
   useLargeText,
 } from '../../shared/ui';
@@ -317,7 +318,9 @@ function VisitRow({
 
       {!isFuture ? (
         <>
-          <View style={styles.outcomeRow}>
+          <View
+            style={[styles.outcomeRow, largeText && largeTextStyles.column]}
+          >
             {VISIT_OUTCOMES.map((value) => {
               const active = outcome === value;
               return (
@@ -325,6 +328,7 @@ function VisitRow({
                   key={value}
                   style={[
                     styles.outcomeButton,
+                    largeText && styles.outcomeButtonLarge,
                     active && {
                       borderColor: VISIT_OUTCOME_CHIP_COLORS[value].color,
                       backgroundColor:
@@ -341,6 +345,7 @@ function VisitRow({
                   <Text
                     style={[
                       styles.outcomeText,
+                      largeText && largeTextStyles.label,
                       active && {
                         color: VISIT_OUTCOME_CHIP_COLORS[value].color,
                       },
@@ -352,7 +357,10 @@ function VisitRow({
               );
             })}
             <Touchable
-              style={styles.summaryButton}
+              style={[
+                styles.summaryButton,
+                largeText && styles.summaryButtonLarge,
+              ]}
               onPress={() => setEditing(!editing)}
               hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="button"
@@ -474,7 +482,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   visitTitle: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  chip: { borderRadius: 12, paddingVertical: 2, paddingHorizontal: 8 },
+  chip: {
+    maxWidth: '100%',
+    borderRadius: 12,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+  },
   chipText: { fontFamily: fonts.mono, fontSize: 14 },
   time: {
     fontFamily: fonts.mono,
@@ -496,6 +509,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     paddingHorizontal: 12,
   },
+  // Full width, little side padding: "Cancelled" is wider than the button at the largest text size.
+  outcomeButtonLarge: {
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  summaryButtonLarge: { marginLeft: 0, justifyContent: 'center' },
   outcomeText: {
     fontFamily: fonts.mono,
     fontSize: 14,

@@ -15,6 +15,7 @@ import {
   fonts,
   HEADING_MAX_SCALE,
   labelText,
+  largeTextStyles,
   radii,
   useLargeText,
 } from '../../shared/ui';
@@ -102,6 +103,7 @@ function ReadView({
   onEdit: () => void;
 }) {
   const feeling = FEELINGS.find((f) => f.value === entry.overallFeeling);
+  const largeText = useLargeText();
   // Rows saved before the energy field existed have no energy: show the feeling alone.
   const summary =
     entry.energyLevel == null
@@ -110,8 +112,8 @@ function ReadView({
 
   return (
     <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerText}>
+      <View style={[styles.headerRow, largeText && largeTextStyles.column]}>
+        <View style={largeText ? undefined : styles.headerText}>
           <Text style={styles.kicker}>WRITTEN REFLECTION</Text>
           <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
             Daily log
@@ -141,10 +143,20 @@ function ReadView({
       {entry.symptoms.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.label}>SYMPTOMS</Text>
-          <View style={styles.chipRow}>
+          <View style={[styles.chipRow, largeText && styles.chipRowLarge]}>
             {entry.symptoms.map((symptom) => (
-              <View key={symptom} style={styles.readChip}>
-                <Text style={styles.readChipText}>{symptom}</Text>
+              <View
+                key={symptom}
+                style={[styles.readChip, largeText && styles.chipLarge]}
+              >
+                <Text
+                  style={[
+                    styles.readChipText,
+                    largeText && largeTextStyles.label,
+                  ]}
+                >
+                  {symptom}
+                </Text>
               </View>
             ))}
           </View>
@@ -154,10 +166,23 @@ function ReadView({
       {!!entry.notes && <Text style={styles.note}>{entry.notes}</Text>}
 
       {entry.topics.length > 0 && (
-        <View style={[styles.chipRow, styles.tagRow]}>
+        <View
+          style={[
+            styles.chipRow,
+            styles.tagRow,
+            largeText && styles.chipRowLarge,
+          ]}
+        >
           {entry.topics.map((topic) => (
-            <View key={topic} style={styles.tag}>
-              <Text style={styles.tagText}>#{topic.replace(/\s/g, '')}</Text>
+            <View
+              key={topic}
+              style={[styles.tag, largeText && styles.chipLarge]}
+            >
+              <Text
+                style={[styles.tagText, largeText && largeTextStyles.label]}
+              >
+                #{topic.replace(/\s/g, '')}
+              </Text>
             </View>
           ))}
         </View>
@@ -328,21 +353,30 @@ function Form({
 
         <View>
           <Text style={styles.label}>SYMPTOMS NOTICED</Text>
-          <View style={styles.chipRow}>
+          <View style={[styles.chipRow, largeText && styles.chipRowLarge]}>
             {SYMPTOM_OPTIONS.map((symptom) => {
               const active = symptoms.includes(symptom);
               return (
                 <Touchable
                   key={symptom}
-                  style={[styles.chip, active && styles.chipActive]}
+                  style={[
+                    styles.chip,
+                    largeText && styles.chipLarge,
+                    active && styles.chipActive,
+                  ]}
                   onPress={() => toggleSymptom(symptom)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                 >
                   <Text
-                    style={[styles.chipText, active && styles.chipTextActive]}
+                    style={[
+                      styles.chipText,
+                      largeText && largeTextStyles.label,
+                      active && styles.chipTextActive,
+                    ]}
                   >
-                    {`${active ? '✓ ' : '+ '}${symptom}`}
+                    {/* A no-break space keeps the + or the tick on the line with the word's first letters. */}
+                    {`${active ? '✓' : '+'}${largeText ? '\u00A0' : ' '}${symptom}`}
                   </Text>
                 </Touchable>
               );
@@ -351,7 +385,7 @@ function Form({
         </View>
 
         <TextInput
-          style={styles.noteInput}
+          style={[styles.noteInput, largeText && styles.noteInputLarge]}
           multiline
           // The field has no label; at large text the long prompt would be cut off, so it shortens.
           placeholder={
@@ -402,7 +436,7 @@ function Form({
         <Text style={styles.privateLine}>
           Saved to your private care timeline
         </Text>
-        <View style={styles.actions}>
+        <View style={[styles.actions, largeText && styles.actionsLarge]}>
           {entry && (
             <Touchable
               style={styles.cancelButton}
@@ -483,6 +517,9 @@ const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 8 },
   labelHint: { textTransform: 'none', letterSpacing: 0 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // At large text each chip has its own row at the content width; only a word wider than that wraps.
+  chipRowLarge: { flexDirection: 'column', alignItems: 'flex-start' },
+  chipLarge: { maxWidth: '100%', paddingHorizontal: 8 },
   readChip: {
     backgroundColor: colors.muted,
     borderRadius: 999,
@@ -536,8 +573,15 @@ const styles = StyleSheet.create({
   energyValue: { fontFamily: fonts.mono, fontSize: 14, color: colors.primary },
   energyRow: { flexDirection: 'row', gap: 8 },
   // At large text the digits are wider than five buttons fit in a row, so they wrap.
-  energyRowWrap: { flexWrap: 'wrap' },
-  energyButtonLarge: { minWidth: 56 },
+  energyRowWrap: { flexWrap: 'wrap', alignItems: 'flex-start' },
+  // Fixed-size buttons (no flex: 1), so the second line of a wrapped row counts in the row's height and
+  // the 5 does not land on the label below (issue #138).
+  energyButtonLarge: {
+    flex: 0,
+    flexGrow: 0,
+    minWidth: 64,
+    paddingHorizontal: 8,
+  },
   energyButton: {
     flex: 1,
     minHeight: 44,
@@ -571,6 +615,9 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   chipTextActive: { color: colors.primaryForeground },
+  // A fixed line height of 26 is smaller than the letters at large text, which clips them (the
+  // placeholder showed only "Start"), so the line height follows the text size.
+  noteInputLarge: { lineHeight: undefined },
   noteInput: {
     minHeight: 160,
     // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
@@ -611,8 +658,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  actionsLarge: {
+    flexDirection: 'column-reverse',
+    alignItems: 'stretch',
+  },
   cancelButton: { paddingVertical: 10, paddingHorizontal: 16 },
   cancelText: {
+    textAlign: 'center',
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.mutedForeground,
@@ -625,6 +677,7 @@ const styles = StyleSheet.create({
   },
   saveButtonDisabled: { opacity: 0.4 },
   saveText: {
+    textAlign: 'center',
     fontFamily: fonts.sansMedium,
     color: colors.primaryForeground,
     fontSize: 14,

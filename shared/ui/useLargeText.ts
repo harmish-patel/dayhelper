@@ -19,3 +19,18 @@ export function usePlaceholder(): (example: string) => string | undefined {
   const largeText = useLargeText();
   return (example) => (largeText ? undefined : example);
 }
+
+// A one-line field cannot wrap what the person typed ("Dr. Amara Osei-Bonsu"), and at large text it is
+// cut off with "...". Spread on such a field: at large text it becomes a field that wraps and grows
+// with its text. `submitBehavior: 'submit'` (from NEXT_KEY) keeps the Return key moving to the next
+// field instead of adding a new line.
+export function useWrapInput(): {
+  multiline?: boolean;
+  scrollEnabled?: boolean;
+  submitBehavior?: 'submit';
+} {
+  const largeText = useLargeText();
+  return largeText
+    ? { multiline: true, scrollEnabled: false, submitBehavior: 'submit' }
+    : {};
+}

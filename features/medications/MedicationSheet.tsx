@@ -47,7 +47,10 @@ import {
   fonts,
   labelText,
   radii,
+  largeTextStyles,
+  useLargeText,
   usePlaceholder,
+  useWrapInput,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
@@ -76,6 +79,9 @@ export default function MedicationSheet({
   medication,
 }: Props) {
   const hint = usePlaceholder();
+  const largeText = useLargeText();
+  // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
+  const wrap = useWrapInput();
   const today = toISODateString(new Date());
   const editing = medication !== undefined;
   const physicianName = usePhysicianName(!visible || editing);
@@ -281,6 +287,7 @@ export default function MedicationSheet({
         placeholder={hint('e.g. Dextromethorphan-quinidine')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => dosageRef.current?.focus()}
       />
 
@@ -292,17 +299,22 @@ export default function MedicationSheet({
         onChangeText={(dosage) => update({ dosage })}
         placeholder={hint('e.g. 20 mg')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => scheduleRef.current?.focus()}
       />
 
       <Text style={styles.label}>CATEGORY</Text>
-      <View style={styles.optionRow}>
+      <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
         {CATEGORY_OPTIONS.map((option) => {
           const selected = form.category === option.value;
           return (
             <Touchable
               key={option.value}
-              style={[styles.option, selected && styles.optionSelected]}
+              style={[
+                styles.option,
+                largeText && largeTextStyles.item,
+                selected && styles.optionSelected,
+              ]}
               onPress={() => update({ category: option.value })}
               accessibilityRole="button"
               accessibilityState={{ selected }}
@@ -310,6 +322,7 @@ export default function MedicationSheet({
               <Text
                 style={[
                   styles.optionText,
+                  largeText && largeTextStyles.label,
                   selected && styles.optionTextSelected,
                 ]}
               >
@@ -328,6 +341,7 @@ export default function MedicationSheet({
         onChangeText={(schedule) => update({ schedule })}
         placeholder={hint('e.g. Twice daily')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => timesRef.current?.focus()}
       />
 
@@ -363,6 +377,7 @@ export default function MedicationSheet({
         placeholder={hint('8:00 AM, 8:00 PM')}
         autoCapitalize="none"
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => prescriberRef.current?.focus()}
       />
       {timesError ? <Text style={styles.error}>{timesError}</Text> : null}
@@ -424,6 +439,7 @@ export default function MedicationSheet({
         }}
         placeholder={hint('Dr. Osei-Bonsu')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => instructionsRef.current?.focus()}
       />
 

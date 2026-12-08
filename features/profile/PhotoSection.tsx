@@ -3,7 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import Touchable from '../../shared/ui/Touchable';
-import { AvatarBadge, colors, fonts, radii } from '../../shared/ui';
+import {
+  AvatarBadge,
+  colors,
+  fonts,
+  largeTextStyles,
+  radii,
+  useLargeText,
+} from '../../shared/ui';
 import { usePhotoSupported } from './hooks/usePhotoSupported';
 import { usePickPhoto } from './hooks/usePickPhoto';
 
@@ -29,6 +36,8 @@ export default function PhotoSection({
   onRemove,
 }: Props) {
   const supported = usePhotoSupported();
+  // At large text the three buttons go one under the other, each at the full width (issue #138).
+  const largeText = useLargeText();
   const { pick, discard, picking } = usePickPhoto();
   const [message, setMessage] = useState<string | null>(null);
   // False once the sheet is gone: a pick that finishes then has nobody to take it.
@@ -73,30 +82,34 @@ export default function PhotoSection({
           </Text>
         </View>
       </View>
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, largeText && largeTextStyles.column]}>
         <Touchable
-          style={styles.button}
+          style={[styles.button, largeText && largeTextStyles.item]}
           onPress={() => void choose('library')}
           disabled={picking}
           accessibilityRole="button"
           accessibilityLabel="Upload photo"
         >
           <Ionicons name="image-outline" size={16} color={colors.primary} />
-          <Text style={styles.buttonText}>Upload photo</Text>
+          <Text style={[styles.buttonText, largeText && largeTextStyles.label]}>
+            Upload photo
+          </Text>
         </Touchable>
         <Touchable
-          style={styles.button}
+          style={[styles.button, largeText && largeTextStyles.item]}
           onPress={() => void choose('camera')}
           disabled={picking}
           accessibilityRole="button"
           accessibilityLabel="Take photo"
         >
           <Ionicons name="camera-outline" size={16} color={colors.primary} />
-          <Text style={styles.buttonText}>Take photo</Text>
+          <Text style={[styles.buttonText, largeText && largeTextStyles.label]}>
+            Take photo
+          </Text>
         </Touchable>
         {uri !== null && (
           <Touchable
-            style={styles.button}
+            style={[styles.button, largeText && largeTextStyles.item]}
             onPress={async () => {
               setMessage(null);
               await discard(pickedUri);
@@ -107,7 +120,11 @@ export default function PhotoSection({
             accessibilityLabel="Remove photo"
           >
             <Ionicons name="trash-outline" size={16} color={colors.primary} />
-            <Text style={styles.buttonText}>Remove photo</Text>
+            <Text
+              style={[styles.buttonText, largeText && largeTextStyles.label]}
+            >
+              Remove photo
+            </Text>
           </Touchable>
         )}
       </View>

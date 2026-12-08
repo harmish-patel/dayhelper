@@ -220,6 +220,9 @@ export function SheetButton({
 }) {
   const primary = variant === 'primary';
   const danger = variant === 'danger';
+  // At large text the label takes the button's width (little side padding) and wraps between words
+  // instead of breaking a long word such as "appointment" (issue #138).
+  const largeText = useLargeText();
   return (
     <Pressable
       onPress={onPress}
@@ -228,6 +231,7 @@ export function SheetButton({
       style={[
         styles.button,
         primary ? styles.buttonPrimary : styles.buttonSecondary,
+        largeText && styles.buttonLarge,
         disabled && styles.buttonDisabled,
       ]}
     >
@@ -243,6 +247,7 @@ export function SheetButton({
           <Text
             style={[
               styles.buttonText,
+              largeText && styles.buttonTextLarge,
               primary && styles.buttonTextPrimary,
               danger && styles.buttonTextDanger,
             ]}
@@ -318,6 +323,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  buttonLarge: { paddingHorizontal: 8, paddingVertical: 8 },
+  buttonTextLarge: { flexShrink: 1, textAlign: 'center' },
   buttonPrimary: { backgroundColor: colors.primary, flexGrow: 1 },
   buttonSecondary: { backgroundColor: 'transparent' },
   buttonDisabled: { opacity: 0.6 },
@@ -328,5 +335,10 @@ const styles = StyleSheet.create({
   },
   buttonTextPrimary: { color: colors.primaryForeground },
   buttonTextDanger: { color: colors.destructive },
-  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  buttonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 6,
+  },
 });

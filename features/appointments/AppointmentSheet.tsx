@@ -53,9 +53,11 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
   useLargeText,
   usePlaceholder,
+  useWrapInput,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -96,6 +98,7 @@ export default function AppointmentSheet({
   const hint = usePlaceholder();
   // At large text, Date and Time and each "Ends" choice and its field go one under the other.
   const largeText = useLargeText();
+  const wrap = useWrapInput();
   const editing = appointment !== undefined;
   const { save, saving } = useSaveAppointment(today);
   const providerRef = useRef<TextInput>(null);
@@ -285,6 +288,7 @@ export default function AppointmentSheet({
         placeholder={hint('Appointment title')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => providerRef.current?.focus()}
       />
       <Text style={styles.label}>PROVIDER</Text>
@@ -296,6 +300,7 @@ export default function AppointmentSheet({
         placeholder={hint('Provider or care team')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => locationRef.current?.focus()}
       />
 
@@ -350,7 +355,13 @@ export default function AppointmentSheet({
         </>
       ) : null}
 
-      <View style={[styles.optionRow, styles.fieldGap]}>
+      <View
+        style={[
+          styles.optionRow,
+          styles.fieldGap,
+          largeText && largeTextStyles.column,
+        ]}
+      >
         {MODALITY_OPTIONS.map((option) => {
           const selected = form.modality === option.value;
           return (
@@ -358,7 +369,7 @@ export default function AppointmentSheet({
               key={option.value}
               style={[
                 styles.option,
-                styles.optionFlex,
+                largeText ? largeTextStyles.item : styles.optionFlex,
                 selected && styles.optionSelected,
               ]}
               onPress={() => update({ modality: option.value })}
@@ -368,6 +379,7 @@ export default function AppointmentSheet({
               <Text
                 style={[
                   styles.optionText,
+                  largeText && largeTextStyles.label,
                   selected && styles.optionTextSelected,
                 ]}
               >
@@ -391,6 +403,7 @@ export default function AppointmentSheet({
         )}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => notesRef.current?.focus()}
       />
 
@@ -404,13 +417,20 @@ export default function AppointmentSheet({
             </Text>
           </View>
         </View>
-        <View style={styles.optionRow} testID="repeat-options">
+        <View
+          style={[styles.optionRow, largeText && largeTextStyles.column]}
+          testID="repeat-options"
+        >
           {REPEAT_OPTIONS.map((option) => {
             const selected = form.frequency === option.value;
             return (
               <Touchable
                 key={option.value}
-                style={[styles.option, selected && styles.optionSelected]}
+                style={[
+                  styles.option,
+                  largeText && largeTextStyles.item,
+                  selected && styles.optionSelected,
+                ]}
                 onPress={() => update({ frequency: option.value })}
                 accessibilityRole="button"
                 accessibilityLabel={`Repeat ${option.label}`}
@@ -419,6 +439,7 @@ export default function AppointmentSheet({
                 <Text
                   style={[
                     styles.optionText,
+                    largeText && largeTextStyles.label,
                     selected && styles.optionTextSelected,
                   ]}
                 >
