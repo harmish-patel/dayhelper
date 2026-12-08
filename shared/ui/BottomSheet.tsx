@@ -18,6 +18,7 @@ import {
   keyboardScrollProps,
   useKeyboardState,
 } from './keyboardScroll';
+import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
 import useReducedMotion from './useReducedMotion';
 
 type Props = {
@@ -49,6 +50,9 @@ export default function BottomSheet({
 }: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
+  // At the largest text sizes the header and footer would fill the whole screen and leave no room for
+  // the form, so they scroll with the body instead (the footer buttons stay reachable at its end).
+  const largeText = useLargeText();
   const { height } = useWindowDimensions();
   // The keyboard's height while it is open, else 0. The sheet is lifted by that much (padding), so it
   // must also shrink by it, and its bottom safe-area inset is not needed while the keyboard covers it.
@@ -88,6 +92,41 @@ export default function BottomSheet({
       });
     }
   }, [visible, progress, reduceMotion]);
+
+  const closeButton = (
+    <Pressable
+      onPress={onClose}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      style={styles.closeButton}
+    >
+      <Ionicons name="close" size={24} color={colors.mutedForeground} />
+    </Pressable>
+  );
+  const headerView = (
+    <View style={styles.header}>
+      <View style={styles.headerText}>
+        <Text style={styles.eyebrow}>{eyebrow}</Text>
+        <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
+          {title}
+        </Text>
+      </View>
+      {!largeText && closeButton}
+    </View>
+  );
+  const footerView = footer ? (
+    <View
+      style={[styles.footer, largeText && styles.footerStacked]}
+      testID="sheet-footer"
+      onLayout={
+        largeText
+          ? undefined
+          : (e) => setFooterHeight(e.nativeEvent.layout.height)
+      }
+    >
+      {footer}
+    </View>
+  ) : null;
 
   return (
     <Modal
@@ -130,45 +169,34 @@ export default function BottomSheet({
               },
             ]}
           >
-            <View style={styles.header}>
-              <View style={styles.headerText}>
-                <Text style={styles.eyebrow}>{eyebrow}</Text>
-                <Text style={styles.title}>{title}</Text>
-              </View>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                style={styles.closeButton}
-              >
-                <Ionicons
-                  name="close"
-                  size={24}
-                  color={colors.mutedForeground}
-                />
-              </Pressable>
-            </View>
+            {largeText ? (
+              // The Close button stays pinned (the header scrolls away) so the sheet can always be dismissed.
+              <View style={styles.pinnedClose}>{closeButton}</View>
+            ) : (
+              headerView
+            )}
             <KeyboardAwareScrollView
               style={styles.body}
               testID="sheet-body"
-              contentContainerStyle={styles.bodyContent}
+              contentContainerStyle={largeText ? undefined : styles.bodyContent}
               keyboardShouldPersistTaps={
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
               keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
-              bottomOffset={keyboardScrollProps.bottomOffset + footerHeight}
+              bottomOffset={
+                keyboardScrollProps.bottomOffset +
+                (largeText ? 0 : footerHeight)
+              }
             >
-              {children}
+              {largeText && headerView}
+              {largeText ? (
+                <View style={styles.bodyContent}>{children}</View>
+              ) : (
+                children
+              )}
+              {largeText && footerView}
             </KeyboardAwareScrollView>
-            {footer ? (
-              <View
-                style={styles.footer}
-                testID="sheet-footer"
-                onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-              >
-                {footer}
-              </View>
-            ) : null}
+            {!largeText && footerView}
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
@@ -259,6 +287,7 @@ const styles = StyleSheet.create({
     marginTop: -10,
     marginRight: -10,
   },
+  pinnedClose: { alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 8 },
   eyebrow: { ...labelText, color: colors.accent },
   title: {
     fontFamily: fonts.serif,
@@ -280,6 +309,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
+  // At large text every button takes the full width, one under the other, so no label shares a row.
+  footerStacked: { flexDirection: 'column', alignItems: 'stretch' },
   button: {
     minHeight: 44,
     paddingHorizontal: 20,

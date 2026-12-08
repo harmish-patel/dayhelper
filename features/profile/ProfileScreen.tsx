@@ -21,8 +21,10 @@ import {
   AvatarBadge,
   colors,
   fonts,
+  HEADING_MAX_SCALE,
   labelText,
   PrimaryAddButton,
+  useLargeText,
 } from '../../shared/ui';
 import type { ProfileScreenQuery } from '../../gql/graphql';
 import {
@@ -96,6 +98,7 @@ function drawProfileCard(
   nextVisitLabel: string | null,
   onEdit: () => void,
   photoSupported: boolean,
+  largeText: boolean,
 ) {
   const birthLine = patient.dateOfBirth
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
@@ -112,7 +115,12 @@ function drawProfileCard(
           textStyle={styles.avatarInitials}
         />
         <View style={styles.identityText}>
-          <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={styles.name}
+            numberOfLines={largeText ? undefined : 2}
+            ellipsizeMode="tail"
+          >
             {patient.name}
           </Text>
           <Text style={styles.meta}>{birthLine}</Text>
@@ -144,14 +152,15 @@ function drawProfileCard(
         </View>
       )}
 
-      <View style={styles.infoRow}>
-        <View style={styles.infoCol}>
+      {/* At large text the two columns go one under the other, so neither is squeezed. */}
+      <View style={[styles.infoRow, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.infoCol}>
           <Text style={styles.infoLabel}>PHYSICIAN</Text>
           <Text style={styles.infoValue}>
             {patient.physicianName ?? 'Not added yet'}
           </Text>
         </View>
-        <View style={styles.infoCol}>
+        <View style={largeText ? undefined : styles.infoCol}>
           <Text style={styles.infoLabel}>CENTER</Text>
           <Text style={styles.infoValue}>
             {patient.careCenterName ?? 'Not added yet'}
@@ -198,6 +207,7 @@ function drawChangeChip(change: AssessmentChange | null) {
   );
 }
 
+const AXIS_MAX_SCALE = 1.3;
 const X_LABEL_WIDTH = 64; // room for "Mar '25" at the axis font size
 
 function drawChartCard(
@@ -208,9 +218,17 @@ function drawChartCard(
   onSelect: (id: string) => void,
   onClear: () => void,
   onUpdateAfterVisit: () => void,
+  largeText: boolean,
 ) {
   const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 36;
+  // The axis labels sit in fixed-width columns (36 and 64 wide), so they stop growing at 1.3x: at 3x
+  // "48" and "Mar '25" would overlap their neighbours. Everything else on the card scales fully.
+  const fontScale = Dimensions.get('window').fontScale;
+  const axisTextStyle = [
+    styles.axisText,
+    { fontSize: (14 * Math.min(fontScale, AXIS_MAX_SCALE)) / fontScale },
+  ];
 
   // gifted-charts renders the y-axis label column *outside* the `width` prop, so the
   // plot area passed as `width` must already have that column's space carved out.
@@ -236,7 +254,7 @@ function drawChartCard(
           labelComponent: () => (
             <View style={{ width: spacing, alignItems: 'center' }}>
               <Text
-                style={[styles.axisText, { width: X_LABEL_WIDTH }]}
+                style={[axisTextStyle, { width: X_LABEL_WIDTH }]}
                 numberOfLines={1}
               >
                 {formatShortMonthYear(a.assessmentDate)}
@@ -257,9 +275,17 @@ function drawChartCard(
 
   return (
     <View style={styles.card}>
-      <View style={styles.chartHeaderRow}>
-        <View style={styles.chartTitleGroup}>
-          <Text style={[styles.cardTitle, styles.chartTitle]}>
+      <View style={[styles.chartHeaderRow, largeText && styles.stacked]}>
+        <View
+          style={[
+            styles.chartTitleGroup,
+            largeText && styles.chartTitleStacked,
+          ]}
+        >
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={[styles.cardTitle, styles.chartTitle]}
+          >
             ALS Functional Rating Scale
           </Text>
           {drawChangeChip(change)}
@@ -326,7 +352,7 @@ function drawChartCard(
             yAxisSide: 1 as yAxisSides, // RIGHT; the enum itself is a runtime import the tests' chart mock lacks
             yAxisLabelWidth,
             yAxisColor: '#ddd',
-            yAxisTextStyle: styles.axisText,
+            yAxisTextStyle: axisTextStyle,
           },
           secondaryLineConfig: {
             color: WEIGHT_COLOR,
@@ -341,13 +367,13 @@ function drawChartCard(
         xAxisColor="#ddd"
         rulesType="solid"
         rulesColor="#eee"
-        yAxisTextStyle={styles.axisText}
-        xAxisLabelTextStyle={styles.axisText}
+        yAxisTextStyle={axisTextStyle}
+        xAxisLabelTextStyle={axisTextStyle}
       />
 
       {selected && (
         <View style={styles.pointBox} testID="chart-point-box">
-          <View style={styles.pointBoxRow}>
+          <View style={[styles.pointBoxRow, styles.wrapRow]}>
             <Text style={styles.pointBoxDate}>
               {formatDate(selected.assessmentDate, SHORT_DATE)}
             </Text>
@@ -374,7 +400,9 @@ function drawChartCard(
 function drawEmptyAlsfrsCard(onAddFirst: () => void) {
   return (
     <View style={[styles.card, styles.contactEmpty]}>
-      <Text style={styles.cardTitle}>ALS Functional Rating Scale</Text>
+      <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.cardTitle}>
+        ALS Functional Rating Scale
+      </Text>
       <Text style={styles.emptyText}>No scores recorded yet</Text>
       <PrimaryAddButton label="Add first check-in" onPress={onAddFirst} />
     </View>
@@ -424,7 +452,10 @@ function drawFunctionCard(
     <View style={styles.card}>
       <View style={styles.functionHeaderRow}>
         <View style={styles.functionTitle}>
-          <Text style={[styles.cardTitle, styles.functionTitleText]}>
+          <Text
+            maxFontSizeMultiplier={HEADING_MAX_SCALE}
+            style={[styles.cardTitle, styles.functionTitleText]}
+          >
             Function by Domain
           </Text>
           <Text style={styles.asOf}>
@@ -503,7 +534,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
   if (!patient.physicianName && !patient.careCenterName) {
     return (
       <View style={[styles.card, styles.contactCard, styles.contactEmpty]}>
-        <View style={styles.contactInfo}>
+        <View style={[styles.contactInfo, styles.contactInfoShrink]}>
           <View style={styles.contactIcon}>
             <Ionicons name="medkit-outline" size={18} color={colors.primary} />
           </View>
@@ -533,11 +564,11 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
   const phone = patient.physicianPhone;
   return (
     <View style={[styles.card, styles.contactCard]}>
-      <View style={styles.contactInfo}>
+      <View style={[styles.contactInfo, styles.contactInfoShrink]}>
         <View style={styles.contactIcon}>
           <Ionicons name="medkit-outline" size={18} color={colors.primary} />
         </View>
-        <View>
+        <View style={styles.contactText}>
           <Text style={styles.contactName}>
             {patient.physicianName ?? patient.careCenterName}
           </Text>
@@ -573,6 +604,7 @@ export default function ProfileScreen() {
   const canLoad = useCanLoadProfile();
   // The card shows a photo only where the app keeps one (the header does the same).
   const photoSupported = usePhotoSupported();
+  const largeText = useLargeText();
   const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
@@ -667,6 +699,7 @@ export default function ProfileScreen() {
           nextVisitLabel,
           openEdit,
           photoSupported,
+          largeText,
         )}
         {functionalAssessments.length === 0 &&
           drawEmptyAlsfrsCard(() => {
@@ -685,6 +718,7 @@ export default function ProfileScreen() {
               setSheetKey((k) => k + 1);
               setSheetOpen(true);
             },
+            largeText,
           )}
         {latestAssessment &&
           drawFunctionCard(
@@ -760,7 +794,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 12,
   },
-  conditionText: { fontSize: 14, color: '#2f5865', fontWeight: '600' },
+  conditionText: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: '#2f5865',
+    fontWeight: '600',
+  },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -775,6 +814,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   editButtonText: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,
@@ -790,9 +830,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginTop: 8,
   },
-  partnerText: { fontSize: 14, color: colors.accent, fontWeight: '600' },
+  partnerText: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: colors.accent,
+    fontWeight: '600',
+  },
   infoRow: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 12 },
   infoCol: { flex: 1 },
+  stacked: { flexDirection: 'column' },
+  chartTitleStacked: { flex: 0 },
+  wrapRow: { flexWrap: 'wrap', columnGap: 8 },
   infoLabel: { ...labelText, fontSize: 14 },
   infoValue: { fontSize: 14, fontWeight: '600', marginTop: 2 },
 
@@ -826,18 +874,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginBottom: 12,
   },
-  updateButtonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  updateButtonText: {
+    flexShrink: 1,
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   axisText: { fontSize: 14, color: colors.mutedForeground },
 
   //function card
   cardTitle: { fontFamily: fonts.serif, fontSize: 17, marginBottom: 16 },
+  // Wraps, so at large text the Adjust button drops under the title instead of being squeezed.
   functionHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 8,
   },
-  functionTitle: { flexShrink: 1 },
+  functionTitle: { flexShrink: 1, flexGrow: 1 },
   functionTitleText: { marginBottom: 2 },
   asOf: { fontSize: 14, color: colors.mutedForeground, marginBottom: 16 },
   chartTitleGroup: {
@@ -898,10 +953,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  adjustButtonText: { color: '#2f5865', fontSize: 14, fontWeight: '600' },
+  adjustButtonText: {
+    flexShrink: 1,
+    color: '#2f5865',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   domainRow: { marginBottom: 14 },
   domainLabelRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 8,
     justifyContent: 'space-between',
     marginBottom: 6,
   },
@@ -941,6 +1003,7 @@ const styles = StyleSheet.create({
   },
   contactText: { flexShrink: 1 },
   contactInfo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  contactInfoShrink: { flexShrink: 1 },
   contactIcon: {
     width: 36,
     height: 36,
@@ -962,5 +1025,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  callButtonText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  callButtonText: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.primary,
+  },
 });

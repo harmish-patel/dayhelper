@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND_NAME } from '../utils/brand';
 import AvatarBadge from './AvatarBadge';
 import { colors, fonts } from './theme';
+import useLargeText from './useLargeText';
 
 type Props = {
   // Initials shown in the badge.
@@ -35,6 +36,7 @@ export default function AppHeader({
   onBack,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const largeText = useLargeText();
   const badge = (
     <AvatarBadge
       initials={initials}
@@ -47,7 +49,7 @@ export default function AppHeader({
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.row}>
-        <View style={styles.left}>
+        <View style={[styles.left, largeText && styles.leftStacked]}>
           {backLabel && onBack && (
             <Pressable
               onPress={onBack}
@@ -110,6 +112,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
+  // At large text the back link sits on its own line above the brand, so neither squeezes the other.
+  leftStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 0,
+  },
   back: {
     minHeight: 44,
     minWidth: 44,

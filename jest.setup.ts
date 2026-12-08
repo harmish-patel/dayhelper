@@ -14,3 +14,11 @@ jest.mock('@expo/vector-icons', () => ({
 jest.mock('react-native-keyboard-controller', () =>
   require('react-native-keyboard-controller/jest'),
 );
+
+// React Native's Jest mock reports a font scale of 2, which is "large text" for the layouts that
+// switch at 1.5x. Tests run at the normal text size unless one sets its own (see largeText.test.tsx).
+import { Dimensions } from 'react-native';
+Dimensions.set({
+  window: { ...Dimensions.get('window'), fontScale: 1 },
+  screen: { ...Dimensions.get('screen'), fontScale: 1 },
+});

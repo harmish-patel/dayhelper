@@ -47,6 +47,7 @@ import {
   fonts,
   labelText,
   radii,
+  usePlaceholder,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
@@ -74,6 +75,7 @@ export default function MedicationSheet({
   onClose,
   medication,
 }: Props) {
+  const hint = usePlaceholder();
   const today = toISODateString(new Date());
   const editing = medication !== undefined;
   const physicianName = usePhysicianName(!visible || editing);
@@ -276,7 +278,7 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.name}
         onChangeText={(name) => update({ name })}
-        placeholder="e.g. Dextromethorphan-quinidine"
+        placeholder={hint('e.g. Dextromethorphan-quinidine')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         onSubmitEditing={() => dosageRef.current?.focus()}
@@ -288,7 +290,7 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.dosage}
         onChangeText={(dosage) => update({ dosage })}
-        placeholder="e.g. 20 mg"
+        placeholder={hint('e.g. 20 mg')}
         {...NEXT_KEY}
         onSubmitEditing={() => scheduleRef.current?.focus()}
       />
@@ -324,7 +326,7 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.schedule}
         onChangeText={(schedule) => update({ schedule })}
-        placeholder="e.g. Twice daily"
+        placeholder={hint('e.g. Twice daily')}
         {...NEXT_KEY}
         onSubmitEditing={() => timesRef.current?.focus()}
       />
@@ -358,7 +360,7 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.times}
         onChangeText={(times) => update({ times })}
-        placeholder="8:00 AM, 8:00 PM"
+        placeholder={hint('8:00 AM, 8:00 PM')}
         autoCapitalize="none"
         {...NEXT_KEY}
         onSubmitEditing={() => prescriberRef.current?.focus()}
@@ -420,7 +422,7 @@ export default function MedicationSheet({
           setPrescriberEdited(true);
           update({ prescriber: text });
         }}
-        placeholder="Dr. Osei-Bonsu"
+        placeholder={hint('Dr. Osei-Bonsu')}
         {...NEXT_KEY}
         onSubmitEditing={() => instructionsRef.current?.focus()}
       />
@@ -432,7 +434,9 @@ export default function MedicationSheet({
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
-        placeholder="Food timing, swallowing guidance, or safety notes..."
+        placeholder={hint(
+          'Food timing, swallowing guidance, or safety notes...',
+        )}
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

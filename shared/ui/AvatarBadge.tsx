@@ -42,7 +42,10 @@ export default function AvatarBadge({
           onError={() => setFailedUri(uri ?? null)}
         />
       ) : (
-        <Text style={textStyle}>{initials}</Text>
+        // Initials sit in a fixed-size circle, so they stop growing at 1.3x instead of being clipped.
+        <Text maxFontSizeMultiplier={1.3} style={textStyle}>
+          {initials}
+        </Text>
       )}
     </View>
   );

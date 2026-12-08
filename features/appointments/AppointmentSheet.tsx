@@ -54,6 +54,8 @@ import {
   fonts,
   labelText,
   radii,
+  useLargeText,
+  usePlaceholder,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -91,6 +93,9 @@ export default function AppointmentSheet({
   appointment,
   todayLogged = false,
 }: Props) {
+  const hint = usePlaceholder();
+  // At large text, Date and Time and each "Ends" choice and its field go one under the other.
+  const largeText = useLargeText();
   const editing = appointment !== undefined;
   const { save, saving } = useSaveAppointment(today);
   const providerRef = useRef<TextInput>(null);
@@ -277,7 +282,7 @@ export default function AppointmentSheet({
         style={styles.input}
         value={form.title}
         onChangeText={(title) => update({ title })}
-        placeholder="Appointment title"
+        placeholder={hint('Appointment title')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         onSubmitEditing={() => providerRef.current?.focus()}
@@ -288,14 +293,14 @@ export default function AppointmentSheet({
         style={styles.input}
         value={form.providerName}
         onChangeText={(providerName) => update({ providerName })}
-        placeholder="Provider or care team"
+        placeholder={hint('Provider or care team')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         onSubmitEditing={() => locationRef.current?.focus()}
       />
 
-      <View style={styles.pairRow}>
-        <View style={styles.pairCell}>
+      <View style={[styles.pairRow, largeText && styles.stacked]}>
+        <View style={largeText ? undefined : styles.pairCell}>
           <Text style={styles.label}>DATE</Text>
           <Touchable
             style={styles.input}
@@ -308,7 +313,7 @@ export default function AppointmentSheet({
             </Text>
           </Touchable>
         </View>
-        <View style={styles.pairCell}>
+        <View style={largeText ? undefined : styles.pairCell}>
           <Text style={styles.label}>TIME</Text>
           <Touchable
             style={styles.input}
@@ -379,11 +384,11 @@ export default function AppointmentSheet({
         style={styles.input}
         value={form.location}
         onChangeText={(location) => update({ location })}
-        placeholder={
+        placeholder={hint(
           form.modality === 'TELEHEALTH'
             ? 'Meeting link or platform'
-            : 'Clinic or address'
-        }
+            : 'Clinic or address',
+        )}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         onSubmitEditing={() => notesRef.current?.focus()}
@@ -480,7 +485,10 @@ export default function AppointmentSheet({
               {END_OPTIONS.map((option) => {
                 const selected = form.endType === option.value;
                 return (
-                  <View key={option.value} style={styles.endRow}>
+                  <View
+                    key={option.value}
+                    style={[styles.endRow, largeText && styles.endRowStacked]}
+                  >
                     <Touchable
                       style={styles.endChoice}
                       onPress={() => update({ endType: option.value })}
@@ -499,7 +507,11 @@ export default function AppointmentSheet({
                     </Touchable>
                     {option.value === 'DATE' ? (
                       <Touchable
-                        style={[styles.endField, !selected && styles.dimmed]}
+                        style={[
+                          styles.endField,
+                          largeText && styles.endFieldStacked,
+                          !selected && styles.dimmed,
+                        ]}
                         accessibilityRole="button"
                         accessibilityLabel="End date"
                         onPress={() => openPicker('endsOn')}
@@ -544,7 +556,7 @@ export default function AppointmentSheet({
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline
-        placeholder="Preparation notes, questions, or reminders..."
+        placeholder={hint('Preparation notes, questions, or reminders...')}
         placeholderTextColor={colors.mutedForeground}
       />
 
@@ -586,6 +598,14 @@ const styles = StyleSheet.create({
   fieldGap: { marginTop: 12 },
   pairRow: { flexDirection: 'row', gap: 10 },
   pairCell: { flex: 1 },
+  stacked: { flexDirection: 'column', gap: 0 },
+  endRowStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 4,
+    marginBottom: 8,
+  },
+  endFieldStacked: { flex: 0, alignSelf: 'stretch' },
   valueText: {
     fontFamily: fonts.sans,
     fontSize: 16,
@@ -627,7 +647,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
   },
-  everyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  everyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
   everyText: {
     fontFamily: fonts.sans,
     fontSize: 14,
@@ -635,7 +660,8 @@ const styles = StyleSheet.create({
   },
   intervalInput: {
     minHeight: 44,
-    width: 56,
+    minWidth: 56,
+    paddingHorizontal: 6,
     textAlign: 'center',
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -647,10 +673,12 @@ const styles = StyleSheet.create({
   },
   // Seven 44 dp tap areas fit one row; the 36 dp circle is drawn inside each.
   weekdayRow: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekdayHit: { width: 44, height: 44, alignItems: 'center' },
+  weekdayHit: { minWidth: 44, minHeight: 44, alignItems: 'center' },
+  // Minimum sizes, so at large text the circle grows with its letter instead of clipping it.
   weekday: {
-    width: 36,
-    height: 36,
+    minWidth: 36,
+    minHeight: 36,
+    paddingHorizontal: 4,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
@@ -668,7 +696,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 44,
-    width: 96,
+    minWidth: 96,
   },
   endLabel: {
     fontFamily: fonts.sans,
@@ -690,7 +718,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.foreground,
   },
-  countField: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  countField: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
   dimmed: { opacity: 0.5 },
   notesInput: {
     minHeight: 80,

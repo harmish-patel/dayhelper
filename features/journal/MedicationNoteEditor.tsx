@@ -8,7 +8,13 @@ import {
   MEDICATION_NOTE_REFUSED_ERROR,
   MEDICATION_NOTE_SAVE_ERROR,
 } from '../medications/hooks/medicationHookTypes';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  labelText,
+  radii,
+  usePlaceholder,
+} from '../../shared/ui';
 
 // What differs between the notes this editor serves; the defaults are the medication note's.
 export type NoteEditorCopy = {
@@ -63,6 +69,7 @@ export default function MedicationNoteEditor({
   onSave,
   onCancel,
 }: Props) {
+  const hint = usePlaceholder();
   const [text, setText] = useState(note ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<'failed' | 'refused' | null>(null);
@@ -96,7 +103,7 @@ export default function MedicationNoteEditor({
         multiline
         autoFocus
         maxLength={copy.maxLength}
-        placeholder={copy.placeholder}
+        placeholder={hint(copy.placeholder)}
         placeholderTextColor={colors.mutedForeground}
         value={text}
         onChangeText={setText}
@@ -195,14 +202,22 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   error: { fontSize: 14, color: colors.destructive, marginTop: 6 },
+  // Both rows wrap, so at large text Clear, Cancel and Save go onto more lines instead of off the card.
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     marginTop: 8,
   },
   clear: { fontSize: 14, color: colors.destructive },
-  buttons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 14,
+  },
   cancel: { fontSize: 14, color: colors.mutedForeground },
   save: {
     backgroundColor: colors.primary,
