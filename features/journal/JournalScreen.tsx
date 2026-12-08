@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
+  type KeyboardAwareScrollViewRef,
 } from '../../shared/ui/keyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -216,6 +217,16 @@ export default function JournalScreen() {
     setSelectedDate(today);
   }
 
+  // A field that grows by a line (Topics at XXXL): the library measures the caret before the field has
+  // grown, so the new line could sit under the keyboard (same fix as BottomSheet, issues #137, #139).
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const lastContentHeight = useRef(0);
+  const onContentSizeChange = (_width: number, contentHeight: number) => {
+    const grew = contentHeight > lastContentHeight.current;
+    lastContentHeight.current = contentHeight;
+    if (grew) scrollRef.current?.assureFocusedInputVisible();
+  };
+
   if (!canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
@@ -227,6 +238,8 @@ export default function JournalScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={[]}>
       <KeyboardAwareScrollView
+        ref={scrollRef}
+        onContentSizeChange={onContentSizeChange}
         testID="journal-scroll"
         contentContainerStyle={styles.content}
         {...keyboardScrollProps}
