@@ -1,0 +1,54 @@
+# Story alsli-lite-docs#137 (connected app, Android): typing in a sheet keeps the screen steady, and
+# the sheet's Save button is reached by closing the keyboard first. Smoke part only: sign in, open
+# Add routine, type a title, type in Duration (it scrolls once above the keyboard and stays there),
+# drag the form down to close the keyboard, save, and see the new routine's card.
+# A field hidden behind the keyboard still counts as "visible" to Maestro, so the proof of the
+# steady screen is the screenshot taken with the keyboard up.
+#   maestro test e2e/137-sheet-keyboard.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.harmishpatel.alslilite.mvp.dev
+  USERNAME: demo
+  PASSWORD: demo1234
+---
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      APP_ID: ${APP_ID}
+- tapOn: 'Username'
+- inputText: ${USERNAME}
+- tapOn: 'Password'
+- inputText: ${PASSWORD}
+- runFlow:
+    when:
+      notVisible: 'Sign in →'
+    commands:
+      - hideKeyboard
+- tapOn: 'Sign in →'
+- extendedWaitUntil:
+    visible: 'Today — .*'
+    timeout: 30000
+- tapOn: 'Tab 4 of 5, Tasks'
+- tapOn: 'Add routine'
+- tapOn: 'e.g. Seated leg exercises'
+- inputText: 'QA Steady'
+- hideKeyboard
+# Duration sits low in the sheet: tapping it brings it above the keyboard once.
+- tapOn: '15'
+- eraseText: 3
+- inputText: '25'
+- waitForAnimationToEnd
+- takeScreenshot: 137-duration-typing
+# The keyboard covers the sheet's footer while it is open. A drag down on the form closes it
+# (the same on iOS, which has no back key), and the typed values stay.
+- swipe:
+    start: 50%,25%
+    end: 50%,40%
+    duration: 500
+- waitForAnimationToEnd
+- tapOn: 'Save routine'
+- scrollUntilVisible:
+    element: 'QA Steady'
+    speed: 40
+- assertVisible: '10:00 AM · 25 min'
+- takeScreenshot: 137-routine-saved
