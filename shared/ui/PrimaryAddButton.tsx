@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text } from 'react-native';
 import Touchable from './Touchable';
-import useLargeText from './useLargeText';
+import useLargeText, { LABEL_MAX_SCALE } from './useLargeText';
 
 import { colors, fonts, radii } from './theme';
 
@@ -24,7 +24,10 @@ export default function PrimaryAddButton({
       accessibilityRole="button"
     >
       <Ionicons name="add" size={20} color={colors.primaryForeground} />
-      <Text style={styles.label}>{label}</Text>
+      {/* Capped at the largest size only: on an iPhone SE "appointment" is about as wide as the button. */}
+      <Text maxFontSizeMultiplier={LABEL_MAX_SCALE} style={styles.label}>
+        {label}
+      </Text>
     </Touchable>
   );
 }

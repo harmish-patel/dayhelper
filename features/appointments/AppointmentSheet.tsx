@@ -57,6 +57,7 @@ import {
   radii,
   useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
   useWrapInput,
   oneLine,
@@ -100,6 +101,8 @@ export default function AppointmentSheet({
   const hint = usePlaceholder();
   // At large text, Date and Time and each "Ends" choice and its field go one under the other.
   const largeText = useLargeText();
+  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
   const editing = appointment !== undefined;
@@ -580,14 +583,12 @@ export default function AppointmentSheet({
       <Text style={styles.label}>NOTES</Text>
       <TextInput
         ref={notesRef}
-        style={[
-          styles.input,
-          styles.notesInput,
-          largeText && largeTextStyles.longField,
-        ]}
+        style={[styles.input, styles.notesInput, longField.style]}
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline
+        onFocus={longField.onFocus}
+        onBlur={longField.onBlur}
         placeholder={hint('Preparation notes, questions, or reminders...')}
         placeholderTextColor={colors.mutedForeground}
       />

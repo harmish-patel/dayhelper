@@ -64,6 +64,7 @@ import {
   radii,
   useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
   useWrapInput,
   oneLine,
@@ -92,6 +93,8 @@ type PickerField = 'startDate' | 'time';
 export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const hint = usePlaceholder();
   const largeText = useLargeText();
+  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
@@ -507,14 +510,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[
-          styles.input,
-          styles.instructionsInput,
-          largeText && largeTextStyles.longField,
-        ]}
+        style={[styles.input, styles.instructionsInput, longField.style]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
+        onFocus={longField.onFocus}
+        onBlur={longField.onBlur}
         placeholder={hint('Instructions or safety notes...')}
         placeholderTextColor={colors.mutedForeground}
       />

@@ -10,9 +10,11 @@ export {
   usePlaceholder,
   useWrapInput,
   useDatePickerDisplay,
+  useLongField,
   oneLine,
   LARGE_TEXT_SCALE,
   HEADING_MAX_SCALE,
+  LABEL_MAX_SCALE,
 } from './useLargeText';
 export { largeTextStyles } from './largeTextStyles';
 export { default as useReducedMotion } from './useReducedMotion';

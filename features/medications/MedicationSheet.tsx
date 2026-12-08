@@ -50,6 +50,7 @@ import {
   largeTextStyles,
   useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
   useWrapInput,
   oneLine,
@@ -82,6 +83,8 @@ export default function MedicationSheet({
 }: Props) {
   const hint = usePlaceholder();
   const largeText = useLargeText();
+  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
@@ -449,14 +452,12 @@ export default function MedicationSheet({
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[
-          styles.input,
-          styles.instructionsInput,
-          largeText && largeTextStyles.longField,
-        ]}
+        style={[styles.input, styles.instructionsInput, longField.style]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
+        onFocus={longField.onFocus}
+        onBlur={longField.onBlur}
         placeholder={hint(
           'Food timing, swallowing guidance, or safety notes...',
         )}

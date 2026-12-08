@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BottomSheet, { SheetButton } from './BottomSheet';
 import PrimaryAddButton from './PrimaryAddButton';
-import { useDatePickerDisplay } from './useLargeText';
+import { LABEL_MAX_SCALE, useDatePickerDisplay } from './useLargeText';
 import JournalReflection from '../../features/journal/JournalReflection';
 import JournalAppointmentsCard, {
   type JournalVisit,
@@ -322,5 +322,72 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
     expect(style(row).flexDirection).toBe('column');
     const visitView = row.parent!;
     expect(style(visitView).marginHorizontal).toBe(-14);
+  });
+});
+
+// QA round 2 (issue #138): "appointment" (iPhone SE) and "Breathlessness" (iPhone 17) were still one letter
+// too wide, and on the iPhone SE the 360 pt notes field left the caret under the keyboard while typing.
+describe('iOS large text, QA round 2 (issue #138)', () => {
+  // The font scales iOS reports at its two largest Accessibility sizes.
+  const AX5 = 3.571;
+  const AX4 = 3.143;
+
+  it('criterion 1: the label cap touches only the largest iOS size and leaves about 10% of room', () => {
+    expect(LABEL_MAX_SCALE).toBeGreaterThan(AX4);
+    expect(LABEL_MAX_SCALE).toBeLessThanOrEqual(AX5 * 0.9);
+  });
+
+  it('criterion 1: the Add button label stops growing at the label cap, so "appointment" fits an iPhone SE with room to spare', async () => {
+    setScale(AX5);
+    await render(
+      <PrimaryAddButton label="Add appointment" onPress={jest.fn()} />,
+    );
+    expect(
+      screen.getByText('Add appointment').props.maxFontSizeMultiplier,
+    ).toBe(LABEL_MAX_SCALE);
+  });
+
+  it('criterion 1: symptom chip labels stop growing at the label cap, so "Breathlessness" fits an iPhone 17 with room to spare', async () => {
+    setScale(AX5);
+    await render(
+      <JournalReflection
+        date="2026-12-01"
+        isToday
+        entry={null}
+        onSave={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByText('+ Breathlessness').props.maxFontSizeMultiplier,
+    ).toBe(LABEL_MAX_SCALE);
+  });
+
+  it('criterion 2: while Instructions is typed in at the largest text it keeps the 160 cap (caret above the keyboard), and grows again after', async () => {
+    setScale(AX5);
+    await renderEditMedication();
+    const field = screen.getByDisplayValue(
+      'Take 1 hour before or 2 hours after meals.',
+    );
+    expect(style(field).maxHeight).toBeGreaterThanOrEqual(360);
+    await fireEvent(field, 'focus');
+    expect(style(field).maxHeight).toBe(160);
+    await fireEvent(field, 'blur');
+    expect(style(field).maxHeight).toBeGreaterThanOrEqual(360);
+  });
+
+  it('criterion 2: while the reflection note is typed in at the largest text it keeps the 160 cap', async () => {
+    setScale(AX5);
+    await render(
+      <JournalReflection
+        date="2026-12-01"
+        isToday
+        entry={null}
+        onSave={jest.fn()}
+      />,
+    );
+    const field = screen.getByPlaceholderText('Start writing…');
+    expect(style(field).maxHeight).toBe(360);
+    await fireEvent(field, 'focus');
+    expect(style(field).maxHeight).toBe(160);
   });
 });

@@ -14,10 +14,12 @@ import {
   colors,
   fonts,
   HEADING_MAX_SCALE,
+  LABEL_MAX_SCALE,
   labelText,
   largeTextStyles,
   radii,
   useLargeText,
+  useLongField,
 } from '../../shared/ui';
 
 // Each feeling's colour: the week-strip dot and the feeling button.
@@ -150,6 +152,7 @@ function ReadView({
                 style={[styles.readChip, largeText && styles.chipLarge]}
               >
                 <Text
+                  maxFontSizeMultiplier={LABEL_MAX_SCALE}
                   style={[
                     styles.readChipText,
                     largeText && largeTextStyles.label,
@@ -207,6 +210,8 @@ function Form({
   onUnsavedChange?: (unsaved: boolean) => void;
 }) {
   const largeText = useLargeText();
+  // The note grows at large text, except while typed in (keeps the caret above the keyboard).
+  const longField = useLongField();
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
   );
@@ -370,6 +375,7 @@ function Form({
                   accessibilityState={{ selected: active }}
                 >
                   <Text
+                    maxFontSizeMultiplier={LABEL_MAX_SCALE}
                     style={[
                       styles.chipText,
                       largeText && largeTextStyles.label,
@@ -388,8 +394,14 @@ function Form({
         </View>
 
         <TextInput
-          style={[styles.noteInput, largeText && styles.noteInputLarge]}
+          style={[
+            styles.noteInput,
+            largeText && styles.noteInputLarge,
+            longField.style,
+          ]}
           multiline
+          onFocus={longField.onFocus}
+          onBlur={longField.onBlur}
           // The field has no label; at large text the long prompt would be cut off, so it shortens.
           placeholder={
             largeText
@@ -524,8 +536,8 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // At large text each chip has its own row at the full content width (the PO's ruling on #138): the row
   // reaches through the card's 16 padding and 1 border, so a chip may be as wide as the screen's content
-  // width. "Breathlessness" at XXXL is about 353 pt and that width is 361 pt on an iPhone 17, so it fits
-  // whole. Only a word wider than that (on an iPhone SE) wraps.
+  // width. The label stops growing at LABEL_MAX_SCALE, so "Breathlessness" (about 353 pt at the full
+  // 3.57x, one letter too wide on an iPhone 17 in QA round 2) is about 316 pt: whole on both phone sizes.
   chipRowLarge: {
     flexDirection: 'column',
     alignItems: 'flex-start',
@@ -630,8 +642,9 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.primaryForeground },
   // A fixed line height of 26 is smaller than the letters at large text, which clips them (the
   // placeholder showed only "Start"), so the line height follows the text size.
-  // minHeight/maxHeight 160 would show only about 2 lines at 3x text, so the cap grows with the text.
-  noteInputLarge: { lineHeight: undefined, maxHeight: 360 },
+  // minHeight/maxHeight 160 would show only about 2 lines at 3x text, so the cap grows with the text
+  // (useLongField: only while the note is not being typed in).
+  noteInputLarge: { lineHeight: undefined },
   noteInput: {
     minHeight: 160,
     // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret

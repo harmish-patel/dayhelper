@@ -45,10 +45,10 @@ import {
   colors,
   fonts,
   labelText,
-  largeTextStyles,
   radii,
   useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
 } from '../../shared/ui';
 
@@ -158,6 +158,8 @@ export default function AlsfrsCheckinSheet({
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
   const largeText = useLargeText();
+  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   const hint = usePlaceholder();
   const [opened, setOpened] = useState(visible);
@@ -655,14 +657,12 @@ export default function AlsfrsCheckinSheet({
       <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
       <TextInput
         ref={notesRef}
-        style={[
-          styles.input,
-          styles.notes,
-          largeText && largeTextStyles.longField,
-        ]}
+        style={[styles.input, styles.notes, longField.style]}
         value={notes}
         onChangeText={setNotes}
         multiline
+        onFocus={longField.onFocus}
+        onBlur={longField.onBlur}
         maxLength={FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH}
         placeholder={hint(
           'Any clinician context (e.g., FVC 68%, switched dinner texture, adjusted nightly BiPAP)...',
