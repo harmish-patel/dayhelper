@@ -1,5 +1,7 @@
 # Story #136 (iOS Simulator, local app): a long note in a sheet keeps the caret above the keyboard
 # and Save reachable. Smoke part: seed, open New appointment, type 8 lines in Notes and save.
+# Since #137 (alsli-mobile !127) the keyboard covers the sheet's footer while it is open: the user
+# closes it with a swipe down on the sheet body, then taps Save (PO ruling on #137).
 # A field hidden behind the keyboard still counts as "visible" to Maestro, so the real proof is a
 # screenshot taken with the keyboard up. Run on the iPhone 17 simulator (points for 402 x 874) with
 # APP_ID: com.harmishpatel.alsally.dev
@@ -24,9 +26,13 @@ appId: ${APP_ID}
 - tapOn:
     point: 150,215
 - inputText: 'Long note visit'
-- scrollUntilVisible:
-    element: 'Preparation notes.*'
-- tapOn: 'Preparation notes.*'
+# A tap on Notes by its label does not focus it on iOS (the typing went into the title and the next
+# fields), so reach Notes with the keyboard's Next key: title, provider, location, notes.
+- pressKey: Enter
+- inputText: 'Dr. Long'
+- pressKey: Enter
+- inputText: 'Clinic'
+- pressKey: Enter
 - inputText: 'Line one'
 - pressKey: Enter
 - inputText: 'Line two'
@@ -43,7 +49,15 @@ appId: ${APP_ID}
 - pressKey: Enter
 - inputText: 'Line eight END'
 - waitForAnimationToEnd
+- assertVisible: '(?s)Line one.*Line eight END'
 - takeScreenshot: 136-notes-with-keyboard
+# Close the keyboard the way a user does (hideKeyboard is unreliable on iOS): swipe down on the body.
+- swipe:
+    start: 50%,30%
+    end: 50%,55%
+    duration: 500
+- waitForAnimationToEnd
+- assertVisible: 'Save appointment'
 - tapOn: 'Save appointment'
 - extendedWaitUntil:
     visible: '.*Long note visit.*'

@@ -5,10 +5,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BottomSheet, { SheetButton } from './BottomSheet';
+import { keyboardScrollProps } from './keyboardScroll';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -86,17 +87,87 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).not.toBeOnTheScreen();
   });
 
-  it('criterion 2: the focused field stops above the footer, not only above the keyboard', async () => {
-    await renderSheet(true);
-    const body = () => screen.getByTestId('sheet-body');
-    const before = body().props.bottomOffset;
-    // The footer sits between the body and the keyboard: its measured height joins the offset.
-    const footer = screen.getByTestId('sheet-footer');
-    await act(async () =>
-      fireEvent(footer, 'layout', {
-        nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 70 } },
-      }),
-    );
-    expect(body().props.bottomOffset).toBe(before + 70);
+  describe('#137: one keyboard mover (the body scroller), so typing does not bounce', () => {
+    const keyboardOpen = { isVisible: true, height: 300 };
+    let useKeyboardState: jest.Mock;
+    beforeEach(() => {
+      useKeyboardState = jest.requireMock(
+        'react-native-keyboard-controller',
+      ).useKeyboardState;
+      useKeyboardState.mockImplementation(
+        (selector?: (s: unknown) => unknown) =>
+          selector ? selector(keyboardOpen) : keyboardOpen,
+      );
+    });
+    afterEach(() => {
+      useKeyboardState.mockImplementation(
+        (selector?: (s: unknown) => unknown) => {
+          const closed = { isVisible: false, height: 0 };
+          return selector ? selector(closed) : closed;
+        },
+      );
+    });
+
+    it('the sheet keeps its size and bottom inset while the keyboard is open (no lift, no shrink)', async () => {
+      await render(
+        <SafeAreaProvider
+          initialMetrics={{
+            ...METRICS,
+            insets: { ...METRICS.insets, top: 24, bottom: 16 },
+          }}
+        >
+          <BottomSheet
+            visible
+            onClose={jest.fn()}
+            eyebrow="CARE CALENDAR"
+            title="New appointment"
+          >
+            <Text>Body</Text>
+          </BottomSheet>
+        </SafeAreaProvider>,
+      );
+      const style = StyleSheet.flatten(screen.getByTestId('sheet').props.style);
+      // 92% of the window; before #137 it was cut to height - 300 (keyboard) - 24 (top inset).
+      const { height } = Dimensions.get('window');
+      expect(style.maxHeight).toBeCloseTo(Math.min(height * 0.92, height - 24));
+      expect(style.maxHeight).toBeGreaterThan(height - 300 - 24);
+      expect(style.paddingBottom).toBe(16);
+    });
+
+    it('the body keeps the focused field just above the keyboard, which covers the footer', async () => {
+      await renderSheet(true);
+      const body = () => screen.getByTestId('sheet-body');
+      // The footer sits behind the open keyboard, so its height must not push the field higher.
+      await act(async () =>
+        fireEvent(screen.getByTestId('sheet-footer'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 70 } },
+        }),
+      );
+      expect(body().props.bottomOffset).toBe(keyboardScrollProps.bottomOffset);
+    });
+
+    it('a note that grows by a line makes the body measure the field again, so the caret line is not left under the keyboard', async () => {
+      // The jest stand-in for the library's scroller is a plain ScrollView: give it the method the
+      // real one has.
+      const assure = jest.fn();
+      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+      proto.assureFocusedInputVisible = assure;
+      try {
+        await renderSheet(true);
+        const body = screen.getByTestId('sheet-body');
+        const resize = (h: number) =>
+          act(async () => fireEvent(body, 'contentSizeChange', 360, h));
+        await resize(400);
+        expect(assure).toHaveBeenCalledTimes(1); // first measure: content "grew" from 0
+        await resize(400);
+        expect(assure).toHaveBeenCalledTimes(1); // unchanged: nothing to do
+        await resize(430); // one more line
+        expect(assure).toHaveBeenCalledTimes(2);
+        await resize(400); // shrinks: no scroll needed
+        expect(assure).toHaveBeenCalledTimes(2);
+      } finally {
+        delete proto.assureFocusedInputVisible;
+      }
+    });
   });
 });
