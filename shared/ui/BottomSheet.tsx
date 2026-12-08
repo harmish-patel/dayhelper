@@ -13,12 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, labelText, radii } from './theme';
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-  keyboardScrollProps,
-  useKeyboardState,
-} from './keyboardScroll';
+import { KeyboardAwareScrollView, keyboardScrollProps } from './keyboardScroll';
 import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
 import useReducedMotion from './useReducedMotion';
 
@@ -64,12 +59,6 @@ export default function BottomSheet({
   // the form, so they scroll with the body instead (the footer buttons stay reachable at its end).
   const largeText = useLargeText();
   const { height } = useWindowDimensions();
-  // The keyboard's height while it is open, else 0. The sheet is lifted by that much (padding), so it
-  // must also shrink by it, and its bottom safe-area inset is not needed while the keyboard covers it.
-  const keyboardHeight = useKeyboardState((s) => (s.isVisible ? s.height : 0));
-  // The footer sits between the scrolling body and the keyboard, so the library (which keeps the focused
-  // field above the keyboard) must also keep it above the footer.
-  const [footerHeight, setFooterHeight] = useState(0);
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
   const [mounted, setMounted] = useState(visible);
@@ -131,11 +120,6 @@ export default function BottomSheet({
         largeText && [styles.footerStacked, styles.footerInBody],
       ]}
       testID="sheet-footer"
-      onLayout={
-        largeText
-          ? undefined
-          : (e) => setFooterHeight(e.nativeEvent.layout.height)
-      }
     >
       {footer}
     </View>
@@ -161,16 +145,21 @@ export default function BottomSheet({
             testID="sheet-backdrop"
           />
         </Animated.View>
-        <KeyboardAvoidingView behavior="padding" style={styles.sheetWrap}>
+        {/* One keyboard mover (issue #137): the sheet itself never moves or shrinks for the keyboard,
+            which covers its lower part (and the footer) while it is open. Only the body's
+            KeyboardAwareScrollView reacts: it adds the keyboard's height as room below the form and
+            scrolls the focused field (and the caret of a growing note) just above the keyboard. A second
+            mover (a KeyboardAvoidingView lift, or shrinking the sheet by the keyboard's height) moves the
+            field after the library has measured it, so it scrolls too far on focus and back on the next
+            keystroke: the bounce of #137. */}
+        <View style={styles.sheetWrap}>
           <Animated.View
+            testID="sheet"
             style={[
               styles.sheet,
               {
-                maxHeight: Math.min(
-                  height * 0.92,
-                  height - keyboardHeight - insets.top,
-                ),
-                paddingBottom: keyboardHeight > 0 ? 0 : insets.bottom,
+                maxHeight: Math.min(height * 0.92, height - insets.top),
+                paddingBottom: insets.bottom,
                 transform: [
                   {
                     translateY: progress.interpolate({
@@ -201,10 +190,7 @@ export default function BottomSheet({
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
               keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
-              bottomOffset={
-                keyboardScrollProps.bottomOffset +
-                (largeText ? 0 : footerHeight)
-              }
+              bottomOffset={keyboardScrollProps.bottomOffset}
             >
               {largeText && headerView}
               {children}
@@ -212,7 +198,7 @@ export default function BottomSheet({
             </KeyboardAwareScrollView>
             {!largeText && footerView}
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </Modal>
   );
