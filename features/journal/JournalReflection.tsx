@@ -20,6 +20,8 @@ import {
   radii,
   useLargeText,
   useLongField,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 // Each feeling's colour: the week-strip dot and the feeling button.
@@ -217,6 +219,8 @@ function Form({
   const largeText = useLargeText();
   // The note grows at large text (useLongField).
   const longField = useLongField();
+  // The single-line Topics field wraps at large text so the whole value shows (issue #139).
+  const wrap = useWrapInput();
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
   );
@@ -428,7 +432,8 @@ function Form({
             placeholder={largeText ? undefined : 'Family, nutrition, breathing'}
             placeholderTextColor={colors.mutedForeground}
             value={topicsLine}
-            onChangeText={setTopicsLine}
+            onChangeText={(v) => setTopicsLine(oneLine(v))}
+            {...wrap}
           />
         </View>
 
