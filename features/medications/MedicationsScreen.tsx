@@ -20,6 +20,7 @@ import {
   fonts,
   labelText,
   radii,
+  useLargeText,
 } from '../../shared/ui';
 import MedicationSheet from './MedicationSheet';
 import LoadingView from '../../shared/components/LoadingView';
@@ -46,10 +47,13 @@ function MedicationCard({
 }) {
   // A category this app version does not know falls back to the OTHER colour.
   const color = CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER;
+  // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
+  // a word such as "infusion" is not broken by a column the icon narrowed (issue #138, QA round 1).
+  const largeText = useLargeText();
 
   return (
     <View style={styles.card}>
-      <View style={styles.cardHeader}>
+      <View style={[styles.cardHeader, largeText && styles.cardHeaderStacked]}>
         <View style={[styles.pillIcon, { backgroundColor: `${color}18` }]}>
           <MaterialCommunityIcons
             testID="medication-pill-icon"
@@ -58,7 +62,11 @@ function MedicationCard({
             color={color}
           />
         </View>
-        <View style={styles.cardTitleBlock}>
+        <View
+          style={
+            largeText ? styles.cardTitleBlockStacked : styles.cardTitleBlock
+          }
+        >
           <View style={styles.nameRow}>
             <Text maxFontSizeMultiplier={1.5} style={styles.medName}>
               {medication.name}
@@ -415,6 +423,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardTitleBlock: { flex: 1 },
+  cardHeaderStacked: { flexDirection: 'column' },
+  cardTitleBlockStacked: { alignSelf: 'stretch' },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -37,6 +37,8 @@ import {
   radii,
   useLargeText,
   usePlaceholder,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const RELATION_LABELS: Record<CarePartnerRelation, string> = {
@@ -96,6 +98,8 @@ export default function PatientProfileSheet({
   onClose,
 }: Props) {
   const hint = usePlaceholder();
+  // A name field wraps at large text instead of ending in "..." (issue #138).
+  const wrap = useWrapInput();
   // At large text the month and year pickers go one under the other, so neither is squeezed.
   const largeText = useLargeText();
   const { save, saving } = useSavePatientProfile();
@@ -254,7 +258,8 @@ export default function PatientProfileSheet({
       <TextInput
         style={styles.input}
         value={form.name}
-        onChangeText={(v) => set('name', v)}
+        onChangeText={(v) => set('name', oneLine(v))}
+        {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         accessibilityLabel="Full name"
       />
@@ -381,7 +386,8 @@ export default function PatientProfileSheet({
       <TextInput
         style={styles.input}
         value={form.physicianName}
-        onChangeText={(v) => set('physicianName', v)}
+        onChangeText={(v) => set('physicianName', oneLine(v))}
+        {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         placeholder={hint('Dr. Amara Osei-Bonsu')}
         placeholderTextColor={colors.mutedForeground}
@@ -391,7 +397,8 @@ export default function PatientProfileSheet({
       <TextInput
         style={styles.input}
         value={form.careCenterName}
-        onChangeText={(v) => set('careCenterName', v)}
+        onChangeText={(v) => set('careCenterName', oneLine(v))}
+        {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         placeholder={hint('Stanford ALS Center')}
         placeholderTextColor={colors.mutedForeground}
@@ -415,7 +422,8 @@ export default function PatientProfileSheet({
       <TextInput
         style={styles.input}
         value={form.carePartnerName}
-        onChangeText={(v) => set('carePartnerName', v)}
+        onChangeText={(v) => set('carePartnerName', oneLine(v))}
+        {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         placeholder={hint('Caregiver name (e.g. James Chen)')}
         placeholderTextColor={colors.mutedForeground}

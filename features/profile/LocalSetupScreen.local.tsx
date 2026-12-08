@@ -32,6 +32,8 @@ import {
   labelText,
   radii,
   usePlaceholder,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 import {
   KeyboardAwareScrollView,
@@ -72,6 +74,8 @@ const DOB_FIX_FIRST = 'Fix the date of birth above first.';
 
 export default function LocalSetupScreen() {
   const hint = usePlaceholder();
+  // A name field wraps at large text instead of ending in "..." (issue #138).
+  const wrap = useWrapInput();
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
   const now = currentDate();
@@ -215,7 +219,8 @@ export default function LocalSetupScreen() {
           <TextInput
             style={styles.input}
             value={form.carePartnerName}
-            onChangeText={(v) => set('carePartnerName', v)}
+            onChangeText={(v) => set('carePartnerName', oneLine(v))}
+            {...wrap}
             maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
             placeholder={hint('e.g. Elena Morales')}
             placeholderTextColor={colors.mutedForeground}
@@ -271,9 +276,10 @@ export default function LocalSetupScreen() {
           style={[styles.input, nameMissing && styles.inputInvalid]}
           value={form.name}
           onChangeText={(v) => {
-            set('name', v);
+            set('name', oneLine(v));
             if (v.trim()) setNameHint(false);
           }}
+          {...wrap}
           maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
           placeholder={hint('e.g. David Morales')}
           placeholderTextColor={colors.mutedForeground}

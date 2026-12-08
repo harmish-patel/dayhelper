@@ -43,10 +43,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 16,
   },
+  // No side padding: on an iPhone SE "appointment" alone is only a few points narrower than the button
+  // (issue #138, QA round 1), so any padding would break it.
   buttonLarge: {
     flexDirection: 'column',
     gap: 2,
-    paddingHorizontal: 6,
+    paddingHorizontal: 0,
   },
   // Shrinks, so at large text the label wraps inside the button instead of running past its edges.
   label: {

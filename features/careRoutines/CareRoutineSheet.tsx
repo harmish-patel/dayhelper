@@ -62,6 +62,7 @@ import {
   labelText,
   largeTextStyles,
   radii,
+  useDatePickerDisplay,
   useLargeText,
   usePlaceholder,
   useWrapInput,
@@ -91,6 +92,7 @@ type PickerField = 'startDate' | 'time';
 export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const hint = usePlaceholder();
   const largeText = useLargeText();
+  const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
   // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
@@ -401,10 +403,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           mode={pickerFor === 'startDate' ? 'date' : 'time'}
           // iOS: time uses wheels that stay open until "Close picker" (the inline time pill reports
           // every wheel turn, so closing on change makes it vanish); a date closes on the tap.
-          display={pickerFor === 'time' ? 'spinner' : 'inline'}
+          // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+          display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
           minimumDate={pickerFor === 'startDate' ? minimumStart() : undefined}
           onValueChange={(_event, date) => {
-            if (pickerFor !== 'time') setPickerFor(null);
+            if (pickerFor !== 'time' && dateDisplay.closeOnPick)
+              setPickerFor(null);
             pick(pickerFor, date);
           }}
         />
@@ -503,7 +507,11 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[styles.input, styles.instructionsInput]}
+        style={[
+          styles.input,
+          styles.instructionsInput,
+          largeText && largeTextStyles.longField,
+        ]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline

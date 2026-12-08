@@ -55,6 +55,7 @@ import {
   labelText,
   largeTextStyles,
   radii,
+  useDatePickerDisplay,
   useLargeText,
   usePlaceholder,
   useWrapInput,
@@ -99,6 +100,7 @@ export default function AppointmentSheet({
   const hint = usePlaceholder();
   // At large text, Date and Time and each "Ends" choice and its field go one under the other.
   const largeText = useLargeText();
+  const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
   const editing = appointment !== undefined;
   const { save, saving } = useSaveAppointment(today);
@@ -348,10 +350,12 @@ export default function AppointmentSheet({
             // iOS: the inline time picker is a small pill that opens a popover and reports every
             // wheel turn, so a closing picker would vanish under the first turn. Time uses wheels that
             // stay open until "Close picker"; a date closes on the tap that picks it.
-            display={pickerFor === 'time' ? 'spinner' : 'inline'}
+            // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+            display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
             minimumDate={minimumFor(pickerFor)}
             onValueChange={(_event, date) => {
-              if (pickerFor !== 'time') setPickerFor(null);
+              if (pickerFor !== 'time' && dateDisplay.closeOnPick)
+                setPickerFor(null);
               pick(pickerFor, date);
             }}
           />
@@ -576,7 +580,11 @@ export default function AppointmentSheet({
       <Text style={styles.label}>NOTES</Text>
       <TextInput
         ref={notesRef}
-        style={[styles.input, styles.notesInput]}
+        style={[
+          styles.input,
+          styles.notesInput,
+          largeText && largeTextStyles.longField,
+        ]}
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline

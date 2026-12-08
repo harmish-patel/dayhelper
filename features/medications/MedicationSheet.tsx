@@ -48,6 +48,7 @@ import {
   labelText,
   radii,
   largeTextStyles,
+  useDatePickerDisplay,
   useLargeText,
   usePlaceholder,
   useWrapInput,
@@ -81,6 +82,7 @@ export default function MedicationSheet({
 }: Props) {
   const hint = usePlaceholder();
   const largeText = useLargeText();
+  const dateDisplay = useDatePickerDisplay();
   // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
   const today = toISODateString(new Date());
@@ -416,14 +418,14 @@ export default function MedicationSheet({
         <DateTimePicker
           value={form[pickerFor] ? parseDate(form[pickerFor]) : new Date()}
           mode="date"
-          display="inline"
+          display={dateDisplay.display}
           minimumDate={
             pickerFor === 'startDate'
               ? parseDate(earliestStartDate(today))
               : undefined
           }
           onValueChange={(_event, date) => {
-            setPickerFor(null);
+            if (dateDisplay.closeOnPick) setPickerFor(null);
             pickDate(pickerFor, date);
           }}
         />
@@ -447,7 +449,11 @@ export default function MedicationSheet({
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[styles.input, styles.instructionsInput]}
+        style={[
+          styles.input,
+          styles.instructionsInput,
+          largeText && largeTextStyles.longField,
+        ]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline

@@ -84,7 +84,7 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
       </SafeAreaProvider>,
     );
     const button = screen.getByRole('button', { name: 'Save appointment' });
-    expect(StyleSheet.flatten(button.props.style).paddingHorizontal).toBe(8);
+    expect(StyleSheet.flatten(button.props.style).paddingHorizontal).toBe(0);
     const label = screen.getByText('Save appointment');
     expect(StyleSheet.flatten(label.props.style)).toMatchObject({
       flexShrink: 1,

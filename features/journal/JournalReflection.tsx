@@ -366,7 +366,6 @@ function Form({
                   ]}
                   onPress={() => toggleSymptom(symptom)}
                   accessibilityRole="button"
-                  // The visible text uses a no-break space at large text; the label stays a plain "+ Fatigue".
                   accessibilityLabel={`${active ? '✓' : '+'} ${symptom}`}
                   accessibilityState={{ selected: active }}
                 >
@@ -377,8 +376,10 @@ function Form({
                       active && styles.chipTextActive,
                     ]}
                   >
-                    {/* A no-break space keeps the + or the tick on the line with the word's first letters. */}
-                    {`${active ? '✓' : '+'}${largeText ? '\u00A0' : ' '}${symptom}`}
+                    {/* A plain space: when "+ Breathlessness" is wider than the chip, the + stays on the
+                        first line and the word moves whole to the next (a no-break space made iOS break
+                        the word itself, issue #138 QA round 1). */}
+                    {`${active ? '✓' : '+'} ${symptom}`}
                   </Text>
                 </Touchable>
               );
@@ -521,9 +522,17 @@ const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 8 },
   labelHint: { textTransform: 'none', letterSpacing: 0 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // At large text each chip has its own row at the content width; only a word wider than that wraps.
-  chipRowLarge: { flexDirection: 'column', alignItems: 'flex-start' },
-  chipLarge: { maxWidth: '100%', paddingHorizontal: 8 },
+  // At large text each chip has its own row at the full content width (the PO's ruling on #138): the row
+  // reaches through the card's 16 padding and 1 border, so a chip may be as wide as the screen's content
+  // width. "Breathlessness" at XXXL is about 353 pt and that width is 361 pt on an iPhone 17, so it fits
+  // whole. Only a word wider than that (on an iPhone SE) wraps.
+  chipRowLarge: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    marginHorizontal: -17,
+  },
+  // Almost no side padding (and a smaller radius, so the rounded ends do not cut into a wrapped line).
+  chipLarge: { maxWidth: '100%', paddingHorizontal: 1, borderRadius: radii.lg },
   readChip: {
     backgroundColor: colors.muted,
     borderRadius: 999,

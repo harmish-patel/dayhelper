@@ -9,6 +9,7 @@ export {
   default as useLargeText,
   usePlaceholder,
   useWrapInput,
+  useDatePickerDisplay,
   oneLine,
   LARGE_TEXT_SCALE,
   HEADING_MAX_SCALE,

@@ -230,7 +230,7 @@ function VisitRow({
   }
 
   return (
-    <View style={styles.visit}>
+    <View style={[styles.visit, largeText && styles.visitLarge]}>
       <View style={[styles.visitHeader, largeText && styles.stacked]}>
         <View style={largeText ? undefined : styles.visitTitleBlock}>
           <View style={styles.chipRow}>
@@ -294,13 +294,13 @@ function VisitRow({
       </View>
 
       {prep && !prepEditing ? (
-        <View style={styles.prepRow}>
+        <View style={[styles.prepRow, largeText && styles.stacked]}>
           <Ionicons
             name="document-text-outline"
             size={14}
             color={colors.mutedForeground}
           />
-          <Text style={styles.prepText}>
+          <Text style={[styles.prepText, largeText && styles.prepTextStacked]}>
             <Text style={styles.prepLabel}>PREP: </Text>
             {prep}
           </Text>
@@ -466,6 +466,10 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     marginTop: 10,
   },
+  // At large text the visit reaches into the outer card's padding and keeps less of its own, so a word
+  // such as "modifications" that fits the screen's content width is not broken by the nested card
+  // (issue #138, QA round 1).
+  visitLarge: { marginHorizontal: -14, paddingHorizontal: 8 },
   visit: {
     marginTop: 12,
     padding: 12,
@@ -533,6 +537,8 @@ const styles = StyleSheet.create({
   },
   timeBlock: { alignItems: 'flex-end', gap: 6 },
   prepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  // At large text the icon sits above the note, so the note has the visit's full width.
+  prepTextStacked: { flex: 0, alignSelf: 'stretch' },
   prepText: {
     flex: 1,
     fontFamily: fonts.sans,

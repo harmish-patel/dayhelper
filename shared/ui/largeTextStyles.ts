@@ -26,4 +26,7 @@ export const largeTextStyles = StyleSheet.create({
   },
   // The label inside it: wraps inside the control instead of running past its edge.
   label: { flexShrink: 1, textAlign: 'center' },
+  // A multi-line notes field: its 160 cap shows only about two lines at 3x text, hiding the rest behind
+  // an inner scroll, so at large text the cap grows (it still scrolls inside itself past this, issue #136).
+  longField: { maxHeight: 360 },
 });

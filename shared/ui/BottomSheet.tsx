@@ -236,7 +236,7 @@ export function SheetButton({
       ]}
     >
       {children ?? (
-        <View style={styles.buttonRow}>
+        <View style={[styles.buttonRow, largeText && styles.buttonRowLarge]}>
           {danger ? (
             <Ionicons
               name="trash-outline"
@@ -315,7 +315,14 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   // At large text every button takes the full width, one under the other, so no label shares a row.
-  footerStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  // No wrap: a wrapping column put "Save changes" in a second, 19 px wide column at the right edge
+  // (issue #138). Less side padding, so a long word such as "appointment" fits the button whole.
+  footerStacked: {
+    flexDirection: 'column',
+    flexWrap: 'nowrap',
+    alignItems: 'stretch',
+    paddingHorizontal: 12,
+  },
   button: {
     minHeight: 44,
     paddingHorizontal: 20,
@@ -323,7 +330,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonLarge: { paddingHorizontal: 8, paddingVertical: 8 },
+  // No side padding at large text: the label gets the button's whole width (issue #138, QA round 1).
+  buttonLarge: { paddingHorizontal: 0, paddingVertical: 8 },
   buttonTextLarge: { flexShrink: 1, textAlign: 'center' },
   buttonPrimary: { backgroundColor: colors.primary, flexGrow: 1 },
   buttonSecondary: { backgroundColor: 'transparent' },
@@ -341,4 +349,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     gap: 6,
   },
+  // The trash icon goes above "Discontinue" or "Remove", so the word keeps the button's full width.
+  buttonRowLarge: { flexDirection: 'column', gap: 2, alignSelf: 'stretch' },
 });

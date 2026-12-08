@@ -45,7 +45,9 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
+  useDatePickerDisplay,
   useLargeText,
   usePlaceholder,
 } from '../../shared/ui';
@@ -156,6 +158,7 @@ export default function AlsfrsCheckinSheet({
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
   const largeText = useLargeText();
+  const dateDisplay = useDatePickerDisplay();
   const hint = usePlaceholder();
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
@@ -447,15 +450,23 @@ export default function AlsfrsCheckinSheet({
           color={colors.mutedForeground}
         />
       </Touchable>
+      {showPicker && !dateDisplay.closeOnPick && (
+        <Touchable
+          accessibilityRole="button"
+          onPress={() => setShowPicker(false)}
+        >
+          <Text style={styles.closePicker}>Close date picker</Text>
+        </Touchable>
+      )}
       {showPicker && (
         <DateTimePicker
           value={parseDate(date)}
           mode="date"
-          display="inline"
+          display={dateDisplay.display}
           minimumDate={EARLIEST_PICKER_DATE}
           maximumDate={new Date()}
           onValueChange={(_event, picked) => {
-            setShowPicker(false);
+            if (dateDisplay.closeOnPick) setShowPicker(false);
             setDateOverride(toISODateString(picked));
           }}
         />
@@ -644,7 +655,11 @@ export default function AlsfrsCheckinSheet({
       <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
       <TextInput
         ref={notesRef}
-        style={[styles.input, styles.notes]}
+        style={[
+          styles.input,
+          styles.notes,
+          largeText && largeTextStyles.longField,
+        ]}
         value={notes}
         onChangeText={setNotes}
         multiline
@@ -667,6 +682,13 @@ export default function AlsfrsCheckinSheet({
 
 const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  // Shown only when the date is on wheels (large text), which stay open until closed.
+  closePicker: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.primary,
+    marginTop: 6,
+  },
   select: {
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,

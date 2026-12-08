@@ -43,3 +43,17 @@ export function useWrapInput(): {
     ? { multiline: true, scrollEnabled: false, submitBehavior: 'submit' }
     : {};
 }
+
+// iOS's inline calendar does not shrink to the screen: at the largest text sizes its Saturday column and
+// next-month arrow run off the right edge (issue #138). There a date is picked on wheels instead, which
+// fit, as the time picker's wheels do. Wheels report every turn, so a picker on wheels must stay open
+// until its close button is tapped: `closeOnPick` is false then.
+export function useDatePickerDisplay(): {
+  display: 'inline' | 'spinner';
+  closeOnPick: boolean;
+} {
+  const largeText = useLargeText();
+  return largeText
+    ? { display: 'spinner', closeOnPick: false }
+    : { display: 'inline', closeOnPick: true };
+}

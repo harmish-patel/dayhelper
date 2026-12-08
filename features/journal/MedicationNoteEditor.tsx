@@ -12,7 +12,9 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
+  useLargeText,
   usePlaceholder,
 } from '../../shared/ui';
 
@@ -70,6 +72,7 @@ export default function MedicationNoteEditor({
   onCancel,
 }: Props) {
   const hint = usePlaceholder();
+  const largeText = useLargeText();
   const [text, setText] = useState(note ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<'failed' | 'refused' | null>(null);
@@ -99,7 +102,7 @@ export default function MedicationNoteEditor({
     <View style={styles.editor}>
       <Text style={styles.label}>{copy.label}</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, largeText && largeTextStyles.longField]}
         multiline
         autoFocus
         maxLength={copy.maxLength}
