@@ -434,6 +434,9 @@ function Form({
             value={topicsLine}
             onChangeText={(v) => setTopicsLine(oneLine(v))}
             {...wrap}
+            // Last field: Return closes the keyboard (to reach Save) instead of doing nothing at large text.
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
           />
         </View>
 

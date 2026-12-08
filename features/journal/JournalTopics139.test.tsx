@@ -41,6 +41,9 @@ describe('Journal Topics field (#139)', () => {
     expect(input.props.multiline).toBe(true);
     expect(input.props.scrollEnabled).toBe(false);
     expect(input.props.numberOfLines).toBeUndefined();
+    // Return on the last field closes the keyboard rather than doing nothing.
+    expect(input.props.submitBehavior).toBe('blurAndSubmit');
+    expect(input.props.returnKeyType).toBe('done');
   });
 
   it('criterion 3: at normal text size the Topics field stays a single line', async () => {
