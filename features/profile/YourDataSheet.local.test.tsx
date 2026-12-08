@@ -289,4 +289,53 @@ describe('Privacy policy link (issue #89)', () => {
     expect(open).toHaveBeenCalledTimes(2);
     open.mockRestore();
   });
+
+  it('criterion 3: "Terms of use" is in the sheet next to "Privacy policy" and opens the terms address', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByRole('link', { name: 'Privacy policy' }),
+    ).toBeOnTheScreen();
+    const terms = screen.getByRole('link', { name: 'Terms of use' });
+    expect(terms).toBeOnTheScreen();
+    // Same row: both links share one parent.
+    expect(terms.parent).toBe(
+      screen.getByRole('link', { name: 'Privacy policy' }).parent,
+    );
+    await fireEvent.press(terms);
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith(
+      'https://alsli-lite.gitlab.io/privacy/terms/',
+    );
+    open.mockRestore();
+  });
+
+  it('criterion 3: when the terms cannot be opened the sheet says so, once, and not the policy message', async () => {
+    const open = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('x'));
+    await renderProfile();
+    await openSheet();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Terms of use' }));
+
+    expect(
+      await screen.findByText('Could not open the terms of use on this phone.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/privacy policy on this phone/)).toBeNull();
+    expect(screen.getAllByText(/Could not open/)).toHaveLength(1);
+
+    // The policy failing next replaces the message (last failure wins).
+    await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
+    expect(
+      await screen.findByText(
+        'Could not open the privacy policy on this phone.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/terms of use on this phone/)).toBeNull();
+    open.mockRestore();
+  });
 });

@@ -27,12 +27,17 @@ import {
   type ChooseResult,
 } from './hooks/useImportMyData.local';
 import ImportConfirmSheet from './ImportConfirmSheet.local';
-import { NOT_MEDICAL_ADVICE, PRIVACY_POLICY_URL } from './privacyPolicy';
+import {
+  NOT_MEDICAL_ADVICE,
+  PRIVACY_POLICY_URL,
+  TERMS_OF_USE_URL,
+} from './privacyPolicy';
 import Touchable from '../../shared/ui/Touchable';
 
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';
 const POLICY_FAILED = 'Could not open the privacy policy on this phone.';
+const TERMS_FAILED = 'Could not open the terms of use on this phone.';
 
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
@@ -81,7 +86,8 @@ export default function YourDataSheet({
   useEffect(() => {
     visibleRef.current = visible;
   }, [visible]);
-  // The policy link is at the foot, so its failure shows there, not under Export at the top.
+  // The links are at the foot, so a failure shows there, not under Export at the top. One message:
+  // the last link that failed.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
   const [openingPolicy, setOpeningPolicy] = useState(false);
 
@@ -101,18 +107,20 @@ export default function YourDataSheet({
   }
 
   // The phone's browser opens the address; the app itself makes no network call.
-  async function onOpenPolicy() {
+  async function openLink(url: string, failed: string) {
     if (openingPolicy) return;
     setOpeningPolicy(true);
     setPolicyMessage(null);
     try {
-      await Linking.openURL(PRIVACY_POLICY_URL);
+      await Linking.openURL(url);
     } catch {
-      setPolicyMessage(POLICY_FAILED);
+      setPolicyMessage(failed);
     } finally {
       setOpeningPolicy(false);
     }
   }
+  const onOpenPolicy = () => openLink(PRIVACY_POLICY_URL, POLICY_FAILED);
+  const onOpenTerms = () => openLink(TERMS_OF_USE_URL, TERMS_FAILED);
 
   async function onImport() {
     if (choosing) return;
@@ -345,15 +353,26 @@ export default function YourDataSheet({
         />
         <Text style={styles.note}>{backupNote()}</Text>
         <View style={styles.divider} />
-        <Touchable
-          style={styles.link}
-          onPress={onOpenPolicy}
-          accessibilityRole="link"
-          accessibilityLabel="Privacy policy"
-        >
-          <Ionicons name="open-outline" size={16} color={colors.primary} />
-          <Text style={styles.linkText}>Privacy policy</Text>
-        </Touchable>
+        <View style={styles.links}>
+          <Touchable
+            style={styles.link}
+            onPress={onOpenPolicy}
+            accessibilityRole="link"
+            accessibilityLabel="Privacy policy"
+          >
+            <Ionicons name="open-outline" size={16} color={colors.primary} />
+            <Text style={styles.linkText}>Privacy policy</Text>
+          </Touchable>
+          <Touchable
+            style={styles.link}
+            onPress={onOpenTerms}
+            accessibilityRole="link"
+            accessibilityLabel="Terms of use"
+          >
+            <Ionicons name="open-outline" size={16} color={colors.primary} />
+            <Text style={styles.linkText}>Terms of use</Text>
+          </Touchable>
+        </View>
         {policyMessage !== null && (
           <Text style={styles.error}>{policyMessage}</Text>
         )}
@@ -392,6 +411,8 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 16,
   },
+  // Side by side; at large text they wrap onto two lines instead of squeezing.
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
   link: {
     flexDirection: 'row',
     alignItems: 'center',
