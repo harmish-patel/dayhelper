@@ -847,7 +847,7 @@ const styles = StyleSheet.create({
   },
   sourceNote: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 14,
     color: colors.mutedForeground,
     textAlign: 'center',
   },
