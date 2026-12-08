@@ -9,6 +9,7 @@ export {
   default as useLargeText,
   usePlaceholder,
   useWrapInput,
+  oneLine,
   LARGE_TEXT_SCALE,
   HEADING_MAX_SCALE,
 } from './useLargeText';

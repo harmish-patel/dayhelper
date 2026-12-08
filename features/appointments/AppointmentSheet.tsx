@@ -58,6 +58,7 @@ import {
   useLargeText,
   usePlaceholder,
   useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -284,7 +285,7 @@ export default function AppointmentSheet({
       <TextInput
         style={styles.input}
         value={form.title}
-        onChangeText={(title) => update({ title })}
+        onChangeText={(title) => update({ title: oneLine(title) })}
         placeholder={hint('Appointment title')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
@@ -296,7 +297,9 @@ export default function AppointmentSheet({
         ref={providerRef}
         style={styles.input}
         value={form.providerName}
-        onChangeText={(providerName) => update({ providerName })}
+        onChangeText={(providerName) =>
+          update({ providerName: oneLine(providerName) })
+        }
         placeholder={hint('Provider or care team')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
@@ -395,7 +398,7 @@ export default function AppointmentSheet({
         ref={locationRef}
         style={styles.input}
         value={form.location}
-        onChangeText={(location) => update({ location })}
+        onChangeText={(location) => update({ location: oneLine(location) })}
         placeholder={hint(
           form.modality === 'TELEHEALTH'
             ? 'Meeting link or platform'

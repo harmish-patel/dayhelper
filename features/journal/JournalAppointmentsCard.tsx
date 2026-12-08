@@ -280,7 +280,12 @@ function VisitRow({
                 size={12}
                 color={colors.mutedForeground}
               />
-              <Text style={styles.summaryButtonText}>
+              <Text
+                style={[
+                  styles.summaryButtonText,
+                  largeText && largeTextStyles.label,
+                ]}
+              >
                 {prep ? 'Edit prep' : 'Add prep'}
               </Text>
             </Touchable>
@@ -370,7 +375,12 @@ function VisitRow({
                 size={12}
                 color={colors.mutedForeground}
               />
-              <Text style={styles.summaryButtonText}>
+              <Text
+                style={[
+                  styles.summaryButtonText,
+                  largeText && largeTextStyles.label,
+                ]}
+              >
                 {summary ? 'Edit summary' : 'Add summary'}
               </Text>
             </Touchable>

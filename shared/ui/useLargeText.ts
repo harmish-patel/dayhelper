@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 // From this phone text scale up (iOS Accessibility sizes, Android's largest font scales), layouts
@@ -20,6 +21,12 @@ export function usePlaceholder(): (example: string) => string | undefined {
   return (example) => (largeText ? undefined : example);
 }
 
+// A multiline field keeps line breaks that arrive by paste or dictation. Fields that use useWrapInput
+// pass what was typed through this, so a value never holds a line break: each one becomes a space.
+export function oneLine(text: string): string {
+  return text.replace(/\s*[\r\n]+\s*/g, ' ');
+}
+
 // A one-line field cannot wrap what the person typed ("Dr. Amara Osei-Bonsu"), and at large text it is
 // cut off with "...". Spread on such a field: at large text it becomes a field that wraps and grows
 // with its text. `submitBehavior: 'submit'` (from NEXT_KEY) keeps the Return key moving to the next
@@ -29,7 +36,9 @@ export function useWrapInput(): {
   scrollEnabled?: boolean;
   submitBehavior?: 'submit';
 } {
-  const largeText = useLargeText();
+  // Read once when the sheet mounts: if the text size changes while a sheet is open, the fields must not
+  // remount (the focused field would lose focus and the Next-key chain would break).
+  const [largeText] = useState(useLargeText());
   return largeText
     ? { multiline: true, scrollEnabled: false, submitBehavior: 'submit' }
     : {};

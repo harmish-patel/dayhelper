@@ -51,6 +51,7 @@ import {
   useLargeText,
   usePlaceholder,
   useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
@@ -283,7 +284,7 @@ export default function MedicationSheet({
       <TextInput
         style={styles.input}
         value={form.name}
-        onChangeText={(name) => update({ name })}
+        onChangeText={(name) => update({ name: oneLine(name) })}
         placeholder={hint('e.g. Dextromethorphan-quinidine')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
@@ -296,7 +297,7 @@ export default function MedicationSheet({
         ref={dosageRef}
         style={styles.input}
         value={form.dosage}
-        onChangeText={(dosage) => update({ dosage })}
+        onChangeText={(dosage) => update({ dosage: oneLine(dosage) })}
         placeholder={hint('e.g. 20 mg')}
         {...NEXT_KEY}
         {...wrap}
@@ -338,7 +339,7 @@ export default function MedicationSheet({
         ref={scheduleRef}
         style={styles.input}
         value={form.schedule}
-        onChangeText={(schedule) => update({ schedule })}
+        onChangeText={(schedule) => update({ schedule: oneLine(schedule) })}
         placeholder={hint('e.g. Twice daily')}
         {...NEXT_KEY}
         {...wrap}
@@ -373,7 +374,7 @@ export default function MedicationSheet({
         ref={timesRef}
         style={styles.input}
         value={form.times}
-        onChangeText={(times) => update({ times })}
+        onChangeText={(times) => update({ times: oneLine(times) })}
         placeholder={hint('8:00 AM, 8:00 PM')}
         autoCapitalize="none"
         {...NEXT_KEY}
@@ -435,7 +436,7 @@ export default function MedicationSheet({
         value={prescriber}
         onChangeText={(text) => {
           setPrescriberEdited(true);
-          update({ prescriber: text });
+          update({ prescriber: oneLine(text) });
         }}
         placeholder={hint('Dr. Osei-Bonsu')}
         {...NEXT_KEY}

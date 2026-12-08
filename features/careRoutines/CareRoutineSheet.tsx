@@ -65,6 +65,7 @@ import {
   useLargeText,
   usePlaceholder,
   useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this routine. Try again.';
@@ -324,7 +325,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       <TextInput
         style={styles.input}
         value={form.title}
-        onChangeText={(title) => update({ title })}
+        onChangeText={(title) => update({ title: oneLine(title) })}
         placeholder={hint('e.g. Seated leg exercises')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}

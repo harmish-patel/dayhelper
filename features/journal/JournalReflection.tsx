@@ -128,7 +128,7 @@ function ReadView({
           </Text>
         </View>
         <Touchable
-          style={styles.editButton}
+          style={[styles.editButton, largeText && styles.editButtonLarge]}
           onPress={onEdit}
           hitSlop={8}
           accessibilityRole="button"
@@ -366,6 +366,8 @@ function Form({
                   ]}
                   onPress={() => toggleSymptom(symptom)}
                   accessibilityRole="button"
+                  // The visible text uses a no-break space at large text; the label stays a plain "+ Fatigue".
+                  accessibilityLabel={`${active ? '✓' : '+'} ${symptom}`}
                   accessibilityState={{ selected: active }}
                 >
                   <Text
@@ -508,6 +510,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
+  // Stacked at large text, the button keeps its own width instead of stretching across the card.
+  editButtonLarge: { alignSelf: 'flex-start' },
   editButtonText: {
     fontFamily: fonts.sans,
     fontSize: 14,
@@ -617,7 +621,8 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.primaryForeground },
   // A fixed line height of 26 is smaller than the letters at large text, which clips them (the
   // placeholder showed only "Start"), so the line height follows the text size.
-  noteInputLarge: { lineHeight: undefined },
+  // minHeight/maxHeight 160 would show only about 2 lines at 3x text, so the cap grows with the text.
+  noteInputLarge: { lineHeight: undefined, maxHeight: 360 },
   noteInput: {
     minHeight: 160,
     // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret

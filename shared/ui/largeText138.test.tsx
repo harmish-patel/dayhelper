@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import JournalReflection from '../../features/journal/JournalReflection';
 import PrimaryAddButton from './PrimaryAddButton';
 import BottomSheet, { SheetButton } from './BottomSheet';
-import { useWrapInput } from './useLargeText';
+import { oneLine, useWrapInput } from './useLargeText';
 
 // Issue #138: at the largest iOS text size buttons and chips broke mid-word, fields were cut off with
 // "..." and the energy row overlapped the label below. Layout cannot be measured here, so these tests pin
@@ -145,5 +145,35 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
     expect(StyleSheet.flatten(chip.parent!.props.style).flexDirection).toBe(
       'row',
     );
+  });
+
+  it('review 1: a pasted line break becomes a space, so a wrapping field never saves a value with a newline', () => {
+    expect(oneLine('8:00 AM\n8:00 PM')).toBe('8:00 AM 8:00 PM');
+    expect(oneLine('8:00 AM \r\n 8:00 PM')).toBe('8:00 AM 8:00 PM');
+    expect(oneLine('Dr. Osei')).toBe('Dr. Osei');
+  });
+
+  it('review 3: a field keeps its multiline setting when the text size changes while the sheet is open', async () => {
+    setScale(3);
+    const view = await render(<WrapProbe />);
+    setScale(1);
+    await view.rerender(<WrapProbe />);
+    expect(
+      screen.getByDisplayValue('Dr. Amara Osei-Bonsu').props.multiline,
+    ).toBe(true);
+  });
+
+  it('review 5: a symptom chip keeps the plain label "+ Breathlessness" at large text', async () => {
+    setScale(3);
+    await renderReflection();
+    const chip = screen.getByRole('button', { name: '+ Breathlessness' });
+    expect(chip.props.accessibilityLabel).toBe('+ Breathlessness');
+  });
+
+  it('review 6: at the largest text the reflection field may grow past 160 so more than two lines show', async () => {
+    setScale(3);
+    await renderReflection();
+    const note = screen.getByPlaceholderText('Start writing…');
+    expect(StyleSheet.flatten(note.props.style).maxHeight).toBeGreaterThan(160);
   });
 });
