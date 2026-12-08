@@ -1,0 +1,32 @@
+# Story #110 (local app): the Your data sheet shows "Terms of use" next to "Privacy policy";
+# tapping it opens the phone's browser. Smoke part only. Run with
+# APP_ID: com.harmishpatel.alsally.dev (Metro on 8082).
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local.yaml
+- extendedWaitUntil:
+    visible: 'Full name'
+    timeout: 30000
+- tapOn: 'Full name'
+- inputText: 'QA Tester'
+- hideKeyboard
+- tapOn: 'Under diagnostic evaluation'
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- extendedWaitUntil:
+    visible: 'Journal'
+    timeout: 20000
+- tapOn: 'Profile'
+- scrollUntilVisible:
+    element: 'Your data'
+- tapOn: 'Your data'
+- scrollUntilVisible:
+    element: 'Terms of use'
+- assertVisible: 'Privacy policy'
+- takeScreenshot: 110-sheet
+- tapOn: 'Terms of use'
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: 'ALS Ally is not medical advice.'
+- takeScreenshot: 110-browser
