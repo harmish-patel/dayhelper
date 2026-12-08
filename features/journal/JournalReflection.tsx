@@ -113,7 +113,7 @@ function ReadView({
       : `${feeling?.label} · Energy ${entry.energyLevel} / 5`;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, largeText && styles.readCardLarge]}>
       <View style={[styles.headerRow, largeText && largeTextStyles.column]}>
         <View style={largeText ? undefined : styles.headerText}>
           <Text style={styles.kicker}>WRITTEN REFLECTION</Text>
@@ -210,7 +210,7 @@ function Form({
   onUnsavedChange?: (unsaved: boolean) => void;
 }) {
   const largeText = useLargeText();
-  // The note grows at large text, except while typed in (keeps the caret above the keyboard).
+  // The note grows at large text (useLongField).
   const longField = useLongField();
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
@@ -400,8 +400,6 @@ function Form({
             longField.style,
           ]}
           multiline
-          onFocus={longField.onFocus}
-          onBlur={longField.onBlur}
           // The field has no label; at large text the long prompt would be cut off, so it shortens.
           placeholder={
             largeText
@@ -504,6 +502,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
+  // At the largest iOS size "REFLECTION" (about 325 pt) is narrower than the iPhone SE's full-width
+  // card (343 pt) but not than the card minus its 16 pt padding, so it broke as "REFLECTIO / N" (issue
+  // #138, QA round 3). At large text the saved card keeps only a little side padding.
+  readCardLarge: { paddingHorizontal: 4 },
   kicker: { ...labelText, fontSize: 14, color: colors.accent },
   title: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
   formTitle: {
@@ -643,7 +645,7 @@ const styles = StyleSheet.create({
   // A fixed line height of 26 is smaller than the letters at large text, which clips them (the
   // placeholder showed only "Start"), so the line height follows the text size.
   // minHeight/maxHeight 160 would show only about 2 lines at 3x text, so the cap grows with the text
-  // (useLongField: only while the note is not being typed in).
+  // (useLongField).
   noteInputLarge: { lineHeight: undefined },
   noteInput: {
     minHeight: 160,

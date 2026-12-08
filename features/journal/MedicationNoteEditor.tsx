@@ -71,7 +71,7 @@ export default function MedicationNoteEditor({
   onCancel,
 }: Props) {
   const hint = usePlaceholder();
-  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  // Notes grow at large text (useLongField).
   const longField = useLongField();
   const [text, setText] = useState(note ?? '');
   const [saving, setSaving] = useState(false);
@@ -104,8 +104,6 @@ export default function MedicationNoteEditor({
       <TextInput
         style={[styles.input, longField.style]}
         multiline
-        onFocus={longField.onFocus}
-        onBlur={longField.onBlur}
         autoFocus
         maxLength={copy.maxLength}
         placeholder={hint(copy.placeholder)}

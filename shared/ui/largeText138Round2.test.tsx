@@ -326,7 +326,7 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
 });
 
 // QA round 2 (issue #138): "appointment" (iPhone SE) and "Breathlessness" (iPhone 17) were still one letter
-// too wide, and on the iPhone SE the 360 pt notes field left the caret under the keyboard while typing.
+// too wide.
 describe('iOS large text, QA round 2 (issue #138)', () => {
   // The font scales iOS reports at its two largest Accessibility sizes.
   const AX5 = 3.571;
@@ -361,33 +361,6 @@ describe('iOS large text, QA round 2 (issue #138)', () => {
       screen.getByText('+ Breathlessness').props.maxFontSizeMultiplier,
     ).toBe(LABEL_MAX_SCALE);
   });
-
-  it('criterion 2: while Instructions is typed in at the largest text it keeps the 160 cap (caret above the keyboard), and grows again after', async () => {
-    setScale(AX5);
-    await renderEditMedication();
-    const field = screen.getByDisplayValue(
-      'Take 1 hour before or 2 hours after meals.',
-    );
-    expect(style(field).maxHeight).toBeGreaterThanOrEqual(360);
-    await fireEvent(field, 'focus');
-    expect(style(field).maxHeight).toBe(160);
-    await fireEvent(field, 'blur');
-    expect(style(field).maxHeight).toBeGreaterThanOrEqual(360);
-  });
-
-  it('criterion 2: while the reflection note is typed in at the largest text it keeps the 160 cap', async () => {
-    setScale(AX5);
-    await render(
-      <JournalReflection
-        date="2026-12-01"
-        isToday
-        entry={null}
-        onSave={jest.fn()}
-      />,
-    );
-    const field = screen.getByPlaceholderText('Start writing…');
-    expect(style(field).maxHeight).toBe(360);
-    await fireEvent(field, 'focus');
-    expect(style(field).maxHeight).toBe(160);
-  });
+  // The round-2 tests of the 160 cap while typing are gone: round 3 keeps the height stable while
+  // typing (largeText138Round3.test.tsx).
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -36,6 +37,15 @@ type Props = {
 };
 
 const SLIDE_MS = 250;
+
+// iOS, large text: when content appears above the part of the sheet in view, the sheet scrolls by the
+// same amount, so what the person is looking at (and typing in) stays where it is. The edit sheets
+// show a summary line at the top once a value changes ("From today: ..."); at the largest text size
+// on an iPhone SE that line is about 420 pt tall, and the first letter typed in Instructions pushed
+// the field down under the keyboard and left the sheet showing Prescriber (issue #138, QA rounds 2-3).
+// The anchor is the first child of the scroll content that is in view, so the form's fields are its
+// direct children (no wrapping View). Not on Android, where the large-text sheets passed as they are.
+const KEEP_VISIBLE_CONTENT = { minIndexForVisible: 0 };
 
 // A form sheet that slides up from the bottom over a dimmed backdrop. Tapping the backdrop, the
 // X button or the Android back button calls onClose; the caller decides what closing means.
@@ -104,7 +114,7 @@ export default function BottomSheet({
     </Pressable>
   );
   const headerView = (
-    <View style={styles.header}>
+    <View style={[styles.header, largeText && styles.headerInBody]}>
       <View style={styles.headerText}>
         <Text style={styles.eyebrow}>{eyebrow}</Text>
         <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
@@ -116,7 +126,10 @@ export default function BottomSheet({
   );
   const footerView = footer ? (
     <View
-      style={[styles.footer, largeText && styles.footerStacked]}
+      style={[
+        styles.footer,
+        largeText && [styles.footerStacked, styles.footerInBody],
+      ]}
       testID="sheet-footer"
       onLayout={
         largeText
@@ -178,7 +191,12 @@ export default function BottomSheet({
             <KeyboardAwareScrollView
               style={styles.body}
               testID="sheet-body"
-              contentContainerStyle={largeText ? undefined : styles.bodyContent}
+              contentContainerStyle={styles.bodyContent}
+              maintainVisibleContentPosition={
+                largeText && Platform.OS === 'ios'
+                  ? KEEP_VISIBLE_CONTENT
+                  : undefined
+              }
               keyboardShouldPersistTaps={
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
@@ -189,11 +207,7 @@ export default function BottomSheet({
               }
             >
               {largeText && headerView}
-              {largeText ? (
-                <View style={styles.bodyContent}>{children}</View>
-              ) : (
-                children
-              )}
+              {children}
               {largeText && footerView}
             </KeyboardAwareScrollView>
             {!largeText && footerView}
@@ -302,6 +316,10 @@ const styles = StyleSheet.create({
   },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },
+  // At large text the header and footer scroll inside bodyContent: these undo its padding around them,
+  // so they look as they do when pinned, and keep the 20 pt gap to the form.
+  headerInBody: { marginHorizontal: -20, marginTop: -20, marginBottom: 20 },
+  footerInBody: { marginHorizontal: -20, marginBottom: -20, marginTop: 20 },
   footer: {
     flexDirection: 'row',
     // Three buttons (Remove, Cancel, Save) do not fit side by side on a narrow phone or at a large

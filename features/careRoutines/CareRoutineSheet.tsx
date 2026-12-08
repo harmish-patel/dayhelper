@@ -93,7 +93,7 @@ type PickerField = 'startDate' | 'time';
 export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const hint = usePlaceholder();
   const largeText = useLargeText();
-  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  // Notes grow at large text (useLongField).
   const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
@@ -514,8 +514,6 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
-        onFocus={longField.onFocus}
-        onBlur={longField.onBlur}
         placeholder={hint('Instructions or safety notes...')}
         placeholderTextColor={colors.mutedForeground}
       />

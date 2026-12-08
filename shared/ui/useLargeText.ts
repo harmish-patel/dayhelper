@@ -68,21 +68,14 @@ export function useDatePickerDisplay(): {
 }
 
 // A multi-line notes field shows only about two lines under its 160 cap at the largest text sizes, so
-// there the cap grows to 360 and the whole note is visible. But while the field is being typed in, the
-// 160 cap from issue #136 is what keeps the caret above the keyboard: on an iPhone SE a 360 pt field is
-// about as tall as the room left above the keyboard, and the sheet scrolled back up and left the caret
-// under it (issue #138, QA round 2). So the field grows only while it is not focused. Spread `style` last
-// in the field's style and pass `onFocus` and `onBlur` to it.
+// there the cap grows to 360 and more of the note is visible (issue #138, QA round 1); past it the field
+// still scrolls inside itself (issue #136). The height is the same while the field is typed in: the
+// caret that ended under the keyboard on an iPhone SE (QA rounds 2-3) came from the edit sheet's summary
+// line appearing above the field, which BottomSheet now absorbs (KEEP_VISIBLE_CONTENT), and switching
+// the cap to 160 on focus only added a jump of its own. Spread `style` last in the field's style.
 export function useLongField(): {
   style: typeof largeTextStyles.longField | undefined;
-  onFocus: () => void;
-  onBlur: () => void;
 } {
   const largeText = useLargeText();
-  const [focused, setFocused] = useState(false);
-  return {
-    style: largeText && !focused ? largeTextStyles.longField : undefined,
-    onFocus: () => setFocused(true),
-    onBlur: () => setFocused(false),
-  };
+  return { style: largeText ? largeTextStyles.longField : undefined };
 }

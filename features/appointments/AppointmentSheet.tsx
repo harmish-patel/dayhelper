@@ -101,7 +101,7 @@ export default function AppointmentSheet({
   const hint = usePlaceholder();
   // At large text, Date and Time and each "Ends" choice and its field go one under the other.
   const largeText = useLargeText();
-  // Notes grow at large text, except while typed in (keeps the caret above the keyboard).
+  // Notes grow at large text (useLongField).
   const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
@@ -587,8 +587,6 @@ export default function AppointmentSheet({
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline
-        onFocus={longField.onFocus}
-        onBlur={longField.onBlur}
         placeholder={hint('Preparation notes, questions, or reminders...')}
         placeholderTextColor={colors.mutedForeground}
       />
