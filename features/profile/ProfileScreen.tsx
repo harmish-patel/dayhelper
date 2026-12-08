@@ -195,7 +195,7 @@ const X_LABEL_WIDTH = 64; // room for "Mar '25" at the axis font size
 
 function drawChartCard(
   assessments: Assessment[],
-  window: { width: number; fontScale: number },
+  windowSize: { width: number; fontScale: number },
   change: AssessmentChange | null,
   selected: Assessment | null,
   onSelect: (id: string) => void,
@@ -203,11 +203,11 @@ function drawChartCard(
   onUpdateAfterVisit: () => void,
   largeText: boolean,
 ) {
-  const chartWidth = window.width - 64; // screen padding + card padding, both sides
+  const chartWidth = windowSize.width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 36;
   // The axis labels sit in fixed-width columns (36 and 64 wide), so they stop growing at 1.3x: at 3x
   // "48" and "Mar '25" would overlap their neighbours. Everything else on the card scales fully.
-  const fontScale = window.fontScale;
+  const fontScale = windowSize.fontScale;
   const axisTextStyle = [
     styles.axisText,
     { fontSize: (14 * Math.min(fontScale, AXIS_MAX_SCALE)) / fontScale },
@@ -447,23 +447,12 @@ function drawFunctionCard(
             <View style={styles.domainValueRow}>
               {domain.delta !== null && domain.delta !== 0 && (
                 <View
-                  style={[
-                    styles.deltaBadge,
-                    {
-                      backgroundColor:
-                        domain.delta > 0
-                          ? colors.accentTint
-                          : colors.destructiveTint,
-                    },
-                  ]}
+                  style={[styles.deltaBadge, { backgroundColor: colors.muted }]}
                 >
                   <Text
                     style={[
                       styles.deltaBadgeText,
-                      {
-                        color:
-                          domain.delta > 0 ? colors.accent : colors.destructive,
-                      },
+                      { color: colors.mutedForeground },
                     ]}
                   >
                     {formatSignedChange(domain.delta)}

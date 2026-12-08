@@ -850,6 +850,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
     textAlign: 'center',
+    width: '100%',
   },
   tag: {
     fontFamily: fonts.mono,

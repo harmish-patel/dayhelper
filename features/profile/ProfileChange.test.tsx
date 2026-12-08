@@ -167,24 +167,26 @@ describe('ProfileScreen change since the prior visit', () => {
     expect(screen.queryByText('−1')).toBeNull();
   });
 
-  it('criterion 3: dropped domains show a red "−1" badge, equal ones none', async () => {
+  it('criterion 3: dropped domains show a neutral "−1" badge (not red), equal ones none', async () => {
     await renderScreen([OLDEST, PRIOR, NEWEST]);
 
     for (const label of ['FINE MOTOR', 'RESPIRATORY']) {
       const badge = within(domainRow(label)).getByText('−1');
-      expect(badge).toHaveStyle({ color: '#C0392B' });
+      expect(badge).toHaveStyle({ color: '#525866' });
+      expect(badge).not.toHaveStyle({ color: '#C0392B' });
     }
     for (const label of ['BULBAR', 'GROSS MOTOR']) {
       expect(within(domainRow(label)).queryByText(/^[+−]\d+$/)).toBeNull();
     }
   });
 
-  it('criterion 3: a domain that rose shows a green "+n" badge', async () => {
+  it('criterion 3: a domain that rose shows a neutral "+n" badge (not green)', async () => {
     const rose = entry('a3', '2026-07-10', [7, 6, 9, 5], 'Follow-up');
     await renderScreen([OLDEST, PRIOR, rose]);
 
     const badge = within(domainRow('GROSS MOTOR')).getByText('+3');
-    expect(badge).toHaveStyle({ color: '#2E7264' });
+    expect(badge).toHaveStyle({ color: '#525866' });
+    expect(badge).not.toHaveStyle({ color: '#2E7264' });
   });
 
   it('criterion 4: the domain card says which visit the scores come from', async () => {
