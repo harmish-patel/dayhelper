@@ -60,8 +60,14 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
+  useDatePickerDisplay,
+  useLargeText,
+  useLongField,
   usePlaceholder,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this routine. Try again.';
@@ -86,6 +92,11 @@ type PickerField = 'startDate' | 'time';
 // `key` each time it opens, so the fields start from the defaults (or the routine) every time.
 export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const hint = usePlaceholder();
+  const largeText = useLargeText();
+  // Notes grow at large text (useLongField).
+  const longField = useLongField();
+  const dateDisplay = useDatePickerDisplay();
+  const wrap = useWrapInput();
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
   // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
   const [today] = useState(() => toISODateString(new Date()));
@@ -319,21 +330,26 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       <TextInput
         style={styles.input}
         value={form.title}
-        onChangeText={(title) => update({ title })}
+        onChangeText={(title) => update({ title: oneLine(title) })}
         placeholder={hint('e.g. Seated leg exercises')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => instructionsRef.current?.focus()}
       />
 
       <Text style={styles.label}>CATEGORY</Text>
-      <View style={styles.optionRow}>
+      <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
         {CATEGORY_OPTIONS.map((option) => {
           const selected = form.category === option.value;
           return (
             <Touchable
               key={option.value}
-              style={[styles.option, selected && styles.optionSelected]}
+              style={[
+                styles.option,
+                largeText && largeTextStyles.item,
+                selected && styles.optionSelected,
+              ]}
               onPress={() => update({ category: option.value })}
               accessibilityRole="button"
               accessibilityState={{ selected }}
@@ -341,6 +357,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
               <Text
                 style={[
                   styles.optionText,
+                  largeText && largeTextStyles.label,
                   selected && styles.optionTextSelected,
                 ]}
               >
@@ -389,10 +406,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           mode={pickerFor === 'startDate' ? 'date' : 'time'}
           // iOS: time uses wheels that stay open until "Close picker" (the inline time pill reports
           // every wheel turn, so closing on change makes it vanish); a date closes on the tap.
-          display={pickerFor === 'time' ? 'spinner' : 'inline'}
+          // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+          display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
           minimumDate={pickerFor === 'startDate' ? minimumStart() : undefined}
           onValueChange={(_event, date) => {
-            if (pickerFor !== 'time') setPickerFor(null);
+            if (pickerFor !== 'time' && dateDisplay.closeOnPick)
+              setPickerFor(null);
             pick(pickerFor, date);
           }}
         />
@@ -417,13 +436,17 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           <Ionicons name="repeat" size={16} color={colors.primary} />
           <Text style={styles.repeatTitle}>Repeat schedule</Text>
         </View>
-        <View style={styles.optionRow}>
+        <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
           {FREQUENCY_OPTIONS.map((option) => {
             const selected = form.frequency === option.value;
             return (
               <Touchable
                 key={option.value}
-                style={[styles.option, selected && styles.optionSelected]}
+                style={[
+                  styles.option,
+                  largeText && largeTextStyles.item,
+                  selected && styles.optionSelected,
+                ]}
                 onPress={() => update({ frequency: option.value })}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
@@ -431,6 +454,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
                 <Text
                   style={[
                     styles.optionText,
+                    largeText && largeTextStyles.label,
                     selected && styles.optionTextSelected,
                   ]}
                 >
@@ -486,7 +510,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[styles.input, styles.instructionsInput]}
+        style={[styles.input, styles.instructionsInput, longField.style]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline

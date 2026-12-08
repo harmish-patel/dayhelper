@@ -9,6 +9,7 @@ import {
   HEADING_MAX_SCALE,
   labelText,
   radii,
+  useLargeText,
 } from '../../shared/ui';
 import {
   QUICK_CHECK_IN_ERROR,
@@ -34,6 +35,7 @@ export default function QuickCheckInCard({
   onApply,
   disabled = false,
 }: Props) {
+  const largeText = useLargeText();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -65,7 +67,11 @@ export default function QuickCheckInCard({
           return (
             <Touchable
               key={preset.id}
-              style={[styles.button, logged && styles.buttonLogged]}
+              style={[
+                styles.button,
+                largeText && styles.buttonLarge,
+                logged && styles.buttonLogged,
+              ]}
               onPress={() => tap(preset)}
               disabled={busy || disabled}
               accessibilityRole="button"
@@ -126,6 +132,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
+  // Less side padding, so the preset's words keep the card's width at large text.
+  buttonLarge: { paddingHorizontal: 10 },
   buttonLogged: {
     borderColor: colors.accent,
     backgroundColor: `${colors.accent}1F`,

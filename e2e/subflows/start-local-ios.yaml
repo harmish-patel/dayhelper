@@ -23,10 +23,16 @@ appId: ${APP_ID}
       visible: 'Open in .*'
     commands:
       - tapOn: 'Open'
+# The dev client's welcome sheet ("Continue") shows only the first time on a simulator; after that
+# (the iPhone SE QA simulator, #138) the developer menu opens directly.
 - extendedWaitUntil:
-    visible: 'Continue'
+    visible: 'Continue|Go home'
     timeout: 90000
-- tapOn: 'Continue'
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
 # Continue opens the developer menu over the app. iOS has no back key: close it with its button.
 - waitForAnimationToEnd
 - runFlow:

@@ -26,7 +26,13 @@ import {
   toISODateString,
 } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
-import { colors, fonts, labelText, radii } from '../../shared/ui';
+import {
+  colors,
+  fonts,
+  labelText,
+  radii,
+  useDatePickerDisplay,
+} from '../../shared/ui';
 
 type Props = {
   // The saved date of birth the boxes start from.
@@ -52,6 +58,7 @@ export default function DateOfBirthField({
 }: Props) {
   const [parts, setParts] = useState<DobParts>(partsFromIso(initial));
   const [showPicker, setShowPicker] = useState(false);
+  const dateDisplay = useDatePickerDisplay();
   // A box must hold its label (MONTH) and its hint (YYYY) at the phone's text size, so it grows
   // with the font scale and the row wraps to a second line when three no longer fit.
   const { fontScale } = useWindowDimensions();
@@ -73,7 +80,8 @@ export default function DateOfBirthField({
   }
 
   function pick(picked: Date) {
-    setShowPicker(false);
+    if (Platform.OS === 'android' || dateDisplay.closeOnPick)
+      setShowPicker(false);
     update(partsFromDate(picked));
   }
 
@@ -181,11 +189,19 @@ export default function DateOfBirthField({
           {shownError}
         </Text>
       )}
+      {showPicker && !dateDisplay.closeOnPick && (
+        <Touchable
+          accessibilityRole="button"
+          onPress={() => setShowPicker(false)}
+        >
+          <Text style={styles.closePicker}>Close date picker</Text>
+        </Touchable>
+      )}
       {showPicker && (
         <DateTimePicker
           value={value ? parseDate(value) : now}
           mode="date"
-          display="inline"
+          display={dateDisplay.display}
           minimumDate={EARLIEST_PICKER_DATE}
           maximumDate={now}
           onValueChange={(_event, picked) => pick(picked)}
@@ -216,6 +232,13 @@ const styles = StyleSheet.create({
   },
   invalid: { borderWidth: 2, borderColor: colors.destructive },
   iconButton: { alignItems: 'center', justifyContent: 'center' },
+  // Shown only when the date is on wheels (large text), which stay open until closed.
+  closePicker: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.primary,
+    marginTop: 6,
+  },
   error: {
     marginTop: 6,
     fontFamily: fonts.sans,

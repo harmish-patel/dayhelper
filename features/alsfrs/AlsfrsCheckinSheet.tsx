@@ -46,7 +46,9 @@ import {
   fonts,
   labelText,
   radii,
+  useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
 } from '../../shared/ui';
 
@@ -156,6 +158,9 @@ export default function AlsfrsCheckinSheet({
   // Stay enabled after the first open: `visible` turns false during the slide-out and the list
   // must not vanish then.
   const largeText = useLargeText();
+  // Notes grow at large text (useLongField).
+  const longField = useLongField();
+  const dateDisplay = useDatePickerDisplay();
   const hint = usePlaceholder();
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
@@ -447,15 +452,23 @@ export default function AlsfrsCheckinSheet({
           color={colors.mutedForeground}
         />
       </Touchable>
+      {showPicker && !dateDisplay.closeOnPick && (
+        <Touchable
+          accessibilityRole="button"
+          onPress={() => setShowPicker(false)}
+        >
+          <Text style={styles.closePicker}>Close date picker</Text>
+        </Touchable>
+      )}
       {showPicker && (
         <DateTimePicker
           value={parseDate(date)}
           mode="date"
-          display="inline"
+          display={dateDisplay.display}
           minimumDate={EARLIEST_PICKER_DATE}
           maximumDate={new Date()}
           onValueChange={(_event, picked) => {
-            setShowPicker(false);
+            if (dateDisplay.closeOnPick) setShowPicker(false);
             setDateOverride(toISODateString(picked));
           }}
         />
@@ -497,7 +510,11 @@ export default function AlsfrsCheckinSheet({
             <Text style={styles.weightButtonText}>- 1 lb</Text>
           </Touchable>
           <TextInput
-            style={[styles.input, styles.weightInput]}
+            style={[
+              styles.input,
+              styles.weightInput,
+              largeText && styles.weightInputLarge,
+            ]}
             value={weightText}
             onChangeText={(text) => {
               setWeightText(text);
@@ -644,7 +661,7 @@ export default function AlsfrsCheckinSheet({
       <Text style={styles.label}>OPTIONAL VISIT NOTE</Text>
       <TextInput
         ref={notesRef}
-        style={[styles.input, styles.notes]}
+        style={[styles.input, styles.notes, longField.style]}
         value={notes}
         onChangeText={setNotes}
         multiline
@@ -667,6 +684,13 @@ export default function AlsfrsCheckinSheet({
 
 const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
+  // Shown only when the date is on wheels (large text), which stay open until closed.
+  closePicker: {
+    fontFamily: fonts.mono,
+    fontSize: 14,
+    color: colors.primary,
+    marginTop: 6,
+  },
   select: {
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,
@@ -737,6 +761,10 @@ const styles = StyleSheet.create({
   stackColumn: { flexDirection: 'column' },
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   weightInput: { flex: 1 },
+  // At large text a weight such as "128.5" is wider than the room left between "- 1 lb" and "+ 1 lb",
+  // and a one-line field ends it in "1..." (issue #138, QA round 3): the field takes its own full line
+  // under "- 1 lb", and "+ 1 lb" wraps below it.
+  weightInputLarge: { flexBasis: '100%' },
   weightErrorText: { color: colors.destructive, marginTop: 8 },
   weightButton: {
     minHeight: 44,

@@ -53,9 +53,14 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
+  useDatePickerDisplay,
   useLargeText,
+  useLongField,
   usePlaceholder,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -96,6 +101,10 @@ export default function AppointmentSheet({
   const hint = usePlaceholder();
   // At large text, Date and Time and each "Ends" choice and its field go one under the other.
   const largeText = useLargeText();
+  // Notes grow at large text (useLongField).
+  const longField = useLongField();
+  const dateDisplay = useDatePickerDisplay();
+  const wrap = useWrapInput();
   const editing = appointment !== undefined;
   const { save, saving } = useSaveAppointment(today);
   const providerRef = useRef<TextInput>(null);
@@ -281,10 +290,11 @@ export default function AppointmentSheet({
       <TextInput
         style={styles.input}
         value={form.title}
-        onChangeText={(title) => update({ title })}
+        onChangeText={(title) => update({ title: oneLine(title) })}
         placeholder={hint('Appointment title')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => providerRef.current?.focus()}
       />
       <Text style={styles.label}>PROVIDER</Text>
@@ -292,10 +302,13 @@ export default function AppointmentSheet({
         ref={providerRef}
         style={styles.input}
         value={form.providerName}
-        onChangeText={(providerName) => update({ providerName })}
+        onChangeText={(providerName) =>
+          update({ providerName: oneLine(providerName) })
+        }
         placeholder={hint('Provider or care team')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => locationRef.current?.focus()}
       />
 
@@ -340,17 +353,25 @@ export default function AppointmentSheet({
             // iOS: the inline time picker is a small pill that opens a popover and reports every
             // wheel turn, so a closing picker would vanish under the first turn. Time uses wheels that
             // stay open until "Close picker"; a date closes on the tap that picks it.
-            display={pickerFor === 'time' ? 'spinner' : 'inline'}
+            // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+            display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
             minimumDate={minimumFor(pickerFor)}
             onValueChange={(_event, date) => {
-              if (pickerFor !== 'time') setPickerFor(null);
+              if (pickerFor !== 'time' && dateDisplay.closeOnPick)
+                setPickerFor(null);
               pick(pickerFor, date);
             }}
           />
         </>
       ) : null}
 
-      <View style={[styles.optionRow, styles.fieldGap]}>
+      <View
+        style={[
+          styles.optionRow,
+          styles.fieldGap,
+          largeText && largeTextStyles.column,
+        ]}
+      >
         {MODALITY_OPTIONS.map((option) => {
           const selected = form.modality === option.value;
           return (
@@ -358,7 +379,7 @@ export default function AppointmentSheet({
               key={option.value}
               style={[
                 styles.option,
-                styles.optionFlex,
+                largeText ? largeTextStyles.item : styles.optionFlex,
                 selected && styles.optionSelected,
               ]}
               onPress={() => update({ modality: option.value })}
@@ -368,6 +389,7 @@ export default function AppointmentSheet({
               <Text
                 style={[
                   styles.optionText,
+                  largeText && largeTextStyles.label,
                   selected && styles.optionTextSelected,
                 ]}
               >
@@ -383,7 +405,7 @@ export default function AppointmentSheet({
         ref={locationRef}
         style={styles.input}
         value={form.location}
-        onChangeText={(location) => update({ location })}
+        onChangeText={(location) => update({ location: oneLine(location) })}
         placeholder={hint(
           form.modality === 'TELEHEALTH'
             ? 'Meeting link or platform'
@@ -391,6 +413,7 @@ export default function AppointmentSheet({
         )}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => notesRef.current?.focus()}
       />
 
@@ -404,13 +427,20 @@ export default function AppointmentSheet({
             </Text>
           </View>
         </View>
-        <View style={styles.optionRow} testID="repeat-options">
+        <View
+          style={[styles.optionRow, largeText && largeTextStyles.column]}
+          testID="repeat-options"
+        >
           {REPEAT_OPTIONS.map((option) => {
             const selected = form.frequency === option.value;
             return (
               <Touchable
                 key={option.value}
-                style={[styles.option, selected && styles.optionSelected]}
+                style={[
+                  styles.option,
+                  largeText && largeTextStyles.item,
+                  selected && styles.optionSelected,
+                ]}
                 onPress={() => update({ frequency: option.value })}
                 accessibilityRole="button"
                 accessibilityLabel={`Repeat ${option.label}`}
@@ -419,6 +449,7 @@ export default function AppointmentSheet({
                 <Text
                   style={[
                     styles.optionText,
+                    largeText && largeTextStyles.label,
                     selected && styles.optionTextSelected,
                   ]}
                 >
@@ -552,7 +583,7 @@ export default function AppointmentSheet({
       <Text style={styles.label}>NOTES</Text>
       <TextInput
         ref={notesRef}
-        style={[styles.input, styles.notesInput]}
+        style={[styles.input, styles.notesInput, longField.style]}
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline

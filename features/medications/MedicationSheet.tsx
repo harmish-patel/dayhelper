@@ -47,7 +47,13 @@ import {
   fonts,
   labelText,
   radii,
+  largeTextStyles,
+  useDatePickerDisplay,
+  useLargeText,
+  useLongField,
   usePlaceholder,
+  useWrapInput,
+  oneLine,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this medication. Try again.';
@@ -76,6 +82,12 @@ export default function MedicationSheet({
   medication,
 }: Props) {
   const hint = usePlaceholder();
+  const largeText = useLargeText();
+  // Notes grow at large text (useLongField).
+  const longField = useLongField();
+  const dateDisplay = useDatePickerDisplay();
+  // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
+  const wrap = useWrapInput();
   const today = toISODateString(new Date());
   const editing = medication !== undefined;
   const physicianName = usePhysicianName(!visible || editing);
@@ -277,10 +289,11 @@ export default function MedicationSheet({
       <TextInput
         style={styles.input}
         value={form.name}
-        onChangeText={(name) => update({ name })}
+        onChangeText={(name) => update({ name: oneLine(name) })}
         placeholder={hint('e.g. Dextromethorphan-quinidine')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => dosageRef.current?.focus()}
       />
 
@@ -289,20 +302,25 @@ export default function MedicationSheet({
         ref={dosageRef}
         style={styles.input}
         value={form.dosage}
-        onChangeText={(dosage) => update({ dosage })}
+        onChangeText={(dosage) => update({ dosage: oneLine(dosage) })}
         placeholder={hint('e.g. 20 mg')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => scheduleRef.current?.focus()}
       />
 
       <Text style={styles.label}>CATEGORY</Text>
-      <View style={styles.optionRow}>
+      <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
         {CATEGORY_OPTIONS.map((option) => {
           const selected = form.category === option.value;
           return (
             <Touchable
               key={option.value}
-              style={[styles.option, selected && styles.optionSelected]}
+              style={[
+                styles.option,
+                largeText && largeTextStyles.item,
+                selected && styles.optionSelected,
+              ]}
               onPress={() => update({ category: option.value })}
               accessibilityRole="button"
               accessibilityState={{ selected }}
@@ -310,6 +328,7 @@ export default function MedicationSheet({
               <Text
                 style={[
                   styles.optionText,
+                  largeText && largeTextStyles.label,
                   selected && styles.optionTextSelected,
                 ]}
               >
@@ -325,9 +344,10 @@ export default function MedicationSheet({
         ref={scheduleRef}
         style={styles.input}
         value={form.schedule}
-        onChangeText={(schedule) => update({ schedule })}
+        onChangeText={(schedule) => update({ schedule: oneLine(schedule) })}
         placeholder={hint('e.g. Twice daily')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => timesRef.current?.focus()}
       />
 
@@ -359,10 +379,11 @@ export default function MedicationSheet({
         ref={timesRef}
         style={styles.input}
         value={form.times}
-        onChangeText={(times) => update({ times })}
+        onChangeText={(times) => update({ times: oneLine(times) })}
         placeholder={hint('8:00 AM, 8:00 PM')}
         autoCapitalize="none"
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => prescriberRef.current?.focus()}
       />
       {timesError ? <Text style={styles.error}>{timesError}</Text> : null}
@@ -400,14 +421,14 @@ export default function MedicationSheet({
         <DateTimePicker
           value={form[pickerFor] ? parseDate(form[pickerFor]) : new Date()}
           mode="date"
-          display="inline"
+          display={dateDisplay.display}
           minimumDate={
             pickerFor === 'startDate'
               ? parseDate(earliestStartDate(today))
               : undefined
           }
           onValueChange={(_event, date) => {
-            setPickerFor(null);
+            if (dateDisplay.closeOnPick) setPickerFor(null);
             pickDate(pickerFor, date);
           }}
         />
@@ -420,17 +441,18 @@ export default function MedicationSheet({
         value={prescriber}
         onChangeText={(text) => {
           setPrescriberEdited(true);
-          update({ prescriber: text });
+          update({ prescriber: oneLine(text) });
         }}
         placeholder={hint('Dr. Osei-Bonsu')}
         {...NEXT_KEY}
+        {...wrap}
         onSubmitEditing={() => instructionsRef.current?.focus()}
       />
 
       <Text style={styles.label}>INSTRUCTIONS</Text>
       <TextInput
         ref={instructionsRef}
-        style={[styles.input, styles.instructionsInput]}
+        style={[styles.input, styles.instructionsInput, longField.style]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
