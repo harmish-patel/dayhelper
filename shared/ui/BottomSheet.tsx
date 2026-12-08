@@ -13,7 +13,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fonts, labelText, radii } from './theme';
-import { KeyboardAwareScrollView, keyboardScrollProps } from './keyboardScroll';
+import {
+  KeyboardAwareScrollView,
+  keyboardScrollProps,
+  type KeyboardAwareScrollViewRef,
+} from './keyboardScroll';
 import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
 import useReducedMotion from './useReducedMotion';
 
@@ -65,6 +69,18 @@ export default function BottomSheet({
   // Opening: mount in the same render (the documented way to adjust state to a prop), then the
   // effect below runs the slide-in.
   if (visible && !mounted) setMounted(true);
+
+  const bodyRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const lastContentHeight = useRef(0);
+  // A note that grows by a line: the library reads the caret's position from the selection event,
+  // which arrives before the field has grown, so the new line ended up under the keyboard (issue #137,
+  // QA round 1). When the form gets taller, ask the library to measure the field again and bring the
+  // caret above the keyboard. It scrolls only if the caret is hidden, so it is not a second mover.
+  const onBodyContentSizeChange = (_width: number, contentHeight: number) => {
+    const grew = contentHeight > lastContentHeight.current;
+    lastContentHeight.current = contentHeight;
+    if (grew) bodyRef.current?.assureFocusedInputVisible();
+  };
 
   const onDismissedRef = useRef(onDismissed);
   useEffect(() => {
@@ -178,6 +194,8 @@ export default function BottomSheet({
               headerView
             )}
             <KeyboardAwareScrollView
+              ref={bodyRef}
+              onContentSizeChange={onBodyContentSizeChange}
               style={styles.body}
               testID="sheet-body"
               contentContainerStyle={styles.bodyContent}

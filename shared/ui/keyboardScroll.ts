@@ -25,6 +25,7 @@ export {
   KeyboardAwareScrollView,
   KeyboardProvider,
 } from 'react-native-keyboard-controller';
+export type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 // Props every text-field screen passes to its KeyboardAwareScrollView: taps on buttons still work
 // with the keyboard open, a drag down closes it, and the focused field stops 24 points above the

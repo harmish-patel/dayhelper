@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Dimensions, StyleSheet, Text } from 'react-native';
+import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BottomSheet, { SheetButton } from './BottomSheet';
@@ -144,6 +144,30 @@ describe('BottomSheet', () => {
         }),
       );
       expect(body().props.bottomOffset).toBe(keyboardScrollProps.bottomOffset);
+    });
+
+    it('a note that grows by a line makes the body measure the field again, so the caret line is not left under the keyboard', async () => {
+      // The jest stand-in for the library's scroller is a plain ScrollView: give it the method the
+      // real one has.
+      const assure = jest.fn();
+      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+      proto.assureFocusedInputVisible = assure;
+      try {
+        await renderSheet(true);
+        const body = screen.getByTestId('sheet-body');
+        const resize = (h: number) =>
+          act(async () => fireEvent(body, 'contentSizeChange', 360, h));
+        await resize(400);
+        expect(assure).toHaveBeenCalledTimes(1); // first measure: content "grew" from 0
+        await resize(400);
+        expect(assure).toHaveBeenCalledTimes(1); // unchanged: nothing to do
+        await resize(430); // one more line
+        expect(assure).toHaveBeenCalledTimes(2);
+        await resize(400); // shrinks: no scroll needed
+        expect(assure).toHaveBeenCalledTimes(2);
+      } finally {
+        delete proto.assureFocusedInputVisible;
+      }
     });
   });
 });
