@@ -24,6 +24,12 @@ import {
 import { SET_MEDICATION_NOTE_MUTATION } from '../medications/hooks/setMedicationNote';
 import { SET_DOSE_TAKEN_MUTATION } from '../medications/hooks/setDoseTaken';
 
+// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+jest.mock('../../shared/featureFlags', () => ({
+  SHOW_MEDICATION_DOSE: true,
+  SHOW_MEDICATION_CATEGORY: true,
+}));
+
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
 }));
@@ -326,24 +332,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('8:00 AM')).toBeOnTheScreen();
   });
 
-  it('a past day: unticked doses are missed, with "n missed" / "Missed" tags (story #1 criteria 4 and 5)', async () => {
-    await renderScreen([
-      dayMock(TODAY, [true, true], [true, true, true]),
-      dayMock(YESTERDAY, [true, true], [false, true, true]),
-    ]);
-    await screen.findByText('5/5 taken');
-
-    fireEvent.press(screen.getByText('27'));
-
-    expect(await screen.findByText('1 missed')).toBeOnTheScreen();
-    expect(screen.getAllByTestId('dose-chip-missed')).toHaveLength(1);
-    expect(iconName(doseChip('Baclofen', '7:00 AM', false))).toBe(
-      'alert-circle-outline',
-    );
-    expect(screen.getByText('4/5 taken')).toBeOnTheScreen();
-  });
-
-  it('a past day: "Missed" replaces the number when every dose of a medication is untaken (story #1 criterion 5)', async () => {
+  it('criterion 5: a past day with an unticked dose is neutral: no "missed" wording, no alert icon, no red', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, false, false]),
@@ -352,11 +341,16 @@ describe('JournalScreen medications card', () => {
 
     fireEvent.press(screen.getByText('27'));
 
-    expect(await screen.findByText('Missed')).toBeOnTheScreen();
-    expect(screen.queryByText(/\d missed/)).toBeNull();
+    expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
+    expect(screen.queryByText(/missed/i)).toBeNull();
+    expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
+    expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(3);
+    expect(iconName(doseChip('Baclofen', '7:00 AM', false))).toBe(
+      'ellipse-outline',
+    );
   });
 
-  it('a past day: tapping a missed chip ticks it and clears the tag (story #1 criterion 4)', async () => {
+  it('a past day: tapping an unticked chip ticks it (story #1 criterion 4)', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, true, true]),
@@ -378,12 +372,11 @@ describe('JournalScreen medications card', () => {
     ]);
     await screen.findByText('5/5 taken');
     fireEvent.press(screen.getByText('27'));
-    await screen.findByText('1 missed');
+    await screen.findByText('4/5 taken');
 
     fireEvent.press(doseChip('Baclofen', '7:00 AM', false));
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
-    expect(screen.queryByText('1 missed')).toBeNull();
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
   });
 
@@ -1469,7 +1462,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ]);
     await screen.findByText('0/5 taken');
     await press(screen.getByText('27'));
-    await screen.findAllByText('Missed');
+    await screen.findByText('0/5 taken');
     await press(screen.getByLabelText('Add note for Baclofen'));
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
     await press(screen.getByText('Save note'));
@@ -1552,7 +1545,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await type(screen.getByLabelText('Dose or tolerance note'), 'Draft');
 
     await press(screen.getByText('27'));
-    await screen.findAllByText('Missed');
+    await screen.findByText('0/5 taken');
     await press(screen.getByText('28'));
     await screen.findByText('0/5 taken');
 
@@ -1622,7 +1615,7 @@ describe('JournalScreen after midnight (story #28)', () => {
     expect(screen.queryByTestId('dose-chip-future')).toBeNull();
   });
 
-  it('criterion 3: the day that just ended shows its unticked doses as missed', async () => {
+  it('criterion 3: the day that just ended shows its unticked doses, neutral', async () => {
     await openThenPassMidnight(NEW_DAY);
     await screen.findByText('0/5 taken');
 
@@ -1630,9 +1623,9 @@ describe('JournalScreen after midnight (story #28)', () => {
     fireEvent.press(await screen.findByLabelText(/^Saturday, November 28/));
 
     await waitFor(() =>
-      expect(screen.getAllByTestId('dose-chip-missed')).toHaveLength(3),
+      expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(3),
     );
-    expect(screen.queryByTestId('dose-chip-pending')).toBeNull();
+    expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
   });
 
   it('criterion 4: tapping a dose on the new day ticks it, sends the new date and raises the count', async () => {

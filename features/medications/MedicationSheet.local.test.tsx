@@ -24,7 +24,7 @@ import {
 import { STOP_ERROR } from './MedicationSheet';
 import MedicationsScreen from './MedicationsScreen';
 
-// The Remove / Discontinue choice and the refusal message of the medication sheet in the local
+// The Remove / Stop taking choice and the refusal message of the medication sheet in the local
 // app: the real screen, sheet, hooks and data layer over the Node SQLite.
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,
@@ -96,17 +96,17 @@ afterEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('Local medication sheet: Remove or Discontinue', () => {
+describe('Local medication sheet: Remove or Stop taking', () => {
   it('criterion 6: a medication that starts today with nothing ticked offers Remove', async () => {
     const db = await openDb();
     await createMedication(db, FORM);
     await openSheet();
 
     expect(screen.getByRole('button', { name: 'Remove' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Discontinue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop taking' })).toBeNull();
   });
 
-  it('criterion 6: a medication that starts today with a ticked dose offers Discontinue, not Remove, and discontinuing keeps the dose', async () => {
+  it('criterion 6: a medication that starts today with a ticked dose offers Stop taking, not Remove, and discontinuing keeps the dose', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const db = await openDb();
     const created = await createMedication(db, FORM);
@@ -115,8 +115,8 @@ describe('Local medication sheet: Remove or Discontinue', () => {
     await openSheet();
 
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
-    pressDialog(alert, 'Discontinue');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop taking' }));
+    pressDialog(alert, 'Stop taking');
 
     await waitFor(async () =>
       expect(

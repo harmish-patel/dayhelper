@@ -4,6 +4,11 @@ import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationsTab_ListQuery } from '../../gql/graphql';
+import {
+  SHOW_MEDICATION_CATEGORY,
+  SHOW_MEDICATION_DOSE,
+} from '../../shared/featureFlags';
+import { enteredPrescriber, enteredSchedule } from './hooks/medicationForm';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
 import { useCanLoadMedications } from './hooks/useCanLoadMedications';
@@ -47,7 +52,18 @@ function MedicationCard({
   onEdit: () => void;
 }) {
   // A category this app version does not know falls back to the OTHER colour.
-  const color = CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER;
+  const color = SHOW_MEDICATION_CATEGORY
+    ? (CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER)
+    : colors.primary;
+  // Only what the person entered: the dose and category are hidden by build flags, and a schedule
+  // or prescriber that is a stored placeholder is not text they wrote (issue #142).
+  const subtitle = [
+    SHOW_MEDICATION_DOSE ? medication.dosage : null,
+    enteredSchedule(medication.frequencyLabel),
+  ]
+    .filter((part) => part !== null && part !== '')
+    .join(' · ');
+  const prescriber = enteredPrescriber(medication.prescriber);
   // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
   // a word such as "infusion" is not broken by a column the icon narrowed (issue #138, QA round 1).
   const largeText = useLargeText();
@@ -84,9 +100,7 @@ function MedicationCard({
               </View>
             ) : null}
           </View>
-          <Text style={styles.medSubtitle}>
-            {medication.dosage} · {medication.frequencyLabel}
-          </Text>
+          {subtitle ? <Text style={styles.medSubtitle}>{subtitle}</Text> : null}
         </View>
         <Touchable
           style={styles.editButton}
@@ -117,23 +131,23 @@ function MedicationCard({
         </View>
       ) : null}
 
-      <View style={styles.cardFooter}>
-        <Text style={styles.footerText}>
-          Refill:{' '}
-          {medication.refillDate != null
-            ? formatDate(medication.refillDate, {
+      {medication.refillDate != null || prescriber !== null ? (
+        <View style={styles.cardFooter}>
+          {medication.refillDate != null ? (
+            <Text style={styles.footerText}>
+              Refill:{' '}
+              {formatDate(medication.refillDate, {
                 month: 'long',
                 day: 'numeric',
                 year: 'numeric',
-              })
-            : 'To be scheduled'}
-        </Text>
-        {medication.prescriber != null && (
-          <Text style={styles.footerText}>
-            Prescriber: {medication.prescriber}
-          </Text>
-        )}
-      </View>
+              })}
+            </Text>
+          ) : null}
+          {prescriber !== null ? (
+            <Text style={styles.footerText}>Prescriber: {prescriber}</Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -153,7 +167,7 @@ function JournalBanner({
         </View>
         <View style={styles.bannerText}>
           <Text style={styles.bannerTitle}>
-            Daily dose tracking & adherence live in Journal
+            Ticking off your medicines lives in Journal
           </Text>
           {counts && counts.total > 0 ? (
             <View style={styles.bannerTag}>
@@ -163,7 +177,7 @@ function JournalBanner({
             </View>
           ) : null}
           <Text style={styles.bannerBody}>
-            Log doses taken, missed doses, or side-effect notes for today or any
+            Tick off the medicines you took, or add a note, for today or any
             past date from your daily timeline.
           </Text>
         </View>
@@ -257,12 +271,9 @@ export default function MedicationsScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.card}>
-            <Text style={styles.emptyTitle}>
-              No active prescriptions added yet
-            </Text>
+            <Text style={styles.emptyTitle}>No medicines yet</Text>
             <Text style={styles.emptyText}>
-              Add disease-modifying therapies or symptom medications to track
-              scheduled doses in your daily Journal.
+              Add the medicines you take to tick them off in your Journal.
             </Text>
             <PrimaryAddButton
               label="Add first medication"
@@ -283,9 +294,7 @@ export default function MedicationsScreen() {
             <Text maxFontSizeMultiplier={1.6} style={styles.title}>
               Medications
             </Text>
-            <Text style={styles.subtitle}>
-              Manage active prescriptions, dosing schedules, and refills
-            </Text>
+            <Text style={styles.subtitle}>The medicines you take</Text>
             <PrimaryAddButton
               label="Add medication"
               onPress={() => openSheet()}

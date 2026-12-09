@@ -116,7 +116,7 @@ describe('Medical notice and About (issue #141)', () => {
         <MedicationsScreen />
       </LocalDbHarness>,
     );
-    await screen.findByText('No active prescriptions added yet');
+    await screen.findByText('No medicines yet');
     expect(screen.getByText(MEDICAL_NOTICE)).toBeOnTheScreen();
     await first.unmount();
 

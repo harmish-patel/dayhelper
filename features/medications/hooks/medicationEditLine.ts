@@ -8,6 +8,7 @@ import {
   parseDate,
   toISODateString,
 } from '../../../shared/utils/date';
+import { SHOW_MEDICATION_DOSE } from '../../../shared/featureFlags';
 
 type Preview = PreviewMedicationChangeQuery['previewMedicationChange'];
 type Planned = Preview['today'][number];
@@ -135,14 +136,15 @@ export function editLine(
     takenByDose.set(row.dosage, [...(takenByDose.get(row.dosage) ?? []), row]);
   }
   for (const [dosage, group] of takenByDose) {
-    const at = dosage === input.dosage ? '' : ` at ${dosage}`;
+    const at =
+      !SHOW_MEDICATION_DOSE || dosage === input.dosage ? '' : ` at ${dosage}`;
     parts.push(
       `${list(times(group))} ${group.length === 1 ? 'was' : 'were'} already taken${at}`,
     );
   }
   if (replaced.length > 0) {
     parts.push(
-      `${list(times(replaced))} today ${replaced.length === 1 ? 'changes' : 'change'} to ${input.dosage}`,
+      `${list(times(replaced))} today ${replaced.length === 1 ? 'changes' : 'change'}${SHOW_MEDICATION_DOSE ? ` to ${input.dosage}` : ''}`,
     );
   }
   if (added.length > 0) {

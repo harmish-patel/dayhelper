@@ -30,6 +30,12 @@ import {
 } from './hooks/medicationQueries';
 import { toISODateString } from '../../shared/utils/date';
 
+// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+jest.mock('../../shared/featureFlags', () => ({
+  SHOW_MEDICATION_DOSE: true,
+  SHOW_MEDICATION_CATEGORY: true,
+}));
+
 // The add-medication flow (issue #6) through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
@@ -222,7 +228,7 @@ async function openSheet() {
 }
 
 const nameField = () =>
-  screen.getByPlaceholderText('e.g. Dextromethorphan-quinidine');
+  screen.getByPlaceholderText('e.g. the name on the label');
 const saveButton = () =>
   screen.getByRole('button', { name: 'Save medication' });
 const isDisabled = (el: unknown) =>
@@ -301,7 +307,7 @@ describe('add medication (issue #6)', () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('PRESCRIPTION REGIMEN')).toBeOnTheScreen();
+    expect(screen.getByText('MEDICATION')).toBeOnTheScreen();
     // The tab's button and the sheet's title.
     expect(screen.getAllByText('Add medication')).toHaveLength(2);
     expect(nameField().props.value).toBe('');
@@ -318,17 +324,16 @@ describe('add medication (issue #6)', () => {
     expect(
       screen.getByRole('button', { name: 'Sleep', selected: false }),
     ).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Once daily')).toBeOnTheScreen();
+    // The schedule starts empty: "Once daily" is not text the person typed (issue #142).
+    expect(screen.queryByDisplayValue('Once daily')).toBeNull();
     expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('8:00 AM')).toBeOnTheScreen();
-    expect(screen.getByText('To be scheduled')).toBeOnTheScreen();
+    expect(screen.queryByText('To be scheduled')).toBeNull();
     expect(
       await screen.findByDisplayValue('Dr. Amara Osei-Bonsu'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText(
-        'Food timing, swallowing guidance, or safety notes...',
-      ),
+      screen.getByPlaceholderText('Anything you want to remember...'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save medication')).toBeOnTheScreen();
@@ -391,7 +396,7 @@ describe('add medication (issue #6)', () => {
       category: 'SYMPTOM_MANAGEMENT',
     });
     expect(await screen.findByText('QA Today')).toBeOnTheScreen();
-    expect(screen.getByText('20 mg · Once daily')).toBeOnTheScreen();
+    expect(screen.getByText('20 mg')).toBeOnTheScreen();
     await waitFor(() =>
       expect(screen.queryByText('Save medication')).toBeNull(),
     );
@@ -485,7 +490,7 @@ describe('add medication (issue #6)', () => {
     expect(saved).toHaveLength(0);
   });
 
-  it('criterion 8: the refill date opens a picker; left empty the card says To be scheduled', async () => {
+  it('criterion 8: the refill date opens a picker; left empty the card has no refill line', async () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(nameField(), 'QA Refill');
@@ -496,18 +501,17 @@ describe('add medication (issue #6)', () => {
     mockPicked = localDate(dateFromToday(30));
     await fireEvent.press(screen.getByText('Pick date'));
     await fireEvent.press(screen.getByText('Clear refill date'));
-    expect(screen.getByText('To be scheduled')).toBeOnTheScreen();
+    expect(screen.getByText('Optional')).toBeOnTheScreen();
 
     await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].refillDate).toBeNull();
-    // The new card (after Baclofen's dated refill) reads "To be scheduled".
     expect(await screen.findByText('QA Refill')).toBeOnTheScreen();
-    expect(screen.getByText('Refill: To be scheduled')).toBeOnTheScreen();
+    expect(screen.queryByText(/To be scheduled/)).toBeNull();
   });
 
-  it('criterion 9: an empty dose and prescriber are saved as "As directed" and "Care team"', async () => {
+  it('criterion 9: an empty dose and prescriber are stored as placeholders and never shown', async () => {
     await renderScreen();
     await openSheet();
     await screen.findByDisplayValue('Dr. Amara Osei-Bonsu');
@@ -521,12 +525,10 @@ describe('add medication (issue #6)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
       dosage: 'As directed',
-      prescriber: 'Care team',
+      prescriber: null,
     });
-    expect(
-      await screen.findByText('As directed · Once daily'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Prescriber: Care team')).toBeOnTheScreen();
+    expect(await screen.findByText('QA Defaults')).toBeOnTheScreen();
+    expect(screen.queryByText(/Once daily|Care team/)).toBeNull();
   });
 
   it('criterion 10: Cancel, X and the dimmed area close the sheet without adding, and it reopens empty', async () => {

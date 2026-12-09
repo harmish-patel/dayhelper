@@ -29,9 +29,34 @@ export type MedicationForm = {
   instructions: string;
 };
 
-// The form as the API takes it, or null while the dose times cannot be read. The defaults of the
-// design apply here: an empty dose is "As directed", an empty prescriber "Care team". A repeated
-// time is sent once.
+// The dose stored for a medicine whose dose was left empty: the dose column cannot be empty (shared's
+// occurrencePlan rejects a blank dose). It is never shown (issue #142); while SHOW_MEDICATION_DOSE is
+// off the sheet has no dose field, so every new medicine stores it.
+export const UNSPECIFIED_DOSAGE = 'As directed';
+
+// The schedule label stored for a medicine whose schedule was left empty (the column cannot be empty
+// either). Never shown: a schedule is shown only when the person entered one.
+export const UNSPECIFIED_FREQUENCY = 'Once daily';
+
+// What older builds stored for an empty prescriber. Not shown either (it is not text the person
+// entered); new medicines store no prescriber.
+export const LEGACY_DEFAULT_PRESCRIBER = 'Care team';
+
+// The schedule of a medicine as the person entered it, or null when it is the stored placeholder.
+export function enteredSchedule(frequencyLabel: string): string | null {
+  const text = frequencyLabel.trim();
+  return text === '' || text === UNSPECIFIED_FREQUENCY ? null : text;
+}
+
+// The prescriber as the person entered it, or null.
+export function enteredPrescriber(prescriber?: string | null): string | null {
+  const text = prescriber?.trim() ?? '';
+  return text === '' || text === LEGACY_DEFAULT_PRESCRIBER ? null : text;
+}
+
+// The form as the API takes it, or null while the dose times cannot be read. Empty fields store
+// placeholders only where the column cannot be empty (dose, schedule); they are never shown. A
+// repeated time is sent once.
 export function toMedicationInput(
   form: MedicationForm,
 ): MedicationInput | null {
@@ -40,10 +65,10 @@ export function toMedicationInput(
   return {
     name: form.name.trim(),
     category: form.category,
-    prescriber: form.prescriber.trim() || 'Care team',
+    prescriber: form.prescriber.trim() || null,
     refillDate: form.refillDate || null,
-    frequencyLabel: form.schedule.trim() || 'Once daily',
-    dosage: form.dosage.trim() || 'As directed',
+    frequencyLabel: form.schedule.trim() || UNSPECIFIED_FREQUENCY,
+    dosage: form.dosage.trim() || UNSPECIFIED_DOSAGE,
     instructions: form.instructions.trim() || null,
     scheduleTimes: times,
     startDate: form.startDate,
@@ -67,11 +92,11 @@ export function formFromMedication(medication: {
     name: medication.name,
     dosage: medication.dosage,
     category: medication.category,
-    schedule: medication.frequencyLabel,
+    schedule: enteredSchedule(medication.frequencyLabel) ?? '',
     startDate: medication.startDate,
     times: medication.scheduleTimes.map(formatTimeOfDay).join(', '),
     refillDate: medication.refillDate ?? '',
-    prescriber: medication.prescriber ?? '',
+    prescriber: enteredPrescriber(medication.prescriber) ?? '',
     instructions: medication.instructions ?? '',
   };
 }
