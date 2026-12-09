@@ -1,0 +1,44 @@
+# Story #142: the Medications tab shows only what the person entered, with no dose field and no category.
+# Smoke (iOS Simulator, local app, first launch): the empty state, the Add sheet without a Dose field or
+# category picker, then a medicine saved with only a name and a time appears in the list and the Journal.
+# Run with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: 'Create your care profile'
+- tapOn: 'For myself'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- tapOn: 'Tab 3 of 5, Medications'
+- extendedWaitUntil:
+    visible: 'No medicines yet'
+    timeout: 10000
+- assertVisible: 'Add the medicines you take to tick them off in your Journal.'
+- takeScreenshot: 142-empty
+- tapOn:
+    point: 50%,26%
+- extendedWaitUntil:
+    visible: 'e.g. the name on the label'
+    timeout: 10000
+- assertNotVisible: 'DOSE.*'
+- assertNotVisible: 'CATEGORY.*'
+- assertVisible: 'TIMES.*'
+- takeScreenshot: 142-add-sheet
+- tapOn: 'e.g. the name on the label'
+- inputText: 'QA Pill'
+- hideKeyboard
+- tapOn: 'Save medication'
+- extendedWaitUntil:
+    visible: 'QA Pill.*'
+    timeout: 15000
+- assertNotVisible: 'As directed'
+- assertNotVisible: 'Once daily'
+- takeScreenshot: 142-list
+- tapOn: 'Tab 2 of 5, Journal'
+- extendedWaitUntil:
+    visible: '0/1 taken'
+    timeout: 10000
