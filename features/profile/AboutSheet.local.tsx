@@ -33,7 +33,6 @@ export default function AboutSheet({
   const visibleRef = useRef(visible);
   useEffect(() => {
     visibleRef.current = visible;
-    if (visible) setMessage(null);
   }, [visible]);
   const version = Constants.expoConfig?.version ?? 'unknown';
 
