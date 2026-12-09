@@ -563,14 +563,32 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
 const CALL_UNAVAILABLE = "Calling isn't available on this device";
 async function call(phone: string): Promise<void> {
   const url = `tel:${phone.replace(/[^\d+]/g, '')}`;
+  if (Platform.OS === 'ios') {
+    // canOpenURL('tel:') is false where there is no Phone app, including an iPad running the app
+    // in "Designed for iPhone" mode (Platform.isPad is false there). It needs 'tel' in
+    // LSApplicationQueriesSchemes (app.config.js). Checking first means a later openURL failure
+    // is only the person tapping Cancel on iOS's Call prompt, which stays silent.
+    let canCall = false;
+    try {
+      canCall = await Linking.canOpenURL(url);
+    } catch {
+      canCall = false;
+    }
+    if (!canCall) {
+      Alert.alert(CALL_UNAVAILABLE);
+      return;
+    }
+    try {
+      await Linking.openURL(url);
+    } catch {
+      // Cancel on the Call prompt: say nothing.
+    }
+    return;
+  }
   try {
-    // openURL rejects when nothing can handle the link; canOpenURL would need an Info.plist
-    // allow-list entry on iOS.
     await Linking.openURL(url);
   } catch {
-    // On an iPhone a failure can be the person tapping Cancel on iOS's Call prompt, so say
-    // nothing there; only an iPad (no dialer) or an Android device with none gets the message.
-    if (Platform.OS !== 'ios' || Platform.isPad) Alert.alert(CALL_UNAVAILABLE);
+    Alert.alert(CALL_UNAVAILABLE);
   }
 }
 

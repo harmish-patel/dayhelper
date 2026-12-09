@@ -326,7 +326,9 @@ describe('iOS identity and privacy (issue #97)', () => {
   it('criterion 6: the connected config gets no iOS privacy manifest and no photo plugin', () => {
     const connected = configFor('connected', 'production');
     expect(connected.ios.privacyManifests).toBeUndefined();
-    expect(connected.ios.infoPlist).toBeUndefined();
+    expect(connected.ios.infoPlist).toEqual({
+      LSApplicationQueriesSchemes: ['tel'],
+    });
     expect(
       connected.plugins.some(
         (p) => Array.isArray(p) && p[0] === 'expo-image-picker',

@@ -6,7 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -401,33 +401,25 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     ).toBeOnTheScreen();
   });
 
-  it('criterion 6 (#144): a device that cannot place calls shows a message instead of doing nothing', async () => {
-    const original = (Platform as { isPad?: boolean }).isPad;
-    Object.defineProperty(Platform, 'isPad', {
-      value: true,
-      configurable: true,
-    });
-    try {
-      jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no dialer'));
-      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-      await renderScreen();
+  it('criterion 6 (#144): where tel: cannot be opened (iPad, even in Designed for iPhone mode) a message shows', async () => {
+    // Platform.isPad stays false here, as on an iPad running the iPhone idiom.
+    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderScreen();
 
-      await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
+    await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
 
-      await waitFor(() =>
-        expect(alert).toHaveBeenCalledWith(
-          "Calling isn't available on this device",
-        ),
-      );
-    } finally {
-      Object.defineProperty(Platform, 'isPad', {
-        value: original,
-        configurable: true,
-      });
-    }
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "Calling isn't available on this device",
+      ),
+    );
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('criterion 6 (#144): on an iPhone a rejected call (Cancel on the Call prompt) shows no message', async () => {
+    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
     const open = jest
       .spyOn(Linking, 'openURL')
       .mockRejectedValue(new Error('cancelled'));
@@ -442,11 +434,14 @@ describe('Profile tab, edit the profile (issue #21)', () => {
   });
 
   it('criterion 9: the phone button shows the number and opens the dialer; with no phone it reads "Add clinic phone" and opens the sheet', async () => {
+    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderScreen();
 
     await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
-    expect(open).toHaveBeenCalledWith('tel:+16507234000');
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith('tel:+16507234000'),
+    );
 
     await openSheet();
     await fireEvent.changeText(field('Clinic phone'), '');
