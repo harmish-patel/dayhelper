@@ -30,7 +30,7 @@ import {
   NOT_MEDICAL_ADVICE,
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
-} from './privacyPolicy';
+} from '../../shared/privacyPolicy';
 import Touchable from '../../shared/ui/Touchable';
 import { POLICY_FAILED, TERMS_FAILED, openLink } from './openLink';
 import { useDataRecovery } from '../session/hooks/useDataRecovery.local';
@@ -89,7 +89,9 @@ export default function YourDataSheet({
   // The links are at the foot, so a failure shows there, not under Export at the top. One message:
   // the last link that failed.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
-  const [openingPolicy, setOpeningPolicy] = useState(false);
+  const openingPolicy = useRef(false);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   // An old failure message must not greet the person when the sheet is opened again.
   function close() {
@@ -108,15 +110,31 @@ export default function YourDataSheet({
 
   // The phone's browser opens the address; the app itself makes no network call.
   async function openPage(url: string, failed: string) {
-    if (openingPolicy) return;
-    setOpeningPolicy(true);
+    if (openingPolicy.current) return;
+    openingPolicy.current = true;
     setPolicyMessage(null);
-    const opened = await openLink(url);
-    if (!opened) setPolicyMessage(failed);
-    setOpeningPolicy(false);
+    try {
+      const opened = await openLink(url);
+      if (!opened) setPolicyMessage(failed);
+    } finally {
+      openingPolicy.current = false;
+    }
   }
   const onOpenPolicy = () => openPage(PRIVACY_POLICY_URL, POLICY_FAILED);
   const onOpenTerms = () => openPage(TERMS_OF_USE_URL, TERMS_FAILED);
+
+  // One share presentation at a time: a second one from inside the modal would be refused.
+  async function onSendReport() {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await sendReport();
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
 
   async function onImport() {
     if (choosing) return;
@@ -356,7 +374,8 @@ export default function YourDataSheet({
         </Text>
         <SheetButton
           label="Send a problem report"
-          onPress={() => void sendReport()}
+          disabled={sending}
+          onPress={() => void onSendReport()}
         >
           <View style={styles.buttonRow}>
             <Ionicons name="flag-outline" size={16} color={colors.primary} />

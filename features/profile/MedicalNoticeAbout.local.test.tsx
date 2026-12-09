@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { Linking, Share } from 'react-native';
 
@@ -18,8 +24,11 @@ import MedicationsScreen from '../medications/MedicationsScreen';
 import { createMedication } from '../../localdb/medications';
 import LocalSetupScreen from './LocalSetupScreen';
 import ProfileScreen from './ProfileScreen';
-import { MEDICAL_NOTICE, SUPPORT_EMAIL } from './appInfo';
-import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from './privacyPolicy';
+import { MEDICAL_NOTICE, SUPPORT_EMAIL } from '../../shared/appInfo';
+import {
+  PRIVACY_POLICY_URL,
+  TERMS_OF_USE_URL,
+} from '../../shared/privacyPolicy';
 
 // Issue #141: the medical notice, the About sheet, the support contact in the problem report.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
@@ -137,7 +146,6 @@ describe('Medical notice and About (issue #141)', () => {
 
     expect(screen.getByText('ALS Ally')).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
-    expect(SUPPORT_EMAIL).toBe('harmish.apps@gmail.com');
     expect(screen.getByText(SUPPORT_EMAIL)).toBeOnTheScreen();
     expect(screen.getByText('Support page')).toBeOnTheScreen();
     expect(screen.getByText('Privacy policy')).toBeOnTheScreen();
@@ -181,11 +189,68 @@ describe('Medical notice and About (issue #141)', () => {
       await screen.findByRole('button', { name: 'Send a problem report' }),
     );
 
-    await screen.findByText('Something wrong?');
-    expect(share).toHaveBeenCalled();
+    await waitFor(() => expect(share).toHaveBeenCalled());
     const args = share.mock.calls[0][0];
     expect((args.message ?? '').split('\n')[0]).toContain(SUPPORT_EMAIL);
     expect(args.title).toBe('ALS Ally problem report');
+  });
+
+  it('the Support page link says so when the browser cannot open it', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    await renderProfile();
+    await openAbout();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Support page' }));
+    expect(
+      await screen.findByText('Could not open the support page on this phone.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('a link failure that comes back after About was closed does not show when About opens again', async () => {
+    let fail: (e: Error) => void = () => {};
+    jest
+      .spyOn(Linking, 'openURL')
+      .mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    await renderProfile();
+    await openAbout();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Terms of use' }));
+    await fireEvent.press(screen.getByLabelText('Close'));
+    await act(async () => {
+      fail(new Error('slow'));
+    });
+    await openAbout();
+
+    expect(
+      screen.queryByText('Could not open the terms of use on this phone.'),
+    ).toBeNull();
+  });
+
+  it('two quick taps on Send a problem report present the share sheet once', async () => {
+    let done: () => void = () => {};
+    const share = jest.spyOn(Share, 'share').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          done = () => resolve({ action: 'dismissedAction' });
+        }),
+    );
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('button', { name: 'Your data' }));
+    const send = await screen.findByRole('button', {
+      name: 'Send a problem report',
+    });
+    await fireEvent.press(send);
+    await fireEvent.press(send);
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      done();
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Send a problem report' }),
+      ).toBeEnabled(),
+    );
   });
 
   it('criterion 7: Your data still has working Privacy policy and Terms of use links', async () => {

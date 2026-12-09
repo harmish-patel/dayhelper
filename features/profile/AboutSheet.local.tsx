@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
@@ -6,7 +6,7 @@ import Constants from 'expo-constants';
 import { BottomSheet, colors, fonts } from '../../shared/ui';
 import Touchable from '../../shared/ui/Touchable';
 import MedicalNotice from '../../shared/components/MedicalNotice';
-import { SUPPORT_EMAIL, SUPPORT_URL } from './appInfo';
+import { SUPPORT_EMAIL, SUPPORT_URL } from '../../shared/appInfo';
 import {
   MAIL_FAILED,
   POLICY_FAILED,
@@ -14,7 +14,10 @@ import {
   TERMS_FAILED,
   openLink,
 } from './openLink';
-import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from './privacyPolicy';
+import {
+  PRIVACY_POLICY_URL,
+  TERMS_OF_USE_URL,
+} from '../../shared/privacyPolicy';
 
 // "About": the app's name and version, who to write to, and the legal links.
 export default function AboutSheet({
@@ -25,16 +28,26 @@ export default function AboutSheet({
   onClose: () => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
+  // Refs, not state: read after an await and between two taps in one frame.
+  const opening = useRef(false);
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    visibleRef.current = visible;
+    if (visible) setMessage(null);
+  }, [visible]);
   const version = Constants.expoConfig?.version ?? 'unknown';
 
   async function open(url: string, failed: string) {
-    if (opening) return;
-    setOpening(true);
+    if (opening.current) return;
+    opening.current = true;
     setMessage(null);
-    const opened = await openLink(url);
-    if (!opened) setMessage(failed);
-    setOpening(false);
+    try {
+      const opened = await openLink(url);
+      // A failure that comes back after the sheet was closed must not greet the next opening.
+      if (!opened && visibleRef.current) setMessage(failed);
+    } finally {
+      opening.current = false;
+    }
   }
 
   // An old failure message must not greet the person when the sheet is opened again.
@@ -60,14 +73,14 @@ export default function AboutSheet({
         label={SUPPORT_EMAIL}
         a11y={`Email ${SUPPORT_EMAIL}`}
         onPress={() =>
-          open(`mailto:${SUPPORT_EMAIL}`, MAIL_FAILED(SUPPORT_EMAIL))
+          void open(`mailto:${SUPPORT_EMAIL}`, MAIL_FAILED(SUPPORT_EMAIL))
         }
       />
       <Link
         icon="open-outline"
         label="Support page"
         a11y="Support page"
-        onPress={() => open(SUPPORT_URL, SUPPORT_PAGE_FAILED)}
+        onPress={() => void open(SUPPORT_URL, SUPPORT_PAGE_FAILED)}
       />
       <View style={styles.divider} />
       <Text style={styles.heading}>Legal</Text>
@@ -75,13 +88,13 @@ export default function AboutSheet({
         icon="open-outline"
         label="Privacy policy"
         a11y="Privacy policy"
-        onPress={() => open(PRIVACY_POLICY_URL, POLICY_FAILED)}
+        onPress={() => void open(PRIVACY_POLICY_URL, POLICY_FAILED)}
       />
       <Link
         icon="open-outline"
         label="Terms of use"
         a11y="Terms of use"
-        onPress={() => open(TERMS_OF_USE_URL, TERMS_FAILED)}
+        onPress={() => void open(TERMS_OF_USE_URL, TERMS_FAILED)}
       />
       {message !== null && <Text style={styles.error}>{message}</Text>}
     </BottomSheet>

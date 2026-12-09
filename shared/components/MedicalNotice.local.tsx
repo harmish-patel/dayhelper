@@ -1,10 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import {
-  MEDICAL_NOTICE,
-  MEDICAL_NOTICE_SHORT,
-} from '../../features/profile/appInfo';
+import { MEDICAL_NOTICE, MEDICAL_NOTICE_SHORT } from '../appInfo';
 import { colors, fonts } from '../ui';
 
 // What the app is and is not, in plain words. `short` is the form for a card.
