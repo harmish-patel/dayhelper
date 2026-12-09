@@ -77,7 +77,7 @@ env:
     commands:
       - tapOn:
           point: 93%,92%
-- tapOn: 'Record test results.*'
+- tapOn: 'Notes: what I want to remember from this visit.*'
 - inputText: 'Swallow study booked'
 - runFlow:
     when:

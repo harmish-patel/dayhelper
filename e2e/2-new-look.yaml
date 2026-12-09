@@ -57,7 +57,7 @@ env:
     id: 'header-initials-badge'
 # 5. Tasks: title, line, empty card; no "Add routine" button, no Journal banner.
 - assertVisible: 'Care routines'
-- assertVisible: 'Manage exercises and recurring schedules prescribed by your care team'
+- assertVisible: 'Manage your exercises and recurring schedules'
 - assertVisible: 'No care routines scheduled yet'
 - assertVisible: 'Create recurring breathing, mobility, speech, or comfort routines to check off from your daily Journal.'
 - assertNotVisible: 'Add routine'

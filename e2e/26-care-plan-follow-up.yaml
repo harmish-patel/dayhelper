@@ -35,7 +35,7 @@ env:
     timeout: 15000
 - tapOn: 'Past appointments.*'
 - scrollUntilVisible:
-    element: 'Care plan follow-up:'
+    element: 'Next steps:'
 - takeScreenshot: 26-followup-line
 - tapOn: 'Update medications'
 - extendedWaitUntil:

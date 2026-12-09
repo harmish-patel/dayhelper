@@ -27,7 +27,7 @@ appId: ${APP_ID}
     timeout: 8000
 - tapOn: 'Attended'
 - tapOn:
-    below: 'POST-VISIT SUMMARY & TAKEAWAYS'
+    below: 'POST-VISIT SUMMARY & NOTES'
     index: 0
 - inputText: 'Checked the mask fit'
 - hideKeyboard

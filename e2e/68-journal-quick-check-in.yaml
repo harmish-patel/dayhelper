@@ -1,6 +1,6 @@
-# Story alsli-lite-docs#68: one-tap check-in presets in the Journal. Smoke part only: sign in, tap
-# "Fatigue higher than usual" on today, and see the entry saved with the preset's note line and the
-# button marked as logged.
+# Story alsli-lite-docs#68 (changed by #143): one-tap check-in presets in the Journal. Smoke part only:
+# sign in, tap "Fatigue higher than usual" on today, choose the feeling, save, and see the entry with
+# the preset's note line and the button marked as logged.
 #
 # Run it right after ./reseed.sh (today must have no reflection yet):
 #   maestro test e2e/68-journal-quick-check-in.yaml
@@ -31,6 +31,13 @@ env:
 - scrollUntilVisible:
     element: 'Fatigue higher than usual'
 - tapOn: 'Fatigue higher than usual'
+# Since #143 a preset only fills the reflection: the person chooses the feeling and saves.
+- scrollUntilVisible:
+    element: 'Moderate'
+- tapOn: 'Moderate'
+- scrollUntilVisible:
+    element: 'Save entry'
+- tapOn: 'Save entry'
 - scrollUntilVisible:
     element: 'Quick check-in: Fatigue higher than usual.'
 - assertVisible:
