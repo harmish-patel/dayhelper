@@ -38,13 +38,13 @@ appId: ${APP_ID}
 - takeScreenshot: 112-profile
 # Edit profile: type, rotate to landscape and back, the text is kept, save.
 - tapOn: '.*Edit.*profile.*'
-- tapOn: 'Stanford ALS Center'
+- tapOn: 'Quillmoor ALS Center'
 - inputText: ' Tablet'
 - takeScreenshot: 112-edit-profile-keyboard
 - setOrientation: LANDSCAPE_LEFT
 - takeScreenshot: 112-landscape-typed
 - setOrientation: PORTRAIT
-- assertVisible: 'Stanford ALS Center Tablet'
+- assertVisible: 'Quillmoor ALS Center Tablet'
 - runFlow:
     when:
       notVisible: 'Save profile'
@@ -52,7 +52,7 @@ appId: ${APP_ID}
       - hideKeyboard
 - tapOn: 'Save profile'
 - extendedWaitUntil:
-    visible: 'Stanford ALS Center Tablet'
+    visible: 'Quillmoor ALS Center Tablet'
     timeout: 10000
 # Medications: add, then edit.
 - tapOn: 'Meds'

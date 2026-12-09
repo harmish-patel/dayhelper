@@ -65,9 +65,9 @@ describe('loadDevSeed', () => {
       name: 'Margaret Chen',
       date_of_birth: '1958-03-14',
       diagnosis_year_month: '2025-05',
-      physician_name: 'Dr. Amara Osei-Bonsu',
-      care_center_name: 'Stanford ALS Center',
-      physician_phone: '+1 (650) 723-4000',
+      physician_name: 'Dr. Marlow Ashby',
+      care_center_name: 'Quillmoor ALS Center',
+      physician_phone: '+1 (555) 010-0142',
       care_partner_name: 'James Chen',
       care_partner_relation: 'SPOUSE_PARTNER',
       condition: 'ALS',
@@ -440,5 +440,33 @@ describe('loadDevSeed', () => {
     );
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'refused' });
     expect(await count(db, 'patient')).toBe(0);
+  });
+
+  it('criterion 1: the demo seed contains no real institution, doctor name, phone number or drug instruction', async () => {
+    const db = await freshDb();
+    expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'loaded' });
+
+    const text = JSON.stringify((await dumpDatabase(db)).tables).toLowerCase();
+    const banned = [
+      'stanford',
+      'riverbend',
+      'osei',
+      'tanaka',
+      'amara',
+      'keiko',
+      '(650)',
+      '723-4000',
+      'do not stop',
+      'hour before',
+      '2 hours after',
+      '14-day break',
+      'next cycle begins',
+    ];
+    for (const word of banned) {
+      expect({ word, found: text.includes(word) }).toEqual({
+        word,
+        found: false,
+      });
+    }
   });
 });

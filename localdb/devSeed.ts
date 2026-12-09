@@ -102,9 +102,9 @@ const PATIENT = {
   dateOfBirth: '1958-03-14',
   diagnosisYearMonth: '2025-05',
   underEvaluation: false,
-  physicianName: 'Dr. Amara Osei-Bonsu',
-  careCenterName: 'Stanford ALS Center',
-  physicianPhone: '+1 (650) 723-4000',
+  physicianName: 'Dr. Marlow Ashby',
+  careCenterName: 'Quillmoor ALS Center',
+  physicianPhone: '+1 (555) 010-0142',
   carePartnerName: 'James Chen',
   carePartnerRelation: 'SPOUSE_PARTNER',
 };
@@ -151,9 +151,9 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
   );
 }
 
-const NEUROLOGY = 'Neurology — ALS Clinic · Dr. Amara Osei-Bonsu';
-const MULTI = 'Multidisciplinary ALS Clinic · Stanford ALS Center';
-const BASELINE = 'Baseline Diagnostic Clinic · Dr. Amara Osei-Bonsu';
+const NEUROLOGY = 'Neurology — ALS Clinic · Dr. Marlow Ashby';
+const MULTI = 'Multidisciplinary ALS Clinic · Quillmoor ALS Center';
+const BASELINE = 'Baseline Diagnostic Clinic · Dr. Marlow Ashby';
 
 // Newest first: ten entries about two months apart. Totals oldest first: 42, 40, 37, 35, 33, 30,
 // 28, 26, 24, 22. Weights oldest first: 141.5 ... 129.5 (one entry has none).
@@ -308,10 +308,10 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
     name: 'Riluzole',
     category: 'disease_modifying',
-    prescriber: 'Dr. Osei-Bonsu',
+    prescriber: 'Dr. Ashby',
     frequencyLabel: 'Twice daily',
     dosage: '50 mg',
-    instructions: 'Take 1 hour before or 2 hours after meals.',
+    instructions: null,
     scheduleTimes: ['08:00', '20:00'],
     startOffset: -548,
     refillOffset: 17,
@@ -319,10 +319,10 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
     name: 'Edaravone',
     category: 'disease_modifying',
-    prescriber: 'Dr. Osei-Bonsu',
+    prescriber: 'Dr. Ashby',
     frequencyLabel: 'IV infusion, 10-day cycles',
     dosage: '60 mg/day',
-    instructions: 'The next cycle begins after a 14-day break.',
+    instructions: null,
     scheduleTimes: ['09:00'],
     startOffset: -182,
     refillOffset: 30,
@@ -330,10 +330,10 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
     name: 'Baclofen',
     category: 'symptom_management',
-    prescriber: 'Dr. Osei-Bonsu',
+    prescriber: 'Dr. Ashby',
     frequencyLabel: 'Three times daily',
     dosage: '10 mg',
-    instructions: 'For spasticity. Do not stop suddenly.',
+    instructions: null,
     scheduleTimes: ['07:00', '13:00', '19:00'],
     startOffset: -90,
     refillOffset: 24,
@@ -575,7 +575,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '11:30',
       modality: 'telehealth',
       providerName: 'Elena Rostova, RD',
-      location: 'Telehealth — Stanford MyHealth Video',
+      location: 'Telehealth — Quillmoor Video Visit',
       notes:
         'Review pureed dinner modifications and high-calorie smoothie tolerance.',
     },
@@ -586,8 +586,8 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Neurology — ALS Clinic',
       timeOfDay: '14:00',
       modality: 'in_person',
-      providerName: 'Dr. Amara Osei-Bonsu',
-      location: 'Stanford Health Care, Lane 4B',
+      providerName: 'Dr. Marlow Ashby',
+      location: 'Quillmoor Health, Lane 4B',
       notes: 'Bring updated symptom log. Discuss NIV settings.',
     },
   },
@@ -597,7 +597,7 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Speech & Language Pathology',
       timeOfDay: '10:30',
       modality: 'telehealth',
-      providerName: 'Dr. Keiko Tanaka',
+      providerName: 'Dr. Wren Calder',
       location: 'Telehealth — Zoom link in email',
       notes: 'Swallowing reassessment and AAC device check-in.',
     },
@@ -609,7 +609,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '15:00',
       modality: 'in_person',
       providerName: 'Mark Herrera, RRT',
-      location: 'Stanford Health Care, Pulmonary Wing',
+      location: 'Quillmoor Health, Pulmonary Wing',
       notes: 'FVC measurement. Bring BiPAP machine.',
     },
   },
@@ -619,8 +619,8 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Lab Work — Liver Function Panel',
       timeOfDay: '08:30',
       modality: 'in_person',
-      providerName: 'Stanford Lab Services',
-      location: 'Stanford Medical Center, Lab B',
+      providerName: 'Quillmoor Lab Services',
+      location: 'Quillmoor Medical Center, Lab B',
       notes: 'Fasting required. Monitoring Riluzole hepatotoxicity.',
     },
   },
@@ -631,7 +631,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '13:30',
       modality: 'in_person',
       providerName: 'Mark Herrera, RRT',
-      location: 'Stanford Health Care, Pulmonary Wing',
+      location: 'Quillmoor Health, Pulmonary Wing',
       notes: 'Bring current mask cushion sizes and sleep comfort notes.',
     },
   },
