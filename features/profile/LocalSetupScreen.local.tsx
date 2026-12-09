@@ -39,6 +39,7 @@ import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
 } from '../../shared/ui/keyboardScroll';
+import MedicalNotice from '../../shared/components/MedicalNotice';
 
 const RELATION_LABELS: Record<CarePartnerRelation, string> = {
   SPOUSE_PARTNER: 'Spouse / Partner',
@@ -192,6 +193,7 @@ export default function LocalSetupScreen() {
       <Text style={styles.lead}>
         Everything you record stays on this phone.
       </Text>
+      <MedicalNotice />
 
       <Text style={[styles.label, styles.sectionTop]}>
         WHO IS SETTING UP ALS ALLY?

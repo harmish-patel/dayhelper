@@ -61,6 +61,16 @@ function renderScreen(upcomingAppointments: { id: string; date: string }[]) {
   );
 }
 
+describe('ProfileScreen (connected app) has no About row or notice', () => {
+  it('criterion 8: the connected Profile shows neither an About row nor the medical notice', async () => {
+    await renderScreen([]);
+    await screen.findByText('Maya Ellison');
+
+    expect(screen.queryByText('About')).toBeNull();
+    expect(screen.queryByTestId('medical-notice')).toBeNull();
+  });
+});
+
 describe('ProfileScreen next visit', () => {
   it('criterion 10: NEXT VISIT is the date of the first upcoming visit, as the server orders them', async () => {
     await renderScreen([

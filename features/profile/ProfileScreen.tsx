@@ -51,6 +51,8 @@ import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
 import YourDataRow from './YourDataRow';
+import AboutRow from './AboutRow';
+import MedicalNotice from '../../shared/components/MedicalNotice';
 import PatientProfileSheet, { RELATION_LABELS } from './PatientProfileSheet';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
@@ -354,6 +356,7 @@ function drawChartCard(
       )}
 
       <ChartLegend showWeight={weightChart !== null} />
+      <MedicalNotice short />
     </View>
   );
 }
@@ -681,6 +684,7 @@ export default function ProfileScreen() {
           )}
         {drawContactCard(patient, openEdit)}
         <YourDataRow />
+        <AboutRow />
       </ScrollView>
       <PatientProfileSheet
         key={`edit-${editKey}`}

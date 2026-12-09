@@ -9,6 +9,7 @@ import { shareExport } from '../../../localdb/shareExport';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { LATEST_VERSION } from '../../../localdb/migrations';
 import { reportError } from '../../../shared/utils/reportError';
+import { SUPPORT_EMAIL } from '../../profile/appInfo';
 
 export type SaveCopyResult = 'saved' | 'failed';
 
@@ -41,6 +42,7 @@ export function useDataRecovery() {
   const sendReport = useCallback(async (): Promise<void> => {
     const version = await fileVersion();
     const lines = [
+      `Send this to ${SUPPORT_EMAIL}`,
       'ALS Ally problem report',
       `App version: ${Constants.expoConfig?.version ?? 'unknown'}`,
       `Data version on this phone: ${version ?? 'unknown'}`,
