@@ -22,7 +22,7 @@ env:
 - extendedWaitUntil:
     visible: 'Add appointment'
     timeout: 15000
-- assertVisible: 'Schedule upcoming visits and review clinical takeaways across your care history'
+- assertVisible: 'Schedule upcoming visits and look back at your notes from past visits'
 - assertVisible: 'Upcoming, [0-9]+'
 - assertVisible: 'Past appointments, [0-9]+'
 - assertVisible: '[0-9]+ visits? needs? summary'

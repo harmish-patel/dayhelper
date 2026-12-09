@@ -459,7 +459,7 @@ export default function MedicationSheet({
           setPrescriberEdited(true);
           update({ prescriber: oneLine(text) });
         }}
-        placeholder={hint('Dr. Osei-Bonsu')}
+        placeholder={hint('Prescriber name')}
         {...NEXT_KEY}
         {...wrap}
         onSubmitEditing={() => instructionsRef.current?.focus()}

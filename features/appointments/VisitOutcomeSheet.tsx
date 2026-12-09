@@ -53,7 +53,7 @@ const MODALITY_LABELS: Record<Modality, string> = {
 };
 
 const PLACEHOLDER_ATTENDED =
-  'Record test results, clinician guidance, medication or BiPAP adjustments, and next steps...';
+  'Notes: what I want to remember from this visit...';
 const PLACEHOLDER_NOT_HELD =
   'Note why the visit did not occur and whether it needs to be rebooked...';
 
@@ -219,9 +219,7 @@ export default function VisitOutcomeSheet({
       </View>
 
       <Text style={styles.label}>
-        {notHeld
-          ? 'REASON OR FOLLOW-UP PLAN'
-          : 'POST-VISIT SUMMARY & TAKEAWAYS'}
+        {notHeld ? 'REASON OR FOLLOW-UP PLAN' : 'POST-VISIT SUMMARY & NOTES'}
       </Text>
       <TextInput
         style={styles.input}

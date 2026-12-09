@@ -142,9 +142,7 @@ describe('TasksScreen', () => {
 
     expect(screen.getByText('Care routines')).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        'Manage exercises and recurring schedules prescribed by your care team',
-      ),
+      screen.getByText('Manage your exercises and recurring schedules'),
     ).toBeOnTheScreen();
     expect(
       screen.getByText('Daily check-offs & session notes live in Journal'),

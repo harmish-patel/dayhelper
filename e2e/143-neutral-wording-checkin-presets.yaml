@@ -1,0 +1,59 @@
+# Story #143: neutral wording and check-in presets that do not rate the day. Smoke (local app, iOS
+# Simulator, first launch): no sync/connect wording on Appointments and Profile, then a preset fills
+# the Journal reflection without choosing a feeling (Save stays off), the feeling chosen afterwards is
+# the one saved. Run with APP_ID: com.harmishpatel.alsally.dev, e.g.
+#   alsli-lite-docs/tools/qa-ready/run_flow.py --platform ios e2e/143-neutral-wording-checkin-presets.yaml
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: 'Create your care profile'
+- tapOn: 'For myself'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+
+# Wording: nothing says sync or connect; the clinic card says "Add".
+- tapOn: 'Tab 5 of 5, Appointments'
+- extendedWaitUntil:
+    visible: 'Schedule upcoming visits and look back at your notes from past visits'
+    timeout: 10000
+- assertNotVisible: '(?i).*(sync|connect).*'
+- tapOn: 'Tab 1 of 5, Profile'
+- extendedWaitUntil:
+    visible: 'Add your ALS clinic or neurologist'
+    timeout: 10000
+- assertNotVisible: '(?i).*(sync|connect).*'
+
+# A preset only fills the reflection; the feeling stays the person's choice.
+- tapOn: 'Tab 2 of 5, Journal'
+- scrollUntilVisible:
+    element: 'Breathing felt harder'
+- tapOn: 'Breathing felt harder'
+- scrollUntilVisible:
+    element: 'Save entry'
+- assertVisible:
+    text: 'Save entry'
+    enabled: false
+- takeScreenshot: 143-preset-no-rating
+# iOS can drop the first tap after a scroll: retry until Save is on.
+- retry:
+    maxRetries: 3
+    commands:
+      - swipe:
+          start: 50%,40%
+          end: 50%,70%
+      - tapOn: 'Moderate'
+      - scrollUntilVisible:
+          element: 'Save entry'
+      - assertVisible:
+          text: 'Save entry'
+          enabled: true
+- tapOn: 'Save entry'
+- extendedWaitUntil:
+    visible: 'Moderate · Energy.*'
+    timeout: 10000
+- assertNotVisible: 'Difficult.*'
+- takeScreenshot: 143-saved-as-chosen

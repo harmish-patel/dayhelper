@@ -479,7 +479,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Appointments')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Schedule upcoming visits and review clinical takeaways across your care history',
+        'Schedule upcoming visits and look back at your notes from past visits',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Add appointment')).toBeOnTheScreen();
@@ -612,9 +612,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('LOCATION')).toBeOnTheScreen();
     expect(screen.getByText('PRE-VISIT PREP NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Fast for 8 hours')).toBeOnTheScreen();
-    expect(
-      screen.getByText('POST-VISIT SUMMARY & TAKEAWAYS'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Liver enzymes normal.')).toBeOnTheScreen();
     expect(
       screen.getByText('Single occurrence · Schedule locked'),
@@ -630,7 +628,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Needs outcome log')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        /No clinical takeaways recorded yet — add lab results, care\s+adjustments, or follow-up steps\./,
+        /No notes recorded yet — add what you want to remember from this\s+visit\./,
       ),
     ).toBeOnTheScreen();
   });

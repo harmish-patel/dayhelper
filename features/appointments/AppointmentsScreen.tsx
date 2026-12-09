@@ -338,14 +338,14 @@ function PastCard({
         <Text style={[styles.smallLabel, { color: colors.accent }]}>
           {closedWithoutVisit
             ? 'CANCELLATION / FOLLOW-UP NOTE'
-            : 'POST-VISIT SUMMARY & TAKEAWAYS'}
+            : 'POST-VISIT SUMMARY & NOTES'}
         </Text>
         {summary ? (
           <Text style={styles.summaryText}>{summary}</Text>
         ) : (
           <Text style={styles.summaryEmpty}>
-            No clinical takeaways recorded yet — add lab results, care
-            adjustments, or follow-up steps.
+            No notes recorded yet — add what you want to remember from this
+            visit.
           </Text>
         )}
       </View>
@@ -509,8 +509,8 @@ export default function AppointmentsScreen() {
             Appointments
           </Text>
           <Text style={styles.headerSubtitle}>
-            Schedule upcoming visits and review clinical takeaways across your
-            care history
+            Schedule upcoming visits and look back at your notes from past
+            visits
           </Text>
         </View>
         <PrimaryAddButton label="Add appointment" onPress={() => openSheet()} />
@@ -534,9 +534,8 @@ export default function AppointmentsScreen() {
             </View>
           ) : null}
           <Text style={styles.bannerBody}>
-            Prep notes help before your visit; attendance and clinical takeaways
-            sync automatically between Past appointments and that day&apos;s
-            Journal entry.
+            Prep notes help before your visit; attendance and your notes show in
+            both Past appointments and that day&apos;s Journal entry.
           </Text>
           {needsOutcomeCount > 0 && mode !== 'past' ? (
             <Touchable

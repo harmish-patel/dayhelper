@@ -80,8 +80,8 @@ env:
 - scrollUntilVisible:
     element: 'OPTIONAL VISIT NOTE'
 - takeScreenshot: 22-sheet-bottom
-- tapOn: 'Any clinician context.*'
-- inputText: 'FVC 68%'
+- tapOn: 'Notes: what I want to remember.*'
+- inputText: 'Note from the visit'
 - runFlow:
     when:
       notVisible: 'Save post-visit scores'

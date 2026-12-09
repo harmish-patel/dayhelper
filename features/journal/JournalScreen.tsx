@@ -23,7 +23,6 @@ import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import { useCanLoadJournal } from './hooks/useCanLoadJournal';
 import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
-import { useQuickCheckIn } from './hooks/useQuickCheckIn';
 import { useSaveJournalEntry } from './hooks/useSaveJournalEntry';
 import { useLogVisitOutcome } from '../appointments/hooks/useLogVisitOutcome';
 import { useSetAppointmentPrepNotes } from '../appointments/hooks/useSetAppointmentPrepNotes';
@@ -31,7 +30,10 @@ import { useSetCareRoutineDone } from '../careRoutines/hooks/useSetCareRoutineDo
 import { useSetCareRoutineNote } from '../careRoutines/hooks/useSetCareRoutineNote';
 import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote';
-import JournalReflection, { FEELING_COLORS } from './JournalReflection';
+import JournalReflection, {
+  FEELING_COLORS,
+  type PresetRequest,
+} from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
 import QuickCheckInCard from './QuickCheckInCard';
 import { SHOW_MEDICATION_DOSE } from '../../shared/featureFlags';
@@ -160,8 +162,12 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useJournalDay(selectedISO, !canLoad);
   const [refreshing, setRefreshing] = useState(false);
-  // True while the reflection form holds unsaved changes; the one-tap card waits for it.
-  const [reflectionUnsaved, setReflectionUnsaved] = useState(false);
+  // True while the day's reflection is being saved; the presets wait (a tap would be lost).
+  const [savingReflection, setSavingReflection] = useState(false);
+  // The preset the person tapped, until the reflection form has added it to its draft.
+  const [presetRequest, setPresetRequest] = useState<PresetRequest | null>(
+    null,
+  );
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -170,7 +176,6 @@ export default function JournalScreen() {
   }
 
   const { saveEntry } = useSaveJournalEntry();
-  const { applyPreset } = useQuickCheckIn();
   const { setDoseTaken } = useSetDoseTaken();
   const { setMedicationNote } = useSetMedicationNote();
   const { logVisitOutcome } = useLogVisitOutcome();
@@ -565,16 +570,24 @@ export default function JournalScreen() {
                 <QuickCheckInCard
                   key={`quick-${selectedISO}`}
                   note={journalEntry?.notes}
-                  disabled={reflectionUnsaved}
-                  onApply={(presetId) => applyPreset(selectedISO, presetId)}
+                  disabled={savingReflection}
+                  onApply={(id) => setPresetRequest({ id })}
                 />
                 <JournalReflection
                   key={selectedISO}
                   date={selectedISO}
                   isToday={isToday}
                   entry={journalEntry}
-                  onUnsavedChange={setReflectionUnsaved}
-                  onSave={(draft) => saveEntry(selectedISO, draft)}
+                  presetRequest={presetRequest}
+                  onPresetHandled={() => setPresetRequest(null)}
+                  onSave={async (draft) => {
+                    setSavingReflection(true);
+                    try {
+                      return await saveEntry(selectedISO, draft);
+                    } finally {
+                      setSavingReflection(false);
+                    }
+                  }}
                 />
               </>
             )}

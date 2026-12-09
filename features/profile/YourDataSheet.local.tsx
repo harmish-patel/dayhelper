@@ -344,7 +344,7 @@ export default function YourDataSheet({
               <ActivityIndicator size="small" color={colors.primary} />
             ) : (
               <Ionicons
-                name="cloud-upload-outline"
+                name="document-outline"
                 size={16}
                 color={colors.primary}
               />

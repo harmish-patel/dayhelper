@@ -389,7 +389,7 @@ export default function PatientProfileSheet({
         onChangeText={(v) => set('physicianName', oneLine(v))}
         {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder={hint('Dr. Amara Osei-Bonsu')}
+        placeholder={hint('Clinician name')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Lead neurologist / clinician"
       />
@@ -400,7 +400,7 @@ export default function PatientProfileSheet({
         onChangeText={(v) => set('careCenterName', oneLine(v))}
         {...wrap}
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder={hint('Stanford ALS Center')}
+        placeholder={hint('Clinic name')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="ALS clinic / center"
       />
@@ -411,7 +411,7 @@ export default function PatientProfileSheet({
         onChangeText={(v) => set('physicianPhone', v)}
         maxLength={PATIENT_PROFILE_PHONE_MAX_LENGTH}
         keyboardType="phone-pad"
-        placeholder={hint('+1 (650) 723-4000')}
+        placeholder={hint('Clinic phone number')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Clinic phone"
       />

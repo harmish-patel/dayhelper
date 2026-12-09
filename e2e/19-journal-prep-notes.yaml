@@ -85,7 +85,9 @@ env:
 - scrollUntilVisible:
     element: 'Save prep notes'
 - assertVisible: 'PRE-VISIT PREP NOTES & QUESTIONS'
-- tapOn: 'Questions for your clinician.*'
+- tapOn:
+    below: 'PRE-VISIT PREP NOTES & QUESTIONS'
+    index: 0
 - inputText: 'Ask about feeding tube timing'
 - takeScreenshot: 19-prep-editor
 - tapOn: 'Save prep notes'

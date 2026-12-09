@@ -262,7 +262,7 @@ const isDisabled = (el: unknown) =>
 const line = () => screen.getByTestId('start-line');
 
 const NO_CHANGE_YET =
-  'No change to times or days yet. Past sessions keep what was prescribed then.';
+  'No change to times or days yet. Past sessions keep their old times.';
 
 // Presses the named button of the open confirmation dialog.
 function pressDialog(alert: jest.SpyInstance, label: string) {

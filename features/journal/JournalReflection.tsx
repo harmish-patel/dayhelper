@@ -9,6 +9,11 @@ import {
   type Feeling,
   type ReflectionDraft,
 } from './hooks/journalHookTypes';
+import {
+  applyQuickCheckIn,
+  type QuickCheckInPresetId,
+} from '@alsli-lite/shared/dist/journal/quickCheckIn';
+import { parseTopics } from '@alsli-lite/shared/dist/journal/reflection';
 import { parseDate } from '../../shared/utils/date';
 import {
   colors,
@@ -63,10 +68,14 @@ type Props = {
   entry: ReflectionEntry | null | undefined;
   // Resolves to true when the entry was saved, false when the save failed.
   onSave: (draft: ReflectionDraft) => Promise<boolean>;
-  // Called with true while the form holds changes that are not saved (a started new reflection,
-  // or an entry being edited), so the one-tap card can wait instead of saving over them.
-  onUnsavedChange?: (unsaved: boolean) => void;
+  // A one-tap preset to add to the form's draft: opens the form when it is closed.
+  presetRequest?: PresetRequest | null;
+  // Called once the form has taken the request.
+  onPresetHandled?: () => void;
 };
+
+// A new object for every tap, so two taps of the same preset are two requests.
+export type PresetRequest = { id: QuickCheckInPresetId };
 
 // The day's reflection: a form when there is none, a read view once there is one, and the form
 // again (prefilled) while editing. The parent gives it `key={date}`, so state starts fresh on each
@@ -76,11 +85,13 @@ export default function JournalReflection({
   isToday,
   entry,
   onSave,
-  onUnsavedChange,
+  presetRequest,
+  onPresetHandled,
 }: Props) {
   const [editing, setEditing] = useState(false);
 
-  if (entry && !editing) {
+  // While a request waits, a saved day shows its form: the request opens the entry for editing.
+  if (entry && !editing && !presetRequest) {
     return <ReadView entry={entry} onEdit={() => setEditing(true)} />;
   }
   return (
@@ -89,7 +100,11 @@ export default function JournalReflection({
       isToday={isToday}
       entry={entry}
       onCancel={() => setEditing(false)}
-      onUnsavedChange={onUnsavedChange}
+      presetRequest={presetRequest}
+      onPresetHandled={() => {
+        if (entry) setEditing(true);
+        onPresetHandled?.();
+      }}
       onSave={async (draft) => {
         const saved = await onSave(draft);
         if (saved) setEditing(false);
@@ -207,14 +222,16 @@ function Form({
   entry,
   onCancel,
   onSave,
-  onUnsavedChange,
+  presetRequest,
+  onPresetHandled,
 }: {
   date: string;
   isToday: boolean;
   entry: ReflectionEntry | null | undefined;
   onCancel: () => void;
   onSave: (draft: ReflectionDraft) => Promise<boolean>;
-  onUnsavedChange?: (unsaved: boolean) => void;
+  presetRequest?: PresetRequest | null;
+  onPresetHandled?: () => void;
 }) {
   const largeText = useLargeText();
   // The note grows at large text (useLongField).
@@ -237,18 +254,33 @@ function Form({
   // The shared rules' refusal (the note is too long), shown instead of the generic save error.
   const [refusal, setRefusal] = useState<string | null>(null);
 
-  // An open edit always counts; a new form counts once anything was typed or picked.
-  const unsaved =
-    !!entry ||
-    feeling !== null ||
-    energy !== DEFAULT_ENERGY ||
-    symptoms.length > 0 ||
-    note !== '' ||
-    topicsLine !== '';
+  // A tapped preset adds its note line, symptom and energy to this draft. It never touches the
+  // feeling: the person chooses it, and Save stays off until they do. Each request is taken once
+  // (state adjusted while rendering, then the parent is told).
+  const [takenRequest, setTakenRequest] = useState<PresetRequest | null>(null);
+  if (presetRequest && presetRequest !== takenRequest) {
+    setTakenRequest(presetRequest);
+    const merged = applyQuickCheckIn(
+      {
+        // Required by the shared function and thrown away: only symptoms, note and energy are
+        // copied back, so a preset never rates the day.
+        feeling: feeling ?? 'GOOD',
+        note,
+        energy,
+        symptoms,
+        topics: parseTopics(topicsLine),
+      },
+      presetRequest.id,
+    );
+    setSymptoms([...(merged.symptoms ?? [])]);
+    setNote(merged.note ?? '');
+    setEnergy(merged.energy ?? DEFAULT_ENERGY);
+  }
   useEffect(() => {
-    onUnsavedChange?.(unsaved);
-    return () => onUnsavedChange?.(false);
-  }, [unsaved, onUnsavedChange]);
+    if (presetRequest) onPresetHandled?.();
+    // Once per request; the handler is the parent's latest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetRequest]);
 
   const title = isToday
     ? 'How was today?'

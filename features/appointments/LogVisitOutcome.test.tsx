@@ -258,9 +258,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
         selected: false,
       }),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText('POST-VISIT SUMMARY & TAKEAWAYS'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save visit summary')).toBeOnTheScreen();
   });
@@ -275,9 +273,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     );
     await fireEvent.press(await screen.findByText('Log visit outcome'));
     expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
-    expect(
-      screen.getByText('POST-VISIT SUMMARY & TAKEAWAYS'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Visit outcome: Cancelled' }),
@@ -296,7 +292,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     );
     await fireEvent.press(await screen.findByText('Log visit outcome'));
     const attendedPlaceholder =
-      'Record test results, clinician guidance, medication or BiPAP adjustments, and next steps...';
+      'Notes: what I want to remember from this visit...';
     const notHeldPlaceholder =
       'Note why the visit did not occur and whether it needs to be rebooked...';
     expect(screen.getByPlaceholderText(attendedPlaceholder)).toBeOnTheScreen();

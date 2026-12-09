@@ -283,11 +283,7 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
       await screen.findByText('Other clinic visit / after-visit summary'),
     );
     expect(screen.getByText('CLINIC / PROVIDER LABEL')).toBeOnTheScreen();
-    expect(
-      screen.getByPlaceholderText(
-        'e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu',
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText('Clinic name')).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText('Visit date'));
     // The picker stops at the phone's today.
     expect(toISODateString(pickerProps.maximumDate as Date)).toBe(TODAY);

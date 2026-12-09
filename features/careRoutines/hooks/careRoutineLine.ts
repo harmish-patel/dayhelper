@@ -38,7 +38,7 @@ export function startLine(
 }
 
 export const NO_CHANGE_YET =
-  'No change to times or days yet. Past sessions keep what was prescribed then.';
+  'No change to times or days yet. Past sessions keep their old times.';
 export const LABELS_ONLY =
   'No change to times or days. The new title shows on every day, past days included.';
 

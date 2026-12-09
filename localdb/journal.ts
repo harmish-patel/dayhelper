@@ -3,10 +3,6 @@ import {
   assertNotAfter,
   assertPlausibleToday,
 } from '@alsli-lite/shared/dist/date/today';
-import {
-  applyQuickCheckIn,
-  type QuickCheckInPresetId,
-} from '@alsli-lite/shared/dist/journal/quickCheckIn';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 
 import type { OverallFeeling, SaveJournalEntryInput } from '../gql/graphql';
@@ -152,37 +148,6 @@ export async function saveJournalEntry(
     return await db.transaction((tx) =>
       upsertEntry(tx, input.entryDate, clean),
     );
-  } catch (error) {
-    throw toLocalDataError(error);
-  }
-}
-
-// The one-tap check-in: the day's entry (or none) merged with the preset by shared's rule and
-// saved whole, in ONE transaction, so the read cannot go stale before the write. The connected
-// app reads then saves in two calls; the saved entry is the same.
-export async function quickCheckIn(
-  db: LocalDb,
-  date: string,
-  presetId: QuickCheckInPresetId,
-): Promise<JournalEntry> {
-  try {
-    const today = localToday();
-    assertPlausibleToday(today, currentDate());
-    assertNotAfter(date, today);
-    return await db.transaction(async (tx) => {
-      const current = await readJournalEntry(tx, date);
-      const merged = applyQuickCheckIn(
-        current && {
-          feeling: current.overallFeeling,
-          note: current.notes,
-          energy: current.energyLevel,
-          symptoms: current.symptoms,
-          topics: current.topics,
-        },
-        presetId,
-      );
-      return upsertEntry(tx, date, normalizeJournalEntryInput(merged));
-    });
   } catch (error) {
     throw toLocalDataError(error);
   }

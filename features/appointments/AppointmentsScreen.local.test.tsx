@@ -231,7 +231,7 @@ describe('Local Appointments tab', () => {
       'Appointment title',
       'Provider or care team',
       'Clinic or address',
-      'Preparation notes, questions, or reminders...',
+      'Preparation notes or questions...',
     ];
     await fireEvent.changeText(titleField(), '  Neuro check  ');
     for (let i = 0; i < placeholders.length - 1; i++) {

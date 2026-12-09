@@ -186,7 +186,7 @@ describe('Journal, logging a visit (issue #18)', () => {
     expect(outcomeButton('Visit outcome: Missed')).toBeOnTheScreen();
     expect(outcomeButton('Visit outcome: Attended')).not.toBeSelected();
     expect(
-      screen.queryByText('Synced with Appointments history'),
+      screen.queryByText('Also shown in Appointments history'),
     ).not.toBeOnTheScreen();
   });
 
@@ -198,7 +198,7 @@ describe('Journal, logging a visit (issue #18)', () => {
     expect(screen.getByText('0/1 logged')).toBeOnTheScreen();
   });
 
-  it('criterion 8: "Attended" selects it, the chip says Attended, the header "1/1 logged" and "Synced with Appointments history" appears; tapping it again clears it', async () => {
+  it('criterion 8: "Attended" selects it, the chip says Attended, the header "1/1 logged" and "Also shown in Appointments history" appears; tapping it again clears it', async () => {
     const calls: Saved[] = [];
     await renderDay(YESTERDAY, { ...NONE }, calls);
     await screen.findByText('Outcome unlogged');
@@ -211,7 +211,7 @@ describe('Journal, logging a visit (issue #18)', () => {
     expect(screen.getAllByText('Attended')).toHaveLength(2);
     expect(screen.queryByText('Outcome unlogged')).not.toBeOnTheScreen();
     expect(
-      screen.getByText('Synced with Appointments history'),
+      screen.getByText('Also shown in Appointments history'),
     ).toBeOnTheScreen();
     expect(calls).toEqual([
       {
@@ -263,9 +263,7 @@ describe('Journal, logging a visit (issue #18)', () => {
 
     await fireEvent.press(await screen.findByText('Add summary'));
 
-    expect(
-      screen.getByText('POST-VISIT SUMMARY & CLINICAL TAKEAWAYS'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
     expect(screen.queryByText('Clear summary')).not.toBeOnTheScreen();
     await fireEvent.changeText(
       screen.getByLabelText('Visit summary'),
@@ -274,10 +272,10 @@ describe('Journal, logging a visit (issue #18)', () => {
     await fireEvent.press(screen.getByText('Save summary'));
 
     expect(await screen.findByText('Swallow study booked')).toBeOnTheScreen();
-    expect(screen.getByText('VISIT SUMMARY & TAKEAWAYS')).toBeOnTheScreen();
+    expect(screen.getByText('VISIT SUMMARY & NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Edit summary')).toBeOnTheScreen();
     expect(
-      screen.queryByText('POST-VISIT SUMMARY & CLINICAL TAKEAWAYS'),
+      screen.queryByText('POST-VISIT SUMMARY & NOTES'),
     ).not.toBeOnTheScreen();
     expect(calls).toEqual([
       {
@@ -298,7 +296,7 @@ describe('Journal, logging a visit (issue #18)', () => {
 
     expect(screen.getByText('REASON OR REBOOKING NOTE')).toBeOnTheScreen();
     expect(
-      screen.queryByText('POST-VISIT SUMMARY & CLINICAL TAKEAWAYS'),
+      screen.queryByText('POST-VISIT SUMMARY & NOTES'),
     ).not.toBeOnTheScreen();
   });
 

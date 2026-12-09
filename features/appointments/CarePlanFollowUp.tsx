@@ -9,7 +9,7 @@ type Props = {
   onUpdateAlsfrs: () => void;
 };
 
-// "Care plan follow-up: Update medications · Update routines · Update ALSFRS-R", shown under a
+// "Next steps: Update medications · Update routines · Update ALSFRS-R", shown under a
 // visit's saved summary (whatever its outcome) in the Journal and on the Appointments Past list.
 export default function CarePlanFollowUp({
   onUpdateMedications,
@@ -18,7 +18,7 @@ export default function CarePlanFollowUp({
 }: Props) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>Care plan follow-up:</Text>
+      <Text style={styles.label}>Next steps:</Text>
       <Link label="Update medications" onPress={onUpdateMedications} />
       <Text style={styles.label}>·</Text>
       <Link label="Update routines" onPress={onUpdateRoutines} />

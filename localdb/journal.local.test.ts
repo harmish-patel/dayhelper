@@ -1,9 +1,5 @@
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { READ_LIMIT_DAYS } from '@alsli-lite/shared/dist/date/limits';
-import {
-  applyQuickCheckIn,
-  QUICK_CHECK_IN_PRESETS,
-} from '@alsli-lite/shared/dist/journal/quickCheckIn';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 
 import type { MedicationInput } from '../gql/graphql';
@@ -25,11 +21,7 @@ import { getJournalDayView } from './dayView';
 import { loadDevSeed } from './devSeed';
 import { LocalDataError } from './errors';
 import { openDatabase } from './expoSqlite';
-import {
-  getJournalEntriesInRange,
-  quickCheckIn,
-  saveJournalEntry,
-} from './journal';
+import { getJournalEntriesInRange, saveJournalEntry } from './journal';
 import {
   createMedication,
   endMedication,
@@ -529,70 +521,6 @@ describe('saving a reflection', () => {
       'MODERATE',
       'GOOD',
     ]);
-  });
-});
-
-describe('the quick check-in', () => {
-  it.each(QUICK_CHECK_IN_PRESETS.map((preset) => preset.id))(
-    'criterion 10: preset %s saves what the shared merge gives, on an empty day and on a day with an entry',
-    async (presetId) => {
-      const db = await seededDb();
-
-      // A day with no entry.
-      const empty = await quickCheckIn(db, day(-2), presetId);
-      const expectedEmpty = normalizeJournalEntryInput(
-        applyQuickCheckIn(null, presetId),
-      );
-      expect(empty).toMatchObject({
-        overallFeeling: expectedEmpty.feeling,
-        notes: expectedEmpty.note,
-        energyLevel: expectedEmpty.energy,
-        symptoms: expectedEmpty.symptoms,
-        topics: expectedEmpty.topics,
-      });
-
-      // A day that already has an entry keeps what was written.
-      const existing = (await getJournalDayView(db, day(-4))).journalEntry!;
-      const merged = await quickCheckIn(db, day(-4), presetId);
-      const expected = normalizeJournalEntryInput(
-        applyQuickCheckIn(
-          {
-            feeling: existing.overallFeeling,
-            note: existing.notes,
-            energy: existing.energyLevel,
-            symptoms: existing.symptoms,
-            topics: existing.topics,
-          },
-          presetId,
-        ),
-      );
-      expect(merged).toMatchObject({
-        id: existing.id,
-        overallFeeling: expected.feeling,
-        notes: expected.note,
-        symptoms: expected.symptoms,
-        topics: expected.topics,
-      });
-      expect(await count(db, 'journal_entries')).toBe(5);
-    },
-  );
-
-  it('criterion 10: a preset used twice does not repeat its line, and an unknown preset or a future day is refused', async () => {
-    const db = await emptyDb();
-    const id = QUICK_CHECK_IN_PRESETS[0]!.id;
-
-    const once = await quickCheckIn(db, TODAY, id);
-    const twice = await quickCheckIn(db, TODAY, id);
-
-    expect(twice.notes).toBe(once.notes);
-    expect(await count(db, 'journal_entries')).toBe(1);
-    expect((await rejection(quickCheckIn(db, day(1), id))).message).toBe(
-      'The date is after today.',
-    );
-    expect(
-      (await rejection(quickCheckIn(db, TODAY, 'nope' as unknown as typeof id)))
-        .code,
-    ).toBe('BAD_USER_INPUT');
   });
 });
 
