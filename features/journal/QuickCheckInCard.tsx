@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import Touchable from '../../shared/ui/Touchable';
@@ -18,17 +18,21 @@ type Props = {
   note: string | null | undefined;
   // A tap only fills the day's reflection form below; the person picks the feeling and saves.
   onApply: (presetId: (typeof QUICK_CHECK_IN_PRESETS)[number]['id']) => void;
+  // True while the reflection is being saved: a tap then would be lost when the form closes.
+  disabled?: boolean;
 };
 
 // "One-tap check-in": six presets that add a note line, a symptom and an energy to the day's
 // reflection form. They never save and never rate the day. Mount it with `key` set to the day.
-export default function QuickCheckInCard({ note, onApply }: Props) {
+export default function QuickCheckInCard({ note, onApply, disabled }: Props) {
   const largeText = useLargeText();
 
   function tap(preset: (typeof QUICK_CHECK_IN_PRESETS)[number]) {
     // Already saved in today's note: nothing to add.
-    if (note?.includes(preset.noteLine)) return;
+    if (disabled || note?.includes(preset.noteLine)) return;
     onApply(preset.id);
+    // The form may be off-screen, so say what happened.
+    AccessibilityInfo.announceForAccessibility('Added to your reflection');
   }
 
   return (
@@ -53,7 +57,7 @@ export default function QuickCheckInCard({ note, onApply }: Props) {
               ]}
               onPress={() => tap(preset)}
               accessibilityRole="button"
-              accessibilityState={{ selected: logged }}
+              accessibilityState={{ selected: logged, disabled: !!disabled }}
             >
               <Text style={styles.buttonText}>{preset.label}</Text>
               {logged && (

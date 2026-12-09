@@ -39,7 +39,7 @@ import {
 export type JournalVisit =
   JournalScreen_DayViewQuery['dayView']['appointments'][number];
 
-// The summary editor's wording: takeaways after a visit, a reason when it did not take place.
+// The summary editor's wording: notes after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {
   return {
     label: notHeld ? 'REASON OR REBOOKING NOTE' : 'POST-VISIT SUMMARY & NOTES',

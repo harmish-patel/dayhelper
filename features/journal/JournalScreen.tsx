@@ -162,6 +162,8 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useJournalDay(selectedISO, !canLoad);
   const [refreshing, setRefreshing] = useState(false);
+  // True while the day's reflection is being saved; the presets wait (a tap would be lost).
+  const [savingReflection, setSavingReflection] = useState(false);
   // The preset the person tapped, until the reflection form has added it to its draft.
   const [presetRequest, setPresetRequest] = useState<PresetRequest | null>(
     null,
@@ -568,6 +570,7 @@ export default function JournalScreen() {
                 <QuickCheckInCard
                   key={`quick-${selectedISO}`}
                   note={journalEntry?.notes}
+                  disabled={savingReflection}
                   onApply={(id) => setPresetRequest({ id })}
                 />
                 <JournalReflection
@@ -577,7 +580,14 @@ export default function JournalScreen() {
                   entry={journalEntry}
                   presetRequest={presetRequest}
                   onPresetHandled={() => setPresetRequest(null)}
-                  onSave={(draft) => saveEntry(selectedISO, draft)}
+                  onSave={async (draft) => {
+                    setSavingReflection(true);
+                    try {
+                      return await saveEntry(selectedISO, draft);
+                    } finally {
+                      setSavingReflection(false);
+                    }
+                  }}
                 />
               </>
             )}

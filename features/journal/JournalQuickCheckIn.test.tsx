@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import {
   fireEvent,
   render,
@@ -270,6 +270,29 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     expect(
       await screen.findByText('Good Day · Energy 2 / 5'),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 8: a preset tapped while the save is in flight is ignored, not lost silently', async () => {
+    const store: Store = {};
+    const save = saveMock(store);
+    // A slow save, so the tap lands while it is still in flight.
+    await renderScreen([dayMock(TODAY, store), { ...save.mock, delay: 100 }]);
+    await screen.findByText('ONE-TAP CHECK-IN');
+
+    await press(button('Good Day'));
+    await press(button('Save entry'));
+    expect(save.sent).not.toHaveBeenCalled();
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    expect(button('Breathing felt harder')).toBeDisabled();
+    await press(button('Breathing felt harder'));
+    expect(announce).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Good Day · Energy 3 / 5'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Breathlessness')).not.toBeOnTheScreen();
+    expect(screen.queryByText(BREATHING_LINE)).not.toBeOnTheScreen();
   });
 
   it('criterion 8: a feeling chosen before a preset is kept, and a second preset adds to the same draft', async () => {
