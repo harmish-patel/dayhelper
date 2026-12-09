@@ -402,7 +402,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
   });
 
   it('criterion 6 (#144): a device that cannot place calls shows a message instead of doing nothing', async () => {
-    const original = Platform.isPad;
+    const original = (Platform as { isPad?: boolean }).isPad;
     Object.defineProperty(Platform, 'isPad', {
       value: true,
       configurable: true,
