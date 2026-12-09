@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -567,7 +568,9 @@ async function call(phone: string): Promise<void> {
     // allow-list entry on iOS.
     await Linking.openURL(url);
   } catch {
-    Alert.alert(CALL_UNAVAILABLE);
+    // On an iPhone a failure can be the person tapping Cancel on iOS's Call prompt, so say
+    // nothing there; only an iPad (no dialer) or an Android device with none gets the message.
+    if (Platform.OS !== 'ios' || Platform.isPad) Alert.alert(CALL_UNAVAILABLE);
   }
 }
 

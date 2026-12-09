@@ -13,8 +13,10 @@ type DevSeedModule = typeof import('../../../localdb/devSeed');
 // drops the branch, so in a production build this require is never bundled. The run-time check in
 // isDevSeedEnabled stays as the second guard.
 function loadSeedModule(): DevSeedModule | null {
-  const variant = process.env.EXPO_PUBLIC_APP_VARIANT;
-  if (variant === 'dev' || variant === 'preview') {
+  if (
+    process.env.EXPO_PUBLIC_APP_VARIANT === 'dev' ||
+    process.env.EXPO_PUBLIC_APP_VARIANT === 'preview'
+  ) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('../../../localdb/devSeed') as DevSeedModule;
   }

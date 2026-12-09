@@ -6,7 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -390,18 +390,55 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(screen.queryByText('Care professional')).toBeNull();
   });
 
+  it('criterion 5 (#144): a patient saved as Care professional still sees it selected in Edit profile', async () => {
+    await renderScreen({
+      start: { ...SEED, carePartnerRelation: 'CARE_PROFESSIONAL' },
+    });
+    await openSheet();
+
+    expect(
+      screen.getByRole('button', { name: 'Care professional' }),
+    ).toBeOnTheScreen();
+  });
+
   it('criterion 6 (#144): a device that cannot place calls shows a message instead of doing nothing', async () => {
-    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no dialer'));
+    const original = Platform.isPad;
+    Object.defineProperty(Platform, 'isPad', {
+      value: true,
+      configurable: true,
+    });
+    try {
+      jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no dialer'));
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      await renderScreen();
+
+      await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
+
+      await waitFor(() =>
+        expect(alert).toHaveBeenCalledWith(
+          "Calling isn't available on this device",
+        ),
+      );
+    } finally {
+      Object.defineProperty(Platform, 'isPad', {
+        value: original,
+        configurable: true,
+      });
+    }
+  });
+
+  it('criterion 6 (#144): on an iPhone a rejected call (Cancel on the Call prompt) shows no message', async () => {
+    const open = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('cancelled'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alert.mockClear();
     await renderScreen();
 
     await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
 
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        "Calling isn't available on this device",
-      ),
-    );
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    expect(alert).not.toHaveBeenCalled();
   });
 
   it('criterion 9: the phone button shows the number and opens the dialer; with no phone it reads "Add clinic phone" and opens the sheet', async () => {
