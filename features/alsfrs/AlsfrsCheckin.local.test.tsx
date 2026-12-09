@@ -83,7 +83,7 @@ describe('Local Profile tab, ALSFRS-R', () => {
     await renderScreen();
 
     expect(
-      await screen.findByText('weight: 129.5 lbs (-12 lbs vs baseline)'),
+      await screen.findByText('weight: 129.5 lbs (-12 lbs since first entry)'),
     ).toBeOnTheScreen();
     expect(screen.queryByText('Add first check-in')).not.toBeOnTheScreen();
   });

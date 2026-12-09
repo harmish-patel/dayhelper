@@ -323,6 +323,29 @@ describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
     expect(screen.getByText('+1 vs 22/48')).toBeOnTheScreen();
   });
 
+  it('criterion 4: the total pill and domain tags stay neutral when scores rise or fall', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByLabelText('Decrease Bulbar score'));
+    for (const text of ['−1', '−1 vs 22/48']) {
+      const el = screen.getByText(text);
+      expect(el).toHaveStyle({ color: '#525866' });
+    }
+    await fireEvent.press(screen.getByLabelText('Fine Motor score 12'));
+    expect(screen.getByText('+7')).toHaveStyle({ color: '#525866' });
+    expect(screen.getByText('+6 vs 22/48')).toHaveStyle({ color: '#525866' });
+    expect(screen.queryByText(/Stable|Worse|Better/)).toBeNull();
+  });
+
+  it('criterion 5: the sheet shows the Cedarbaum et al., 1999 citation and the clinic note beside Save', async () => {
+    await renderScreen();
+    await openSheet();
+    expect(
+      screen.getByText(/Copied from your clinic\. Not an assessment\./),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/Cedarbaum et al\., 1999/)).toBeOnTheScreen();
+  });
+
   it('criterion 6: the sheet starts from the newest entry with "Prev" values and the pre-fill note', async () => {
     await renderScreen();
     await openSheet();

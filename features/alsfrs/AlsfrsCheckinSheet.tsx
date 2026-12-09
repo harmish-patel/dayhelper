@@ -375,6 +375,11 @@ export default function AlsfrsCheckinSheet({
       }
       footer={
         <>
+          <Text style={styles.sourceNote}>
+            {
+              'Copied from your clinic. Not an assessment.\nALSFRS-R: Cedarbaum et al., 1999.'
+            }
+          </Text>
           {edit && canRemoveFunctionalAssessment(edit.entryCount) && (
             <SheetButton
               label="Remove entry"
@@ -546,13 +551,7 @@ export default function AlsfrsCheckinSheet({
             <Text style={styles.totalOf}>/48</Text>
           </Text>
           {totalDelta !== null && (
-            <Text
-              style={[
-                styles.pill,
-                totalDelta > 0 && styles.pillUp,
-                totalDelta < 0 && styles.pillDown,
-              ]}
-            >
+            <Text style={styles.pill}>
               {totalDelta === 0
                 ? 'Unchanged from last check-in'
                 : `${signed(totalDelta)} vs ${previous}/48`}
@@ -593,14 +592,7 @@ export default function AlsfrsCheckinSheet({
                     <Text style={styles.prev}>Prev {prev}/12</Text>
                   )}
                   {delta !== 0 && (
-                    <Text
-                      style={[
-                        styles.tag,
-                        delta > 0 ? styles.pillUp : styles.pillDown,
-                      ]}
-                    >
-                      {signed(delta)}
-                    </Text>
+                    <Text style={styles.tag}>{signed(delta)}</Text>
                   )}
                 </View>
                 <Text style={styles.subtitle}>{domain.subtitle}</Text>
@@ -807,11 +799,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     overflow: 'hidden',
   },
-  pillUp: { color: colors.accent, backgroundColor: colors.accentTint },
-  pillDown: {
-    color: colors.destructive,
-    backgroundColor: colors.destructiveTint,
-  },
   reset: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -858,9 +845,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.mutedForeground,
   },
+  sourceNote: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.mutedForeground,
+    textAlign: 'center',
+    width: '100%',
+  },
   tag: {
     fontFamily: fonts.mono,
     fontSize: 14,
+    color: colors.mutedForeground,
+    backgroundColor: colors.mutedTint,
     borderRadius: 4,
     paddingHorizontal: 5,
     overflow: 'hidden',

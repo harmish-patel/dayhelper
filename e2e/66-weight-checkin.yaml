@@ -1,6 +1,6 @@
 # Story alsli-lite-docs#66: record weight with an ALSFRS-R check-in and show it on Profile.
 # Smoke part only: sign in, see the card's weight line, save a check-in with weight 128 and see
-# the card change to 128 lbs (-13.5 lbs vs baseline).
+# the card change to 128 lbs (-13.5 lbs since first entry).
 #
 # Run it right after ./reseed.sh (the seed's latest weight is 129.5, baseline 141.5):
 #   maestro test e2e/66-weight-checkin.yaml
@@ -30,7 +30,7 @@ env:
 - tapOn: 'Tab 1 of 5, Profile'
 - scrollUntilVisible:
     element: '.*weight: .*'
-- assertVisible: '.*weight: 129.5 lbs \(-12 lbs vs baseline\).*'
+- assertVisible: '.*weight: 129.5 lbs \(-12 lbs since first entry\).*'
 - scrollUntilVisible:
     element: 'Update after visit'
 - tapOn: 'Update after visit'
@@ -50,4 +50,4 @@ env:
 - scrollUntilVisible:
     element: '.*weight: .*'
     direction: UP
-- assertVisible: '.*weight: 128 lbs \(-13.5 lbs vs baseline\).*'
+- assertVisible: '.*weight: 128 lbs \(-13.5 lbs since first entry\).*'

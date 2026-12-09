@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import {
-  Dimensions,
   Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
@@ -33,7 +33,6 @@ import {
   formatShortMonthYear,
 } from '../../shared/utils/date';
 import {
-  computeTrendPerMonth,
   formatSignedChange,
   type AssessmentChange,
 } from '../alsfrs/assessmentTrend';
@@ -178,30 +177,14 @@ function drawProfileCard(
   );
 }
 
-// The red / green / grey chip next to the chart title. Nothing with fewer than two entries.
+// The plain change next to the chart title, in neutral colour. Nothing with fewer than two entries.
 function drawChangeChip(change: AssessmentChange | null) {
   if (!change) return null;
   const delta = change.total;
-  const tone = delta === 0 ? 'flat' : delta > 0 ? 'up' : 'down';
   return (
-    <View
-      style={[
-        styles.changeChip,
-        tone === 'up' && { backgroundColor: colors.accentTint },
-        tone === 'down' && { backgroundColor: colors.destructiveTint },
-        tone === 'flat' && { backgroundColor: colors.muted },
-      ]}
-    >
-      <Text
-        style={[
-          styles.changeChipText,
-          tone === 'up' && { color: colors.accent },
-          tone === 'down' && { color: colors.destructive },
-        ]}
-      >
-        {delta === 0
-          ? 'Stable vs prior visit'
-          : `${formatSignedChange(delta)} vs prior visit`}
+    <View style={[styles.changeChip, { backgroundColor: colors.muted }]}>
+      <Text style={styles.changeChipText}>
+        {delta === 0 ? '0' : formatSignedChange(delta)} vs prior visit
       </Text>
     </View>
   );
@@ -212,7 +195,7 @@ const X_LABEL_WIDTH = 64; // room for "Mar '25" at the axis font size
 
 function drawChartCard(
   assessments: Assessment[],
-  trendPerMonth: number | null,
+  windowSize: { width: number; fontScale: number },
   change: AssessmentChange | null,
   selected: Assessment | null,
   onSelect: (id: string) => void,
@@ -220,11 +203,11 @@ function drawChartCard(
   onUpdateAfterVisit: () => void,
   largeText: boolean,
 ) {
-  const chartWidth = Dimensions.get('window').width - 64; // screen padding + card padding, both sides
+  const chartWidth = windowSize.width - 64; // screen padding + card padding, both sides
   const yAxisLabelWidth = 36;
   // The axis labels sit in fixed-width columns (36 and 64 wide), so they stop growing at 1.3x: at 3x
   // "48" and "Mar '25" would overlap their neighbours. Everything else on the card scales fully.
-  const fontScale = Dimensions.get('window').fontScale;
+  const fontScale = windowSize.fontScale;
   const axisTextStyle = [
     styles.axisText,
     { fontSize: (14 * Math.min(fontScale, AXIS_MAX_SCALE)) / fontScale },
@@ -290,31 +273,10 @@ function drawChartCard(
           </Text>
           {drawChangeChip(change)}
         </View>
-        {trendPerMonth !== null && (
-          <View style={styles.trendPill}>
-            <Ionicons
-              name={
-                trendPerMonth < 0
-                  ? 'trending-down-outline'
-                  : 'trending-up-outline'
-              }
-              size={12}
-              color={trendPerMonth < 0 ? '#c0392b' : '#2f7a5c'}
-            />
-            <Text
-              style={[
-                styles.trendText,
-                trendPerMonth >= 0 && { color: '#2f7a5c' },
-              ]}
-            >
-              {trendPerMonth >= 0 ? '+' : ''}
-              {trendPerMonth.toFixed(1)}/mo avg
-            </Text>
-          </View>
-        )}
       </View>
+      <Text style={styles.chartSubtitle}>Your entries</Text>
       <Text style={styles.chartSubtitle}>
-        18-month trajectory — current score:{' '}
+        current score:{' '}
         <Text style={styles.chartSubtitleBold}>{latestScore}/48</Text>
       </Text>
       {weight !== null && <Text style={styles.chartSubtitle}>{weight}</Text>}
@@ -485,23 +447,12 @@ function drawFunctionCard(
             <View style={styles.domainValueRow}>
               {domain.delta !== null && domain.delta !== 0 && (
                 <View
-                  style={[
-                    styles.deltaBadge,
-                    {
-                      backgroundColor:
-                        domain.delta > 0
-                          ? colors.accentTint
-                          : colors.destructiveTint,
-                    },
-                  ]}
+                  style={[styles.deltaBadge, { backgroundColor: colors.muted }]}
                 >
                   <Text
                     style={[
                       styles.deltaBadgeText,
-                      {
-                        color:
-                          domain.delta > 0 ? colors.accent : colors.destructive,
-                      },
+                      { color: colors.mutedForeground },
                     ]}
                   >
                     {formatSignedChange(domain.delta)}
@@ -605,6 +556,7 @@ export default function ProfileScreen() {
   // The card shows a photo only where the app keeps one (the header does the same).
   const photoSupported = usePhotoSupported();
   const largeText = useLargeText();
+  const windowSize = useWindowDimensions();
   const { data, loading, error, refetch } = useProfile(!canLoad);
   const chart = useAlsfrsChart(data?.functionalAssessments ?? []);
   const [refreshing, setRefreshing] = useState(false);
@@ -662,7 +614,6 @@ export default function ProfileScreen() {
   const { patient, functionalAssessments, upcomingAppointments } = data;
   const latestAssessment =
     functionalAssessments[functionalAssessments.length - 1];
-  const trendPerMonth = computeTrendPerMonth(functionalAssessments);
   const nextVisitLabel = getNextVisitLabel(upcomingAppointments);
   // A fresh key on every open, so the sheet starts from the saved values.
   function openEdit() {
@@ -709,7 +660,7 @@ export default function ProfileScreen() {
         {functionalAssessments.length > 0 &&
           drawChartCard(
             functionalAssessments,
-            trendPerMonth,
+            windowSize,
             chart.change,
             chart.selected,
             chart.select,
@@ -850,13 +801,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  trendPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  trendText: { fontSize: 14, fontWeight: '700', color: '#c0392b' },
   chartSubtitle: {
     fontSize: 14,
     color: colors.mutedForeground,

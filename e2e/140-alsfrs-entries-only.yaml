@@ -1,0 +1,33 @@
+# Story #140 (iOS, local app): the smoke part. From a first launch with the dev seed, the Profile
+# ALSFRS-R card says "Your entries" with a plain "vs prior visit" change and no per-month rate or
+# "trajectory", and the entry sheet shows the Cedarbaum et al., 1999 source with the "Not an
+# assessment" note next to the Save button. Run on the QA simulator with
+# APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- openLink: 'alslilite://dev/seed'
+- runFlow:
+    when:
+      visible: 'Open in .*'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Mark Melatonin 9:30 PM dose taken'
+    timeout: 30000
+- tapOn: 'Tab 1 of 5, Profile'
+- scrollUntilVisible:
+    element: '.*Update after visit.*'
+    timeout: 40000
+    centerElement: true
+- assertVisible: 'Your entries'
+- assertVisible: '.*vs prior visit.*'
+- assertVisible: '.*since first entry.*'
+- assertNotVisible: '.*/mo avg.*'
+- assertNotVisible: '(?i).*trajectory.*'
+- tapOn: '.*Update after visit.*'
+- waitForAnimationToEnd
+# The note and the source are one text block with a line break, hence [\s\S].
+- assertVisible: '[\s\S]*Not an assessment[\s\S]*'
+- assertVisible: '[\s\S]*Cedarbaum et al., 1999[\s\S]*'
+- assertVisible: 'Save post-visit scores'

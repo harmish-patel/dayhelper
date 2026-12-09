@@ -1,5 +1,5 @@
 # Story alsli-lite-docs#25: Profile shows the change since the last visit.
-# Smoke part only: sign in, open Profile, see the red "-2 vs prior visit" chip.
+# Smoke part only: sign in, open Profile, see the neutral "-2 vs prior visit" chip.
 # Run right after ./reseed.sh (newest entry 22, the one before 24):
 #   maestro test e2e/25-profile-change-since-prior.yaml
 appId: ${APP_ID}

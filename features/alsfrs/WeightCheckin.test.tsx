@@ -205,7 +205,7 @@ describe('Profile tab, weight with an ALSFRS-R check-in (issue #66)', () => {
   it('criterion 1: the card shows the current weight and its change from the baseline', async () => {
     await renderScreen();
     expect(
-      await screen.findByText('weight: 129.5 lbs (-12 lbs vs baseline)'),
+      await screen.findByText('weight: 129.5 lbs (-12 lbs since first entry)'),
     ).toBeOnTheScreen();
   });
 
