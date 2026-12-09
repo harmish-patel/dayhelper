@@ -9,6 +9,7 @@ import { shareExport } from '../../../localdb/shareExport';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { LATEST_VERSION } from '../../../localdb/migrations';
 import { reportError } from '../../../shared/utils/reportError';
+import { SUPPORT_EMAIL } from '../../../shared/appInfo';
 
 export type SaveCopyResult = 'saved' | 'failed';
 
@@ -41,6 +42,7 @@ export function useDataRecovery() {
   const sendReport = useCallback(async (): Promise<void> => {
     const version = await fileVersion();
     const lines = [
+      `Send this to ${SUPPORT_EMAIL}`,
       'ALS Ally problem report',
       `App version: ${Constants.expoConfig?.version ?? 'unknown'}`,
       `Data version on this phone: ${version ?? 'unknown'}`,
@@ -54,10 +56,11 @@ export function useDataRecovery() {
       }`,
     ];
     try {
-      await Share.share({
-        title: 'ALS Ally problem report',
-        message: lines.join('\n'),
-      });
+      await Share.share(
+        { title: 'ALS Ally problem report', message: lines.join('\n') },
+        // iOS ignores `title`; its mail share takes the subject from here.
+        { subject: 'ALS Ally problem report' },
+      );
     } catch (error) {
       reportError(error, 'send a problem report');
     }

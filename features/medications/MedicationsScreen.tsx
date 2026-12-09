@@ -25,6 +25,7 @@ import {
 import MedicationSheet from './MedicationSheet';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
+import MedicalNotice from '../../shared/components/MedicalNotice';
 
 type Medication = MedicationsTab_ListQuery['medications'][number];
 
@@ -290,6 +291,7 @@ export default function MedicationsScreen() {
               onPress={() => openSheet()}
             />
             <JournalBanner counts={counts} onOpenJournal={openJournal} />
+            <MedicalNotice />
           </View>
         }
       />

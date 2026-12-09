@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -31,13 +30,13 @@ import {
   NOT_MEDICAL_ADVICE,
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
-} from './privacyPolicy';
+} from '../../shared/privacyPolicy';
 import Touchable from '../../shared/ui/Touchable';
+import { POLICY_FAILED, TERMS_FAILED, openLink } from './openLink';
+import { useDataRecovery } from '../session/hooks/useDataRecovery.local';
 
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';
-const POLICY_FAILED = 'Could not open the privacy policy on this phone.';
-const TERMS_FAILED = 'Could not open the terms of use on this phone.';
 
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
@@ -65,6 +64,7 @@ export default function YourDataSheet({
   const { chooseFile, confirmImport, cancelImport, choosing, importing } =
     useImportMyData();
   const { deleteAll, deleting } = useDeleteAllMyData();
+  const { sendReport } = useDataRecovery();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<Ready | null>(null);
   // iOS presents one modal at a time: a second one started while another is still sliding out or
@@ -89,7 +89,9 @@ export default function YourDataSheet({
   // The links are at the foot, so a failure shows there, not under Export at the top. One message:
   // the last link that failed.
   const [policyMessage, setPolicyMessage] = useState<string | null>(null);
-  const [openingPolicy, setOpeningPolicy] = useState(false);
+  const openingPolicy = useRef(false);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   // An old failure message must not greet the person when the sheet is opened again.
   function close() {
@@ -107,20 +109,32 @@ export default function YourDataSheet({
   }
 
   // The phone's browser opens the address; the app itself makes no network call.
-  async function openLink(url: string, failed: string) {
-    if (openingPolicy) return;
-    setOpeningPolicy(true);
+  async function openPage(url: string, failed: string) {
+    if (openingPolicy.current) return;
+    openingPolicy.current = true;
     setPolicyMessage(null);
     try {
-      await Linking.openURL(url);
-    } catch {
-      setPolicyMessage(failed);
+      const opened = await openLink(url);
+      if (!opened) setPolicyMessage(failed);
     } finally {
-      setOpeningPolicy(false);
+      openingPolicy.current = false;
     }
   }
-  const onOpenPolicy = () => openLink(PRIVACY_POLICY_URL, POLICY_FAILED);
-  const onOpenTerms = () => openLink(TERMS_OF_USE_URL, TERMS_FAILED);
+  const onOpenPolicy = () => openPage(PRIVACY_POLICY_URL, POLICY_FAILED);
+  const onOpenTerms = () => openPage(TERMS_OF_USE_URL, TERMS_FAILED);
+
+  // One share presentation at a time: a second one from inside the modal would be refused.
+  async function onSendReport() {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await sendReport();
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
 
   async function onImport() {
     if (choosing) return;
@@ -352,6 +366,22 @@ export default function YourDataSheet({
           onPress={confirmDelete}
         />
         <Text style={styles.note}>{backupNote()}</Text>
+        <View style={styles.divider} />
+        <Text style={styles.heading}>Something wrong?</Text>
+        <Text style={styles.body}>
+          Send a report with the app version, no records. It names the support
+          email.
+        </Text>
+        <SheetButton
+          label="Send a problem report"
+          disabled={sending}
+          onPress={() => void onSendReport()}
+        >
+          <View style={styles.buttonRow}>
+            <Ionicons name="flag-outline" size={16} color={colors.primary} />
+            <Text style={styles.secondaryText}>Send a problem report</Text>
+          </View>
+        </SheetButton>
         <View style={styles.divider} />
         <View style={styles.links}>
           <Touchable
