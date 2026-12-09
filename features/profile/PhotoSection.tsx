@@ -78,7 +78,8 @@ export default function PhotoSection({
         <View style={styles.text}>
           <Text style={styles.title}>Profile photo</Text>
           <Text style={styles.hint}>
-            Shown in the header and on your profile. It stays on this phone.
+            Shown in the header and on your profile. Nothing you enter is sent
+            anywhere.
           </Text>
         </View>
       </View>

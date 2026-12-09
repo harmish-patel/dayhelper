@@ -293,8 +293,8 @@ export default function YourDataSheet({
       >
         <Text style={styles.heading}>Export my data</Text>
         <Text style={styles.body}>
-          Save everything to one file, then share it to your email, Drive or
-          another app.
+          Save everything to one file, then share it to email, Files or another
+          app.
         </Text>
         <SheetButton
           label="Export my data"

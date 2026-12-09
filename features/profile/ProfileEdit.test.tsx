@@ -6,7 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -154,7 +154,6 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       'PRIMARY CAREGIVER / CARE PARTNER (optional)',
       'Spouse / Partner',
       'Family member',
-      'Care professional',
       'Friend / Advocate',
       'Cancel',
       'Save profile',
@@ -382,6 +381,27 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       await screen.findByText('Edit patient & care team details'),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 5 (#144): Edit profile does not offer "Care professional"', async () => {
+    await renderScreen();
+    await openSheet();
+
+    expect(screen.queryByText('Care professional')).toBeNull();
+  });
+
+  it('criterion 6 (#144): a device that cannot place calls shows a message instead of doing nothing', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no dialer'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderScreen();
+
+    await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(
+        "Calling isn't available on this device",
+      ),
+    );
   });
 
   it('criterion 9: the phone button shows the number and opens the dialer; with no phone it reads "Add clinic phone" and opens the sheet', async () => {

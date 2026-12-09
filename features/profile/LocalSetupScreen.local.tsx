@@ -10,10 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import {
-  CARE_PARTNER_RELATIONS,
-  PATIENT_PROFILE_TEXT_MAX_LENGTH,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
+import { PATIENT_PROFILE_TEXT_MAX_LENGTH } from '@alsli-lite/shared/dist/profile/patientProfile';
 
 import {
   useCreatePatient,
@@ -23,7 +20,7 @@ import { currentDate } from '../../localdb/clock';
 import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
-import type { CarePartnerRelation } from '../../gql/graphql';
+import { RELATION_LABELS, relationOptions } from './relations';
 import { calculateAge } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
 import {
@@ -41,13 +38,7 @@ import {
 } from '../../shared/ui/keyboardScroll';
 import MedicalNotice from '../../shared/components/MedicalNotice';
 
-const RELATION_LABELS: Record<CarePartnerRelation, string> = {
-  SPOUSE_PARTNER: 'Spouse / Partner',
-  FAMILY_MEMBER: 'Family member',
-  CARE_PROFESSIONAL: 'Care professional',
-  FRIEND_ADVOCATE: 'Friend / Advocate',
-};
-const RELATIONS = CARE_PARTNER_RELATIONS as readonly CarePartnerRelation[];
+const RELATIONS = relationOptions(null);
 
 const MONTHS = [
   'January',
@@ -190,9 +181,7 @@ export default function LocalSetupScreen() {
         Just a few basics to get started — everything else can wait until you
         need it.
       </Text>
-      <Text style={styles.lead}>
-        Everything you record stays on this phone.
-      </Text>
+      <Text style={styles.lead}>Nothing you enter is sent anywhere.</Text>
       <MedicalNotice />
 
       <Text style={[styles.label, styles.sectionTop]}>

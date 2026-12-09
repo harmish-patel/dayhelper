@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import {
+  Alert,
   Linking,
   RefreshControl,
   ScrollView,
@@ -53,7 +54,8 @@ import AlsfrsCheckinSheet from '../alsfrs/AlsfrsCheckinSheet';
 import YourDataRow from './YourDataRow';
 import AboutRow from './AboutRow';
 import MedicalNotice from '../../shared/components/MedicalNotice';
-import PatientProfileSheet, { RELATION_LABELS } from './PatientProfileSheet';
+import PatientProfileSheet from './PatientProfileSheet';
+import { RELATION_LABELS } from './relations';
 
 type Patient = NonNullable<ProfileScreenQuery['patient']>;
 type Assessment = ProfileScreenQuery['functionalAssessments'][number];
@@ -536,7 +538,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
       {phone ? (
         <Touchable
           style={styles.callButton}
-          onPress={() => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
+          onPress={() => void call(phone)}
           accessibilityRole="button"
         >
           <Ionicons name="call-outline" size={14} color={colors.primary} />
@@ -553,6 +555,20 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
       )}
     </View>
   );
+}
+
+// A device that cannot place calls (an iPad, a phone with no dialer) cannot open a tel: link:
+// say so instead of doing nothing.
+const CALL_UNAVAILABLE = "Calling isn't available on this device";
+async function call(phone: string): Promise<void> {
+  const url = `tel:${phone.replace(/[^\d+]/g, '')}`;
+  try {
+    // openURL rejects when nothing can handle the link; canOpenURL would need an Info.plist
+    // allow-list entry on iOS.
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert(CALL_UNAVAILABLE);
+  }
 }
 
 export default function ProfileScreen() {

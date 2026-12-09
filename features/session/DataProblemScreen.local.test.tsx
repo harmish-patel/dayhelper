@@ -4,7 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Alert, Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 
 import DataProblemScreen from './DataProblemScreen';
@@ -63,6 +63,8 @@ async function renderProblem() {
   );
 }
 
+let afterEachRestore = () => {};
+afterEach(() => afterEachRestore());
 const alertSpy = jest.spyOn(Alert, 'alert');
 const lastAlert = () => alertSpy.mock.calls[alertSpy.mock.calls.length - 1];
 // Presses a button of the most recent dialog, as the person would.
@@ -293,6 +295,11 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 10: a file saved by a newer version shows only the newer-data screen with two buttons, and writes nothing', async () => {
     await makeNewerFile();
     const before = testDatabase(DATABASE_FILE)?.serialize();
+    const original = Platform.OS;
+    Platform.OS = 'android';
+    afterEachRestore = () => {
+      Platform.OS = original;
+    };
 
     await renderProblem();
 
@@ -314,6 +321,23 @@ describe('the data problem screens (issue #74)', () => {
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     expect(testDatabase(DATABASE_FILE)?.serialize().equals(before!)).toBe(true);
     expect(testDatabase('alsli-lite.pre-v7.db')).toBeUndefined();
+  });
+
+  it('criterion 2 (#144): the newer-data screen names the App Store on iOS and Google Play on Android', async () => {
+    await makeNewerFile();
+    const original = Platform.OS;
+    try {
+      Platform.OS = 'ios';
+      await renderProblem();
+      expect(
+        await screen.findByText(
+          'Update the app from the App Store to open it.',
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/Google Play/)).toBeNull();
+    } finally {
+      Platform.OS = original;
+    }
   });
 
   it('criterion 10: its "Save a copy of my data" saves what the newer file holds', async () => {

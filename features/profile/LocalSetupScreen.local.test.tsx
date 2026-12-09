@@ -80,7 +80,7 @@ describe('local setup screen (issue #74)', () => {
 
     for (const text of [
       'Create your care profile',
-      'Everything you record stays on this phone.',
+      'Nothing you enter is sent anywhere.',
       'For myself',
       'With or for someone',
       'FULL NAME *',
@@ -95,6 +95,28 @@ describe('local setup screen (issue #74)', () => {
     }
     expect(screen.getByLabelText('For myself')).toBeSelected();
     expect(screen.getByLabelText('With or for someone')).not.toBeSelected();
+  });
+
+  it('criterion 1 (#144): the privacy line says nothing is sent anywhere, not that data stays on the phone', async () => {
+    await renderSetup();
+
+    expect(
+      screen.getByText('Nothing you enter is sent anywhere.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/stays on this phone/)).toBeNull();
+    expect(screen.queryByText(/It stays on this phone/)).toBeNull();
+    expect(
+      screen.getByText(
+        /Shown in the header and on your profile\. Nothing you enter is sent anywhere\./,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 5 (#144): first launch does not offer "Care professional"', async () => {
+    await renderSetup();
+    await fireEvent.press(screen.getByLabelText('With or for someone'));
+
+    expect(screen.queryByText('Care professional')).toBeNull();
   });
 
   it('criterion 2: has no Sign in, account email, sample profile or HIPAA wording', async () => {
@@ -152,11 +174,11 @@ describe('local setup screen (issue #74)', () => {
     for (const label of [
       'Spouse / Partner',
       'Family member',
-      'Care professional',
       'Friend / Advocate',
     ]) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
+    expect(screen.queryByText('Care professional')).toBeNull();
     await fireEvent.changeText(field('Full name'), 'David Morales');
     await fireEvent.changeText(field('Your name'), 'Elena Morales');
     await fireEvent.press(screen.getByText('Family member'));

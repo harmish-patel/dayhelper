@@ -3,9 +3,23 @@ import { Linking } from 'react-native';
 
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import { localToday } from '../../../localdb/clock';
-import { DEV_SEED_TABLES, loadDevSeed } from '../../../localdb/devSeed';
 import { appVariant, isDevSeedEnabled } from '../../../shared/utils/appVariant';
 import { reportError } from '../../../shared/utils/reportError';
+
+type DevSeedModule = typeof import('../../../localdb/devSeed');
+
+// The seed (clinic names, sample medicines) must not ship in the production bundle. Metro inlines
+// EXPO_PUBLIC_* values (app.config.js sets this one from APP_VARIANT), folds the comparison and
+// drops the branch, so in a production build this require is never bundled. The run-time check in
+// isDevSeedEnabled stays as the second guard.
+function loadSeedModule(): DevSeedModule | null {
+  const variant = process.env.EXPO_PUBLIC_APP_VARIANT;
+  if (variant === 'dev' || variant === 'preview') {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('../../../localdb/devSeed') as DevSeedModule;
+  }
+  return null;
+}
 
 export type DevSeedNotice = 'refused' | 'failed' | null;
 
@@ -38,9 +52,11 @@ export function useDevSeedLink(): {
 
     const handle = (url: string | null) => {
       if (!url || !SEED_LINK.test(url) || running.current) return;
+      const seed = loadSeedModule();
+      if (!seed) return;
       running.current = true;
       store
-        .write(DEV_SEED_TABLES, (db) => loadDevSeed(db, localToday()))
+        .write(seed.DEV_SEED_TABLES, (db) => seed.loadDevSeed(db, localToday()))
         .then((result) => {
           if (active && result.status === 'refused') setNotice('refused');
         })
