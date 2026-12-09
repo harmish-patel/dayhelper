@@ -1,0 +1,24 @@
+# Story #141 (iOS, local app): the smoke part. From a first launch the setup screen shows the medical
+# notice; after setup, Profile has an About row that opens the About screen with the support email.
+# Run on the QA simulator with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: '[\s\S]*Not a medical device[\s\S]*'
+- tapOn: 'For myself'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+- assertNotVisible: 'Create your care profile'
+- tapOn: 'Tab 1 of 5, Profile'
+- scrollUntilVisible:
+    element: 'About'
+    timeout: 40000
+    centerElement: true
+- tapOn: 'About'
+- assertVisible: '.*harmish.apps@gmail.com.*'
+- assertVisible: 'Privacy policy'
+- assertVisible: 'Terms of use'
