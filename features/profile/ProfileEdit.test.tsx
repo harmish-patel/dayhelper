@@ -439,9 +439,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     await renderScreen();
 
     await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
-    await waitFor(() =>
-      expect(open).toHaveBeenCalledWith('tel:+16507234000'),
-    );
+    await waitFor(() => expect(open).toHaveBeenCalledWith('tel:+16507234000'));
 
     await openSheet();
     await fireEvent.changeText(field('Clinic phone'), '');
