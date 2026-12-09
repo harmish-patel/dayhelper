@@ -103,7 +103,7 @@ const PATIENT = {
   diagnosisYearMonth: '2025-05',
   underEvaluation: false,
   physicianName: 'Dr. Marlow Ashby',
-  careCenterName: 'Riverbend ALS Center',
+  careCenterName: 'Quillmoor ALS Center',
   physicianPhone: '+1 (555) 010-0142',
   carePartnerName: 'James Chen',
   carePartnerRelation: 'SPOUSE_PARTNER',
@@ -152,7 +152,7 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
 }
 
 const NEUROLOGY = 'Neurology — ALS Clinic · Dr. Marlow Ashby';
-const MULTI = 'Multidisciplinary ALS Clinic · Riverbend ALS Center';
+const MULTI = 'Multidisciplinary ALS Clinic · Quillmoor ALS Center';
 const BASELINE = 'Baseline Diagnostic Clinic · Dr. Marlow Ashby';
 
 // Newest first: ten entries about two months apart. Totals oldest first: 42, 40, 37, 35, 33, 30,
@@ -575,7 +575,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '11:30',
       modality: 'telehealth',
       providerName: 'Elena Rostova, RD',
-      location: 'Telehealth — Riverbend Video Visit',
+      location: 'Telehealth — Quillmoor Video Visit',
       notes:
         'Review pureed dinner modifications and high-calorie smoothie tolerance.',
     },
@@ -587,7 +587,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '14:00',
       modality: 'in_person',
       providerName: 'Dr. Marlow Ashby',
-      location: 'Riverbend Health, Lane 4B',
+      location: 'Quillmoor Health, Lane 4B',
       notes: 'Bring updated symptom log. Discuss NIV settings.',
     },
   },
@@ -609,7 +609,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '15:00',
       modality: 'in_person',
       providerName: 'Mark Herrera, RRT',
-      location: 'Riverbend Health, Pulmonary Wing',
+      location: 'Quillmoor Health, Pulmonary Wing',
       notes: 'FVC measurement. Bring BiPAP machine.',
     },
   },
@@ -619,8 +619,8 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Lab Work — Liver Function Panel',
       timeOfDay: '08:30',
       modality: 'in_person',
-      providerName: 'Riverbend Lab Services',
-      location: 'Riverbend Medical Center, Lab B',
+      providerName: 'Quillmoor Lab Services',
+      location: 'Quillmoor Medical Center, Lab B',
       notes: 'Fasting required. Monitoring Riluzole hepatotoxicity.',
     },
   },
@@ -631,7 +631,7 @@ const ONE_OFFS: DemoVisit[] = [
       timeOfDay: '13:30',
       modality: 'in_person',
       providerName: 'Mark Herrera, RRT',
-      location: 'Riverbend Health, Pulmonary Wing',
+      location: 'Quillmoor Health, Pulmonary Wing',
       notes: 'Bring current mask cushion sizes and sleep comfort notes.',
     },
   },

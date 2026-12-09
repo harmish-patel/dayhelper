@@ -66,7 +66,7 @@ describe('loadDevSeed', () => {
       date_of_birth: '1958-03-14',
       diagnosis_year_month: '2025-05',
       physician_name: 'Dr. Marlow Ashby',
-      care_center_name: 'Riverbend ALS Center',
+      care_center_name: 'Quillmoor ALS Center',
       physician_phone: '+1 (555) 010-0142',
       care_partner_name: 'James Chen',
       care_partner_relation: 'SPOUSE_PARTNER',
@@ -449,6 +449,7 @@ describe('loadDevSeed', () => {
     const text = JSON.stringify((await dumpDatabase(db)).tables).toLowerCase();
     const banned = [
       'stanford',
+      'riverbend',
       'osei',
       'tanaka',
       'amara',
