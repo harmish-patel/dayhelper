@@ -118,7 +118,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     }
                   }
                 >
-                  Schedule upcoming visits and review clinical takeaways across your care history
+                  Schedule upcoming visits and look back at your notes from past visits
                 </Text>
               </View>
               <View
@@ -250,7 +250,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     }
                   }
                 >
-                  Prep notes help before your visit; attendance and clinical takeaways sync automatically between Past appointments and that day's Journal entry.
+                  Prep notes help before your visit; attendance and your notes show in both Past appointments and that day's Journal entry.
                 </Text>
               </View>
             </View>

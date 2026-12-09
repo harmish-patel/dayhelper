@@ -18,7 +18,7 @@ export default function YourDataRow(): ReactElement | null {
         accessibilityLabel="Your data"
       >
         <View style={styles.icon}>
-          <Ionicons name="server-outline" size={18} color={colors.primary} />
+          <Ionicons name="folder-outline" size={18} color={colors.primary} />
         </View>
         <View style={styles.text}>
           <Text style={styles.title}>Your data</Text>

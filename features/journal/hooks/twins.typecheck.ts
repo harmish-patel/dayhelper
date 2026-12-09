@@ -5,8 +5,6 @@ import { useJournalDay as connectedUseJournalDay } from './useJournalDay.connect
 import { useJournalDay as localUseJournalDay } from './useJournalDay.local';
 import { useJournalWeekStrip as connectedUseJournalWeekStrip } from './useJournalWeekStrip.connected';
 import { useJournalWeekStrip as localUseJournalWeekStrip } from './useJournalWeekStrip.local';
-import { useQuickCheckIn as connectedUseQuickCheckIn } from './useQuickCheckIn.connected';
-import { useQuickCheckIn as localUseQuickCheckIn } from './useQuickCheckIn.local';
 import { useSaveJournalEntry as connectedUseSaveJournalEntry } from './useSaveJournalEntry.connected';
 import { useSaveJournalEntry as localUseSaveJournalEntry } from './useSaveJournalEntry.local';
 
@@ -23,10 +21,6 @@ export const twins = {
     localUseJournalWeekStrip as typeof connectedUseJournalWeekStrip,
   useJournalWeekStripConnectedAsLocal:
     connectedUseJournalWeekStrip as typeof localUseJournalWeekStrip,
-  useQuickCheckInLocalAsConnected:
-    localUseQuickCheckIn as typeof connectedUseQuickCheckIn,
-  useQuickCheckInConnectedAsLocal:
-    connectedUseQuickCheckIn as typeof localUseQuickCheckIn,
   useSaveJournalEntryLocalAsConnected:
     localUseSaveJournalEntry as typeof connectedUseSaveJournalEntry,
   useSaveJournalEntryConnectedAsLocal:

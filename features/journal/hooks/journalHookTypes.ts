@@ -42,6 +42,4 @@ export function reflectionDraftError(draft: ReflectionDraft): string | null {
   }
 }
 
-export { QUICK_CHECK_IN_ERROR } from './quickCheckInError';
-
 export { QUICK_CHECK_IN_PRESETS, type QuickCheckInPreset };

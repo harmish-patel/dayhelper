@@ -55,7 +55,7 @@ const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
-const FOLLOW_UP = 'Care plan follow-up:';
+const FOLLOW_UP = 'Next steps:';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -295,7 +295,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
     visitSummary: 'Liver panel normal.',
   });
 
-  it('criterion 2: a past visit with a summary shows "Care plan follow-up" with the three links under it', async () => {
+  it('criterion 2: a past visit with a summary shows "Next steps" with the three links under it', async () => {
     await renderPast(appointmentsServer([LAB]));
 
     expect(await screen.findByText('Liver panel normal.')).toBeOnTheScreen();

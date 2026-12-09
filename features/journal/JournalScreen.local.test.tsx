@@ -16,7 +16,10 @@ import { getCareRoutinesForDate } from '../../localdb/careRoutines';
 import * as dayView from '../../localdb/dayView';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
-import { getJournalEntriesInRange } from '../../localdb/journal';
+import {
+  getJournalEntriesInRange,
+  saveJournalEntry,
+} from '../../localdb/journal';
 import { getMedicationsForDate } from '../../localdb/medications';
 import { migrate } from '../../localdb/migrate';
 import { DATABASE_FILE, type LocalDb } from '../../localdb/sqlite';
@@ -36,7 +39,6 @@ import {
 import { useCanLoadJournal } from './hooks/useCanLoadJournal';
 import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
-import { useQuickCheckIn } from './hooks/useQuickCheckIn';
 import { useSaveJournalEntry } from './hooks/useSaveJournalEntry';
 
 // The local app's Journal tab with the real screen, hooks and data layer over the Node SQLite;
@@ -324,19 +326,25 @@ describe('Local Journal tab', () => {
     ).toHaveLength(JOURNAL_NOTE_MAX_LENGTH);
   });
 
-  it('criterion 10: a quick check-in preset saves the same entry and note as the shared merge, and shows as logged', async () => {
+  it('criterion 8: a quick check-in preset fills the form and writes nothing; the chosen feeling is what is saved', async () => {
     const db = await openDb();
     await renderJournal();
-    const preset = QUICK_CHECK_IN_PRESETS[1]!;
+    const preset = QUICK_CHECK_IN_PRESETS[2]!;
 
     await press(screen.getByText(preset.label));
 
+    expect(await getJournalEntriesInRange(db, TODAY, TODAY)).toHaveLength(0);
+    expect(screen.getByDisplayValue(preset.noteLine)).toBeOnTheScreen();
+    expect(button('Save entry')).toBeDisabled();
+
+    await press(button('Moderate'));
+    await press(button('Save entry'));
     await waitFor(async () =>
       expect(await getJournalEntriesInRange(db, TODAY, TODAY)).toHaveLength(1),
     );
     const [entry] = await getJournalEntriesInRange(db, TODAY, TODAY);
     expect(entry).toMatchObject({
-      overallFeeling: preset.feeling,
+      overallFeeling: 'MODERATE',
       notes: preset.noteLine,
       energyLevel: preset.energy,
       symptoms: [preset.symptom],
@@ -344,6 +352,27 @@ describe('Local Journal tab', () => {
     expect(
       await screen.findByTestId('quick-check-in-logged'),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 9: a check-in saved by the old one-tap card still shows its rating and note', async () => {
+    const db = await openDb();
+    const preset = QUICK_CHECK_IN_PRESETS[2]!;
+    // What the old card wrote: the preset's own feeling, energy, symptom and note line.
+    await saveJournalEntry(db, {
+      entryDate: TODAY,
+      overallFeeling: 'DIFFICULT',
+      notes: preset.noteLine,
+      energyLevel: preset.energy,
+      symptoms: [preset.symptom!],
+      topics: [],
+    });
+    await renderJournal();
+
+    expect(
+      await screen.findByText('Difficult · Energy 2 / 5'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(preset.noteLine)).toBeOnTheScreen();
+    expect(screen.getByText(preset.symptom!)).toBeOnTheScreen();
   });
 
   it('criterion 6: a medication note saves on the day, and a blank note clears it', async () => {
@@ -497,13 +526,12 @@ describe('the Journal hooks', () => {
     expect(skipped.current.entries).toEqual([]);
   });
 
-  it('useSaveJournalEntry and useQuickCheckIn: a save refreshes a mounted day and strip, a refused day resolves false', async () => {
+  it('useSaveJournalEntry: a save refreshes a mounted day and strip, a refused day resolves false', async () => {
     await openDb();
     const result = await mount(() => ({
       day: useJournalDay(TODAY, false),
       strip: useJournalWeekStrip(day(-6), TODAY, false),
       save: useSaveJournalEntry(),
-      check: useQuickCheckIn(),
     }));
     await waitFor(() => expect(result.current.day.day).toBeDefined());
     await waitFor(() => expect(result.current.strip.loaded).toBe(true));
@@ -535,12 +563,8 @@ describe('the Journal hooks', () => {
           note: '',
           topicsLine: '',
         }),
-        await result.current.check.applyPreset(
-          day(1),
-          QUICK_CHECK_IN_PRESETS[0]!.id,
-        ),
       ];
     });
-    expect(refused).toEqual([false, false]);
+    expect(refused).toEqual([false]);
   });
 });

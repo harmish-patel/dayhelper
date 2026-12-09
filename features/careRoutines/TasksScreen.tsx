@@ -125,7 +125,7 @@ export default function TasksScreen() {
           Care routines
         </Text>
         <Text style={styles.subtitle}>
-          Manage exercises and recurring schedules prescribed by your care team
+          Manage your exercises and recurring schedules
         </Text>
         <PrimaryAddButton label="Add routine" onPress={() => openSheet()} />
 

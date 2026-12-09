@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -11,42 +10,25 @@ import {
   radii,
   useLargeText,
 } from '../../shared/ui';
-import {
-  QUICK_CHECK_IN_ERROR,
-  QUICK_CHECK_IN_PRESETS,
-} from './hooks/journalHookTypes';
+import { QUICK_CHECK_IN_PRESETS } from './hooks/journalHookTypes';
 
 type Props = {
   // The saved entry's note, or null/undefined when the day has none. A preset shows as logged
   // while its line is in it, so the marker comes from what is saved and never from a tap alone.
   note: string | null | undefined;
-  // True while the reflection below has unsaved changes: a tap would save over them.
-  disabled?: boolean;
-  // Resolves to true when saved, false when it failed.
-  onApply: (
-    presetId: (typeof QUICK_CHECK_IN_PRESETS)[number]['id'],
-  ) => Promise<boolean>;
+  // A tap only fills the day's reflection form below; the person picks the feeling and saves.
+  onApply: (presetId: (typeof QUICK_CHECK_IN_PRESETS)[number]['id']) => void;
 };
 
-// "One-tap check-in": six presets that save the day's entry at once. Mount it with `key` set to
-// the day so the error and the busy state do not follow a day switch.
-export default function QuickCheckInCard({
-  note,
-  onApply,
-  disabled = false,
-}: Props) {
+// "One-tap check-in": six presets that add a note line, a symptom and an energy to the day's
+// reflection form. They never save and never rate the day. Mount it with `key` set to the day.
+export default function QuickCheckInCard({ note, onApply }: Props) {
   const largeText = useLargeText();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
 
-  async function tap(preset: (typeof QUICK_CHECK_IN_PRESETS)[number]) {
-    // Already logged today: nothing to do, not even a save that would reset the feeling.
-    if (busy || disabled || note?.includes(preset.noteLine)) return;
-    setBusy(true);
-    setFailed(false);
-    const saved = await onApply(preset.id);
-    setBusy(false);
-    setFailed(!saved);
+  function tap(preset: (typeof QUICK_CHECK_IN_PRESETS)[number]) {
+    // Already saved in today's note: nothing to add.
+    if (note?.includes(preset.noteLine)) return;
+    onApply(preset.id);
   }
 
   return (
@@ -55,12 +37,9 @@ export default function QuickCheckInCard({
       <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
         Quick-action presets
       </Text>
-      <Text style={styles.hint}>Tap once to log without typing</Text>
-      {disabled && (
-        <Text style={styles.hint}>
-          Save or cancel your reflection below to use a preset.
-        </Text>
-      )}
+      <Text style={styles.hint}>
+        Tap to add a line to your reflection, then choose how the day felt
+      </Text>
       <View style={styles.list}>
         {QUICK_CHECK_IN_PRESETS.map((preset) => {
           const logged = !!note?.includes(preset.noteLine);
@@ -73,12 +52,8 @@ export default function QuickCheckInCard({
                 logged && styles.buttonLogged,
               ]}
               onPress={() => tap(preset)}
-              disabled={busy || disabled}
               accessibilityRole="button"
-              accessibilityState={{
-                selected: logged,
-                disabled: busy || disabled,
-              }}
+              accessibilityState={{ selected: logged }}
             >
               <Text style={styles.buttonText}>{preset.label}</Text>
               {logged && (
@@ -93,11 +68,6 @@ export default function QuickCheckInCard({
           );
         })}
       </View>
-      {failed && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {QUICK_CHECK_IN_ERROR}
-        </Text>
-      )}
     </View>
   );
 }
@@ -143,11 +113,5 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansMedium,
     fontSize: 14,
     color: colors.foreground,
-  },
-  error: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.destructive,
-    marginTop: 8,
   },
 });

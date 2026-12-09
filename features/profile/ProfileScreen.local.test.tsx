@@ -270,7 +270,7 @@ describe('Local Profile tab', () => {
     const first = await renderScreen();
     await openSheet();
 
-    await fireEvent.press(screen.getByLabelText('Upload photo'));
+    await fireEvent.press(screen.getByLabelText('Choose photo'));
     expect(
       await within(screen.getByTestId('photo-badge')).findByLabelText(
         'Profile photo',
@@ -324,7 +324,7 @@ describe('Local Profile tab', () => {
     await renderScreen();
     await openSheet();
 
-    await fireEvent.press(screen.getByLabelText('Upload photo'));
+    await fireEvent.press(screen.getByLabelText('Choose photo'));
     await within(screen.getByTestId('photo-badge')).findByLabelText(
       'Profile photo',
     );

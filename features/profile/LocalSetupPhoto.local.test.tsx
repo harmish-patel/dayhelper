@@ -63,7 +63,7 @@ describe('Local setup photo', () => {
       within(screen.getByTestId('photo-badge')).getByText('DM'),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByLabelText('Upload photo'));
+    await fireEvent.press(screen.getByLabelText('Choose photo'));
     expect(
       await within(screen.getByTestId('photo-badge')).findByLabelText(
         'Profile photo',

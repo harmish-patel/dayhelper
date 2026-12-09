@@ -487,9 +487,7 @@ export default function AlsfrsCheckinSheet({
             value={customLabel}
             onChangeText={setCustomLabel}
             maxLength={FUNCTIONAL_ASSESSMENT_LABEL_MAX_LENGTH}
-            placeholder={hint(
-              'e.g. Neurology — ALS Clinic · Dr. Amara Osei-Bonsu',
-            )}
+            placeholder={hint('Clinic name')}
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Clinic or provider label"
             {...NEXT_KEY}
@@ -658,9 +656,7 @@ export default function AlsfrsCheckinSheet({
         onChangeText={setNotes}
         multiline
         maxLength={FUNCTIONAL_ASSESSMENT_NOTES_MAX_LENGTH}
-        placeholder={hint(
-          'Any clinician context (e.g., FVC 68%, switched dinner texture, adjusted nightly BiPAP)...',
-        )}
+        placeholder={hint('Notes: what I want to remember...')}
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Optional visit note"
       />

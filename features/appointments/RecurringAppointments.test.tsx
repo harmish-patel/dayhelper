@@ -431,9 +431,7 @@ describe('add a recurring appointment (issue #20)', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Repeat every')).not.toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText(
-        'Preparation notes, questions, or reminders...',
-      ),
+      screen.getByPlaceholderText('Preparation notes or questions...'),
     ).toBeOnTheScreen();
 
     expect(isDisabled(saveButton())).toBe(true);

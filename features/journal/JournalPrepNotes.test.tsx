@@ -153,8 +153,7 @@ function renderDay(
   );
 }
 
-const PLACEHOLDER =
-  'Questions for your clinician, equipment to bring, or fasting instructions...';
+const PLACEHOLDER = 'Questions to ask, things to bring, or what to prepare...';
 
 describe('Journal, prep notes of a visit (issue #19)', () => {
   it('criterion 1: a future visit with no notes has "Add prep" and no "PREP:" line', async () => {

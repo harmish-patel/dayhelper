@@ -25,7 +25,7 @@ type Props = {
   onRemove: () => void;
 };
 
-// "Profile photo": the round badge and Upload / Take / Remove photo. Drawn only where the app can
+// "Profile photo": the round badge and Choose / Take / Remove photo. Drawn only where the app can
 // keep a photo (the local app); the connected app shows nothing here. A denied permission or a
 // failed pick shows a plain message and keeps what was there.
 export default function PhotoSection({
@@ -88,11 +88,11 @@ export default function PhotoSection({
           onPress={() => void choose('library')}
           disabled={picking}
           accessibilityRole="button"
-          accessibilityLabel="Upload photo"
+          accessibilityLabel="Choose photo"
         >
           <Ionicons name="image-outline" size={16} color={colors.primary} />
           <Text style={[styles.buttonText, largeText && largeTextStyles.label]}>
-            Upload photo
+            Choose photo
           </Text>
         </Touchable>
         <Touchable

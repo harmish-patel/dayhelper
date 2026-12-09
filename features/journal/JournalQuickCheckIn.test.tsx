@@ -15,7 +15,6 @@ import {
   GET_DAY_VIEW,
   SAVE_DAY_FEELING,
 } from './hooks/journalQueries';
-import { QUICK_CHECK_IN_ERROR } from './hooks/journalHookTypes';
 import { MIN_TOUCH_SIZE } from '../../shared/ui/Touchable';
 
 jest.mock('../session/SessionContext', () => ({
@@ -196,6 +195,9 @@ function renderScreen(mocks: readonly unknown[]) {
   );
 }
 
+const CARD_HINT =
+  'Tap to add a line to your reflection, then choose how the day felt';
+
 const PRESET_LABELS = [
   'Good energy today',
   'Fatigue higher than usual',
@@ -212,9 +214,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
     const card = await screen.findByText('ONE-TAP CHECK-IN');
     expect(screen.getByText('Quick-action presets')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Tap once to log without typing'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(CARD_HINT)).toBeOnTheScreen();
     for (const label of PRESET_LABELS) {
       expect(button(label)).toBeOnTheScreen();
     }
@@ -227,61 +227,86 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     expect(card).toBeOnTheScreen();
   });
 
-  it('criterion 2: a preset saves the day at once with its feeling, energy, symptom and note, and shows as logged', async () => {
+  it('criterion 8: a preset tap fills the form and sends no save, and the day stays unrated', async () => {
     const store: Store = {};
-    const save = saveMock(store, {
-      entryDate: TODAY,
-      overallFeeling: 'MODERATE',
-      notes: FATIGUE_LINE,
-      energyLevel: 2,
-      symptoms: ['Fatigue'],
-      topics: [],
-    });
-    await renderScreen([dayMock(TODAY, store), save.mock]);
-    await screen.findByText('ONE-TAP CHECK-IN');
-
-    await press(button('Fatigue higher than usual'));
-
-    expect(
-      await screen.findByText('Moderate · Energy 2 / 5'),
-    ).toBeOnTheScreen();
-    expect(save.sent).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(FATIGUE_LINE)).toBeOnTheScreen();
-    const tapped = button('Fatigue higher than usual');
-    expect(
-      within(tapped).getByTestId('quick-check-in-logged'),
-    ).toBeOnTheScreen();
-    expect(StyleSheet.flatten(tapped.props.style).borderColor).toBe('#2E7264');
-  });
-
-  it('criterion 3: a second preset adds its chip and line, keeps the first line, and sets the new feeling', async () => {
-    const store: Store = {
-      [TODAY]: {
-        overallFeeling: 'MODERATE',
-        notes: FATIGUE_LINE,
-        energyLevel: 2,
-        symptoms: ['Fatigue'],
-        topics: [],
-      },
-    };
     const save = saveMock(store);
     await renderScreen([dayMock(TODAY, store), save.mock]);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Breathing felt harder'));
 
-    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
-    expect(save.sent).toHaveBeenCalledWith({
-      entryDate: TODAY,
-      overallFeeling: 'DIFFICULT',
-      notes: `${FATIGUE_LINE}\n${BREATHING_LINE}`,
-      energyLevel: 2,
-      symptoms: ['Fatigue', 'Breathlessness'],
-      topics: [],
+    expect(save.sent).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue(BREATHING_LINE)).toBeOnTheScreen();
+    expect(button('✓ Breathlessness').props.accessibilityState).toMatchObject({
+      selected: true,
     });
+    for (const feeling of ['Good Day', 'Moderate', 'Difficult']) {
+      expect(button(feeling).props.accessibilityState).toMatchObject({
+        selected: false,
+      });
+    }
+    expect(button('Save entry')).toBeDisabled();
+    expect(store[TODAY]).toBeUndefined();
   });
 
-  it('criterion 4: what the user wrote stays and the preset line comes after it', async () => {
+  it('criterion 8: the feeling the person chooses after a preset is the one saved', async () => {
+    const store: Store = {};
+    const save = saveMock(store, {
+      entryDate: TODAY,
+      overallFeeling: 'GOOD',
+      notes: BREATHING_LINE,
+      energyLevel: 2,
+      symptoms: ['Breathlessness'],
+      topics: [],
+    });
+    await renderScreen([dayMock(TODAY, store), save.mock]);
+    await screen.findByText('ONE-TAP CHECK-IN');
+
+    await press(button('Breathing felt harder'));
+    await press(button('Good Day'));
+    await press(button('Save entry'));
+
+    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText('Good Day · Energy 2 / 5'),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 8: a feeling chosen before a preset is kept, and a second preset adds to the same draft', async () => {
+    const store: Store = {};
+    const save = saveMock(store);
+    await renderScreen([dayMock(TODAY, store), save.mock]);
+    await screen.findByText('ONE-TAP CHECK-IN');
+
+    await press(button('Moderate'));
+    fireEvent.changeText(
+      screen.getByPlaceholderText(/Start writing/),
+      'Slept badly',
+    );
+    await settle();
+    await press(button('Fatigue higher than usual'));
+    await press(button('Breathing felt harder'));
+
+    expect(save.sent).not.toHaveBeenCalled();
+    expect(button('Moderate').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(
+      screen.getByDisplayValue(
+        `Slept badly\n${FATIGUE_LINE}\n${BREATHING_LINE}`,
+      ),
+    ).toBeOnTheScreen();
+    await press(button('Save entry'));
+    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
+    expect(save.sent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        overallFeeling: 'MODERATE',
+        symptoms: ['Fatigue', 'Breathlessness'],
+      }),
+    );
+  });
+
+  it('criterion 8: a preset on a saved day opens the entry for editing and keeps its feeling', async () => {
     const store: Store = {
       [TODAY]: {
         overallFeeling: 'GOOD',
@@ -297,16 +322,26 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
     await press(button('Fatigue higher than usual'));
 
+    expect(await screen.findByText('EDITING SAVED ENTRY')).toBeOnTheScreen();
+    expect(save.sent).not.toHaveBeenCalled();
+    expect(
+      screen.getByDisplayValue(`Slept badly\n${FATIGUE_LINE}`),
+    ).toBeOnTheScreen();
+    expect(button('Good Day').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    await press(button('Update entry'));
     await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
     expect(save.sent).toHaveBeenCalledWith(
       expect.objectContaining({
-        notes: `Slept badly\n${FATIGUE_LINE}`,
+        overallFeeling: 'GOOD',
         topics: ['Sleep'],
+        notes: `Slept badly\n${FATIGUE_LINE}`,
       }),
     );
   });
 
-  it('criterion 5: tapping a preset that is already logged changes nothing and sends no save', async () => {
+  it('criterion 8: tapping a preset whose line is already saved changes nothing', async () => {
     const store: Store = {
       [TODAY]: {
         overallFeeling: 'MODERATE',
@@ -324,31 +359,35 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await settle();
 
     expect(save.sent).not.toHaveBeenCalled();
-    expect(store[TODAY]?.notes).toBe(FATIGUE_LINE);
+    expect(screen.queryByText('EDITING SAVED ENTRY')).toBeNull();
   });
 
-  it('criterion 6: the logged marker comes from the saved entry, so it is there when the day is read again', async () => {
+  it('criterion 9: a check-in saved before this change still shows its rating and note', async () => {
+    // Saved by the old one-tap card: a preset's feeling, energy, symptom and note line.
     const store: Store = {
       [TODAY]: {
-        overallFeeling: 'MODERATE',
-        notes: FATIGUE_LINE,
+        overallFeeling: 'DIFFICULT',
+        notes: BREATHING_LINE,
         energyLevel: 2,
-        symptoms: ['Fatigue'],
+        symptoms: ['Breathlessness'],
         topics: [],
       },
     };
     await renderScreen([dayMock(TODAY, store)]);
-    await screen.findByText('ONE-TAP CHECK-IN');
 
     expect(
-      within(button('Fatigue higher than usual')).getByTestId(
+      await screen.findByText('Difficult · Energy 2 / 5'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(BREATHING_LINE)).toBeOnTheScreen();
+    expect(screen.getByText('Breathlessness')).toBeOnTheScreen();
+    expect(
+      within(button('Breathing felt harder')).getByTestId(
         'quick-check-in-logged',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getAllByTestId('quick-check-in-logged')).toHaveLength(1);
   });
 
-  it('criterion 7: a past day saves that day, not today', async () => {
+  it("a past day takes the preset into that day's form", async () => {
     const store: Store = {};
     const save = saveMock(store);
     await renderScreen([
@@ -362,17 +401,13 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
     await press(button('Good energy today'));
 
-    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
-    expect(save.sent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entryDate: THREE_DAYS_AGO,
-        overallFeeling: 'GOOD',
-        energyLevel: 4,
-      }),
-    );
+    expect(save.sent).not.toHaveBeenCalled();
+    expect(
+      screen.getByDisplayValue('Quick check-in: Good energy today.'),
+    ).toBeOnTheScreen();
   });
 
-  it('criterion 8: a future day shows no one-tap card', async () => {
+  it('a future day shows no one-tap card', async () => {
     const store: Store = {};
     await renderScreen([dayMock(TODAY, store), dayMock(TOMORROW, store)]);
     await screen.findByText('ONE-TAP CHECK-IN');
@@ -383,23 +418,6 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await screen.findByTestId('journal-future-card');
     expect(screen.queryByText('ONE-TAP CHECK-IN')).toBeNull();
     expect(screen.queryByText('Good energy today')).toBeNull();
-  });
-
-  it('criterion 9: when the save fails a message says so and the button is not marked logged', async () => {
-    const store: Store = {};
-    await renderScreen([
-      dayMock(TODAY, store),
-      {
-        request: { query: SAVE_DAY_FEELING, variables: () => true },
-        error: new Error('Network request failed'),
-      },
-    ]);
-    await screen.findByText('ONE-TAP CHECK-IN');
-
-    await press(button('Fatigue higher than usual'));
-
-    expect(await screen.findByText(QUICK_CHECK_IN_ERROR)).toBeOnTheScreen();
-    expect(screen.queryByTestId('quick-check-in-logged')).toBeNull();
   });
 
   it('criterion 12: every preset button is at least 44 high and its text at least 14 sp', async () => {
@@ -440,54 +458,6 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
       }
       await press(button('Cancel'));
     }
-  });
-});
-
-describe('JournalScreen one-tap card and open reflection (issue #68 review)', () => {
-  it('review: typing in the new reflection disables the presets, so a tap cannot drop the text', async () => {
-    const store: Store = {};
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
-    await screen.findByText('ONE-TAP CHECK-IN');
-    expect(button('Fatigue higher than usual')).toBeEnabled();
-
-    fireEvent.changeText(
-      screen.getByPlaceholderText(/Start writing/),
-      'Slept badly',
-    );
-    await settle();
-
-    await press(button('Fatigue higher than usual'));
-    expect(save.sent).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('Save or cancel your reflection below to use a preset.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Slept badly')).toBeOnTheScreen();
-  });
-
-  it('review: while an entry is being edited the presets are disabled, and come back after Cancel', async () => {
-    const store: Store = {
-      [TODAY]: {
-        overallFeeling: 'GOOD',
-        notes: 'Slept badly',
-        energyLevel: 3,
-        symptoms: [],
-        topics: [],
-      },
-    };
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
-    await screen.findByText('ONE-TAP CHECK-IN');
-    expect(button('Fatigue higher than usual')).toBeEnabled();
-
-    await press(button('Edit entry'));
-    await press(button('Fatigue higher than usual'));
-    expect(save.sent).not.toHaveBeenCalled();
-
-    await press(button('Cancel'));
-    expect(button('Fatigue higher than usual')).toBeEnabled();
-    await press(button('Fatigue higher than usual'));
-    await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
   });
 });
 

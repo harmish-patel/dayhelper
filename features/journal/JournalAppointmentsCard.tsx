@@ -42,12 +42,10 @@ export type JournalVisit =
 // The summary editor's wording: takeaways after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {
   return {
-    label: notHeld
-      ? 'REASON OR REBOOKING NOTE'
-      : 'POST-VISIT SUMMARY & CLINICAL TAKEAWAYS',
+    label: notHeld ? 'REASON OR REBOOKING NOTE' : 'POST-VISIT SUMMARY & NOTES',
     placeholder: notHeld
       ? 'Record why the visit did not happen and any rescheduling details...'
-      : 'Capture clinician recommendations, test values, medication or equipment changes...',
+      : 'Notes: what I want to remember from this visit...',
     accessibilityLabel: 'Visit summary',
     maxLength: VISIT_SUMMARY_MAX_LENGTH,
     saveError: VISIT_SAVE_ERROR,
@@ -60,8 +58,7 @@ function summaryCopy(notHeld: boolean): NoteEditorCopy {
 // The prep editor's wording (the design's).
 const PREP_COPY: NoteEditorCopy = {
   label: 'PRE-VISIT PREP NOTES & QUESTIONS',
-  placeholder:
-    'Questions for your clinician, equipment to bring, or fasting instructions...',
+  placeholder: 'Questions to ask, things to bring, or what to prepare...',
   accessibilityLabel: 'Prep notes',
   maxLength: PREP_NOTES_MAX_LENGTH,
   saveError: PREP_NOTES_SAVE_ERROR,
@@ -386,7 +383,9 @@ function VisitRow({
             </Touchable>
           </View>
           {logged ? (
-            <Text style={styles.synced}>Synced with Appointments history</Text>
+            <Text style={styles.synced}>
+              Also shown in Appointments history
+            </Text>
           ) : null}
           {error ? (
             <Text style={styles.error} accessibilityRole="alert">
@@ -398,7 +397,7 @@ function VisitRow({
 
       {!isFuture && !editing && summary ? (
         <View style={styles.summaryBox}>
-          <Text style={styles.summaryLabel}>VISIT SUMMARY & TAKEAWAYS</Text>
+          <Text style={styles.summaryLabel}>VISIT SUMMARY & NOTES</Text>
           <Text style={styles.summaryText}>{summary}</Text>
           <CarePlanFollowUp
             onUpdateMedications={onUpdateMedications}

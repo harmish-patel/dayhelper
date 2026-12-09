@@ -208,7 +208,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
   it('the connected sheet has no photo controls', async () => {
     await renderScreen();
     await openSheet();
-    expect(screen.queryByLabelText('Upload photo')).toBeNull();
+    expect(screen.queryByLabelText('Choose photo')).toBeNull();
     expect(screen.queryByLabelText('Remove photo')).toBeNull();
   });
 
@@ -370,11 +370,11 @@ describe('Profile tab, edit the profile (issue #21)', () => {
 
     expect(await screen.findAllByText('Not added yet')).toHaveLength(2);
     expect(
-      screen.getByText('Connect your ALS clinic or neurologist'),
+      screen.getByText('Add your ALS clinic or neurologist'),
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Keep direct clinic phone numbers and lead clinicians one tap away',
+        "Keep your clinic's phone number and your clinician's name one tap away",
       ),
     ).toBeOnTheScreen();
 

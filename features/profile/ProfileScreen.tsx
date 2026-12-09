@@ -494,10 +494,11 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
           </View>
           <View style={styles.contactText}>
             <Text style={styles.contactName}>
-              Connect your ALS clinic or neurologist
+              Add your ALS clinic or neurologist
             </Text>
             <Text style={styles.contactCenter}>
-              Keep direct clinic phone numbers and lead clinicians one tap away
+              Keep your clinic&apos;s phone number and your clinician&apos;s
+              name one tap away
             </Text>
           </View>
         </View>
