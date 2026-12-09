@@ -19,7 +19,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: 'Margaret Chen'
     timeout: 10000
-- assertVisible: 'Dr. Amara Osei-Bonsu'
+- assertVisible: 'Dr. Marlow Ashby'
 - tapOn: 'Tab 3 of 5, Medications'
 - extendedWaitUntil:
     visible: 'Riluzole'
