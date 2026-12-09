@@ -1,9 +1,5 @@
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { READ_LIMIT_DAYS } from '@alsli-lite/shared/dist/date/limits';
-import {
-  applyQuickCheckIn,
-  QUICK_CHECK_IN_PRESETS,
-} from '@alsli-lite/shared/dist/journal/quickCheckIn';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 
 import type { MedicationInput } from '../gql/graphql';
@@ -25,11 +21,7 @@ import { getJournalDayView } from './dayView';
 import { loadDevSeed } from './devSeed';
 import { LocalDataError } from './errors';
 import { openDatabase } from './expoSqlite';
-import {
-  getJournalEntriesInRange,
-  quickCheckIn,
-  saveJournalEntry,
-} from './journal';
+import { getJournalEntriesInRange, saveJournalEntry } from './journal';
 import {
   createMedication,
   endMedication,
