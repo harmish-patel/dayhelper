@@ -10,6 +10,12 @@ import {
 import { useJournalRequests } from '../journal/journalStore';
 import { colors } from '../../shared/ui';
 
+// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+jest.mock('../../shared/featureFlags', () => ({
+  SHOW_MEDICATION_DOSE: true,
+  SHOW_MEDICATION_CATEGORY: true,
+}));
+
 // Component-level test: the screen is real, the session, navigation and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
@@ -117,26 +123,20 @@ describe('MedicationsScreen', () => {
     await renderScreen([listMock([BACLOFEN]), dosesMock([])]);
 
     expect(await screen.findByText('Medications')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        'Manage active prescriptions, dosing schedules, and refills',
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('The medicines you take')).toBeOnTheScreen();
   });
 
   it('criterion 2: shows the banner with the logged count of the dose rows returned for today and an Open Journal button', async () => {
     await renderScreen([listMock([BACLOFEN]), dosesMock(todayDoses(2))]);
 
     expect(
-      await screen.findByText(
-        'Daily dose tracking & adherence live in Journal',
-      ),
+      await screen.findByText('Ticking off your medicines lives in Journal'),
     ).toBeOnTheScreen();
     // The total is the 7 rows returned, whatever the medications' schedule times add up to.
     expect(await screen.findByText('2/7 logged today')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Log doses taken, missed doses, or side-effect notes for today or any past date from your daily timeline.',
+        'Tick off the medicines you took, or add a note, for today or any past date from your daily timeline.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Open Journal →')).toBeOnTheScreen();
@@ -245,9 +245,7 @@ describe('MedicationsScreen', () => {
     await renderScreen([listMock([BACLOFEN]), dosesMock([])]);
 
     expect(
-      await screen.findByText(
-        'Daily dose tracking & adherence live in Journal',
-      ),
+      await screen.findByText('Ticking off your medicines lives in Journal'),
     ).toBeOnTheScreen();
     await screen.findByText('Baclofen');
     expect(screen.queryByText(/logged today/)).toBeNull();

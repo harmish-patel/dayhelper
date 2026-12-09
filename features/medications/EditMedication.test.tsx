@@ -20,6 +20,12 @@ import {
   MEDICATIONS_LIST_QUERY,
 } from './hooks/medicationQueries';
 
+// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+jest.mock('../../shared/featureFlags', () => ({
+  SHOW_MEDICATION_DOSE: true,
+  SHOW_MEDICATION_CATEGORY: true,
+}));
+
 // The edit-medication sheet (issue #7) through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
@@ -160,8 +166,8 @@ describe('edit medication (issue #7)', () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('PRESCRIPTION REGIMEN')).toBeOnTheScreen();
-    expect(screen.getByText('Edit prescription')).toBeOnTheScreen();
+    expect(screen.getByText('MEDICATION')).toBeOnTheScreen();
+    expect(screen.getByText('Edit medication')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Baclofen')).toBeOnTheScreen();
     expect(doseField()).toBeOnTheScreen();
     expect(
@@ -248,7 +254,7 @@ describe('edit medication (issue #7)', () => {
     await fireEvent.changeText(screen.getByDisplayValue('Baclofen'), '');
     expect(isDisabled(saveButton())).toBe(true);
     await fireEvent.changeText(
-      screen.getByPlaceholderText(/Dextromethorphan/),
+      screen.getByPlaceholderText(/the name on the label/),
       'Baclofen',
     );
 

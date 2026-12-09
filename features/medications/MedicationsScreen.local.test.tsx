@@ -91,9 +91,7 @@ describe('Local Medications tab', () => {
       </LocalDbHarness>,
     );
 
-    expect(
-      await screen.findByText('No active prescriptions added yet'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No medicines yet')).toBeOnTheScreen();
     expect(screen.getByText('Add first medication')).toBeOnTheScreen();
     expect(
       screen.queryByText('Something went wrong. Please try again.'),

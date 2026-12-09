@@ -151,18 +151,18 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
     );
   });
 
-  it('criterion 1: at the largest text the Discontinue button puts its trash icon above the word', async () => {
+  it('criterion 1: at the largest text the Stop taking button puts its trash icon above the word', async () => {
     setScale(XXXL);
     await renderEditMedication();
-    const word = screen.getByText('Discontinue');
+    const word = screen.getByText('Stop taking');
     // label -> icon and label row
     expect(style(word.parent!).flexDirection).toBe('column');
   });
 
-  it('criterion 1: at the normal text size the Discontinue button keeps its icon beside the word', async () => {
+  it('criterion 1: at the normal text size the Stop taking button keeps its icon beside the word', async () => {
     setScale(1);
     await renderEditMedication();
-    expect(style(screen.getByText('Discontinue').parent!).flexDirection).toBe(
+    expect(style(screen.getByText('Stop taking').parent!).flexDirection).toBe(
       'row',
     );
   });

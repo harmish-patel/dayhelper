@@ -20,6 +20,10 @@ import {
 } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
 import type { MedicationsTab_ListQuery } from '../../gql/graphql';
+import {
+  SHOW_MEDICATION_CATEGORY,
+  SHOW_MEDICATION_DOSE,
+} from '../../shared/featureFlags';
 import { editLine, NO_CHANGE_YET, startLine } from './hooks/medicationEditLine';
 import {
   CATEGORY_OPTIONS,
@@ -108,7 +112,7 @@ export default function MedicationSheet({
           name: '',
           dosage: '',
           category: 'SYMPTOM_MANAGEMENT',
-          schedule: 'Once daily',
+          schedule: '',
           startDate: today,
           times: '8:00 AM',
           refillDate: '',
@@ -117,7 +121,7 @@ export default function MedicationSheet({
         },
   );
   // The prescriber of a new medication starts as the profile's physician; once the user types,
-  // their text wins (an empty field stays empty and is saved as "Care team"). An edit starts from
+  // their text wins (an empty field stays empty and is saved as no prescriber). An edit starts from
   // the medication's own.
   const [prescriberEdited, setPrescriberEdited] = useState(editing);
   const prescriber = prescriberEdited ? form.prescriber : physicianName;
@@ -130,8 +134,8 @@ export default function MedicationSheet({
   const fromToday = medication
     ? hasHistory(medication.startDate, today)
     : false;
-  // Remove or Discontinue (shared's stopAction, §7.1): a medication with past days or a ticked
-  // dose can only be discontinued, so exactly one of the two is ever offered and allowed.
+  // Remove or Stop taking (shared's stopAction, §7.1): a medication with past days or a ticked
+  // dose can only be stopped, so exactly one of the two is ever offered and allowed.
   const ending = medication
     ? stopAction(medication.startDate, today, medication.hasLoggedDose) ===
       'end'
@@ -189,13 +193,15 @@ export default function MedicationSheet({
     }
   }
 
-  // Discontinue (past days) or Remove (none): the phone's own confirmation, then the write.
+  // Stop taking (past days) or Remove (none): the phone's own confirmation, then the write.
   function confirmStop() {
     if (!medication || saving) return;
     const removing = !ending;
-    const verb = removing ? 'Remove' : 'Discontinue';
+    const verb = removing ? 'Remove' : 'Stop taking';
     Alert.alert(
-      `${verb} ${medication.name}?`,
+      removing
+        ? `Remove ${medication.name}?`
+        : `Stop taking ${medication.name}?`,
       removing
         ? 'It has no past doses and will be deleted.'
         : 'It stops from today. Doses already taken today and past days stay in your Journal.',
@@ -250,13 +256,13 @@ export default function MedicationSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      eyebrow="PRESCRIPTION REGIMEN"
-      title={editing ? 'Edit prescription' : 'Add medication'}
+      eyebrow="MEDICATION"
+      title={editing ? 'Edit medication' : 'Add medication'}
       footer={
         <>
           {editing ? (
             <SheetButton
-              label={ending ? 'Discontinue' : 'Remove'}
+              label={ending ? 'Stop taking' : 'Remove'}
               variant="danger"
               onPress={confirmStop}
               disabled={saving}
@@ -290,54 +296,64 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.name}
         onChangeText={(name) => update({ name: oneLine(name) })}
-        placeholder={hint('e.g. Dextromethorphan-quinidine')}
+        placeholder={hint('e.g. the name on the label')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         {...wrap}
-        onSubmitEditing={() => dosageRef.current?.focus()}
+        onSubmitEditing={() =>
+          (SHOW_MEDICATION_DOSE ? dosageRef : scheduleRef).current?.focus()
+        }
       />
 
-      <Text style={styles.label}>DOSE</Text>
-      <TextInput
-        ref={dosageRef}
-        style={styles.input}
-        value={form.dosage}
-        onChangeText={(dosage) => update({ dosage: oneLine(dosage) })}
-        placeholder={hint('e.g. 20 mg')}
-        {...NEXT_KEY}
-        {...wrap}
-        onSubmitEditing={() => scheduleRef.current?.focus()}
-      />
+      {SHOW_MEDICATION_DOSE ? (
+        <>
+          <Text style={styles.label}>DOSE</Text>
+          <TextInput
+            ref={dosageRef}
+            style={styles.input}
+            value={form.dosage}
+            onChangeText={(dosage) => update({ dosage: oneLine(dosage) })}
+            placeholder={hint('e.g. 20 mg')}
+            {...NEXT_KEY}
+            {...wrap}
+            onSubmitEditing={() => scheduleRef.current?.focus()}
+          />
+        </>
+      ) : null}
 
-      <Text style={styles.label}>CATEGORY</Text>
-      <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
-        {CATEGORY_OPTIONS.map((option) => {
-          const selected = form.category === option.value;
-          return (
-            <Touchable
-              key={option.value}
-              style={[
-                styles.option,
-                largeText && largeTextStyles.item,
-                selected && styles.optionSelected,
-              ]}
-              onPress={() => update({ category: option.value })}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  largeText && largeTextStyles.label,
-                  selected && styles.optionTextSelected,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </Touchable>
-          );
-        })}
-      </View>
+      {SHOW_MEDICATION_CATEGORY ? (
+        <>
+          <Text style={styles.label}>CATEGORY</Text>
+          <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
+            {CATEGORY_OPTIONS.map((option) => {
+              const selected = form.category === option.value;
+              return (
+                <Touchable
+                  key={option.value}
+                  style={[
+                    styles.option,
+                    largeText && largeTextStyles.item,
+                    selected && styles.optionSelected,
+                  ]}
+                  onPress={() => update({ category: option.value })}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      largeText && largeTextStyles.label,
+                      selected && styles.optionTextSelected,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Touchable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
 
       <Text style={styles.label}>SCHEDULE</Text>
       <TextInput
@@ -345,7 +361,7 @@ export default function MedicationSheet({
         style={styles.input}
         value={form.schedule}
         onChangeText={(schedule) => update({ schedule: oneLine(schedule) })}
-        placeholder={hint('e.g. Twice daily')}
+        placeholder={hint('Optional')}
         {...NEXT_KEY}
         {...wrap}
         onSubmitEditing={() => timesRef.current?.focus()}
@@ -374,7 +390,7 @@ export default function MedicationSheet({
         </>
       )}
 
-      <Text style={styles.label}>DOSE TIMES · COMMA SEPARATED</Text>
+      <Text style={styles.label}>TIMES · COMMA SEPARATED</Text>
       <TextInput
         ref={timesRef}
         style={styles.input}
@@ -398,7 +414,7 @@ export default function MedicationSheet({
         <Text style={form.refillDate ? styles.valueText : styles.placeholder}>
           {form.refillDate
             ? formatDate(form.refillDate, FIELD_DATE)
-            : 'To be scheduled'}
+            : 'Optional'}
         </Text>
       </Touchable>
       {form.refillDate ? (
@@ -456,9 +472,7 @@ export default function MedicationSheet({
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
-        placeholder={hint(
-          'Food timing, swallowing guidance, or safety notes...',
-        )}
+        placeholder={hint('Anything you want to remember...')}
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

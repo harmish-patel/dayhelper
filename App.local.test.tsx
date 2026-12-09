@@ -147,9 +147,7 @@ describe('local App', () => {
 
     // Medications has its own data now: with none added it shows its empty state.
     await fireEvent.press(screen.getByLabelText(/, Medications$/));
-    expect(
-      await screen.findByText('No active prescriptions added yet'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No medicines yet')).toBeOnTheScreen();
 
     // So does Appointments.
     await fireEvent.press(screen.getByLabelText(/, Appointments$/));

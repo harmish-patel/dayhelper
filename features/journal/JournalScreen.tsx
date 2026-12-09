@@ -34,6 +34,7 @@ import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote'
 import JournalReflection, { FEELING_COLORS } from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
 import QuickCheckInCard from './QuickCheckInCard';
+import { SHOW_MEDICATION_DOSE } from '../../shared/featureFlags';
 import DoseChip, {
   DOSE_CHIP_COLUMN_GAP,
   DOSE_CHIP_ROW_GAP,
@@ -59,7 +60,9 @@ function addDays(base: Date, offset: number): Date {
 // then, not the medication's current one). Usually every row of a day carries the same dosage,
 // shown beside the name; on the day of a dose change the rows differ, and then each time shows its
 // own dose (null here). A medication is listed only when it has at least one row.
+// While SHOW_MEDICATION_DOSE is off no dose is shown: '' (the same on every row) and no label has one.
 function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
+  if (!SHOW_MEDICATION_DOSE) return '';
   const first = doses[0]?.dosage ?? '';
   return doses.every((dose) => dose.dosage === first) ? first : null;
 }
@@ -202,7 +205,8 @@ export default function JournalScreen() {
   function doseState(taken: boolean): DoseChipState {
     if (isFuture) return 'future';
     if (taken) return 'taken';
-    return isPast ? 'missed' : 'pending';
+    // A past day that was not ticked looks like any other unticked dose: no red, no alert (issue #142).
+    return 'pending';
   }
 
   function goToPreviousWeek() {
@@ -430,9 +434,6 @@ export default function JournalScreen() {
                   const editingNote =
                     noteEditing?.date === selectedISO &&
                     noteEditing.medicationId === item.medication.id;
-                  const missedCount = isPast
-                    ? item.doses.filter((dose) => !dose.taken).length
-                    : 0;
                   return (
                     <View
                       key={item.id}
@@ -447,18 +448,11 @@ export default function JournalScreen() {
                         <Text style={styles.medName}>
                           {item.medication.name}
                         </Text>
-                        <Text style={styles.medDosage}>
-                          {dosageOnDay(item.doses) ?? ''}
-                        </Text>
-                        {missedCount > 0 && (
-                          <View style={styles.missedTag}>
-                            <Text style={styles.missedTagText}>
-                              {missedCount === item.doses.length
-                                ? 'Missed'
-                                : `${missedCount} missed`}
-                            </Text>
-                          </View>
-                        )}
+                        {SHOW_MEDICATION_DOSE ? (
+                          <Text style={styles.medDosage}>
+                            {dosageOnDay(item.doses) ?? ''}
+                          </Text>
+                        ) : null}
                         {!isFuture && (
                           <Touchable
                             style={styles.noteButton}
@@ -733,13 +727,6 @@ const styles = StyleSheet.create({
   },
   medName: { fontSize: 14, fontWeight: '700' },
   medDosage: { fontSize: 14, color: colors.mutedForeground },
-  missedTag: {
-    backgroundColor: '#fbeceb',
-    borderRadius: 10,
-    paddingVertical: 2,
-    paddingHorizontal: 8,
-  },
-  missedTagText: { fontSize: 14, fontWeight: '600', color: '#c0392b' },
   noteButton: {
     marginLeft: 'auto',
     flexDirection: 'row',

@@ -371,6 +371,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     gap: 6,
   },
-  // The trash icon goes above "Discontinue" or "Remove", so the word keeps the button's full width.
+  // The trash icon goes above "Stop taking" or "Remove", so the word keeps the button's full width.
   buttonRowLarge: { flexDirection: 'column', gap: 2, alignSelf: 'stretch' },
 });

@@ -25,7 +25,13 @@ import {
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { toISODateString } from '../../shared/utils/date';
 
-// Discontinue and Remove (issue #8) through the Medications tab: the screen and the sheet are
+// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+jest.mock('../../shared/featureFlags', () => ({
+  SHOW_MEDICATION_DOSE: true,
+  SHOW_MEDICATION_CATEGORY: true,
+}));
+
+// Stop taking and Remove (issue #8) through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker, the phone's dialog and the GraphQL server
 // are fake.
 jest.mock('../session/SessionContext', () => ({
@@ -174,12 +180,12 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('discontinue or remove a medication (issue #8)', () => {
-  it('criterion 1: a medication with past days has Discontinue beside Cancel and Save changes', async () => {
+  it('criterion 1: a medication with past days has Stop taking beside Cancel and Save changes', async () => {
     await renderScreen('Melatonin');
     await openSheet('Melatonin');
 
     expect(
-      screen.getByRole('button', { name: 'Discontinue' }),
+      screen.getByRole('button', { name: 'Stop taking' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
     expect(
@@ -188,17 +194,17 @@ describe('discontinue or remove a medication (issue #8)', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
   });
 
-  it('criterion 2: Discontinue asks first, Cancel sends nothing and leaves the sheet open', async () => {
+  it('criterion 2: Stop taking asks first, Cancel sends nothing and leaves the sheet open', async () => {
     await renderScreen('Melatonin');
     await openSheet('Melatonin');
-    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop taking' }));
 
     expect(alertSpy).toHaveBeenCalledWith(
-      'Discontinue Melatonin?',
+      'Stop taking Melatonin?',
       'It stops from today. Doses already taken today and past days stay in your Journal.',
       [
         expect.objectContaining({ text: 'Cancel' }),
-        expect.objectContaining({ text: 'Discontinue' }),
+        expect.objectContaining({ text: 'Stop taking' }),
       ],
     );
     await pressDialog('Cancel');
@@ -210,8 +216,8 @@ describe('discontinue or remove a medication (issue #8)', () => {
   it('criterion 3: confirming ends the medication for today, closes the sheet and drops the card', async () => {
     await renderScreen('Melatonin');
     await openSheet('Melatonin');
-    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
-    await pressDialog('Discontinue');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop taking' }));
+    await pressDialog('Stop taking');
 
     await waitFor(() => expect(ended).toHaveLength(1));
     expect(ended[0]).toEqual({
@@ -227,26 +233,26 @@ describe('discontinue or remove a medication (issue #8)', () => {
     );
   });
 
-  it('criterion 6: a medication that starts today has Remove, not Discontinue', async () => {
+  it('criterion 6: a medication that starts today has Remove, not Stop taking', async () => {
     listed = [QA_REMOVE];
     await renderScreen('QA Remove');
     await openSheet('QA Remove');
 
     expect(screen.getByRole('button', { name: 'Remove' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Discontinue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop taking' })).toBeNull();
   });
 
-  it('criterion 6: a medication that starts today with a ticked dose has Discontinue, not Remove', async () => {
+  it('criterion 6: a medication that starts today with a ticked dose has Stop taking, not Remove', async () => {
     listed = [{ ...QA_REMOVE, hasLoggedDose: true }];
     await renderScreen('QA Remove');
     await openSheet('QA Remove');
 
     expect(
-      screen.getByRole('button', { name: 'Discontinue' }),
+      screen.getByRole('button', { name: 'Stop taking' }),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
-    await pressDialog('Discontinue');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop taking' }));
+    await pressDialog('Stop taking');
     await waitFor(() => expect(ended).toHaveLength(1));
     expect(deleted).toHaveLength(0);
   });
@@ -303,8 +309,8 @@ describe('discontinue or remove a medication (issue #8)', () => {
     writeFails = true;
     await renderScreen('Melatonin');
     await openSheet('Melatonin');
-    await fireEvent.press(screen.getByRole('button', { name: 'Discontinue' }));
-    await pressDialog('Discontinue');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop taking' }));
+    await pressDialog('Stop taking');
 
     expect(
       await screen.findByText('Could not stop this medication. Try again.'),
@@ -323,12 +329,10 @@ describe('discontinue or remove a medication (issue #8)', () => {
       </ApolloProvider>,
     );
 
-    expect(
-      await screen.findByText('No active prescriptions added yet'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No medicines yet')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Add disease-modifying therapies or symptom medications to track scheduled doses in your daily Journal.',
+        'Add the medicines you take to tick them off in your Journal.',
       ),
     ).toBeOnTheScreen();
     // criterion 4: the empty-state button has the shared primary look.
