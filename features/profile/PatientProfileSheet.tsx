@@ -27,6 +27,7 @@ import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
 import type { CarePartnerRelation } from '../../gql/graphql';
+import { RELATION_LABELS, relationOptions } from './relations';
 import { toISODateString } from '../../shared/utils/date';
 import {
   BottomSheet,
@@ -40,14 +41,6 @@ import {
   useWrapInput,
   oneLine,
 } from '../../shared/ui';
-
-export const RELATION_LABELS: Record<CarePartnerRelation, string> = {
-  SPOUSE_PARTNER: 'Spouse / Partner',
-  FAMILY_MEMBER: 'Family member',
-  CARE_PROFESSIONAL: 'Care professional',
-  FRIEND_ADVOCATE: 'Friend / Advocate',
-};
-const RELATIONS = Object.keys(RELATION_LABELS) as CarePartnerRelation[];
 
 const MONTHS = [
   'January',
@@ -122,6 +115,7 @@ export default function PatientProfileSheet({
     carePartnerName: patient.carePartnerName ?? '',
     carePartnerRelation: patient.carePartnerRelation ?? 'SPOUSE_PARTNER',
   });
+  const relations = relationOptions(patient.carePartnerRelation);
   const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
@@ -430,7 +424,7 @@ export default function PatientProfileSheet({
         accessibilityLabel="Care partner name"
       />
       <View style={styles.chips}>
-        {RELATIONS.map((relation) => {
+        {relations.map((relation) => {
           const selected = form.carePartnerRelation === relation;
           return (
             <Touchable

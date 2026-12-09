@@ -1,0 +1,37 @@
+# Story #144: iOS loose ends. Smoke (iOS Simulator, local app, first launch): the setup privacy line says
+# nothing is sent anywhere, and the relationship list offers no "Care professional". A profile saved
+# for someone else reaches the Profile tab.
+# Run with APP_ID: com.harmishpatel.alsally.dev
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: 'Create your care profile'
+- assertVisible: 'Nothing you enter is sent anywhere.'
+- assertNotVisible: '.*stays on this phone.*'
+- tapOn: 'With or for someone'
+- scrollUntilVisible:
+    element: 'Friend / Advocate'
+- assertVisible: 'Spouse / Partner'
+- assertVisible: 'Family member'
+- assertNotVisible: 'Care professional'
+- takeScreenshot: 144-relationships
+- scrollUntilVisible:
+    element: 'Full name'
+- tapOn: 'Full name'
+- inputText: 'Grace Hopper'
+- scrollUntilVisible:
+    element: 'Create profile'
+- tapOn: 'Create profile'
+# The first tap can only close the keyboard that covers the button.
+- runFlow:
+    when:
+      visible: 'Create your care profile'
+    commands:
+      - tapOn: 'Create profile'
+- extendedWaitUntil:
+    visible: 'Tab 1 of 5, Profile'
+    timeout: 15000
+- tapOn: 'Tab 1 of 5, Profile'
+- extendedWaitUntil:
+    visible: 'Grace Hopper'
+    timeout: 15000

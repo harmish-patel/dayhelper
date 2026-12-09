@@ -70,6 +70,16 @@ describe('Your data (issue #84)', () => {
     ).toBeOnTheScreen();
   });
 
+  it('criterion 3 (#144): the export hint says email, Files or another app, and names no Google service', async () => {
+    await renderProfile();
+    await openSheet();
+
+    expect(
+      screen.getByText(/share it to email, Files or another app\./),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Drive|Google/)).toBeNull();
+  });
+
   it('criterion 2: the sheet says plainly that the file is not encrypted and anyone who has it can read it', async () => {
     await renderProfile();
     await openSheet();

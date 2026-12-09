@@ -10,6 +10,7 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../../localdb/testing/localDbTestUtils';
+import * as devSeed from '../../../localdb/devSeed';
 import { resetDevSeedLinkForTests } from './useDevSeedLink.local';
 import { usePrefs } from '../../../shared/store/prefStore';
 
@@ -151,6 +152,24 @@ describe('dev seed link (local App)', () => {
     expect(alert).not.toHaveBeenCalled();
     expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
     expect(screen.queryByText('Margaret Chen')).toBeNull();
+  });
+
+  it('criterion 4 (#144): a build without the dev-seed constant (production bundle) never loads the seed module', async () => {
+    const saved = process.env.EXPO_PUBLIC_APP_VARIANT;
+    process.env.EXPO_PUBLIC_APP_VARIANT = 'production';
+    const load = jest.spyOn(devSeed, 'loadDevSeed');
+    try {
+      await render(<App />);
+      await screen.findByText('Create your care profile');
+
+      await openLink(SEED_URL);
+
+      expect(screen.queryByText('Margaret Chen')).toBeNull();
+      expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+      expect(load).not.toHaveBeenCalled();
+    } finally {
+      process.env.EXPO_PUBLIC_APP_VARIANT = saved;
+    }
   });
 
   it('ignores other links', async () => {

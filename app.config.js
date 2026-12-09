@@ -8,6 +8,9 @@
 // Each pair has its own application id, so all of them can sit on one phone side by side.
 const flavor = process.env.APP_FLAVOR || 'connected';
 const variant = process.env.APP_VARIANT || 'dev';
+// Metro inlines EXPO_PUBLIC_* values at build time, which lets the production bundle drop code
+// that only dev and preview builds use (the dev seed, features/profile/hooks/useDevSeedLink.local.ts).
+process.env.EXPO_PUBLIC_APP_VARIANT = variant;
 
 const GATEWAY_URL = 'https://api.alsli-lite.harmishpatel.com/graphql';
 
@@ -251,8 +254,11 @@ module.exports = {
   icon,
   userInterfaceStyle: 'light',
   ios: {
-    supportsTablet: true,
+    supportsTablet: false,
     bundleIdentifier: id,
+    // Lets Linking.canOpenURL('tel:') answer on iOS: false where there is no Phone app (an iPad,
+    // including "Designed for iPhone" mode), so the call button can say so (#144 criterion 6).
+    infoPlist: { LSApplicationQueriesSchemes: ['tel'] },
     ...(flavorConfig.iosPrivacyManifests && {
       privacyManifests: flavorConfig.iosPrivacyManifests,
     }),

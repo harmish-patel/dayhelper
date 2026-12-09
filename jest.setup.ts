@@ -22,3 +22,7 @@ Dimensions.set({
   window: { ...Dimensions.get('window'), fontScale: 1 },
   screen: { ...Dimensions.get('screen'), fontScale: 1 },
 });
+
+// The dev seed loads only in dev and preview builds; Metro inlines this value in a real build
+// (app.config.js sets it). Tests run as a dev build; the production case mocks the variant.
+process.env.EXPO_PUBLIC_APP_VARIANT = 'dev';

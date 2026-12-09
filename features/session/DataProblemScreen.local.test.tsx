@@ -4,7 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Alert, Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 
 import DataProblemScreen from './DataProblemScreen';
@@ -293,27 +293,65 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 10: a file saved by a newer version shows only the newer-data screen with two buttons, and writes nothing', async () => {
     await makeNewerFile();
     const before = testDatabase(DATABASE_FILE)?.serialize();
+    const original = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      await renderProblem();
 
-    await renderProblem();
+      expect(
+        await screen.findByText(
+          'This data was saved by a newer version of ALS Ally.',
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText('Update the app from Google Play to open it.'),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Save a copy of my data' }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Send a problem report' }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
+      expect(testDatabase(DATABASE_FILE)?.serialize().equals(before!)).toBe(
+        true,
+      );
+      expect(testDatabase('alsli-lite.pre-v7.db')).toBeUndefined();
+    } finally {
+      Platform.OS = original;
+    }
+  });
 
-    expect(
-      await screen.findByText(
-        'This data was saved by a newer version of ALS Ally.',
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Update the app from Google Play to open it.'),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Save a copy of my data' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Send a problem report' }),
-    ).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
-    expect(testDatabase(DATABASE_FILE)?.serialize().equals(before!)).toBe(true);
-    expect(testDatabase('alsli-lite.pre-v7.db')).toBeUndefined();
+  it('criterion 2 (#144): the newer-data screen names the App Store on iOS and Google Play on Android', async () => {
+    await makeNewerFile();
+    const original = Platform.OS;
+    try {
+      Platform.OS = 'ios';
+      const ios = await render(
+        <LocalDbHarness any>
+          <Gate />
+        </LocalDbHarness>,
+      );
+      expect(
+        await screen.findByText(
+          'Update the app from the App Store to open it.',
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/Google Play/)).toBeNull();
+      ios.unmount();
+
+      resetLocalDataForTests();
+      await makeNewerFile();
+      Platform.OS = 'android';
+      await renderProblem();
+      expect(
+        await screen.findByText('Update the app from Google Play to open it.'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/App Store/)).toBeNull();
+    } finally {
+      Platform.OS = original;
+    }
   });
 
   it('criterion 10: its "Save a copy of my data" saves what the newer file holds', async () => {

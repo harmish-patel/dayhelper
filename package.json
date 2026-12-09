@@ -71,7 +71,7 @@
     "android": "npm run android:connected",
     "android:connected": "APP_FLAVOR=connected APP_VARIANT=dev EXPO_NO_GIT_STATUS=1 expo prebuild --clean --platform android && APP_FLAVOR=connected APP_VARIANT=dev expo run:android --port 8081",
     "android:local": "APP_FLAVOR=local APP_VARIANT=dev EXPO_NO_GIT_STATUS=1 expo prebuild --clean --platform android && APP_FLAVOR=local APP_VARIANT=dev expo run:android --port 8082",
-    "android:local:production": "APP_FLAVOR=local APP_VARIANT=production EXPO_NO_GIT_STATUS=1 expo prebuild --clean --platform android && APP_FLAVOR=local APP_VARIANT=production expo run:android --variant release --no-bundler",
+    "android:local:production": "rm -rf \"${TMPDIR:-/tmp}/metro-cache\" && APP_FLAVOR=local APP_VARIANT=production EXPO_NO_GIT_STATUS=1 expo prebuild --clean --platform android && APP_FLAVOR=local APP_VARIANT=production expo run:android --variant release --no-bundler",
     "ios": "expo run:ios",
     "ios:local": "APP_FLAVOR=local APP_VARIANT=dev EXPO_NO_GIT_STATUS=1 expo prebuild --clean --platform ios && APP_FLAVOR=local APP_VARIANT=dev expo run:ios --port 8082",
     "web": "expo start --web",

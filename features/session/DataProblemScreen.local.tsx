@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDataRecovery } from './hooks/useDataRecovery';
@@ -102,7 +109,7 @@ export default function DataProblemScreen() {
       </Text>
       <Text style={styles.body}>
         {newer
-          ? 'Update the app from Google Play to open it.'
+          ? `Update the app from ${Platform.OS === 'ios' ? 'the App Store' : 'Google Play'} to open it.`
           : 'Your records are safe and unchanged on this phone. Try again, or save a copy of your data first.'}
       </Text>
 
