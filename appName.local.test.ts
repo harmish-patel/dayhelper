@@ -45,7 +45,7 @@ describe('the local app is called ALS Ally (issues #94, #134)', () => {
 
   it('criterion 2: the sentences the issue names read "ALS Ally"', () => {
     const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    expect(read('features/profile/privacyPolicy.ts')).toContain(
+    expect(read('shared/privacyPolicy.ts')).toContain(
       'ALS Ally is not medical advice.',
     );
     expect(read('features/profile/hooks/useImportMyData.local.ts')).toContain(
