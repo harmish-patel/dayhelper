@@ -24,7 +24,11 @@ import MedicationsScreen from '../medications/MedicationsScreen';
 import { createMedication } from '../../localdb/medications';
 import LocalSetupScreen from './LocalSetupScreen';
 import ProfileScreen from './ProfileScreen';
-import { MEDICAL_NOTICE, SUPPORT_EMAIL } from '../../shared/appInfo';
+import {
+  INTENDED_PURPOSE_SHORT,
+  MEDICAL_NOTICE,
+  SUPPORT_EMAIL,
+} from '../../shared/appInfo';
 import {
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
@@ -273,5 +277,43 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
     expect(screen.getByText(MEDICAL_NOTICE)).toBeOnTheScreen();
     expect(screen.queryByText('Export my data')).toBeNull();
+  });
+
+  it('criterion 1: About shows the intended-purpose line directly under the app name', async () => {
+    await renderProfile();
+    await openAbout();
+
+    expect(INTENDED_PURPOSE_SHORT).toBe(
+      'A personal record to share with your care team.',
+    );
+    const line = screen.getByText(INTENDED_PURPOSE_SHORT);
+    expect(line).toBeOnTheScreen();
+    expect(line.props.numberOfLines).toBeUndefined();
+    const texts = screen
+      .getAllByText(/.+/)
+      .map((t) => [t.props.children].flat().join(''));
+    const i = texts.indexOf('ALS Ally');
+    expect(texts[i + 1]).toBe(INTENDED_PURPOSE_SHORT);
+    expect(texts[i + 2]).toBe('Version 1.2.3');
+  });
+
+  it('criterion 2: the medical notice and the rest of About are unchanged', async () => {
+    await renderProfile();
+    await openAbout();
+
+    expect(MEDICAL_NOTICE).toBe(
+      'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to your care team about your care.',
+    );
+    expect(screen.getByText(MEDICAL_NOTICE)).toBeOnTheScreen();
+    expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
+    expect(screen.getByText('Terms of use')).toBeOnTheScreen();
+  });
+
+  it('criterion 4: the About line is the shared constant, so a copy change there changes the screen', async () => {
+    await renderProfile();
+    await openAbout();
+
+    expect(screen.getAllByText(INTENDED_PURPOSE_SHORT)).toHaveLength(1);
+    expect(INTENDED_PURPOSE_SHORT.length).toBeGreaterThan(0);
   });
 });
