@@ -6,7 +6,11 @@ import Constants from 'expo-constants';
 import { BottomSheet, colors, fonts } from '../../shared/ui';
 import Touchable from '../../shared/ui/Touchable';
 import MedicalNotice from '../../shared/components/MedicalNotice';
-import { SUPPORT_EMAIL, SUPPORT_URL } from '../../shared/appInfo';
+import {
+  INTENDED_PURPOSE_SHORT,
+  SUPPORT_EMAIL,
+  SUPPORT_URL,
+} from '../../shared/appInfo';
 import {
   MAIL_FAILED,
   POLICY_FAILED,
@@ -63,6 +67,7 @@ export default function AboutSheet({
       title="About"
     >
       <Text style={styles.name}>ALS Ally</Text>
+      <Text style={styles.body}>{INTENDED_PURPOSE_SHORT}</Text>
       <Text style={styles.body}>Version {version}</Text>
       <MedicalNotice />
       <View style={styles.divider} />
