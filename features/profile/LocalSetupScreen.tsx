@@ -26,7 +26,9 @@ import {
   colors,
   fonts,
   labelText,
+  largeTextStyles,
   radii,
+  useLargeText,
   usePlaceholder,
   useWrapInput,
   oneLine,
@@ -52,6 +54,7 @@ export default function LocalSetupScreen() {
   const hint = usePlaceholder();
   // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
+  const largeText = useLargeText();
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
   const now = currentDate();
@@ -244,10 +247,20 @@ export default function LocalSetupScreen() {
         </Text>
       )}
 
-      <View style={[styles.row, styles.submitRow]}>
+      <View
+        style={[
+          styles.row,
+          styles.submitRow,
+          largeText && largeTextStyles.column,
+        ]}
+      >
         <Text style={styles.required}>* Required field</Text>
         <Touchable
-          style={[styles.create, saving && styles.off]}
+          style={[
+            styles.create,
+            largeText && largeTextStyles.item,
+            saving && styles.off,
+          ]}
           onPress={handleCreate}
           disabled={saving}
           accessibilityRole="button"
@@ -257,7 +270,11 @@ export default function LocalSetupScreen() {
             <ActivityIndicator color={colors.primaryForeground} />
           ) : (
             <>
-              <Text style={styles.createText}>Create profile</Text>
+              <Text
+                style={[styles.createText, largeText && largeTextStyles.label]}
+              >
+                Create profile
+              </Text>
               <Ionicons
                 name="arrow-forward"
                 size={16}
@@ -430,7 +447,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.destructive,
   },
-  submitRow: { justifyContent: 'space-between', marginTop: 20 },
+  // Wraps, so the button is never pushed past the screen edge by the text beside it.
+  submitRow: {
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
   required: {
     fontFamily: fonts.mono,
     fontSize: 14,
