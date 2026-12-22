@@ -538,7 +538,7 @@ describe('import (issue #85)', () => {
         const patient = await live.get<{ name: string }>(
           'SELECT name FROM patient',
         );
-        expect(patient?.name).toBe('Margaret Chen');
+        expect(patient?.name).toBe('Sam Rivera');
         expect((await dumpDatabase(live)).tables.medication_doses.length).toBe(
           JSON.parse(text).tables.medication_doses.length,
         );

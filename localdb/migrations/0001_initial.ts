@@ -1,9 +1,8 @@
 import type { Migration } from './index';
 
-// Schema version 1: the whole local model (ten STRICT tables,
-// every CHECK, UNIQUE and cascade of the live Postgres schemas). An applied migration is never
-// edited from the first merge on; a change is a new migration. Only `patient` is written by the
-// first-launch story; the rest start empty. The printed result is `localdb/schema.sql`.
+// Schema version 1, the only starting schema: ten STRICT tables, with no upgrade history behind
+// them. Until the first release it may be replaced; after it, this file is never edited and a
+// change is a new migration. The printed result is `localdb/schema.sql`.
 const SCHEMA_V1 = `
 CREATE TABLE patient (
   id                    TEXT PRIMARY KEY,

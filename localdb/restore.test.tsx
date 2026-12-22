@@ -146,7 +146,7 @@ describe('a restored backup', () => {
       'SELECT name, photo_file FROM patient',
     );
     expect(patient).toEqual({
-      name: 'Margaret Chen',
+      name: 'Sam Rivera',
       photo_file: 'photo-aaaa.jpg',
     });
 

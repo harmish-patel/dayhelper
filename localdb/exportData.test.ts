@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { exportFiles, photoFiles } from './expoFiles';
@@ -241,7 +241,7 @@ describe('the export (issue #84)', () => {
 
     expect(file.schemaVersion).toBe(1);
     expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Sam Rivera' });
     expect(file.tables.medication_schedule_times).toHaveLength(2);
     // The fixture names a photo that is not on this phone: no photo, no error.
     expect(file.photo).toBeNull();
@@ -359,6 +359,36 @@ describe('the export (issue #84)', () => {
       { k: 'a', v: '1' },
       { k: 'b', v: '2' },
     ]);
+  });
+});
+
+describe('DayHelper fixtures (issue #12)', () => {
+  const FIXTURES = join(__dirname, 'migrations', 'fixtures');
+  const read = (name: string) => readFileSync(join(FIXTURES, name), 'utf8');
+
+  it('criterion 3: the committed export fixture is what the app writes for the version 1 database fixture, and no fixture has old-project wording', async () => {
+    resetLocalDataForTests();
+    const db = await openDatabase('fixtures.db');
+    await migrate(
+      db,
+      MIGRATIONS.filter((m) => m.version === 1),
+    );
+    await db.exec(read('v1.sql'));
+
+    const file = await buildExport(
+      db,
+      { readBase64: async () => 'cGhvdG8=' },
+      META,
+    );
+
+    expect(JSON.parse(read('export-v1.dayhelper.json'))).toEqual(file);
+    const names = readdirSync(FIXTURES);
+    expect(names.sort()).toEqual(['export-v1.dayhelper.json', 'v1.sql']);
+    for (const name of names) {
+      expect(read(name)).not.toMatch(
+        /\bALS\b|alsli|ARCHITECTURE|Stanford|Margaret|Riluzole|neurolog|breathing/i,
+      );
+    }
   });
 });
 

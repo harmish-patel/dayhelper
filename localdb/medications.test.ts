@@ -21,6 +21,7 @@ import type { LocalDb } from './sqlite';
 import {
   resetLocalDataForTests,
   restoreLocalClock,
+  TEST_NOW,
 } from './testing/localDbTestUtils';
 
 // 5 December 2026 (TEST_NOW).
@@ -372,6 +373,44 @@ describe('adding a medication', () => {
       else expect(refused.message).not.toBe('');
     }
     expect(await everything(db)).toEqual(before);
+  });
+});
+
+describe('a past day after the instructions change', () => {
+  afterEach(() => setNowForTests(() => TEST_NOW));
+
+  it("a past day keeps its own instructions after the medication's instructions were edited", async () => {
+    const db = await emptyDb();
+    // Added on 3 December, so the 3rd and 4th are real past days by the 5th.
+    setNowForTests(() => new Date(2026, 11, 3, 6, 0, 0));
+    const added = await createMedication(
+      db,
+      input({ startDate: '2026-12-03', instructions: 'With food.' }),
+    );
+    setNowForTests(() => TEST_NOW);
+
+    await updateMedication(
+      db,
+      added.id,
+      input({ startDate: '2026-12-03', instructions: 'Before bed.' }),
+    );
+
+    const instructionsOn = async (date: string) =>
+      (await getMedicationsForDate(db, date))[0]!.doses.map(
+        (dose) => dose.instructions,
+      );
+    expect(await instructionsOn('2026-12-03')).toEqual([
+      'With food.',
+      'With food.',
+    ]);
+    expect(await instructionsOn(YESTERDAY)).toEqual([
+      'With food.',
+      'With food.',
+    ]);
+    expect(await instructionsOn(TOMORROW)).toEqual([
+      'Before bed.',
+      'Before bed.',
+    ]);
   });
 });
 

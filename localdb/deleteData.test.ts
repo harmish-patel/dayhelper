@@ -9,7 +9,16 @@ import {
 } from './deleteData';
 import * as databases from './testing/nodeSqlite';
 import { openDatabase, setTestModified } from './testing/nodeSqlite';
-import { PRE_IMPORT_FILE, repairInterruptedSwap } from './importData';
+import { dumpDatabase } from './dump';
+import { exportFiles } from './expoFiles';
+import * as appDatabases from './expoSqlite';
+import { buildExport, serializeExport } from './exportData';
+import {
+  PRE_IMPORT_FILE,
+  prepareImport,
+  repairInterruptedSwap,
+  swapImport,
+} from './importData';
 import { devSeedDummy } from './importTestHelpers';
 import { CACHE_EXPORT as CACHE_EXPORT_NAME } from './deleteData';
 import { migrate } from './migrate';
@@ -29,6 +38,7 @@ import {
   putCacheExport,
   putCachedFile,
   cachedFileUris,
+  importFiles,
   PICKER_CACHE,
   putFile,
   putPendingRecordText,
@@ -140,6 +150,62 @@ async function noOldFilesLeft() {
   expect(cacheExportNames()).toEqual([]);
   expect(pendingRecordText()).toBeUndefined();
 }
+
+describe('export, delete everything, import (issue #12)', () => {
+  it('criterion 4: after exporting the demo data and deleting everything, importing the file brings back every record, the profile and its photo', async () => {
+    resetLocalDataForTests();
+    let live = await openDatabase(DATABASE_FILE);
+    await migrate(live);
+    await devSeedDummy(live);
+    putProfileFile('photo-aaaa.jpg');
+    await live.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+    const photo = await exportFiles.readBase64('profile/photo-aaaa.jpg');
+    const before = (await dumpDatabase(live)).tables;
+    const profile = await getPatient(live);
+    for (const rows of Object.values(before)) {
+      expect(rows.length).toBeGreaterThan(0);
+    }
+    const text = serializeExport(
+      await buildExport(live, exportFiles, {
+        appVersion: '1.0.0',
+        now: '2026-12-05T12:00:00.000Z',
+      }),
+    );
+
+    expect(await deleteAllData(makeDeps())).toBe('deleted');
+    live = await launch();
+    expect(await getPatient(live)).toBeNull();
+    for (const rows of Object.values((await dumpDatabase(live)).tables)) {
+      expect(rows).toEqual([]);
+    }
+    expect(allFilePaths()).toEqual([]);
+
+    const prepared = await prepareImport(text, '2026-12-05', {
+      databases: appDatabases,
+    });
+    if (!prepared.ok) throw new Error(JSON.stringify(prepared.refusal));
+    await swapImport(prepared, {
+      databases: appDatabases,
+      files: importFiles,
+      oldPhotoFile: null,
+      closeLive: () => live.close(),
+      openLive: async () => {
+        live = await launch();
+      },
+    });
+
+    // The photo comes back under a new name; everything else is as it was.
+    const restored = await getPatient(live);
+    const photoFile = restored!.photoFile!;
+    expect(restored).toEqual({ ...profile, photoFile });
+    expect(await exportFiles.readBase64(`profile/${photoFile}`)).toBe(photo);
+    const after = (await dumpDatabase(live)).tables;
+    expect(after).toEqual({
+      ...before,
+      patient: [{ ...before.patient![0], photo_file: photoFile }],
+    });
+  });
+});
 
 describe('Delete all my data: files (issue #87)', () => {
   it('criterion 4: after a delete no old file is left: the database, its journals, snapshots, set-aside and import files, the photos and the export copy', async () => {
