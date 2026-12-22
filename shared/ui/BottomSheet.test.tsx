@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -134,16 +135,27 @@ describe('BottomSheet', () => {
       expect(style.paddingBottom).toBe(16);
     });
 
-    it('the body keeps the focused field just above the keyboard, which covers the footer', async () => {
+    it("the body keeps the focused field just above the keyboard, whatever the footer's height", async () => {
       await renderSheet(true);
       const body = () => screen.getByTestId('sheet-body');
-      // The footer sits behind the open keyboard, so its height must not push the field higher.
+      // The footer scrolls after the form, so its height must not push the field higher.
       await act(async () =>
         fireEvent(screen.getByTestId('sheet-footer'), 'layout', {
           nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 70 } },
         }),
       );
       expect(body().props.bottomOffset).toBe(keyboardScrollProps.bottomOffset);
+    });
+
+    it('criterion 5: while the keyboard is open the footer is at the end of the scrolling body, where Save can be reached', async () => {
+      await renderSheet(true);
+      const body = within(screen.getByTestId('sheet-body'));
+      expect(body.getByTestId('sheet-footer')).toBeOnTheScreen();
+      expect(screen.getAllByTestId('sheet-footer')).toHaveLength(1);
+      // Scrolling must not close the keyboard.
+      expect(screen.getByTestId('sheet-body').props.keyboardDismissMode).toBe(
+        'interactive',
+      );
     });
 
     it('a note that grows by a line makes the body measure the field again, so the caret line is not left under the keyboard', async () => {

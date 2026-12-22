@@ -1,4 +1,4 @@
-import type { ScrollViewProps } from 'react-native';
+import { Platform, type ScrollViewProps } from 'react-native';
 
 // Keyboard avoidance: ONE mechanism on both platforms, react-native-keyboard-controller.
 //
@@ -14,8 +14,9 @@ import type { ScrollViewProps } from 'react-native';
 //     just above the keyboard, once, also when Next moves to another field).
 //   - A bottom sheet (shared/ui/BottomSheet.tsx) does not move or shrink for the keyboard: its body
 //     is a KeyboardAwareScrollView, which adds room below the form and scrolls the focused field
-//     (also a low field of a tall sheet) just above the keyboard. The keyboard covers the footer
-//     while it is open; a drag down closes it. (A KeyboardAvoidingView lift around
+//     (also a low field of a tall sheet) just above the keyboard. While the keyboard is open the
+//     footer scrolls at the end of the body, so Save can be reached without closing the keyboard;
+//     dragging down onto the keyboard closes it. (A KeyboardAvoidingView lift around
 //     that scroller moved the field after the library measured it, so the body scrolled too far on
 //     focus and back on the next keystroke.)
 //   - Never use a `KeyboardAvoidingView` (RN's or the library's), `automaticallyAdjustKeyboardInsets`,
@@ -24,17 +25,19 @@ import type { ScrollViewProps } from 'react-native';
 export {
   KeyboardAwareScrollView,
   KeyboardProvider,
+  useKeyboardState,
 } from 'react-native-keyboard-controller';
 export type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 // Props every text-field screen passes to its KeyboardAwareScrollView: taps on buttons still work
-// with the keyboard open, a drag down closes it, and the focused field stops 24 points above the
-// keyboard (room for its label and the field's error line).
+// with the keyboard open, scrolling leaves it open (on iOS only a drag down onto the keyboard closes
+// it, so a save button below the fields can be scrolled to), and the focused field stops 24 points
+// above the keyboard (room for its label and the field's error line).
 export const keyboardScrollProps: Pick<
   ScrollViewProps,
   'keyboardShouldPersistTaps' | 'keyboardDismissMode'
 > & { bottomOffset: number } = {
   keyboardShouldPersistTaps: 'handled',
-  keyboardDismissMode: 'on-drag',
+  keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
   bottomOffset: 24,
 };

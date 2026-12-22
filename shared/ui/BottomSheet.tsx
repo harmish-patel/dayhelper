@@ -16,6 +16,7 @@ import { colors, fonts, labelText, radii } from './theme';
 import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
+  useKeyboardState,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
 import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
@@ -62,6 +63,10 @@ export default function BottomSheet({
   // At the largest text sizes the header and footer would fill the whole screen and leave no room for
   // the form, so they scroll with the body instead (the footer buttons stay reachable at its end).
   const largeText = useLargeText();
+  // The keyboard covers the sheet's lower part, so while it is open the footer goes to the end of the
+  // body too, where it can be scrolled to. It takes the same room there, so the form does not move.
+  const keyboardOpen = useKeyboardState((state) => state.isVisible);
+  const footerInBody = largeText || keyboardOpen;
   const { height } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
@@ -133,7 +138,8 @@ export default function BottomSheet({
     <View
       style={[
         styles.footer,
-        largeText && [styles.footerStacked, styles.footerInBody],
+        largeText && styles.footerStacked,
+        footerInBody && styles.footerInBody,
       ]}
       testID="sheet-footer"
     >
@@ -162,7 +168,7 @@ export default function BottomSheet({
           />
         </Animated.View>
         {/* One keyboard mover: the sheet itself never moves or shrinks for the keyboard,
-            which covers its lower part (and the footer) while it is open. Only the body's
+            which covers its lower part while it is open. Only the body's
             KeyboardAwareScrollView reacts: it adds the keyboard's height as room below the form and
             scrolls the focused field (and the caret of a growing note) just above the keyboard. A second
             mover (a KeyboardAvoidingView lift, or shrinking the sheet by the keyboard's height) moves the
@@ -212,9 +218,9 @@ export default function BottomSheet({
             >
               {largeText && headerView}
               {children}
-              {largeText && footerView}
+              {footerInBody && footerView}
             </KeyboardAwareScrollView>
-            {!largeText && footerView}
+            {!footerInBody && footerView}
           </Animated.View>
         </View>
       </View>
@@ -320,7 +326,7 @@ const styles = StyleSheet.create({
   },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },
-  // At large text the header and footer scroll inside bodyContent: these undo its padding around them,
+  // When the header and footer scroll inside bodyContent: these undo its padding around them,
   // so they look as they do when pinned, and keep the 20 pt gap to the form.
   headerInBody: { marginHorizontal: -20, marginTop: -20, marginBottom: 20 },
   footerInBody: { marginHorizontal: -20, marginBottom: -20, marginTop: 20 },
