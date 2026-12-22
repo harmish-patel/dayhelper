@@ -34,11 +34,11 @@ const FLAVORS = {
     blockedPermissions: ['android.permission.CAMERA'],
   },
   local: {
-    slug: 'als-ally',
-    easProjectId: '51bfbc35-7d61-48d8-abf5-066a1dceb4ee',
-    baseId: 'com.harmishpatel.alsally',
-    baseName: 'ALS Ally',
-    scheme: 'alslilite',
+    slug: 'dayhelper',
+    // No EAS project yet: `eas init` creates one when the first EAS build needs it.
+    baseId: 'com.harmishpatel.dayhelper',
+    baseName: 'DayHelper',
+    scheme: 'dayhelper',
     // The store app has its own artwork files (the heart mark on the app's colours), so it can
     // change without touching the connected app. The dev and preview variants keep the shared
     // badged icons, so a badge tells them from the store build.
@@ -59,7 +59,7 @@ const FLAVORS = {
         {
           photosPermission: false,
           cameraPermission:
-            'ALS Ally uses the camera only when you take a profile photo.',
+            'DayHelper uses the camera only when you take a profile photo.',
           microphonePermission: false,
         },
       ],
@@ -277,7 +277,9 @@ module.exports = {
     flavor,
     variant,
     gatewayURL,
-    eas: { projectId: flavorConfig.easProjectId },
+    ...(flavorConfig.easProjectId && {
+      eas: { projectId: flavorConfig.easProjectId },
+    }),
   },
   web: {
     favicon: './assets/favicon.png',

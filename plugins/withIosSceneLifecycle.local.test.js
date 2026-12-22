@@ -31,8 +31,8 @@ class AppDelegate: ExpoAppDelegate {
 
 describe('withIosSceneLifecycle', () => {
   it('criterion 1: Info.plist names the scene delegate, so iOS 27 sees the UIScene life cycle', () => {
-    const plist = plugin.addSceneManifest({ CFBundleDisplayName: 'ALS Ally' });
-    expect(plist.CFBundleDisplayName).toBe('ALS Ally');
+    const plist = plugin.addSceneManifest({ CFBundleDisplayName: 'DayHelper' });
+    expect(plist.CFBundleDisplayName).toBe('DayHelper');
     const config =
       plist.UIApplicationSceneManifest.UISceneConfigurations
         .UIWindowSceneSessionRoleApplication;
