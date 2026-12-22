@@ -24,35 +24,33 @@ import {
   fonts,
   radii,
 } from '../../shared/ui';
+import type { CareRoutineCategory } from '../../shared/types';
 import { formatTimeOfDay } from '../../shared/utils/date';
 import { formatRoutineRepeat } from '../../shared/utils/repeat';
 import CareRoutineSheet, { type EditableRoutine } from './CareRoutineSheet';
 
-type Category = 'BREATHING' | 'MOBILITY' | 'SPEECH' | 'SELF_CARE';
-
-// Each category's chip, as in the design: Breathing green, Speech orange, Mobility and Self-care
-// grey.
+// Each category's chip.
 const CATEGORY_CHIPS: Record<
-  Category,
+  CareRoutineCategory,
   { label: string; background: string; color: string }
 > = {
-  BREATHING: {
-    label: 'Breathing',
+  HEALTH: {
+    label: 'Health',
     background: 'rgba(46, 114, 100, 0.12)',
     color: colors.accent,
   },
-  MOBILITY: {
-    label: 'Mobility',
+  HOME: {
+    label: 'Home',
     background: colors.muted,
     color: colors.mutedForeground,
   },
-  SPEECH: {
-    label: 'Speech',
+  ERRANDS: {
+    label: 'Errands',
     background: 'rgba(232, 168, 124, 0.2)',
     color: '#9A582C',
   },
-  SELF_CARE: {
-    label: 'Self-care',
+  PERSONAL: {
+    label: 'Personal',
     background: colors.muted,
     color: colors.mutedForeground,
   },
@@ -172,8 +170,8 @@ export default function TasksScreen() {
               No care routines scheduled yet
             </Text>
             <Text style={styles.emptyBody}>
-              Create recurring breathing, mobility, speech, or comfort routines
-              to check off from your daily Journal.
+              Create recurring health, home, errand, or personal routines to
+              check off from your daily Journal.
             </Text>
           </View>
         ) : null}

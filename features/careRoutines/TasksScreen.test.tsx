@@ -23,8 +23,8 @@ const TODAY = toISODateString(new Date());
 
 const BREATHING = {
   id: 'r1',
-  title: 'Diaphragmatic breathing',
-  category: 'BREATHING',
+  title: 'Morning walk',
+  category: 'HEALTH',
   timeOfDay: '09:00',
   durationMinutes: 10,
   instructions: 'Five slow cycles, resting between each set.',
@@ -32,8 +32,8 @@ const BREATHING = {
 };
 const PHYSIO = {
   id: 'r2',
-  title: 'Physiotherapy home program',
-  category: 'MOBILITY',
+  title: 'Tidy the kitchen',
+  category: 'HOME',
   timeOfDay: '10:30',
   durationMinutes: 20,
   instructions: 'Assisted range-of-motion for shoulders.',
@@ -45,8 +45,8 @@ const PHYSIO = {
 };
 const SPEECH = {
   id: 'r3',
-  title: 'Speech and voice exercises',
-  category: 'SPEECH',
+  title: 'Pick up groceries',
+  category: 'ERRANDS',
   timeOfDay: '14:00',
   durationMinutes: 15,
   instructions: 'Use the pacing board.',
@@ -58,8 +58,8 @@ const SPEECH = {
 };
 const CALF = {
   id: 'r4',
-  title: 'Evening calf stretch',
-  category: 'MOBILITY',
+  title: 'Read for a while',
+  category: 'HOME',
   timeOfDay: '19:00',
   durationMinutes: 10,
   instructions: 'Caregiver-assisted.',
@@ -68,7 +68,7 @@ const CALF = {
 const SELF_CARE = {
   id: 'r5',
   title: 'Skin check',
-  category: 'SELF_CARE',
+  category: 'PERSONAL',
   timeOfDay: '20:00',
   durationMinutes: null,
   instructions: null,
@@ -145,7 +145,7 @@ describe('TasksScreen', () => {
     await renderScreen([
       result([BREATHING, PHYSIO, SPEECH, CALF], ['r1', 'r4'], 0),
     ]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
     expect(screen.getByText('Care routines')).toBeOnTheScreen();
     expect(
@@ -156,23 +156,23 @@ describe('TasksScreen', () => {
     ).toBeOnTheScreen();
     const titles = screen
       .getAllByText(
-        /^(Diaphragmatic breathing|Physiotherapy home program|Speech and voice exercises|Evening calf stretch)$/,
+        /^(Morning walk|Tidy the kitchen|Pick up groceries|Read for a while)$/,
       )
       .map((node) => node.props.children);
     expect(titles).toEqual([
-      'Diaphragmatic breathing',
-      'Physiotherapy home program',
-      'Speech and voice exercises',
-      'Evening calf stretch',
+      'Morning walk',
+      'Tidy the kitchen',
+      'Pick up groceries',
+      'Read for a while',
     ]);
   });
 
-  it('criterion 2: the Diaphragmatic breathing card shows its chip, time and duration, repeat line and instructions', async () => {
+  it('criterion 2: the Morning walk card shows its chip, time and duration, repeat line and instructions', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
-    const c = card('Diaphragmatic breathing');
-    expect(c.getByText('Breathing')).toBeOnTheScreen();
+    const c = card('Morning walk');
+    expect(c.getByText('Health')).toBeOnTheScreen();
     expect(c.getByText('9:00 AM · 10 min')).toBeOnTheScreen();
     expect(c.getByText('Every day')).toBeOnTheScreen();
     expect(
@@ -182,15 +182,15 @@ describe('TasksScreen', () => {
 
   it('criterion 3: Physiotherapy and Speech show their chips, times and weekday lines', async () => {
     await renderScreen([result([PHYSIO, SPEECH], [], 0)]);
-    await screen.findByText('Physiotherapy home program');
+    await screen.findByText('Tidy the kitchen');
 
-    const physio = card('Physiotherapy home program');
-    expect(physio.getByText('Mobility')).toBeOnTheScreen();
+    const physio = card('Tidy the kitchen');
+    expect(physio.getByText('Home')).toBeOnTheScreen();
     expect(physio.getByText('10:30 AM · 20 min')).toBeOnTheScreen();
     expect(physio.getByText('Every Mon, Wed, Fri')).toBeOnTheScreen();
 
-    const speech = card('Speech and voice exercises');
-    expect(speech.getByText('Speech')).toBeOnTheScreen();
+    const speech = card('Pick up groceries');
+    expect(speech.getByText('Errands')).toBeOnTheScreen();
     expect(speech.getByText('2:00 PM · 15 min')).toBeOnTheScreen();
     expect(speech.getByText('Every Tue, Thu')).toBeOnTheScreen();
   });
@@ -199,17 +199,15 @@ describe('TasksScreen', () => {
     await renderScreen([
       result([BREATHING, PHYSIO, SPEECH, CALF], ['r1', 'r3', 'r4'], 0),
     ]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
     expect(screen.getAllByText('Scheduled today')).toHaveLength(3);
+    expect(card('Morning walk').getByText('Scheduled today')).toBeOnTheScreen();
     expect(
-      card('Diaphragmatic breathing').getByText('Scheduled today'),
+      card('Pick up groceries').getByText('Scheduled today'),
     ).toBeOnTheScreen();
     expect(
-      card('Speech and voice exercises').getByText('Scheduled today'),
-    ).toBeOnTheScreen();
-    expect(
-      card('Physiotherapy home program').queryByText('Scheduled today'),
+      card('Tidy the kitchen').queryByText('Scheduled today'),
     ).not.toBeOnTheScreen();
   });
 
@@ -249,14 +247,12 @@ describe('TasksScreen', () => {
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Try again'));
 
-    expect(
-      await screen.findByText('Diaphragmatic breathing'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Morning walk')).toBeOnTheScreen();
   });
 
   it('criterion 8: each category has its own chip colour', async () => {
     await renderScreen([result([BREATHING, PHYSIO, SPEECH, SELF_CARE], [], 0)]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
     const background = (id: string) =>
       StyleSheet.flatten(screen.getByTestId(`category-chip-${id}`).props.style)
@@ -265,7 +261,7 @@ describe('TasksScreen', () => {
     expect(background('r2')).toBe('#E6E2DA'); // Mobility: grey
     expect(background('r3')).toBe('rgba(232, 168, 124, 0.2)'); // Speech: orange
     expect(background('r5')).toBe('#E6E2DA'); // Self-care: grey
-    expect(card('Skin check').getByText('Self-care')).toBeOnTheScreen();
+    expect(card('Skin check').getByText('Personal')).toBeOnTheScreen();
   });
 
   it('stops the pull-to-refresh spinner when the refresh fails', async () => {
@@ -275,7 +271,7 @@ describe('TasksScreen', () => {
       failure,
       result([BREATHING], ['r1'], 0),
     ]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
     await act(async () => {
       screen
@@ -284,7 +280,7 @@ describe('TasksScreen', () => {
     });
     await screen.findByText("Couldn't load your routines.");
     await fireEvent.press(screen.getByText('Try again'));
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
 
     expect(
       screen.getByTestId('routines-scroll').props.refreshControl.props
@@ -294,17 +290,17 @@ describe('TasksScreen', () => {
 
   it('criterion 3: Add routine is the primary button and opens the new routine sheet', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
     await fireEvent.press(expectPrimaryAddButton('Add routine'));
     expect(await screen.findByText('Save routine')).toBeOnTheScreen();
   });
 
   it('has an Add routine button and an Edit button on each card', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
-    await screen.findByText('Diaphragmatic breathing');
+    await screen.findByText('Morning walk');
     expect(screen.getByText('Add routine')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Edit Diaphragmatic breathing' }),
+      screen.getByRole('button', { name: 'Edit Morning walk' }),
     ).toBeOnTheScreen();
   });
 });

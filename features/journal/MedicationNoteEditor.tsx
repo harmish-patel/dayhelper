@@ -34,17 +34,15 @@ export type NoteEditorCopy = {
 };
 
 export const MEDICATION_NOTE_PRESETS = [
-  'Held dose',
-  'Swallowing difficulty',
+  'Skipped',
   'Took late',
   'Need refill',
 ] as const;
 
 const MEDICATION_COPY: NoteEditorCopy = {
-  label: 'DOSE OR TOLERANCE NOTE',
-  placeholder:
-    'Note late dose, held dose, swallowing difficulty, or side effects...',
-  accessibilityLabel: 'Dose or tolerance note',
+  label: 'DOSE NOTE',
+  placeholder: 'Note a late or skipped dose, or when to refill...',
+  accessibilityLabel: 'Dose note',
   maxLength: MEDICATION_NOTE_MAX_LENGTH,
   saveError: MEDICATION_NOTE_SAVE_ERROR,
   refusedError: MEDICATION_NOTE_REFUSED_ERROR,
@@ -61,7 +59,7 @@ type Props = {
   onCancel: () => void;
 };
 
-// The dose or tolerance note editor inside a medication's row on the Journal. It mounts when the
+// The dose note editor inside a medication's row on the Journal. It mounts when the
 // editor opens, so its text starts from the saved note each time. A failed save keeps the text and
 // shows MEDICATION_NOTE_SAVE_ERROR; the parent closes the editor once a save succeeds.
 export default function MedicationNoteEditor({
@@ -113,7 +111,7 @@ export default function MedicationNoteEditor({
         accessibilityLabel={copy.accessibilityLabel}
       />
       {!!copy.presets?.length && (
-        <View style={styles.presetRow}>
+        <View testID="note-presets" style={styles.presetRow}>
           {copy.presets.map((phrase) => (
             <Touchable
               key={phrase}

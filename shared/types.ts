@@ -14,8 +14,7 @@ export type AppointmentInput = {
 export type CarePartnerRelation =
   'CARE_PROFESSIONAL' | 'FAMILY_MEMBER' | 'FRIEND_ADVOCATE' | 'SPOUSE_PARTNER';
 
-export type CareRoutineCategory =
-  'BREATHING' | 'MOBILITY' | 'SELF_CARE' | 'SPEECH';
+export type CareRoutineCategory = 'ERRANDS' | 'HEALTH' | 'HOME' | 'PERSONAL';
 
 export type CareRoutineInput = {
   category: CareRoutineCategory;

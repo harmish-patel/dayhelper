@@ -79,7 +79,7 @@ function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
 function routine(overrides: Partial<CareRoutineInput> = {}): CareRoutineInput {
   return {
     title: 'Evening stretch',
-    category: 'MOBILITY',
+    category: 'HOME',
     scheduleFrom: TODAY,
     timeOfDay: '19:00',
     durationMinutes: 10,

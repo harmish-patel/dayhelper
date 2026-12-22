@@ -208,7 +208,7 @@ export const MISSED_DOSES: [string, number, string][] = [
 
 // A day note written on a past dose day: [name, offset, note].
 export const DEMO_DAY_NOTES: [string, number, string][] = [
-  ['Baclofen', -3, 'A little drowsy after the midday dose.'],
+  ['Baclofen', -3, 'Took it with lunch.'],
 ];
 
 // A save replayed on a past day: the planner checks `today` against the clock it is given, so it is
@@ -416,13 +416,12 @@ const ONE_OFFS: DemoVisit[] = [
   {
     offset: 0,
     input: {
-      title: 'Nutrition & Swallowing Check-in',
+      title: 'Nutrition Check-in',
       timeOfDay: '11:30',
       modality: 'telehealth',
       providerName: 'Elena Rostova, RD',
       location: 'Telehealth — Quillmoor Video Visit',
-      notes:
-        'Review pureed dinner modifications and high-calorie smoothie tolerance.',
+      notes: 'Talk through dinner ideas and snacks for busy days.',
     },
   },
   {
@@ -433,60 +432,60 @@ const ONE_OFFS: DemoVisit[] = [
       modality: 'in_person',
       providerName: 'Dr. Marlow Ashby',
       location: 'Quillmoor Health, Lane 4B',
-      notes: 'Bring updated symptom log. Discuss NIV settings.',
+      notes: 'Bring the updated symptom log and a list of questions.',
     },
   },
   {
     offset: 17,
     input: {
-      title: 'Speech & Language Pathology',
+      title: 'Dental Cleaning',
       timeOfDay: '10:30',
-      modality: 'telehealth',
+      modality: 'in_person',
       providerName: 'Dr. Wren Calder',
-      location: 'Telehealth — Zoom link in email',
-      notes: 'Swallowing reassessment and AAC device check-in.',
+      location: 'Quillmoor Dental Studio',
+      notes: 'Ask about the next check-up date.',
     },
   },
   {
     offset: 23,
     input: {
-      title: 'Respiratory Therapy',
+      title: 'Eye Exam',
       timeOfDay: '15:00',
       modality: 'in_person',
-      providerName: 'Mark Herrera, RRT',
-      location: 'Quillmoor Health, Pulmonary Wing',
-      notes: 'FVC measurement. Bring BiPAP machine.',
+      providerName: 'Mark Herrera, OD',
+      location: 'Quillmoor Health, East Wing',
+      notes: 'Bring current glasses.',
     },
   },
   {
     offset: -10,
     input: {
-      title: 'Lab Work — Liver Function Panel',
+      title: 'Lab Work — Routine Blood Panel',
       timeOfDay: '08:30',
       modality: 'in_person',
       providerName: 'Quillmoor Lab Services',
       location: 'Quillmoor Medical Center, Lab B',
-      notes: 'Fasting required. Monitoring Riluzole hepatotoxicity.',
+      notes: 'Fasting required. Routine check.',
     },
   },
   {
     offset: -16,
     input: {
-      title: 'Pulmonary Baseline & BiPAP Fitting',
+      title: 'Annual Wellness Visit',
       timeOfDay: '13:30',
       modality: 'in_person',
-      providerName: 'Mark Herrera, RRT',
-      location: 'Quillmoor Health, Pulmonary Wing',
-      notes: 'Bring current mask cushion sizes and sleep comfort notes.',
+      providerName: 'Dr. Marlow Ashby',
+      location: 'Quillmoor Health, Lane 4B',
+      notes: 'Bring the medication list and recent notes.',
     },
   },
 ];
 
 const LAB_SUMMARY =
-  'ALT and AST within normal limits. Cleared to continue Riluzole 50 mg twice daily; repeat liver panel in 3 months.';
+  'All results within normal limits; repeat the panel in 3 months.';
 const PT_SUMMARY =
-  'Reviewed seated transfer mechanics and ankle ROM stretches; completed all afternoon exercises despite fatigue.';
-const PT_PREP = 'Have the exercise log and the resistance band ready.';
+  'Reviewed the home exercise plan and agreed to keep the same schedule.';
+const PT_PREP = 'Have the exercise log ready.';
 const FRIDAY = 5;
 
 function fridayOnOrBefore(date: string): string {
@@ -688,45 +687,43 @@ type DemoRoutine = {
 
 const ROUTINES: DemoRoutine[] = [
   {
-    title: 'Diaphragmatic breathing',
-    category: 'breathing',
+    title: 'Morning walk',
+    category: 'health',
     timeOfDay: '09:00',
     durationMinutes: 10,
     weekdays: null,
-    instructions: 'Five slow cycles, resting between each set.',
+    instructions: 'Once around the block, at an easy pace.',
   },
   {
-    title: 'Physiotherapy home program',
-    category: 'mobility',
+    title: 'Tidy the kitchen',
+    category: 'home',
     timeOfDay: '10:30',
     durationMinutes: 20,
     weekdays: [1, 3, 5],
-    instructions:
-      'Assisted range-of-motion for shoulders, wrists, hips, and ankles. Stop if there is pain.',
+    instructions: 'Clear the counters and empty the dishwasher.',
   },
   {
-    title: 'Speech and voice exercises',
-    category: 'speech',
+    title: 'Pick up groceries',
+    category: 'errands',
     timeOfDay: '14:00',
     durationMinutes: 15,
     weekdays: [2, 4],
-    instructions:
-      'Use the pacing board and finish with voice banking practice.',
+    instructions: 'Check the list on the fridge before leaving.',
   },
   {
-    title: 'Evening calf stretch',
-    category: 'mobility',
+    title: 'Read for a while',
+    category: 'personal',
     timeOfDay: '19:00',
     durationMinutes: 10,
     weekdays: null,
-    instructions: 'Caregiver-assisted; hold each stretch for 20 seconds.',
+    instructions: 'A chapter or a few pages, whatever suits.',
   },
 ];
 
 const STARTED_DAYS_BEFORE = 60;
 const SKIP_REASONS = [
   'Too tired after the clinic visit.',
-  'Felt short of breath, rested instead.',
+  'Ran out of time, will do it tomorrow.',
 ];
 
 async function seedRoutines(tx: LocalDb, today: string): Promise<void> {
@@ -874,10 +871,10 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
       offset: -1,
       entry: {
         feeling: 'GOOD',
-        note: 'A calm day. Managed the whole breathing routine and a short walk to the garden.',
+        note: 'A calm day. Kept to the morning routine and sat in the garden.',
         energy: 4,
         symptoms: ['Good energy'],
-        topics: ['Breathing routine', 'Garden'],
+        topics: ['Routine', 'Garden'],
       },
     },
     {
@@ -894,10 +891,10 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
       offset: -9,
       entry: {
         feeling: 'DIFFICULT',
-        note: 'Cramps in the calves overnight. James helped with the stretches.',
+        note: 'Woke often and had a headache. James helped around the house.',
         energy: 2,
-        symptoms: ['Cramps', 'Fatigue'],
-        topics: ['Sleep', 'Stretching'],
+        symptoms: ['Poor sleep', 'Headache'],
+        topics: ['Sleep', 'Home'],
       },
     },
     {

@@ -11,8 +11,7 @@ export const LARGE_TEXT_SCALE = 1.5;
 export const HEADING_MAX_SCALE = 1.6;
 
 // A button or chip label whose single word is about as wide as the screen at the largest iOS size
-// ("appointment" on the Add appointment button of an iPhone SE, "Breathlessness" on a symptom chip of an
-// iPhone 17) broke one letter short of fitting. These labels stop growing at
+// ("appointment" on the Add appointment button of an iPhone SE, say) broke one letter short of fitting. These labels stop growing at
 // 3.2x: iOS's largest Accessibility size is about 3.57x and the one below it about 3.14x, so only the
 // largest size is affected, and there the word is about 10% narrower (about 30 pt of room to spare
 // instead of none). Android's largest font scale (2.0) is unaffected. Body text is never capped.

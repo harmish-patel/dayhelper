@@ -60,8 +60,8 @@ const repeatOf = (frequency: string, weekdays: string[] = []) => ({
 
 const CALF = {
   id: 'r4',
-  title: 'Evening calf stretch',
-  category: 'MOBILITY',
+  title: 'Read for a while',
+  category: 'HOME',
   timeOfDay: '19:00',
   durationMinutes: 10,
   instructions: 'Hold each stretch for 20 seconds.',
@@ -73,8 +73,8 @@ const CALF = {
 const SPEECH = {
   ...CALF,
   id: 'r3',
-  title: 'Speech and voice exercises',
-  category: 'SPEECH',
+  title: 'Pick up groceries',
+  category: 'ERRANDS',
   timeOfDay: '14:00',
   repeat: repeatOf('WEEKLY', ['TUESDAY', 'THURSDAY']),
 };
@@ -154,7 +154,7 @@ function fakeData() {
   });
 }
 
-async function renderScreen(title = 'Evening calf stretch') {
+async function renderScreen(title = 'Read for a while') {
   await render(
     <LocalDbHarness>
       <TasksScreen />
@@ -163,7 +163,7 @@ async function renderScreen(title = 'Evening calf stretch') {
   await screen.findByText(title);
 }
 
-async function openSheet(title = 'Evening calf stretch') {
+async function openSheet(title = 'Read for a while') {
   await fireEvent.press(screen.getByRole('button', { name: `Edit ${title}` }));
   await screen.findByText('Edit care routine');
 }
@@ -208,9 +208,9 @@ describe('edit care routine (issue #15)', () => {
 
     expect(screen.getByText('RECURRING CARE')).toBeOnTheScreen();
     expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Evening calf stretch')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Read for a while')).toBeOnTheScreen();
     expect(
-      screen.getByRole('button', { name: 'Mobility', selected: true }),
+      screen.getByRole('button', { name: 'Home', selected: true }),
     ).toBeOnTheScreen();
     expect(screen.getByText('EFFECTIVE FROM')).toBeOnTheScreen();
     expect(screen.getByLabelText('Start date')).toHaveTextContent(
@@ -291,8 +291,8 @@ describe('edit care routine (issue #15)', () => {
   it('criterion 6: changing the days names the first day that changes and restarts at today', async () => {
     plan = () => preview({ firstChangedDate: TOMORROW });
     routines = [SPEECH];
-    await renderScreen('Speech and voice exercises');
-    await openSheet('Speech and voice exercises');
+    await renderScreen('Pick up groceries');
+    await openSheet('Pick up groceries');
     await fireEvent.press(screen.getByRole('button', { name: 'Monday' }));
 
     expect(
@@ -313,7 +313,7 @@ describe('edit care routine (issue #15)', () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(
-      screen.getByDisplayValue('Evening calf stretch'),
+      screen.getByDisplayValue('Read for a while'),
       'Calf stretch',
     );
 
@@ -341,7 +341,7 @@ describe('edit care routine (issue #15)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
 
     expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0][0]).toBe('End Evening calf stretch?');
+    expect(alert.mock.calls[0][0]).toBe('End Read for a while?');
     expect(alert.mock.calls[0][1]).toBe(
       'It stops from today. Past sessions stay in your Journal.',
     );
@@ -358,7 +358,7 @@ describe('edit care routine (issue #15)', () => {
       expect(screen.queryByText('Edit care routine')).not.toBeOnTheScreen(),
     );
     await waitFor(() =>
-      expect(screen.queryByText('Evening calf stretch')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Read for a while')).not.toBeOnTheScreen(),
     );
   });
 
@@ -515,7 +515,7 @@ describe('edit care routine (issue #15)', () => {
 describe('editLine', () => {
   const base = {
     title: 'T',
-    category: 'MOBILITY',
+    category: 'HOME',
     scheduleFrom: '2026-01-05',
     timeOfDay: '19:00',
     durationMinutes: 10,
@@ -545,6 +545,6 @@ describe('visible form labels (issue #65)', () => {
     await openSheet();
 
     expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
-    expect(isBox(screen.getByDisplayValue('Evening calf stretch'))).toBe(true);
+    expect(isBox(screen.getByDisplayValue('Read for a while'))).toBe(true);
   });
 });

@@ -54,13 +54,13 @@ beforeEach(() => jest.clearAllMocks());
 
 const BREATHING = {
   id: 'r1',
-  title: 'Diaphragmatic breathing',
-  category: 'BREATHING',
+  title: 'Morning walk',
+  category: 'HEALTH',
 };
 const CALF = {
   id: 'r2',
-  title: 'Evening calf stretch',
-  category: 'MOBILITY',
+  title: 'Read for a while',
+  category: 'HOME',
 };
 
 type SessionState = { done: boolean; note?: string | null };
@@ -147,10 +147,10 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(await screen.findByText('Care tasks')).toBeOnTheScreen();
     expect(screen.getByText('1/2 complete')).toBeOnTheScreen();
     expect(screen.getByText('Manage routines')).toBeOnTheScreen();
-    expect(screen.getByText('Diaphragmatic breathing')).toBeOnTheScreen();
-    expect(screen.getByText('9:00 AM · 10 min · Breathing')).toBeOnTheScreen();
+    expect(screen.getByText('Morning walk')).toBeOnTheScreen();
+    expect(screen.getByText('9:00 AM · 10 min · Health')).toBeOnTheScreen();
     // A routine with no duration leaves that part out.
-    expect(screen.getByText('6:00 PM · Mobility')).toBeOnTheScreen();
+    expect(screen.getByText('6:00 PM · Home')).toBeOnTheScreen();
     expect(screen.getByTestId('care-circle-open')).toBeOnTheScreen();
     expect(screen.getAllByText('Add note')).toHaveLength(2);
   });
@@ -161,19 +161,18 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     ]);
     await screen.findByText('0/1 complete');
 
-    await press(circle('Diaphragmatic breathing', false));
+    await press(circle('Morning walk', false));
     expect(await screen.findByText('1/1 complete')).toBeOnTheScreen();
     expect(screen.getByTestId('care-circle-done')).toBeOnTheScreen();
     expect(
-      StyleSheet.flatten(
-        screen.getByText('Diaphragmatic breathing').props.style,
-      ).textDecorationLine,
+      StyleSheet.flatten(screen.getByText('Morning walk').props.style)
+        .textDecorationLine,
     ).toBe('line-through');
 
-    await press(circle('Diaphragmatic breathing', true));
+    await press(circle('Morning walk', true));
     expect(await screen.findByText('0/1 complete')).toBeOnTheScreen();
 
-    await press(screen.getByText('Diaphragmatic breathing'));
+    await press(screen.getByText('Morning walk'));
     expect(await screen.findByText('1/1 complete')).toBeOnTheScreen();
   });
 
@@ -188,7 +187,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
     expect(screen.getByText('0/1 complete')).toBeOnTheScreen();
 
-    await press(circle('Evening calf stretch', false));
+    await press(circle('Read for a while', false));
     expect(await screen.findByText('Completed')).toBeOnTheScreen();
     expect(screen.getByText('1/1 complete')).toBeOnTheScreen();
     expect(screen.queryByText('Skipped')).toBeNull();
@@ -207,7 +206,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     await goBackThreeWeeks();
     await screen.findByText('Skipped');
 
-    await press(circle('Diaphragmatic breathing', false));
+    await press(circle('Morning walk', false));
     expect(await screen.findByText('Completed')).toBeOnTheScreen();
     await waitFor(() =>
       expect(data.setRoutineDone).toHaveBeenCalledWith(
@@ -217,7 +216,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       ),
     );
 
-    await press(circle('Diaphragmatic breathing', true));
+    await press(circle('Morning walk', true));
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
   });
 
@@ -225,13 +224,11 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
     ]);
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
 
     expect(screen.getByText('SESSION NOTE')).toBeOnTheScreen();
     const input = screen.getByPlaceholderText(
-      'Note tolerance, modifications, fatigue, or caregiver assistance...',
+      'Note what changed, or who helped...',
     );
     expect(input.props.maxLength).toBe(SESSION_NOTE_MAX_LENGTH);
     await type(input, '  Short of breath on cycle 4 ');
@@ -254,18 +251,16 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       dayMock(TODAY, [session(BREATHING, TODAY, { done: false })]),
       dayMock(YESTERDAY, [session(CALF, YESTERDAY, { done: false })]),
     ]);
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
     expect(screen.getByText('SESSION OR STATUS NOTE')).toBeOnTheScreen();
 
     await press(screen.getByText('27'));
-    await screen.findByText('Evening calf stretch');
-    await press(screen.getByLabelText('Add note for Evening calf stretch'));
+    await screen.findByText('Read for a while');
+    await press(screen.getByLabelText('Add note for Read for a while'));
     expect(screen.getByText('REASON SKIPPED')).toBeOnTheScreen();
     expect(
       screen.getByPlaceholderText(
-        'Note cramping, fatigue, or why this routine was skipped...',
+        'Note why this routine was skipped, or what changed...',
       ),
     ).toBeOnTheScreen();
   });
@@ -276,15 +271,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
         session(BREATHING, TODAY, { done: true, note: 'Felt fine' }),
       ]),
     ]);
-    await press(
-      await screen.findByLabelText('Edit note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Edit note for Morning walk'));
     await type(screen.getByDisplayValue('Felt fine'), 'Changed');
     await press(screen.getByText('Cancel'));
     expect(screen.getByText('Felt fine')).toBeOnTheScreen();
     expect(screen.getByText('Edit note')).toBeOnTheScreen();
 
-    await press(screen.getByLabelText('Edit note for Diaphragmatic breathing'));
+    await press(screen.getByLabelText('Edit note for Morning walk'));
     await press(screen.getByText('Clear note'));
 
     await waitFor(() => expect(screen.queryByText('Felt fine')).toBeNull());
@@ -348,9 +341,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     await renderScreen([days], <Probe />);
     await screen.findByText('banner 0/2');
 
-    await press(
-      await screen.findByLabelText('Mark Diaphragmatic breathing complete'),
-    );
+    await press(await screen.findByLabelText('Mark Morning walk complete'));
 
     expect(await screen.findByText('banner 1/2')).toBeOnTheScreen();
   });
@@ -362,7 +353,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     data.setRoutineDone.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('0/1 complete');
 
-    await press(circle('Diaphragmatic breathing', false));
+    await press(circle('Morning walk', false));
 
     await waitFor(() =>
       expect(Toast.show).toHaveBeenCalledWith({
@@ -379,9 +370,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
     ]);
     data.setRoutineNote.mockRejectedValue(new Error('Unavailable'));
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
     await type(screen.getByLabelText('Session note'), 'Tired');
     await press(screen.getByText('Save note'));
 
@@ -399,9 +388,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     data.setRoutineNote.mockRejectedValue(
       new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
     );
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
     await type(screen.getByLabelText('Session note'), 'Tired');
     await press(screen.getByText('Save note'));
 
@@ -418,9 +405,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     data.setRoutineNote.mockRejectedValue(
       new LocalDataError('INTERNAL', 'Boom'),
     );
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
     await type(screen.getByLabelText('Session note'), 'Tired');
     await press(screen.getByText('Save note'));
 

@@ -62,7 +62,7 @@ CREATE TABLE care_routine_occurrences (
 CREATE TABLE care_routines (
   id                TEXT PRIMARY KEY,
   title             TEXT NOT NULL,
-  category          TEXT NOT NULL CHECK (category IN ('mobility', 'breathing', 'speech', 'self_care')),
+  category          TEXT NOT NULL CHECK (category IN ('health', 'home', 'errands', 'personal')),
   start_date        TEXT NOT NULL CHECK (start_date IS date(start_date)),
   end_date          TEXT CHECK (end_date IS date(end_date)),
   schedule_from     TEXT NOT NULL CHECK (schedule_from IS date(schedule_from)),

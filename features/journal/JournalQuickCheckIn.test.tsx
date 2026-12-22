@@ -47,8 +47,8 @@ afterAll(() => jest.useRealTimers());
 afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());
 
-const FATIGUE_LINE = 'Quick check-in: Fatigue higher than usual.';
-const BREATHING_LINE = 'Quick check-in: Breathing felt harder today.';
+const TIRED_LINE = 'Quick check-in: Tired today.';
+const SLEPT_LINE = 'Quick check-in: Slept badly.';
 
 type Entry = {
   overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
@@ -93,8 +93,8 @@ function dayMock(date: string, store: Store) {
           note: null,
           routine: {
             id: 'r1',
-            title: 'Diaphragmatic breathing',
-            category: 'BREATHING',
+            title: 'Morning walk',
+            category: 'HEALTH',
           },
         },
       ],
@@ -136,11 +136,11 @@ const CARD_HINT =
 
 const PRESET_LABELS = [
   'Good energy today',
-  'Fatigue higher than usual',
-  'Breathing felt harder',
-  'Swallowing / speech difficulty',
-  'Muscle cramps / stiffness',
-  'Hand weakness noticed',
+  'Tired today',
+  'Slept badly',
+  'Stressed today',
+  'Headache',
+  'Pain or soreness',
 ];
 
 describe('JournalScreen one-tap check-in (issue #68)', () => {
@@ -169,11 +169,11 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
-    await press(button('Breathing felt harder'));
+    await press(button('Slept badly'));
 
     expect(save.sent).not.toHaveBeenCalled();
-    expect(screen.getByDisplayValue(BREATHING_LINE)).toBeOnTheScreen();
-    expect(button('✓ Breathlessness').props.accessibilityState).toMatchObject({
+    expect(screen.getByDisplayValue(SLEPT_LINE)).toBeOnTheScreen();
+    expect(button('✓ Poor sleep').props.accessibilityState).toMatchObject({
       selected: true,
     });
     for (const feeling of ['Good Day', 'Moderate', 'Difficult']) {
@@ -191,7 +191,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
-    await press(button('Breathing felt harder'));
+    await press(button('Slept badly'));
     await press(button('Good Day'));
     await press(button('Save entry'));
 
@@ -199,9 +199,9 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     expect(save.sent).toHaveBeenCalledWith({
       entryDate: TODAY,
       overallFeeling: 'GOOD',
-      notes: BREATHING_LINE,
+      notes: SLEPT_LINE,
       energyLevel: 2,
-      symptoms: ['Breathlessness'],
+      symptoms: ['Poor sleep'],
       topics: [],
     });
     expect(
@@ -220,16 +220,16 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await press(button('Save entry'));
     expect(save.sent).not.toHaveBeenCalled();
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    expect(button('Breathing felt harder')).toBeDisabled();
-    await press(button('Breathing felt harder'));
+    expect(button('Slept badly')).toBeDisabled();
+    await press(button('Slept badly'));
     expect(announce).not.toHaveBeenCalled();
 
     await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
     expect(
       await screen.findByText('Good Day · Energy 3 / 5'),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('Breathlessness')).not.toBeOnTheScreen();
-    expect(screen.queryByText(BREATHING_LINE)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Poor sleep')).not.toBeOnTheScreen();
+    expect(screen.queryByText(SLEPT_LINE)).not.toBeOnTheScreen();
   });
 
   it('criterion 8: a feeling chosen before a preset is kept, and a second preset adds to the same draft', async () => {
@@ -244,24 +244,22 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
       'Slept badly',
     );
     await settle();
-    await press(button('Fatigue higher than usual'));
-    await press(button('Breathing felt harder'));
+    await press(button('Tired today'));
+    await press(button('Slept badly'));
 
     expect(save.sent).not.toHaveBeenCalled();
     expect(button('Moderate').props.accessibilityState).toMatchObject({
       selected: true,
     });
     expect(
-      screen.getByDisplayValue(
-        `Slept badly\n${FATIGUE_LINE}\n${BREATHING_LINE}`,
-      ),
+      screen.getByDisplayValue(`Slept badly\n${TIRED_LINE}\n${SLEPT_LINE}`),
     ).toBeOnTheScreen();
     await press(button('Save entry'));
     await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
     expect(save.sent).toHaveBeenCalledWith(
       expect.objectContaining({
         overallFeeling: 'MODERATE',
-        symptoms: ['Fatigue', 'Breathlessness'],
+        symptoms: ['Fatigue', 'Poor sleep'],
       }),
     );
   });
@@ -280,12 +278,12 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
-    await press(button('Fatigue higher than usual'));
+    await press(button('Tired today'));
 
     expect(await screen.findByText('EDITING SAVED ENTRY')).toBeOnTheScreen();
     expect(save.sent).not.toHaveBeenCalled();
     expect(
-      screen.getByDisplayValue(`Slept badly\n${FATIGUE_LINE}`),
+      screen.getByDisplayValue(`Slept badly\n${TIRED_LINE}`),
     ).toBeOnTheScreen();
     expect(button('Good Day').props.accessibilityState).toMatchObject({
       selected: true,
@@ -296,7 +294,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
       expect.objectContaining({
         overallFeeling: 'GOOD',
         topics: ['Sleep'],
-        notes: `Slept badly\n${FATIGUE_LINE}`,
+        notes: `Slept badly\n${TIRED_LINE}`,
       }),
     );
   });
@@ -305,7 +303,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     const store: Store = {
       [TODAY]: {
         overallFeeling: 'MODERATE',
-        notes: FATIGUE_LINE,
+        notes: TIRED_LINE,
         energyLevel: 2,
         symptoms: ['Fatigue'],
         topics: [],
@@ -315,7 +313,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
-    await press(button('Fatigue higher than usual'));
+    await press(button('Tired today'));
     await settle();
 
     expect(save.sent).not.toHaveBeenCalled();
@@ -327,9 +325,9 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     const store: Store = {
       [TODAY]: {
         overallFeeling: 'DIFFICULT',
-        notes: BREATHING_LINE,
+        notes: SLEPT_LINE,
         energyLevel: 2,
-        symptoms: ['Breathlessness'],
+        symptoms: ['Poor sleep'],
         topics: [],
       },
     };
@@ -338,12 +336,10 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     expect(
       await screen.findByText('Difficult · Energy 2 / 5'),
     ).toBeOnTheScreen();
-    expect(screen.getByText(BREATHING_LINE)).toBeOnTheScreen();
-    expect(screen.getByText('Breathlessness')).toBeOnTheScreen();
+    expect(screen.getByText(SLEPT_LINE)).toBeOnTheScreen();
+    expect(screen.getByText('Poor sleep')).toBeOnTheScreen();
     expect(
-      within(button('Breathing felt harder')).getByTestId(
-        'quick-check-in-logged',
-      ),
+      within(button('Slept badly')).getByTestId('quick-check-in-logged'),
     ).toBeOnTheScreen();
   });
 
@@ -396,13 +392,10 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     const store: Store = {};
     await renderScreen([dayMock(TODAY, store)]);
     const groups = [
+      ['Add note for Riluzole', ['Skipped', 'Took late', 'Need refill']],
       [
-        'Add note for Riluzole',
-        ['Held dose', 'Swallowing difficulty', 'Took late', 'Need refill'],
-      ],
-      [
-        'Add note for Diaphragmatic breathing',
-        ['Completed with assistance', 'Fatigue - modified', 'Skipped today'],
+        'Add note for Morning walk',
+        ['Completed with help', 'Changed today', 'Skipped today'],
       ],
     ] as const;
     for (const [opener, labels] of groups) {
@@ -427,19 +420,14 @@ describe('JournalScreen preset notes (issue #68)', () => {
     await renderScreen([dayMock(TODAY, store)], save);
     await press(await screen.findByLabelText('Add note for Riluzole'));
 
-    for (const label of [
-      'Held dose',
-      'Swallowing difficulty',
-      'Took late',
-      'Need refill',
-    ]) {
+    for (const label of ['Skipped', 'Took late', 'Need refill']) {
       expect(button(label)).toBeOnTheScreen();
     }
-    const input = screen.getByLabelText('Dose or tolerance note');
-    await press(button('Held dose'));
-    expect(input.props.value).toBe('Held dose');
+    const input = screen.getByLabelText('Dose note');
+    await press(button('Skipped'));
+    expect(input.props.value).toBe('Skipped');
     await press(button('Need refill'));
-    expect(input.props.value).toBe('Held dose\nNeed refill');
+    expect(input.props.value).toBe('Skipped\nNeed refill');
     expect(save.sent).not.toHaveBeenCalled();
     expect(screen.getByText('Save note')).toBeOnTheScreen();
   });
@@ -447,25 +435,136 @@ describe('JournalScreen preset notes (issue #68)', () => {
   it('criterion 11: routine note presets fill the box the same way and do not tick the routine', async () => {
     const store: Store = {};
     await renderScreen([dayMock(TODAY, store)]);
-    await press(
-      await screen.findByLabelText('Add note for Diaphragmatic breathing'),
-    );
+    await press(await screen.findByLabelText('Add note for Morning walk'));
 
     for (const label of [
-      'Completed with assistance',
-      'Fatigue - modified',
+      'Completed with help',
+      'Changed today',
       'Skipped today',
     ]) {
       expect(button(label)).toBeOnTheScreen();
     }
     const input = screen.getByLabelText('Session note');
     await press(button('Skipped today'));
-    await press(button('Fatigue - modified'));
-    expect(input.props.value).toBe('Skipped today\nFatigue - modified');
+    await press(button('Changed today'));
+    expect(input.props.value).toBe('Skipped today\nChanged today');
     // The routine is still open (not ticked) and nothing was saved.
     expect(
-      screen.getByLabelText('Mark Diaphragmatic breathing complete'),
+      screen.getByLabelText('Mark Morning walk complete'),
     ).toBeOnTheScreen();
     expect(screen.getByText('SESSION OR STATUS NOTE')).toBeOnTheScreen();
   });
+});
+
+describe('JournalScreen everyday choices', () => {
+  const CHECK_INS: [string, number, string | null][] = [
+    ['Good energy today', 4, null],
+    ['Tired today', 2, 'Fatigue'],
+    ['Slept badly', 2, 'Poor sleep'],
+    ['Stressed today', 3, 'Stress'],
+    ['Headache', 3, 'Headache'],
+    ['Pain or soreness', 3, 'Pain'],
+  ];
+  const SYMPTOMS = [
+    'Fatigue',
+    'Headache',
+    'Pain',
+    'Poor sleep',
+    'Stress',
+    'Nausea',
+  ];
+  const chosenSymptoms = () =>
+    SYMPTOMS.filter((name) =>
+      screen.queryByRole('button', { name: `✓ ${name}` }),
+    );
+  const isSelected = (name: string) =>
+    button(name).props.accessibilityState.selected;
+
+  it.each(CHECK_INS)(
+    'criterion 1: "%s" adds its line, energy %s and symptom to an empty form and chooses no feeling',
+    async (label, energy, symptom) => {
+      const save = saveMock();
+      await renderScreen([dayMock(TODAY, {})], save);
+      await screen.findByText('ONE-TAP CHECK-IN');
+
+      await press(button(label));
+
+      expect(
+        screen.getByDisplayValue(`Quick check-in: ${label}.`),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(`${energy} / 5`)).toBeOnTheScreen();
+      expect(chosenSymptoms()).toEqual(symptom === null ? [] : [symptom]);
+      for (const feeling of ['Good Day', 'Moderate', 'Difficult']) {
+        expect(isSelected(feeling)).toBe(false);
+      }
+      expect(save.sent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('criterion 2: the symptom choices are exactly these six, in order', async () => {
+    await renderScreen([dayMock(TODAY, {})]);
+    await screen.findByText('NEW REFLECTION');
+
+    expect(
+      screen
+        .getAllByRole('button', { name: /^\+ / })
+        .map((chip) => chip.props.accessibilityLabel),
+    ).toEqual(SYMPTOMS.map((name) => `+ ${name}`));
+  });
+
+  it.each([
+    [
+      'medication',
+      'Add note for Riluzole',
+      ['Skipped', 'Took late', 'Need refill'],
+    ],
+    [
+      'task',
+      'Add note for Morning walk',
+      ['Completed with help', 'Changed today', 'Skipped today'],
+    ],
+  ])(
+    'criterion 4: the %s note offers exactly its three phrases, and each adds its text',
+    async (_kind, opener, phrases) => {
+      await renderScreen([dayMock(TODAY, {})]);
+      await press(await screen.findByLabelText(opener));
+
+      const row = within(screen.getByTestId('note-presets'));
+      expect(row.getAllByRole('button')).toHaveLength(phrases.length);
+      for (const phrase of phrases) {
+        await press(row.getByRole('button', { name: phrase }));
+      }
+      expect(screen.getByDisplayValue(phrases.join('\n'))).toBeOnTheScreen();
+    },
+  );
+
+  it.each([
+    ['Tired today', 2, ['Fatigue']],
+    ['Good energy today', 4, []],
+  ])(
+    'criterion 6: "%s" tapped again on the saved entry adds nothing and keeps the energy',
+    async (label, energy, symptoms) => {
+      const save = saveMock();
+      await renderScreen([dayMock(TODAY, {})], save);
+      await screen.findByText('ONE-TAP CHECK-IN');
+      await press(button(label));
+      await press(button('Moderate'));
+      await press(button('Save entry'));
+      await screen.findByText('WRITTEN REFLECTION');
+
+      await press(button('Edit entry'));
+      await press(button(label));
+      await press(button('Update entry'));
+
+      await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(2));
+      expect(save.sent).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          overallFeeling: 'MODERATE',
+          notes: `Quick check-in: ${label}.`,
+          energyLevel: energy,
+          symptoms,
+        }),
+      );
+    },
+  );
 });

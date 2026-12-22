@@ -289,7 +289,7 @@ describe('the Journal day view', () => {
     expect(view.careRoutines.length).toBeGreaterThan(0);
     const labDay = await getJournalDayView(db, day(-10));
     expect(labDay.appointments.map((v) => v.appointment.title)).toContain(
-      'Lab Work — Liver Function Panel',
+      'Lab Work — Routine Blood Panel',
     );
   });
 });

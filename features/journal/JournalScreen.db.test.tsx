@@ -163,7 +163,7 @@ describe('Local Journal tab', () => {
     );
     expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
     expect(
-      screen.getByText(/A calm day\. Managed the whole breathing routine/),
+      screen.getByText(/A calm day\. Kept to the morning routine/),
     ).toBeOnTheScreen();
   });
 
@@ -262,17 +262,17 @@ describe('Local Journal tab', () => {
     await press(button('+ Fatigue'));
     await fireEvent.changeText(
       screen.getByPlaceholderText(/Start writing/),
-      'Cramps after lunch',
+      'Nausea after lunch',
     );
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Family, nutrition, breathing'),
+      screen.getByPlaceholderText('Family, work, sleep'),
       'Family, sleep',
     );
     await press(button('Save entry'));
 
     expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
     expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
-    expect(screen.getByText('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
     expect(screen.getByText('#Family')).toBeOnTheScreen();
     expect(mockToast).toHaveBeenCalledWith({
       type: 'success',
@@ -288,7 +288,7 @@ describe('Local Journal tab', () => {
     await press(button('Update entry'));
 
     await screen.findByText('Good Day · Energy 2 / 5');
-    expect(screen.queryByText('Cramps after lunch')).toBeNull();
+    expect(screen.queryByText('Nausea after lunch')).toBeNull();
     const entries = await getJournalEntriesInRange(db, TODAY, TODAY);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ overallFeeling: 'GOOD', notes: null });
@@ -380,7 +380,7 @@ describe('Local Journal tab', () => {
 
     await press(screen.getByLabelText('Add note for Riluzole'));
     await fireEvent.changeText(
-      screen.getByLabelText('Dose or tolerance note'),
+      screen.getByLabelText('Dose note'),
       'Took with breakfast.',
     );
     await press(screen.getByText('Save note'));
@@ -392,10 +392,7 @@ describe('Local Journal tab', () => {
     ).toBe('Took with breakfast.');
 
     await press(screen.getByLabelText('Edit note for Riluzole'));
-    await fireEvent.changeText(
-      screen.getByLabelText('Dose or tolerance note'),
-      '   ',
-    );
+    await fireEvent.changeText(screen.getByLabelText('Dose note'), '   ');
     await press(screen.getByText('Clear note'));
     await waitFor(() =>
       expect(screen.queryByText('Took with breakfast.')).toBeNull(),
