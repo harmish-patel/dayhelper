@@ -129,7 +129,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       }
     >
       <View style={styles.locked}>
-        <View style={[styles.lockedHeader, largeText && styles.wrapRow]}>
+        <View style={styles.lockedHeader}>
           <View style={styles.lockedTitleRow}>
             <Ionicons
               name="lock-closed-outline"
@@ -229,13 +229,21 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
+  // Wraps: when the heading and the modality do not fit side by side, the modality takes its own line.
   lockedHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
   },
-  lockedTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  smallLabel: { ...labelText, fontSize: 14 },
+  lockedTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 6,
+  },
+  smallLabel: { ...labelText, fontSize: 14, flexShrink: 1 },
   modality: {
     fontFamily: fonts.mono,
     fontSize: 14,
@@ -275,8 +283,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
-  // At large text the title and modality wrap, and side-by-side parts go one under the other.
-  wrapRow: { flexWrap: 'wrap', gap: 6 },
+  // At large text side-by-side parts go one under the other.
   flexNone: { flex: 0 },
   stackColumn: { flexDirection: 'column' },
   outcomeRow: { flexDirection: 'row', gap: 8 },
