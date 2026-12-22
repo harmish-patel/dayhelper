@@ -67,6 +67,30 @@ describe('migration 1 (the whole local schema)', () => {
     expect(tables.map((t) => t.name)).toEqual([...TABLES].sort());
   });
 
+  it('criterion 2: a new database is built by one step to version 1, matches the saved snapshot and has no column for a score, weight, condition, diagnosis, dose amount or medicine category', async () => {
+    expect(MIGRATIONS.map((m) => m.version)).toEqual([1]);
+    const db = await openDatabase('one-step.db');
+    await migrate(db);
+    expect(await readUserVersion(db)).toBe(1);
+    expect(await printSchema(db)).toBe(readFileSync(SCHEMA_FILE, 'utf8'));
+
+    const columns: string[] = [];
+    const tables = await db.all<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    for (const { name } of tables) {
+      const info = await db.all<{ name: string }>(`PRAGMA table_info(${name})`);
+      columns.push(...info.map((column) => `${name}.${column.name}`));
+    }
+    expect(columns).toContain('medications.name');
+    // A task's category (health, home, errands, personal) is the one category DayHelper stores.
+    const removed =
+      /score|frs|weight|condition|diagnos|dosage|strength|amount|categor/i;
+    expect(columns.filter((column) => removed.test(column))).toEqual([
+      'care_routines.category',
+    ]);
+  });
+
   it('sets the connection pragmas the app depends on (foreign keys on, synchronous full; journal_mode DELETE cannot show in memory)', async () => {
     const db = await openDatabase('pragmas.db');
     await migrate(db);
@@ -156,9 +180,11 @@ describe('the runner', () => {
     return db;
   }
 
-  it('upgrades from version 1 with data in it: no row lost, snapshot taken first', async () => {
+  it('criterion 3: the next upgrade of the DayHelper version 1 fixture loses nothing, and a snapshot is taken first', async () => {
     const db = await fileAtV1WithData('upgrade.db');
     const before = await counts(db);
+    const { tables } = await dumpDatabase(db);
+    expect(tables.patient).toMatchObject([{ name: 'Sam Rivera' }]);
 
     expect(await migrate(db, [...MIGRATIONS, second])).toEqual({
       status: 'ready',
@@ -166,6 +192,11 @@ describe('the runner', () => {
 
     expect(await readUserVersion(db)).toBe(2);
     expect(await counts(db)).toEqual(before);
+    // Every value of every row, the added column aside.
+    expect((await dumpDatabase(db)).tables).toEqual({
+      ...tables,
+      patient: [{ ...tables.patient![0], test_extra: null }],
+    });
     expect(await db.all('PRAGMA foreign_key_check')).toEqual([]);
     // One consistent copy of the pre-update state, holding the old data at the old version.
     const snapshot = testDatabase('dayhelper.pre-v1.db');
