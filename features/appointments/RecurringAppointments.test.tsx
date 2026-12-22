@@ -4,40 +4,22 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import {
-  ApolloClient,
-  ApolloLink,
-  InMemoryCache,
-  Observable,
-} from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppointmentsScreen from './AppointmentsScreen';
 import {
-  CREATE_APPOINTMENT_MUTATION,
-  PREVIEW_APPOINTMENT_CHANGE_QUERY,
-  UPDATE_APPOINTMENT_MUTATION,
-} from './hooks/appointmentOperations';
-import {
-  PAST_APPOINTMENTS_QUERY,
-  UPCOMING_APPOINTMENTS_QUERY,
-  VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-} from './hooks/appointmentQueries';
-import {
   formatDate,
   parseDate,
   toISODateString,
 } from '../../shared/utils/date';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as appointmentData from '../../localdb/appointments';
+import { LocalDataError } from '../../localdb/errors';
 
 // Recurring appointments through the Appointments tab: the screen and the sheet are
-// real; the session, navigation, native date picker and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// real; navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -61,11 +43,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
     DateTimePickerAndroid: { open: jest.fn() },
   };
 });
-
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 
 const TODAY = toISODateString(new Date());
 const YESTERDAY = addDays(TODAY, -1);
@@ -122,7 +99,6 @@ const repeatOf = (
   over: Record<string, unknown> = {},
   weekdays: string[] = [],
 ) => ({
-  __typename: 'RepeatRule',
   frequency,
   interval: 1,
   weekdays,
@@ -138,7 +114,6 @@ const visit = (
   appointment: Record<string, unknown>,
   over: Record<string, unknown> = {},
 ) => ({
-  __typename: 'AppointmentOccurrence',
   id,
   date,
   timeOfDay: '14:00',
@@ -148,7 +123,6 @@ const visit = (
   prepNotes: null,
   logged: false,
   appointment: {
-    __typename: 'Appointment',
     notes: null,
     visitsRemaining: null,
     ...appointment,
@@ -194,15 +168,11 @@ let upcomingList: unknown[];
 let pastList: unknown[];
 let saved: { id: string | null; input: Input }[];
 let previews: { id: string | null; input: Input }[];
-let failNetwork: boolean;
-// What the fake server's dry run answers for the input it is sent.
+let failWrites: boolean;
+// What the fake dry run answers for the input it is sent.
 let plan: (input: Input, id: string | null) => Record<string, unknown>;
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
 const preview = (over: Record<string, unknown> = {}) => ({
-  __typename: 'AppointmentChangePreview',
   firstChangedDate: null,
   backfillFrom: null,
   nextOccurrence: null,
@@ -211,7 +181,6 @@ const preview = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const planned = (over: Record<string, unknown>) => ({
-  __typename: 'PlannedOccurrence',
   date: TODAY,
   timeOfDay: '14:00',
   logged: false,
@@ -219,123 +188,68 @@ const planned = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-function savedAppointment(id: string, input: Input) {
-  return {
-    __typename: 'Appointment',
-    id,
-    title: input.title,
-    notes: input.notes,
-    scheduleFrom: input.scheduleFrom,
-    timeOfDay: input.timeOfDay,
-    providerName: input.providerName,
-    location: input.location,
-    modality: input.modality,
+function fakeData() {
+  // While this is set the dry run and the saves fail.
+  const check = () => {
+    if (failWrites) throw new Error('Unavailable');
   };
-}
-
-function mocks() {
-  return [
-    {
-      request: { query: UPCOMING_APPOINTMENTS_QUERY, variables: anyVariables },
-      result: () => ({ data: { upcomingAppointments: upcomingList } }),
-      ...forever,
+  fake(appointmentData, 'getUpcomingAppointments', async () => upcomingList);
+  fake(appointmentData, 'getPastAppointmentOccurrences', async () => pastList);
+  fake(appointmentData, 'getVisitsNeedingOutcomeCount', async () => 0);
+  fake(
+    appointmentData,
+    'previewAppointmentChange',
+    async (_db, id: string | null, input: Input) => {
+      check();
+      previews.push({ id, input });
+      return plan(input, id);
     },
-    {
-      request: { query: PAST_APPOINTMENTS_QUERY, variables: anyVariables },
-      result: () => ({ data: { pastAppointmentOccurrences: pastList } }),
-      ...forever,
-    },
-    {
-      request: {
-        query: VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-        variables: anyVariables,
-      },
-      result: { data: { visitsNeedingOutcomeCount: 0 } },
-      ...forever,
-    },
-    {
-      request: {
-        query: PREVIEW_APPOINTMENT_CHANGE_QUERY,
-        variables: anyVariables,
-      },
-      result: ({ id, input }: { id: string | null; input: Input }) => {
-        previews.push({ id, input });
-        return { data: { previewAppointmentChange: plan(input, id) } };
-      },
-      ...forever,
-    },
-    {
-      request: { query: CREATE_APPOINTMENT_MUTATION, variables: anyVariables },
-      result: ({ input }: { input: Input }) => {
-        saved.push({ id: null, input });
-        const id = `new${saved.length}`;
-        upcomingList = [
-          ...upcomingList,
-          visit(
-            `nv${saved.length}`,
-            input.scheduleFrom,
-            {
-              id,
-              title: input.title,
-              scheduleFrom: input.scheduleFrom,
-              startDate: input.scheduleFrom,
-              repeat: input.repeat
-                ? repeatOf(
-                    input.repeat.frequency,
-                    {
-                      interval: input.repeat.interval,
-                      endsOn: input.repeat.endsOn,
-                      occurrenceCount: input.repeat.occurrenceCount,
-                    },
-                    input.repeat.weekdays ?? [],
-                  )
-                : null,
-            },
-            { timeOfDay: input.timeOfDay },
-          ),
-        ];
-        return { data: { createAppointment: savedAppointment(id, input) } };
-      },
-      ...forever,
-    },
-    {
-      request: { query: UPDATE_APPOINTMENT_MUTATION, variables: anyVariables },
-      result: ({ id, input }: { id: string; input: Input }) => {
-        saved.push({ id, input });
-        return { data: { updateAppointment: savedAppointment(id, input) } };
-      },
-      ...forever,
-    },
-  ];
-}
-
-// The mock server behind a link that loses the connection for the dry run and the saves while
-// `failNetwork` is set (airplane mode), as no response at all, not a GraphQL error.
-function client() {
-  const mockLink = new MockLink(mocks() as never);
-  const link = new ApolloLink((operation) => {
-    const flaky = [
-      'PreviewAppointmentChange',
-      'CreateAppointment',
-      'UpdateAppointment',
+  );
+  fake(appointmentData, 'createAppointment', async (_db, input: Input) => {
+    check();
+    saved.push({ id: null, input });
+    const id = `new${saved.length}`;
+    upcomingList = [
+      ...upcomingList,
+      visit(
+        `nv${saved.length}`,
+        input.scheduleFrom,
+        {
+          id,
+          title: input.title,
+          scheduleFrom: input.scheduleFrom,
+          startDate: input.scheduleFrom,
+          repeat: input.repeat
+            ? repeatOf(
+                input.repeat.frequency,
+                {
+                  interval: input.repeat.interval,
+                  endsOn: input.repeat.endsOn,
+                  occurrenceCount: input.repeat.occurrenceCount,
+                },
+                input.repeat.weekdays ?? [],
+              )
+            : null,
+        },
+        { timeOfDay: input.timeOfDay },
+      ),
     ];
-    if (failNetwork && flaky.includes(operation.operationName ?? '')) {
-      return new Observable((observer) => {
-        observer.error(new Error('Network request failed'));
-      });
-    }
-    return mockLink.request(operation);
   });
-  return new ApolloClient({ cache: new InMemoryCache(), link });
+  fake(
+    appointmentData,
+    'updateAppointment',
+    async (_db, id: string, input: Input) => {
+      check();
+      saved.push({ id, input });
+    },
+  );
 }
 
 async function renderScreen() {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AppointmentsScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <AppointmentsScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText('Add appointment');
 }
@@ -393,12 +307,13 @@ beforeEach(() => {
   pastList = [];
   saved = [];
   previews = [];
-  failNetwork = false;
+  failWrites = false;
   mockPicked = new Date();
   mockPickerProps = {};
   plan = (input, id) =>
     id === null ? preview({ firstChangedDate: input.scheduleFrom }) : preview();
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -658,7 +573,7 @@ describe('add a recurring appointment (issue #20)', () => {
   });
 
   it('criterion 18: with no network the line says it could not check, and a save keeps the sheet open with its message', async () => {
-    failNetwork = true;
+    failWrites = true;
     await renderScreen();
     await openAdd();
     await fireEvent.changeText(titleField(), 'QA offline');
@@ -677,33 +592,14 @@ describe('add a recurring appointment (issue #20)', () => {
   });
 
   it('shows the server message when it refuses the start date, and does not allow the save', async () => {
-    plan = () => {
-      throw new Error('unused');
-    };
     const refusal = 'The start date can be at most one year before today.';
-    const refusing = new ApolloLink((operation) => {
-      if (operation.operationName === 'PreviewAppointmentChange') {
-        return new Observable((observer) => {
-          observer.next({
-            errors: [
-              { message: refusal, extensions: { code: 'BAD_USER_INPUT' } },
-            ],
-          });
-          observer.complete();
-        });
-      }
-      return new MockLink(mocks() as never).request(operation);
-    });
+    plan = () => {
+      throw new LocalDataError('BAD_USER_INPUT', refusal);
+    };
     await render(
-      <ApolloProvider
-        client={
-          new ApolloClient({ cache: new InMemoryCache(), link: refusing })
-        }
-      >
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <AppointmentsScreen />
-        </SafeAreaProvider>
-      </ApolloProvider>,
+      <LocalDbHarness>
+        <AppointmentsScreen />
+      </LocalDbHarness>,
     );
     await screen.findByText('Add appointment');
     await openAdd();
@@ -787,7 +683,6 @@ describe('edit a recurring appointment (issue #20)', () => {
         firstChangedDate: NEXT_THURSDAY,
         prepNotesMoves: [
           {
-            __typename: 'PrepNotesMove',
             fromDate: NEXT_FRIDAY,
             toDate: NEXT_THURSDAY,
           },
@@ -953,7 +848,7 @@ describe('edit a recurring appointment (issue #20)', () => {
   it('criterion 18: with no network the edit line says it could not check, and a save keeps the sheet open', async () => {
     await renderScreen();
     await openEdit(1);
-    failNetwork = true;
+    failWrites = true;
     await fireEvent.changeText(
       screen.getByDisplayValue('Neurology Clinic'),
       'Neurology — Offline',

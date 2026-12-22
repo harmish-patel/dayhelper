@@ -4,35 +4,24 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LOG_APPOINTMENT_OUTCOME_MUTATION } from './hooks/appointmentOperations';
-import {
-  PAST_APPOINTMENTS_QUERY,
-  UPCOMING_APPOINTMENTS_QUERY,
-  VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-} from './hooks/appointmentQueries';
 import { toISODateString } from '../../shared/utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as appointmentData from '../../localdb/appointments';
 
 // The Appointments tab: logging a visit's outcome from its card. The screen is real, the
-// session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// navigation and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
 
 const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
 
 type Outcome = 'ATTENDED' | 'CANCELLED' | 'MISSED' | null;
 
 const QA_OUTCOME = {
-  __typename: 'AppointmentOccurrence',
   id: 'v1',
   date: TODAY,
   timeOfDay: '09:30',
@@ -42,7 +31,6 @@ const QA_OUTCOME = {
   prepNotes: null,
   logged: false,
   appointment: {
-    __typename: 'Appointment',
     id: 'a1',
     title: 'QA outcome',
     notes: 'Bring the swallow log',
@@ -50,12 +38,11 @@ const QA_OUTCOME = {
   },
 };
 
-// What the server holds for the past Lab Work visit: edited by the mutation below.
+// What the phone holds for the past Lab Work visit: edited by the mutation below.
 type Stored = { outcome: Outcome; visitSummary: string | null };
 
 function pastVisit(stored: Stored) {
   return {
-    __typename: 'AppointmentOccurrence',
     id: 'p1',
     date: '2026-11-20',
     timeOfDay: '09:00',
@@ -68,7 +55,6 @@ function pastVisit(stored: Stored) {
     logged: stored.outcome !== null || Boolean(stored.visitSummary),
     needsOutcome: stored.outcome === null && !stored.visitSummary,
     appointment: {
-      __typename: 'Appointment',
       id: 'a3',
       title: 'Lab Work',
       notes: null,
@@ -79,98 +65,60 @@ function pastVisit(stored: Stored) {
 
 type Saved = {
   occurrenceId: string;
-  today: string;
   outcome: Outcome;
   visitSummary: string | null;
 };
 
-// The three reads (any number of times: a save reads them again) and the mutation, which records
-// each call in `calls` and, unless `fail`, stores what it was sent.
-function server(options: {
+// Stands in for the three reads and the save, which records each call in `calls` and, unless
+// `fail`, stores what it was sent.
+function phone(options: {
   upcoming: unknown[];
   stored: Stored;
   calls: Saved[];
   fail?: boolean;
 }) {
   const { upcoming, stored, calls, fail } = options;
-  return [
-    {
-      request: {
-        query: UPCOMING_APPOINTMENTS_QUERY,
-        variables: { today: TODAY },
+  return () => {
+    fake(appointmentData, 'getUpcomingAppointments', async () => upcoming);
+    fake(appointmentData, 'getPastAppointmentOccurrences', async () => [
+      pastVisit(stored),
+    ]);
+    fake(appointmentData, 'getVisitsNeedingOutcomeCount', async () =>
+      stored.outcome === null && !stored.visitSummary ? 1 : 0,
+    );
+    fake(
+      appointmentData,
+      'logAppointmentOutcome',
+      async (
+        _db,
+        occurrenceId: string,
+        outcome: Outcome,
+        visitSummary: string | null,
+      ) => {
+        if (fail) throw new Error('Unavailable');
+        calls.push({ occurrenceId, outcome, visitSummary });
+        stored.outcome = outcome;
+        stored.visitSummary = visitSummary;
       },
-      result: () => ({ data: { upcomingAppointments: upcoming } }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: PAST_APPOINTMENTS_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: { pastAppointmentOccurrences: [pastVisit(stored)] },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-        variables: { today: TODAY },
-      },
-      result: () => ({
-        data: {
-          visitsNeedingOutcomeCount:
-            stored.outcome === null && !stored.visitSummary ? 1 : 0,
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: LOG_APPOINTMENT_OUTCOME_MUTATION,
-        variables: () => true,
-      },
-      ...(fail
-        ? { error: new Error('Network request failed') }
-        : {
-            result: (variables: Saved) => {
-              calls.push(variables);
-              stored.outcome = variables.outcome;
-              stored.visitSummary = variables.visitSummary;
-              return {
-                data: {
-                  logAppointmentOutcome: {
-                    __typename: 'AppointmentOccurrence',
-                    id: variables.occurrenceId,
-                    outcome: variables.outcome,
-                    visitSummary: variables.visitSummary,
-                    logged: true,
-                  },
-                },
-              };
-            },
-          }),
-      maxUsageCount: FOREVER,
-    },
-  ];
+    );
+  };
 }
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
-function renderScreen(mocks: readonly unknown[]) {
+function renderScreen(install: () => void) {
+  install();
   return render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AppointmentsScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <AppointmentsScreen />
+    </LocalDbHarness>,
   );
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('criterion 1: the card of a visit today with nothing logged says "Log visit outcome" first, not "View in Journal"', async () => {
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -186,7 +134,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
 
   it('criterion 1: a visit on a later day keeps "View in Journal"', async () => {
     await renderScreen(
-      server({
+      phone({
         upcoming: [{ ...QA_OUTCOME, date: '2999-01-01' }],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -200,7 +148,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('issue #52: opening the outcome sheet after the Edit sheet does not warn about duplicate keys', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -221,7 +169,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
 
   it('criterion 2: "Log visit outcome" opens the sheet with the locked details, Attended selected, the summary field and both buttons', async () => {
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -265,7 +213,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
 
   it('criterion 6: the visit-outcome sheet labels its attendance and summary fields, also when the visit was not held', async () => {
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -284,7 +232,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
 
   it('criterion 4: choosing Cancelled or Missed changes the summary placeholder, and Attended brings it back', async () => {
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls: [],
@@ -319,7 +267,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('criterion 6: "Edit visit log" opens filled in, and saving a changed summary shows it on the card', async () => {
     const calls: Saved[] = [];
     await renderScreen(
-      server({
+      phone({
         upcoming: [],
         stored: { outcome: 'ATTENDED', visitSummary: 'Liver enzymes normal.' },
         calls,
@@ -342,7 +290,6 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(calls).toEqual([
       {
         occurrenceId: 'p1',
-        today: TODAY,
         outcome: 'ATTENDED',
         visitSummary: 'Repeat the panel in March.',
       },
@@ -356,7 +303,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('criterion 6: "Cancel" instead of saving sends nothing and leaves the card unchanged', async () => {
     const calls: Saved[] = [];
     await renderScreen(
-      server({
+      phone({
         upcoming: [],
         stored: { outcome: 'ATTENDED', visitSummary: 'Liver enzymes normal.' },
         calls,
@@ -381,7 +328,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('criterion 6: editing the summary of a visit that has no outcome keeps the outcome empty', async () => {
     const calls: Saved[] = [];
     await renderScreen(
-      server({
+      phone({
         upcoming: [],
         stored: { outcome: null, visitSummary: 'Only a note.' },
         calls,
@@ -408,7 +355,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
   it('criterion 5: a past visit with nothing logged says "Log outcome & summary", and Missed shows a Missed chip, drops "Needs outcome log" and reads "Edit visit log"', async () => {
     const calls: Saved[] = [];
     await renderScreen(
-      server({
+      phone({
         upcoming: [],
         stored: { outcome: null, visitSummary: null },
         calls,
@@ -427,14 +374,15 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.queryByText('Needs outcome log')).not.toBeOnTheScreen();
     expect(screen.getByText('Edit visit log')).toBeOnTheScreen();
     expect(calls[0]).toEqual(
-      expect.objectContaining({ outcome: 'MISSED', visitSummary: null }),
+      // The sheet hands over an empty box; the data layer stores none.
+      expect.objectContaining({ outcome: 'MISSED', visitSummary: '' }),
     );
   });
 
   it('criterion 13: a failed save keeps the sheet open with what was typed and says "Could not save this visit. Try again."', async () => {
     const calls: Saved[] = [];
     await renderScreen(
-      server({
+      phone({
         upcoming: [QA_OUTCOME],
         stored: { outcome: null, visitSummary: null },
         calls,
