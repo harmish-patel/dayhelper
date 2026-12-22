@@ -38,10 +38,9 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
-// Proves the local flavor's resolution end to end: `./App` here is App.local.tsx, the database
-// opens before anything reads it, and the gate is "a patient exists". Nothing it renders needs
-// Apollo or a signed-in session.
-describe('local App', () => {
+// The whole app on an empty phone: the database opens before anything reads it, the gate is "a
+// patient exists", and nothing asks anyone to sign in.
+describe('App', () => {
   beforeEach(() => {
     resetLocalDataForTests();
     usePrefs.setState({ hydrated: true, lastTab: 'Profile' });
@@ -97,6 +96,29 @@ describe('local App', () => {
 
     expect(await screen.findByText('David Morales')).toBeOnTheScreen();
     expect(screen.queryByText('Create your care profile')).toBeNull();
+  });
+
+  it('criterion 2: an empty database opens on profile setup, a reopen after setup opens the app, and neither shows a sign-in screen', async () => {
+    const signIn = () => screen.queryByText(/sign ?in|log ?in|password/i);
+
+    const first = await render(<App />);
+    expect(
+      await screen.findByText('Create your care profile'),
+    ).toBeOnTheScreen();
+    expect(signIn()).toBeNull();
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Full name'),
+      'David Morales',
+    );
+    await fireEvent.press(screen.getByLabelText('Create profile'));
+    await screen.findByText('David Morales');
+    await first.unmount();
+    await render(<App />);
+
+    expect(await screen.findByText('David Morales')).toBeOnTheScreen();
+    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(signIn()).toBeNull();
   });
 
   async function renderWithProfile(name = 'David Morales') {
