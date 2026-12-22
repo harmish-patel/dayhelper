@@ -6,20 +6,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 
 import JournalScreen from './JournalScreen';
-import {
-  GET_CALENDAR_STRIP,
-  GET_DAY_VIEW,
-  SAVE_DAY_FEELING,
-} from './hooks/journalQueries';
 import { MIN_TOUCH_SIZE } from '../../shared/ui/Touchable';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { fakeJournal } from '../../localdb/testing/fakeJournal';
 
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -28,7 +20,7 @@ jest.mock('react-native-toast-message', () => ({
   default: { show: jest.fn() },
 }));
 
-// Saturday 2026-11-28. Only Date is faked; timers stay real so Apollo's mock link keeps working.
+// Saturday 2026-11-28. Only Date is faked; timers stay real.
 const TODAY = '2026-11-28';
 const THREE_DAYS_AGO = '2026-11-25';
 const TOMORROW = '2026-11-29';
@@ -52,6 +44,7 @@ beforeAll(() => {
   });
 });
 afterAll(() => jest.useRealTimers());
+afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());
 
 const FATIGUE_LINE = 'Quick check-in: Fatigue higher than usual.';
@@ -74,124 +67,67 @@ async function press(element: ReturnType<typeof screen.getByText>) {
 }
 const button = (name: string) => screen.getByRole('button', { name });
 
-// Each date's day view reads `store[date]` when the query runs; a save writes into it, so the
-// refetch after a save shows the saved entry, as the real services would.
+// Each date's day view reads `store[date]` when it is read; a save writes into it, so the read
+// after a save shows the saved entry.
 function dayMock(date: string, store: Store) {
   return {
-    request: { query: GET_DAY_VIEW, variables: { date } },
-    result: () => ({
-      data: {
-        appointmentSummary: {
-          __typename: 'AppointmentDaySummary',
+    date,
+    store,
+    day: () => ({
+      journalEntry: store[date] ? { id: `e-${date}`, ...store[date] } : null,
+      medications: [
+        {
+          medication: { id: 'm1', name: 'Riluzole' },
+          note: null,
+          doses: [],
+        },
+      ],
+      appointments: [],
+      careRoutines: [
+        {
+          id: `r1:${date}`,
           date,
-          scheduled: 0,
-          logged: 0,
+          timeOfDay: '09:00',
+          durationMinutes: 10,
+          done: false,
+          note: null,
+          routine: {
+            id: 'r1',
+            title: 'Diaphragmatic breathing',
+            category: 'BREATHING',
+          },
         },
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: store[date]
-            ? { __typename: 'JournalEntry', id: `e-${date}`, ...store[date] }
-            : null,
-          medications: [
-            {
-              __typename: 'MedicationForDate',
-              id: `m1:${date}`,
-              medication: {
-                __typename: 'Medication',
-                id: 'm1',
-                name: 'Riluzole',
-              },
-              note: null,
-              doses: [],
-            },
-          ],
-          appointments: [],
-          careRoutines: [
-            {
-              __typename: 'CareRoutineOccurrence',
-              id: `r1:${date}`,
-              date,
-              timeOfDay: '09:00',
-              durationMinutes: 10,
-              done: false,
-              note: null,
-              routine: {
-                __typename: 'CareRoutine',
-                id: 'r1',
-                title: 'Diaphragmatic breathing',
-                category: 'BREATHING',
-              },
-            },
-          ],
-        },
-      },
+      ],
     }),
-    maxUsageCount: Number.POSITIVE_INFINITY,
   };
 }
 
-// The save the screen should send, as the upsert the services run: it stores what it receives.
-function saveMock(store: Store, expectedInput?: Record<string, unknown>) {
-  const sent = jest.fn();
-  return {
-    sent,
-    mock: {
-      request: {
-        query: SAVE_DAY_FEELING,
-        variables: expectedInput
-          ? { today: TODAY, input: expectedInput }
-          : () => true,
-      },
-      result: (variables: {
-        input: {
-          entryDate: string;
-          overallFeeling: Entry['overallFeeling'];
-          notes: string | null;
-          energyLevel: number | null;
-          symptoms: string[];
-          topics: string[];
-        };
-      }) => {
-        sent(variables.input);
-        const { entryDate, ...rest } = variables.input;
-        store[entryDate] = rest;
-        return {
-          data: {
-            saveJournalEntry: {
-              __typename: 'JournalEntry',
-              id: `e-${entryDate}`,
-              entryDate,
-              ...rest,
-              createdAt: '2026-11-28T12:00:00.000Z',
-              updatedAt: '2026-11-28T12:00:00.000Z',
-            },
-          },
-        };
-      },
-      maxUsageCount: Number.POSITIVE_INFINITY,
-    },
-  };
-}
+// What the screen saves as the day's entry, and how long the save takes.
+type Save = { sent: jest.Mock; delay?: number };
+const saveMock = (): Save => ({ sent: jest.fn() });
 
-function renderScreen(mocks: readonly unknown[]) {
+function renderScreen(
+  mocks: readonly ReturnType<typeof dayMock>[],
+  save: Save = saveMock(),
+) {
+  const days = {};
+  for (const { date, day } of mocks) {
+    Object.defineProperty(days, date, { enumerable: true, get: day });
+  }
+  const data = fakeJournal(days);
+  const { store } = mocks[0];
+  data.saveEntry.mockImplementation(async (_db, input) => {
+    if (save.delay) {
+      await new Promise((resolve) => setTimeout(resolve, save.delay));
+    }
+    save.sent(input);
+    const { entryDate, ...rest } = input;
+    store[entryDate] = rest;
+  });
   return render(
-    <MockedProvider
-      mocks={
-        [
-          {
-            request: { query: GET_CALENDAR_STRIP, variables: () => true },
-            result: {
-              data: { calendarStrip: [], stripVisits: [], stripRoutines: [] },
-            },
-            maxUsageCount: Number.POSITIVE_INFINITY,
-          },
-          ...mocks,
-        ] as never
-      }
-      cache={new InMemoryCache()}
-    >
+    <LocalDbHarness>
       <JournalScreen />
-    </MockedProvider>,
+    </LocalDbHarness>,
   );
 }
 
@@ -229,8 +165,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
   it('criterion 8: a preset tap fills the form and sends no save, and the day stays unrated', async () => {
     const store: Store = {};
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Breathing felt harder'));
@@ -251,15 +187,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
   it('criterion 8: the feeling the person chooses after a preset is the one saved', async () => {
     const store: Store = {};
-    const save = saveMock(store, {
-      entryDate: TODAY,
-      overallFeeling: 'GOOD',
-      notes: BREATHING_LINE,
-      energyLevel: 2,
-      symptoms: ['Breathlessness'],
-      topics: [],
-    });
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Breathing felt harder'));
@@ -267,6 +196,14 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     await press(button('Save entry'));
 
     await waitFor(() => expect(save.sent).toHaveBeenCalledTimes(1));
+    expect(save.sent).toHaveBeenCalledWith({
+      entryDate: TODAY,
+      overallFeeling: 'GOOD',
+      notes: BREATHING_LINE,
+      energyLevel: 2,
+      symptoms: ['Breathlessness'],
+      topics: [],
+    });
     expect(
       await screen.findByText('Good Day · Energy 2 / 5'),
     ).toBeOnTheScreen();
@@ -274,9 +211,9 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
   it('criterion 8: a preset tapped while the save is in flight is ignored, not lost silently', async () => {
     const store: Store = {};
-    const save = saveMock(store);
+    const save = saveMock();
     // A slow save, so the tap lands while it is still in flight.
-    await renderScreen([dayMock(TODAY, store), { ...save.mock, delay: 100 }]);
+    await renderScreen([dayMock(TODAY, store)], { ...save, delay: 100 });
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Good Day'));
@@ -297,8 +234,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
   it('criterion 8: a feeling chosen before a preset is kept, and a second preset adds to the same draft', async () => {
     const store: Store = {};
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Moderate'));
@@ -339,8 +276,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
         topics: ['Sleep'],
       },
     };
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Fatigue higher than usual'));
@@ -374,8 +311,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
         topics: [],
       },
     };
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await screen.findByText('ONE-TAP CHECK-IN');
 
     await press(button('Fatigue higher than usual'));
@@ -412,12 +349,11 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 
   it("a past day takes the preset into that day's form", async () => {
     const store: Store = {};
-    const save = saveMock(store);
-    await renderScreen([
-      dayMock(TODAY, store),
-      dayMock(THREE_DAYS_AGO, store),
-      save.mock,
-    ]);
+    const save = saveMock();
+    await renderScreen(
+      [dayMock(TODAY, store), dayMock(THREE_DAYS_AGO, store)],
+      save,
+    );
     await screen.findByText('ONE-TAP CHECK-IN');
     await press(screen.getByText('25'));
     await screen.findByText('Write about November 25');
@@ -487,8 +423,8 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
 describe('JournalScreen preset notes (issue #68)', () => {
   it('criterion 10: medication note presets fill the box on a new line and save nothing until Save', async () => {
     const store: Store = {};
-    const save = saveMock(store);
-    await renderScreen([dayMock(TODAY, store), save.mock]);
+    const save = saveMock();
+    await renderScreen([dayMock(TODAY, store)], save);
     await press(await screen.findByLabelText('Add note for Riluzole'));
 
     for (const label of [

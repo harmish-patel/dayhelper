@@ -1,4 +1,3 @@
-import { GraphQLError } from 'graphql';
 import { AppState, StyleSheet } from 'react-native';
 import {
   act,
@@ -8,21 +7,15 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 import Toast from 'react-native-toast-message';
 import { JOURNAL_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/journal/reflection';
 import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from './journalStore';
-import {
-  GET_CALENDAR_STRIP,
-  GET_DAY_VIEW,
-  SAVE_DAY_FEELING,
-} from './hooks/journalQueries';
-import { SET_MEDICATION_NOTE_MUTATION } from '../medications/hooks/setMedicationNote';
-import { SET_DOSE_TAKEN_MUTATION } from '../medications/hooks/setDoseTaken';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { fakeJournal } from '../../localdb/testing/fakeJournal';
+import { LocalDataError } from '../../localdb/errors';
 
 // The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
@@ -30,9 +23,6 @@ jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_CATEGORY: true,
 }));
 
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -42,7 +32,7 @@ jest.mock('react-native-toast-message', () => ({
 }));
 
 // Saturday 2026-11-28, so the week strip is Sun 22 .. Sat 28 and "tomorrow" (29) is in the next
-// week. Only Date is faked; timers stay real so Apollo's mock link keeps working.
+// week. Only Date is faked; timers stay real.
 const TODAY = '2026-11-28';
 const YESTERDAY = '2026-11-27';
 const TOMORROW = '2026-11-29';
@@ -66,6 +56,7 @@ beforeAll(() => {
   });
 });
 afterAll(() => jest.useRealTimers());
+afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());
 
 type Taken = boolean[];
@@ -83,7 +74,6 @@ function doseRow(
   taken: boolean,
 ) {
   return {
-    __typename: 'MedicationDose',
     id: doseId(slot, date),
     date,
     timeOfDay,
@@ -103,57 +93,41 @@ function dayView(
   notes: { riluzole?: string | null; baclofen?: string | null } = {},
 ) {
   return {
-    appointmentSummary: {
-      __typename: 'AppointmentDaySummary',
-      date,
-      scheduled: 0,
-      logged: 0,
-    },
-    dayView: {
-      __typename: 'JournalDayView',
-      journalEntry: null,
-      medications: [
-        {
-          __typename: 'MedicationForDate',
-          id: `m-ril:${date}`,
-          medication: {
-            __typename: 'Medication',
-            id: 'm-ril',
-            name: 'Riluzole',
-          },
-          note: notes.riluzole ?? null,
-          doses: [
-            doseRow('ril-am', date, '08:00', '50 mg', riluzole[0]),
-            doseRow('ril-pm', date, '20:00', '50 mg', riluzole[1]),
-          ],
+    journalEntry: null as unknown,
+    medications: [
+      {
+        id: `m-ril:${date}`,
+        medication: {
+          id: 'm-ril',
+          name: 'Riluzole',
         },
-        {
-          __typename: 'MedicationForDate',
-          id: `m-bac:${date}`,
-          medication: {
-            __typename: 'Medication',
-            id: 'm-bac',
-            name: 'Baclofen',
-          },
-          note: notes.baclofen ?? null,
-          doses: [
-            doseRow('bac-am', date, '07:00', baclofenDosage, baclofen[0]),
-            doseRow('bac-noon', date, '13:00', baclofenDosage, baclofen[1]),
-            doseRow('bac-pm', date, '19:00', baclofenDosage, baclofen[2]),
-          ],
+        note: notes.riluzole ?? null,
+        doses: [
+          doseRow('ril-am', date, '08:00', '50 mg', riluzole[0]),
+          doseRow('ril-pm', date, '20:00', '50 mg', riluzole[1]),
+        ],
+      },
+      {
+        id: `m-bac:${date}`,
+        medication: {
+          id: 'm-bac',
+          name: 'Baclofen',
         },
-      ],
-      appointments: [],
-      careRoutines: [],
-    },
+        note: notes.baclofen ?? null,
+        doses: [
+          doseRow('bac-am', date, '07:00', baclofenDosage, baclofen[0]),
+          doseRow('bac-noon', date, '13:00', baclofenDosage, baclofen[1]),
+          doseRow('bac-pm', date, '19:00', baclofenDosage, baclofen[2]),
+        ],
+      },
+    ],
+    appointments: [],
+    careRoutines: [],
   };
 }
 
-const STRIP_MOCK = {
-  request: { query: GET_CALENDAR_STRIP, variables: () => true },
-  result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
-  maxUsageCount: Number.POSITIVE_INFINITY,
-};
+// What a date's day view holds, read when the screen asks for it.
+type Fixture = { date: string; day: () => ReturnType<typeof dayView> };
 
 function dayMock(
   date: string,
@@ -161,26 +135,26 @@ function dayMock(
   baclofen: Taken,
   baclofenDosage?: string,
   notes?: { riluzole?: string | null; baclofen?: string | null },
-) {
-  return {
-    request: { query: GET_DAY_VIEW, variables: { date } },
-    result: {
-      data: dayView(date, riluzole, baclofen, baclofenDosage, notes),
-    },
-    maxUsageCount: Number.POSITIVE_INFINITY,
-  };
+): Fixture & { held: ReturnType<typeof dayView> } {
+  const held = dayView(date, riluzole, baclofen, baclofenDosage, notes);
+  return { date, held, day: () => held };
 }
 
-function renderScreen(mocks: readonly unknown[]) {
-  return render(
-    <MockedProvider
-      mocks={[STRIP_MOCK, ...mocks] as never}
-      // The app's cache has no type policies: dose rows are normalised by their id.
-      cache={new InMemoryCache()}
-    >
+// The first fixture of a date wins. Returns the fakes, to check writes or make them fail.
+async function renderScreen(fixtures: readonly Fixture[]) {
+  const days = {};
+  for (const { date, day } of fixtures) {
+    if (!(date in days)) {
+      Object.defineProperty(days, date, { enumerable: true, get: day });
+    }
+  }
+  const data = fakeJournal(days);
+  await render(
+    <LocalDbHarness>
       <JournalScreen />
-    </MockedProvider>,
+    </LocalDbHarness>,
   );
+  return data;
 }
 
 function iconName(chip: Parameters<typeof within>[0]) {
@@ -195,17 +169,18 @@ function doseChip(medication: string, time: string, taken: boolean) {
 
 describe('JournalScreen medications card', () => {
   it('shows a loading message while the day loads', async () => {
-    await renderScreen([dayMock(TODAY, [true, false], [true, false, false])]);
-    expect(screen.getByText('Loading this day…')).toBeOnTheScreen();
+    const data = fakeJournal({});
+    data.getDay.mockImplementation(() => new Promise(() => {}));
+    await render(
+      <LocalDbHarness>
+        <JournalScreen />
+      </LocalDbHarness>,
+    );
+    expect(await screen.findByText('Loading this day…')).toBeOnTheScreen();
   });
 
   it('shows an error with a retry button when the day fails to load', async () => {
-    await renderScreen([
-      {
-        request: { query: GET_DAY_VIEW, variables: { date: TODAY } },
-        error: new Error('Network request failed'),
-      },
-    ]);
+    await renderScreen([]); // no day to read: the read fails
     expect(
       await screen.findByText("Couldn't load this day."),
     ).toBeOnTheScreen();
@@ -240,25 +215,9 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByText('Future')).toBeNull();
   });
 
-  it("today: tapping an unticked chip ticks it, sending the dose's id and today (story #1 criterion 2)", async () => {
-    const saved = jest.fn(() => ({
-      data: {
-        setDoseTaken: doseRow('bac-noon', TODAY, '13:00', '10 mg', true),
-      },
-    }));
-    await renderScreen([
+  it("today: tapping an unticked chip ticks it, sending the dose's id (story #1 criterion 2)", async () => {
+    const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
-      {
-        request: {
-          query: SET_DOSE_TAKEN_MUTATION,
-          variables: {
-            doseId: doseId('bac-noon', TODAY),
-            today: TODAY,
-            taken: true,
-          },
-        },
-        result: saved,
-      },
     ]);
     await screen.findByText('2/5 taken');
 
@@ -273,27 +232,18 @@ describe('JournalScreen medications card', () => {
         screen.getByTestId('journal-progress-fill').props.style,
       ),
     ).toEqual(expect.objectContaining({ width: '60%' }));
-    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-noon', TODAY),
+        true,
+      ),
+    );
   });
 
   it('today: tapping a ticked chip unticks it (story #1 criterion 3)', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, true, false]),
-      {
-        request: {
-          query: SET_DOSE_TAKEN_MUTATION,
-          variables: {
-            doseId: doseId('bac-noon', TODAY),
-            today: TODAY,
-            taken: false,
-          },
-        },
-        result: {
-          data: {
-            setDoseTaken: doseRow('bac-noon', TODAY, '13:00', '10 mg', false),
-          },
-        },
-      },
     ]);
     await screen.findByText('3/5 taken');
 
@@ -302,6 +252,13 @@ describe('JournalScreen medications card', () => {
     expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
     expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
       'ellipse-outline',
+    );
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-noon', TODAY),
+        false,
+      ),
     );
   });
 
@@ -316,7 +273,7 @@ describe('JournalScreen medications card', () => {
 
   it('criteria 4 and 9: a day with two doses shows each time with its own dose', async () => {
     const mixed = dayMock(TODAY, [true, false], [true, false, false]);
-    const baclofen = mixed.result.data.dayView.medications[1];
+    const baclofen = mixed.held.medications[1];
     baclofen.doses[1] = doseRow('bac-noon', TODAY, '13:00', '20 mg', false);
     baclofen.doses[2] = doseRow('bac-pm', TODAY, '19:00', '20 mg', false);
     await renderScreen([mixed]);
@@ -351,24 +308,9 @@ describe('JournalScreen medications card', () => {
   });
 
   it('a past day: tapping an unticked chip ticks it (story #1 criterion 4)', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, true, true]),
-      {
-        request: {
-          query: SET_DOSE_TAKEN_MUTATION,
-          variables: {
-            doseId: doseId('bac-am', YESTERDAY),
-            today: TODAY,
-            taken: true,
-          },
-        },
-        result: {
-          data: {
-            setDoseTaken: doseRow('bac-am', YESTERDAY, '07:00', '10 mg', true),
-          },
-        },
-      },
     ]);
     await screen.findByText('5/5 taken');
     fireEvent.press(screen.getByText('27'));
@@ -378,18 +320,20 @@ describe('JournalScreen medications card', () => {
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-am', YESTERDAY),
+        true,
+      ),
+    );
   });
 
   it('a future day: Future tag, clock icons, "n scheduled", no bar, taps do nothing (story #1 criterion 9)', async () => {
-    const sent = jest.fn(() => ({ data: {} }));
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock('2026-12-05', [false, false], [false, false, false]),
       dayMock(TOMORROW, [false, false], [false, false, false]),
-      {
-        request: { query: SET_DOSE_TAKEN_MUTATION, variables: () => true },
-        result: sent,
-      },
     ]);
     await screen.findByText('5/5 taken');
 
@@ -408,18 +352,15 @@ describe('JournalScreen medications card', () => {
 
     fireEvent.press(screen.getAllByTestId('dose-chip-future')[0]);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(sent).not.toHaveBeenCalled();
+    expect(data.setDoseTaken).not.toHaveBeenCalled();
     expect(screen.getByText('5 scheduled')).toBeOnTheScreen();
   });
 
   it('when the save fails the chip goes back and a message says so (story #1 criterion 12)', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
-      {
-        request: { query: SET_DOSE_TAKEN_MUTATION, variables: () => true },
-        error: new Error('Network request failed'),
-      },
     ]);
+    data.setDoseTaken.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('2/5 taken');
 
     fireEvent.press(doseChip('Baclofen', '1:00 PM', false));
@@ -440,28 +381,6 @@ describe('JournalScreen medications card', () => {
 // Each day lists its own stored dose rows; ticking is by the row's id.
 const THREE_WEEKS_AGO = '2026-11-07';
 
-function setDoseMock(
-  slot: string,
-  date: string,
-  timeOfDay: string,
-  dosage: string,
-  taken: boolean,
-) {
-  const result = jest.fn(() => ({
-    data: { setDoseTaken: doseRow(slot, date, timeOfDay, dosage, taken) },
-  }));
-  return {
-    result,
-    mock: {
-      request: {
-        query: SET_DOSE_TAKEN_MUTATION,
-        variables: { doseId: doseId(slot, date), today: TODAY, taken },
-      },
-      result,
-    },
-  };
-}
-
 // Steps back a week at a time, waiting for each week before the next tap (each tap reads the
 // selected day of the last render).
 async function goBackThreeWeeks() {
@@ -477,12 +396,8 @@ async function goBackThreeWeeks() {
 
 describe('JournalScreen medications card, dose rows (issue #3)', () => {
   it('criterion 5: on today, tapping an unticked dose ticks it and the count goes up by one; tapping again unticks it', async () => {
-    const tick = setDoseMock('bac-noon', TODAY, '13:00', '10 mg', true);
-    const untick = setDoseMock('bac-noon', TODAY, '13:00', '10 mg', false);
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
-      tick.mock,
-      untick.mock,
     ]);
     await screen.findByText('2/5 taken');
 
@@ -492,7 +407,13 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     expect(iconName(doseChip('Baclofen', '1:00 PM', true))).toBe(
       'checkmark-circle-outline',
     );
-    await waitFor(() => expect(tick.result).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-noon', TODAY),
+        true,
+      ),
+    );
 
     fireEvent.press(doseChip('Baclofen', '1:00 PM', true));
 
@@ -500,7 +421,13 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
       'ellipse-outline',
     );
-    await waitFor(() => expect(untick.result).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-noon', TODAY),
+        false,
+      ),
+    );
   });
 
   it('dose rows: a past day shows the dose that applied that day, from its own rows (criteria 1 and 2 on the device)', async () => {
@@ -524,13 +451,11 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
   });
 
   it("dose rows: ticking a past dose keeps that day's dosage, also after leaving the day and coming back (criterion 4 on the device)", async () => {
-    const tick = setDoseMock('bac-am', THREE_WEEKS_AGO, '07:00', '5 mg', true);
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock('2026-11-21', [true, true], [true, true, true], '10 mg'),
       dayMock('2026-11-14', [true, true], [true, true, true], '5 mg'),
       dayMock(THREE_WEEKS_AGO, [true, true], [false, true, true], '5 mg'),
-      tick.mock,
     ]);
     await screen.findByText('5/5 taken');
     await goBackThreeWeeks();
@@ -540,7 +465,13 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
     expect(screen.getByText('5 mg')).toBeOnTheScreen();
-    await waitFor(() => expect(tick.result).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('bac-am', THREE_WEEKS_AGO),
+        true,
+      ),
+    );
 
     fireEvent.press(screen.getByLabelText('Next week'));
     await screen.findByText('Saturday, November 14, 2026');
@@ -619,32 +550,21 @@ describe('JournalScreen appointments card (issue #4)', () => {
     const day = dayView(TODAY, [true, false], [true, false, false]);
     await renderScreen([
       {
-        request: { query: GET_DAY_VIEW, variables: { date: TODAY } },
-        result: {
-          data: {
-            ...day,
-            dayView: {
-              ...day.dayView,
-              appointments: [
-                {
-                  __typename: 'AppointmentOccurrence',
-                  providerName: 'Dr. Test',
-                  id: 'v1',
-                  timeOfDay: '10:00',
-                  outcome: null,
-                  visitSummary: null,
-                  logged: false,
-                  appointment: {
-                    __typename: 'Appointment',
-                    id: 'a1',
-                    title: 'QA one-off',
-                  },
-                },
-              ],
+        date: TODAY,
+        day: () => ({
+          ...day,
+          appointments: [
+            {
+              providerName: 'Dr. Test',
+              id: 'v1',
+              timeOfDay: '10:00',
+              outcome: null,
+              visitSummary: null,
+              logged: false,
+              appointment: { id: 'a1', title: 'QA one-off' },
             },
-          },
-        },
-        maxUsageCount: Number.POSITIVE_INFINITY,
+          ],
+        }),
       },
     ]);
 
@@ -665,28 +585,15 @@ type Entry = {
   topics: string[];
 };
 
-function entryRow(entry: Entry) {
-  return { __typename: 'JournalEntry', id: 'e1', ...entry };
-}
-
-// A day whose reflection is whatever `store.entry` holds when the query runs, so a save (which
-// refetches the day) shows up in the read view.
-function reflectionDay(date: string, store: { entry: Entry | null }) {
+// A day whose reflection is whatever `store.entry` holds when the day is read, so a save shows up
+// in the read view.
+function reflectionDay(date: string, store: { entry: Entry | null }): Fixture {
   return {
-    request: { query: GET_DAY_VIEW, variables: { date } },
-    result: () => {
-      const base = dayView(date, [true, true], [true, true, true]);
-      return {
-        data: {
-          appointmentSummary: base.appointmentSummary,
-          dayView: {
-            ...base.dayView,
-            journalEntry: store.entry ? entryRow(store.entry) : null,
-          },
-        },
-      };
-    },
-    maxUsageCount: Number.POSITIVE_INFINITY,
+    date,
+    day: () => ({
+      ...dayView(date, [true, true], [true, true, true]),
+      journalEntry: store.entry ? { id: 'e1', ...store.entry } : null,
+    }),
   };
 }
 
@@ -701,9 +608,9 @@ const SAVED: Entry = {
 async function openReflectionDay(
   date: string,
   store: { entry: Entry | null },
-  extra: readonly unknown[] = [],
+  extra: readonly Fixture[] = [],
 ) {
-  await renderScreen([
+  const data = await renderScreen([
     reflectionDay(TODAY, { entry: null }),
     reflectionDay(date, store),
     ...extra,
@@ -718,9 +625,10 @@ async function openReflectionDay(
         : `Write about November ${Number(date.slice(8))}`,
     );
   }
+  return data;
 }
 
-// Fire the event, then let React and Apollo settle (their updates land outside act otherwise).
+// Fire the event, then let React and the data layer settle (their updates land outside act otherwise).
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function press(element: ReturnType<typeof screen.getByText>) {
   fireEvent.press(element);
@@ -829,38 +737,10 @@ describe('JournalScreen reflection (issue #10)', () => {
 
   it("saving sends the cleaned values with the phone's today, then shows the read view (criterion 5 on the screen)", async () => {
     const store: { entry: Entry | null } = { entry: null };
-    const saved = jest.fn(() => {
+    const data = await openReflectionDay(YESTERDAY, store);
+    data.saveEntry.mockImplementation(async () => {
       store.entry = SAVED;
-      return {
-        data: {
-          saveJournalEntry: {
-            ...entryRow(SAVED),
-            entryDate: YESTERDAY,
-            createdAt: '2026-11-28T12:00:00.000Z',
-            updatedAt: '2026-11-28T12:00:00.000Z',
-          },
-        },
-      };
     });
-    await openReflectionDay(YESTERDAY, store, [
-      {
-        request: {
-          query: SAVE_DAY_FEELING,
-          variables: {
-            today: TODAY,
-            input: {
-              entryDate: YESTERDAY,
-              overallFeeling: 'DIFFICULT',
-              notes: 'Cramps after lunch',
-              energyLevel: 2,
-              symptoms: ['Fatigue', 'Cramping'],
-              topics: ['Family', 'nutrition', 'breathing'],
-            },
-          },
-        },
-        result: saved,
-      },
-    ]);
     await screen.findByText('NEW REFLECTION');
 
     await press(button('Difficult'));
@@ -878,7 +758,15 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(button('Save entry'));
 
     expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
-    expect(saved).toHaveBeenCalledTimes(1);
+    expect(data.saveEntry).toHaveBeenCalledTimes(1);
+    expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
+      entryDate: YESTERDAY,
+      overallFeeling: 'DIFFICULT',
+      notes: 'Cramps after lunch',
+      energyLevel: 2,
+      symptoms: ['Fatigue', 'Cramping'],
+      topics: ['Family', 'nutrition', 'breathing'],
+    });
     expect(screen.getByText('Daily log')).toBeOnTheScreen();
     expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Edit entry')).toBeOnTheScreen();
@@ -933,38 +821,10 @@ describe('JournalScreen reflection (issue #10)', () => {
       energyLevel: 3,
       symptoms: ['Fatigue'],
     };
-    const sent = jest.fn(() => {
+    const data = await openReflectionDay(YESTERDAY, store);
+    data.saveEntry.mockImplementation(async () => {
       store.entry = updated;
-      return {
-        data: {
-          saveJournalEntry: {
-            ...entryRow(updated),
-            entryDate: YESTERDAY,
-            createdAt: '2026-11-28T12:00:00.000Z',
-            updatedAt: '2026-11-28T12:00:00.000Z',
-          },
-        },
-      };
     });
-    await openReflectionDay(YESTERDAY, store, [
-      {
-        request: {
-          query: SAVE_DAY_FEELING,
-          variables: {
-            today: TODAY,
-            input: {
-              entryDate: YESTERDAY,
-              overallFeeling: 'DIFFICULT',
-              notes: 'Cramps after lunch',
-              energyLevel: 3,
-              symptoms: ['Fatigue'],
-              topics: ['Family', 'nutrition', 'breathing'],
-            },
-          },
-        },
-        result: sent,
-      },
-    ]);
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
     await press(screen.getByLabelText('Energy level 3'));
@@ -972,7 +832,15 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(button('Update entry'));
 
     expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
-    expect(sent).toHaveBeenCalledTimes(1);
+    expect(data.saveEntry).toHaveBeenCalledTimes(1);
+    expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
+      entryDate: YESTERDAY,
+      overallFeeling: 'DIFFICULT',
+      notes: 'Cramps after lunch',
+      energyLevel: 3,
+      symptoms: ['Fatigue'],
+      topics: ['Family', 'nutrition', 'breathing'],
+    });
     expect(screen.getByText('Difficult · Energy 3 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Fatigue')).toBeOnTheScreen();
     expect(screen.queryByText('Cramping')).toBeNull();
@@ -1025,12 +893,8 @@ describe('JournalScreen reflection (issue #10)', () => {
   });
 
   it('criterion 12: when the save fails the form stays filled in and a message says so', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null }, [
-      {
-        request: { query: SAVE_DAY_FEELING, variables: () => true },
-        error: new Error('Network request failed'),
-      },
-    ]);
+    const data = await openReflectionDay(YESTERDAY, { entry: null });
+    data.saveEntry.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('NEW REFLECTION');
     await press(button('Moderate'));
     await type(screen.getByPlaceholderText(/Start writing/), 'Tired today');
@@ -1049,8 +913,7 @@ describe('JournalScreen reflection (issue #10)', () => {
   });
 
   it('issue #72 criterion 1: a note of 10,001 characters is refused with the limit named, the form stays open and nothing is sent', async () => {
-    // No SAVE_DAY_FEELING mock: a request would error, so the refusal must come before any call.
-    await openReflectionDay(YESTERDAY, { entry: null });
+    const data = await openReflectionDay(YESTERDAY, { entry: null });
     await screen.findByText('NEW REFLECTION');
     await press(button('Moderate'));
     await type(
@@ -1069,16 +932,13 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(
       screen.queryByText('Could not save your reflection. Try again.'),
     ).toBeNull();
+    expect(data.saveEntry).not.toHaveBeenCalled();
     expect(Toast.show).not.toHaveBeenCalled();
   });
 
   it('issue #72 criterion 1: editing the note clears the too-long message, and it replaces an earlier save error', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null }, [
-      {
-        request: { query: SAVE_DAY_FEELING, variables: () => true },
-        error: new Error('Network request failed'),
-      },
-    ]);
+    const data = await openReflectionDay(YESTERDAY, { entry: null });
+    data.saveEntry.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('NEW REFLECTION');
     await press(button('Moderate'));
     const input = screen.getByPlaceholderText(/Start writing/);
@@ -1104,21 +964,7 @@ describe('JournalScreen reflection (issue #10)', () => {
   });
 
   it('issue #72 criterion 1: a note of exactly 10,000 characters is saved', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null }, [
-      {
-        request: { query: SAVE_DAY_FEELING, variables: () => true },
-        result: {
-          data: {
-            saveJournalEntry: {
-              ...entryRow(SAVED),
-              entryDate: YESTERDAY,
-              createdAt: '2026-11-28T12:00:00.000Z',
-              updatedAt: '2026-11-28T12:00:00.000Z',
-            },
-          },
-        },
-      },
-    ]);
+    const data = await openReflectionDay(YESTERDAY, { entry: null });
     await screen.findByText('NEW REFLECTION');
     await press(button('Moderate'));
     await type(
@@ -1129,6 +975,14 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(button('Save entry'));
 
     await waitFor(() =>
+      expect(data.saveEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          notes: 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH),
+        }),
+      ),
+    );
+    await waitFor(() =>
       expect(Toast.show).toHaveBeenCalledWith({
         type: 'success',
         text1: 'Entry saved',
@@ -1138,34 +992,21 @@ describe('JournalScreen reflection (issue #10)', () => {
   });
 
   it('a failed refresh after a successful save does not report a failed save', async () => {
-    // The day loads once, then every later request for it (the refresh after the save) fails.
-    const dayLoadsOnce = {
-      ...reflectionDay(YESTERDAY, { entry: null }),
-      maxUsageCount: 1,
-    };
-    const dayThenFails = {
-      request: dayLoadsOnce.request,
-      error: new Error('Network request failed'),
-      maxUsageCount: Number.POSITIVE_INFINITY,
-    };
-    await renderScreen([
+    // The day loads once, then every later read of it (the refresh after the save) fails.
+    let reads = 0;
+    const yesterday = reflectionDay(YESTERDAY, { entry: null });
+    const data = await renderScreen([
       reflectionDay(TODAY, { entry: null }),
-      dayLoadsOnce,
-      dayThenFails,
       {
-        request: { query: SAVE_DAY_FEELING, variables: () => true },
-        result: {
-          data: {
-            saveJournalEntry: {
-              ...entryRow(SAVED),
-              entryDate: YESTERDAY,
-              createdAt: '2026-11-28T12:00:00.000Z',
-              updatedAt: '2026-11-28T12:00:00.000Z',
-            },
-          },
+        date: YESTERDAY,
+        day: () => {
+          reads += 1;
+          if (reads > 1) throw new Error('Unavailable');
+          return yesterday.day();
         },
       },
     ]);
+    data.saveEntry.mockResolvedValue(undefined);
     await screen.findByText('5/5 taken');
     await press(screen.getByText(String(Number(YESTERDAY.slice(8)))));
     await screen.findByText('NEW REFLECTION');
@@ -1257,42 +1098,15 @@ describe('JournalScreen medication day note (issue #9)', () => {
   const NONE: Taken = [false, false];
   const NONE3: Taken = [false, false, false];
 
-  // The mutation mock: returns the day's item with the note as saved (null when cleared).
-  function noteMock(
-    medicationId: string,
-    date: string,
-    sent: string | null,
-    saved: jest.Mock = jest.fn(),
-  ) {
-    return {
-      request: {
-        query: SET_MEDICATION_NOTE_MUTATION,
-        variables: { medicationId, date, today: TODAY, note: sent },
-      },
-      result: () => {
-        saved();
-        return {
-          data: {
-            setMedicationNote: {
-              __typename: 'MedicationForDate',
-              id: `${medicationId}:${date}`,
-              note: sent,
-            },
-          },
-        };
-      },
-    };
-  }
-
-  async function openToday(
-    notes?: { riluzole?: string | null; baclofen?: string | null },
-    extra: readonly unknown[] = [],
-  ) {
-    await renderScreen([
+  async function openToday(notes?: {
+    riluzole?: string | null;
+    baclofen?: string | null;
+  }) {
+    const data = await renderScreen([
       dayMock(TODAY, NONE, NONE3, undefined, notes),
-      ...extra,
     ]);
     await screen.findByText('0/5 taken');
+    return data;
   }
 
   function riluzoleButton(name: 'Add note' | 'Edit note') {
@@ -1340,14 +1154,18 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 3: saving sends the note with the day and today, closes the editor, shows the note and "Edit note"', async () => {
-    const saved = jest.fn();
-    await openToday(undefined, [noteMock('m-ril', TODAY, NOTE, saved)]);
+    const data = await openToday();
     await press(riluzoleButton('Add note'));
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
-    expect(saved).toHaveBeenCalledTimes(1);
+    expect(data.setMedicationNote).toHaveBeenCalledWith(
+      expect.anything(),
+      'm-ril',
+      TODAY,
+      NOTE,
+    );
     expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
     expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
   });
@@ -1375,10 +1193,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {
-    const saved = jest.fn();
-    await openToday({ riluzole: NOTE }, [
-      noteMock('m-ril', TODAY, 'Held the evening dose', saved),
-    ]);
+    const data = await openToday({ riluzole: NOTE });
     expect(screen.getByText(NOTE)).toBeOnTheScreen();
     await press(riluzoleButton('Edit note'));
 
@@ -1396,21 +1211,28 @@ describe('JournalScreen medication day note (issue #9)', () => {
 
     expect(await screen.findByText('Held the evening dose')).toBeOnTheScreen();
     expect(screen.queryByText(NOTE)).toBeNull();
-    expect(saved).toHaveBeenCalledTimes(1);
+    expect(data.setMedicationNote).toHaveBeenCalledWith(
+      expect.anything(),
+      'm-ril',
+      TODAY,
+      'Held the evening dose',
+    );
   });
 
   it('criterion 6: "Clear note" removes the note and the button reads "Add note" again', async () => {
-    const saved = jest.fn();
-    await openToday({ riluzole: NOTE }, [
-      noteMock('m-ril', TODAY, null, saved),
-    ]);
+    const data = await openToday({ riluzole: NOTE });
     await press(riluzoleButton('Edit note'));
     await press(screen.getByText('Clear note'));
 
     await waitFor(() =>
       expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull(),
     );
-    expect(saved).toHaveBeenCalledTimes(1);
+    expect(data.setMedicationNote).toHaveBeenCalledWith(
+      expect.anything(),
+      'm-ril',
+      TODAY,
+      '',
+    );
     expect(screen.queryByText(NOTE)).toBeNull();
     expect(screen.queryByDisplayValue(NOTE)).toBeNull();
     expect(screen.getByLabelText('Add note for Riluzole')).toBeOnTheScreen();
@@ -1442,7 +1264,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 9: saving a note does not change the "<taken>/<total> taken" count', async () => {
-    await openToday(undefined, [noteMock('m-ril', TODAY, NOTE)]);
+    await openToday();
     expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
     await press(riluzoleButton('Add note'));
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
@@ -1454,11 +1276,9 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 8 (screen side): a note on yesterday is sent for yesterday and not shown on today', async () => {
-    const saved = jest.fn();
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, NONE, NONE3),
       dayMock(YESTERDAY, NONE, NONE3),
-      noteMock('m-bac', YESTERDAY, NOTE, saved),
     ]);
     await screen.findByText('0/5 taken');
     await press(screen.getByText('27'));
@@ -1467,7 +1287,12 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
     await press(screen.getByText('Save note'));
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
-    expect(saved).toHaveBeenCalledTimes(1);
+    expect(data.setMedicationNote).toHaveBeenCalledWith(
+      expect.anything(),
+      'm-bac',
+      YESTERDAY,
+      NOTE,
+    );
 
     await press(screen.getByText('28'));
     await screen.findByText('0/5 taken');
@@ -1491,15 +1316,8 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 12: when the save fails the editor stays open with the text and a message says so', async () => {
-    await openToday(undefined, [
-      {
-        request: {
-          query: SET_MEDICATION_NOTE_MUTATION,
-          variables: () => true,
-        },
-        error: new Error('Network request failed'),
-      },
-    ]);
+    const data = await openToday();
+    data.setMedicationNote.mockRejectedValue(new Error('Unavailable'));
     await press(riluzoleButton('Add note'));
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
     await press(screen.getByText('Save note'));
@@ -1511,16 +1329,11 @@ describe('JournalScreen medication day note (issue #9)', () => {
     expect(screen.getByText('Save note')).toBeOnTheScreen();
   });
 
-  it('criterion 12: a refusal from the server keeps the editor but does not say to try again', async () => {
-    await openToday(undefined, [
-      {
-        request: {
-          query: SET_MEDICATION_NOTE_MUTATION,
-          variables: () => true,
-        },
-        result: { errors: [new GraphQLError('The date is after today.')] },
-      },
-    ]);
+  it('criterion 12: a refusal keeps the editor but does not say to try again', async () => {
+    const data = await openToday();
+    data.setMedicationNote.mockRejectedValue(
+      new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
+    );
     await press(riluzoleButton('Add note'));
     await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
     await press(screen.getByText('Save note'));
@@ -1571,11 +1384,12 @@ describe('JournalScreen after midnight (story #28)', () => {
   });
 
   // The Journal is open on Saturday 28 Nov, the clock passes midnight, the app returns.
-  async function openThenPassMidnight(mocks: readonly unknown[]) {
-    await renderScreen(mocks);
+  async function openThenPassMidnight(fixtures: readonly Fixture[]) {
+    const data = await renderScreen(fixtures);
     await screen.findByText('2/5 taken');
     jest.setSystemTime(new Date(2026, 10, 29, 0, 5, 0));
     await act(async () => appStateHandler('active'));
+    return data;
   }
 
   const NEW_DAY = [
@@ -1628,31 +1442,19 @@ describe('JournalScreen after midnight (story #28)', () => {
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
   });
 
-  it('criterion 4: tapping a dose on the new day ticks it, sends the new date and raises the count', async () => {
-    const saved = jest.fn(() => ({
-      data: {
-        setDoseTaken: doseRow('ril-am', TOMORROW, '08:00', '50 mg', true),
-      },
-    }));
-    await openThenPassMidnight([
-      ...NEW_DAY,
-      {
-        request: {
-          query: SET_DOSE_TAKEN_MUTATION,
-          variables: {
-            doseId: doseId('ril-am', TOMORROW),
-            today: TOMORROW,
-            taken: true,
-          },
-        },
-        result: saved,
-      },
-    ]);
+  it("criterion 4: tapping a dose on the new day ticks it, sends that day's dose and raises the count", async () => {
+    const data = await openThenPassMidnight(NEW_DAY);
     await screen.findByText('0/5 taken');
 
     fireEvent.press(doseChip('Riluzole', '8:00 AM', false));
 
     expect(await screen.findByText('1/5 taken')).toBeOnTheScreen();
-    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setDoseTaken).toHaveBeenLastCalledWith(
+        expect.anything(),
+        doseId('ril-am', TOMORROW),
+        true,
+      ),
+    );
   });
 });

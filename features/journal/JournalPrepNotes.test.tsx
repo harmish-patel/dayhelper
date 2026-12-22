@@ -4,19 +4,14 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from './journalStore';
-import { SET_APPOINTMENT_PREP_NOTES_MUTATION } from '../appointments/hooks/appointmentOperations';
-import { GET_CALENDAR_STRIP, GET_DAY_VIEW } from './hooks/journalQueries';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { fakeJournal } from '../../localdb/testing/fakeJournal';
 
 // The Journal: prep notes of one visit. The screen is real, the session and the
-// GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// data layer's reads and writes are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -29,7 +24,8 @@ jest.mock('react-native-toast-message', () => ({
 const TODAY = '2026-11-28';
 const YESTERDAY = '2026-11-27';
 const FUTURE = '2026-12-02';
-const FOREVER = Number.POSITIVE_INFINITY;
+
+afterEach(() => jest.restoreAllMocks());
 
 beforeAll(() => {
   jest.useFakeTimers({
@@ -53,79 +49,26 @@ beforeAll(() => {
 type Stored = { prepNotes: string | null };
 type Saved = { occurrenceId: string; prepNotes: string | null };
 
-function dayMock(date: string, stored: Stored, seriesNotes: string | null) {
+// The day as the phone holds it: one visit.
+function visitDay(stored: Stored, seriesNotes: string | null) {
   return {
-    request: { query: GET_DAY_VIEW, variables: { date } },
-    result: () => ({
-      data: {
-        appointmentSummary: {
-          __typename: 'AppointmentDaySummary',
-          date,
-          scheduled: 1,
-          logged: 0,
-        },
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: null,
-          medications: [],
-          careRoutines: [],
-          appointments: [
-            {
-              __typename: 'AppointmentOccurrence',
-              providerName: 'Dr. Test',
-              id: 'v1',
-              timeOfDay: '10:00',
-              outcome: null,
-              visitSummary: null,
-              logged: false,
-              prepNotes: stored.prepNotes,
-              appointment: {
-                __typename: 'Appointment',
-                id: 'a1',
-                title: 'QA prep',
-                notes: seriesNotes,
-              },
-            },
-          ],
-        },
+    journalEntry: null,
+    medications: [],
+    careRoutines: [],
+    appointments: [
+      {
+        providerName: 'Dr. Test',
+        id: 'v1',
+        timeOfDay: '10:00',
+        outcome: null,
+        visitSummary: null,
+        logged: false,
+        prepNotes: stored.prepNotes,
+        appointment: { id: 'a1', title: 'QA prep', notes: seriesNotes },
       },
-    }),
-    maxUsageCount: FOREVER,
+    ],
   };
 }
-
-function saveMock(stored: Stored, calls: Saved[], fail = false) {
-  return {
-    request: {
-      query: SET_APPOINTMENT_PREP_NOTES_MUTATION,
-      variables: () => true,
-    },
-    ...(fail
-      ? { error: new Error('Network request failed') }
-      : {
-          result: (variables: Saved) => {
-            calls.push(variables);
-            stored.prepNotes = variables.prepNotes;
-            return {
-              data: {
-                setAppointmentPrepNotes: {
-                  __typename: 'AppointmentOccurrence',
-                  id: variables.occurrenceId,
-                  prepNotes: variables.prepNotes,
-                },
-              },
-            };
-          },
-        }),
-    maxUsageCount: FOREVER,
-  };
-}
-
-const STRIP_MOCK = {
-  request: { query: GET_CALENDAR_STRIP, variables: () => true },
-  result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
-  maxUsageCount: FOREVER,
-};
 
 function renderDay(
   date: string,
@@ -137,19 +80,20 @@ function renderDay(
   calls: Saved[] = [],
 ) {
   useJournalRequests.setState({ request: 0, date });
+  const data = fakeJournal({
+    get [date]() {
+      return visitDay(stored, seriesNotes);
+    },
+  });
+  data.setPrepNotes.mockImplementation(async (_db, occurrenceId, prepNotes) => {
+    if (fail) throw new Error('Unavailable');
+    calls.push({ occurrenceId, prepNotes });
+    stored.prepNotes = prepNotes;
+  });
   return render(
-    <MockedProvider
-      mocks={
-        [
-          STRIP_MOCK,
-          dayMock(date, stored, seriesNotes),
-          saveMock(stored, calls, fail),
-        ] as never
-      }
-      cache={new InMemoryCache()}
-    >
+    <LocalDbHarness>
       <JournalScreen />
-    </MockedProvider>,
+    </LocalDbHarness>,
   );
 }
 
