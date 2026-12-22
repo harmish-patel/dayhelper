@@ -59,9 +59,7 @@ function MedicationCard({
           }
         >
           <View style={styles.nameRow}>
-            <Text maxFontSizeMultiplier={1.5} style={styles.medName}>
-              {medication.name}
-            </Text>
+            <Text style={styles.medName}>{medication.name}</Text>
             {medication.startDate > today ? (
               <View style={styles.startsTag}>
                 <Text style={styles.startsTagText}>
@@ -367,7 +365,9 @@ const styles = StyleSheet.create({
   bannerTag: {
     alignSelf: 'flex-start',
     backgroundColor: `${colors.primary}1A`,
-    borderRadius: 999,
+    // Not a pill radius: a badge that wraps to two lines at large text would cut its own words off.
+    // At normal size the two look the same.
+    borderRadius: radii.xl,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },

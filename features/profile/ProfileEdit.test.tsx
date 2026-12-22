@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 
@@ -128,6 +129,19 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       screen.getByRole('button', { name: 'Spouse / Partner' }),
     ).toBeSelected();
+  });
+
+  it('criterion 5 (issue #49): an impossible date of birth says why the save failed above the form, not at its end', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(field('Date of birth month'), '13');
+    await save();
+
+    const message = 'Fix the date of birth above first.';
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('sheet-body')).queryByText(message),
+    ).not.toBeOnTheScreen();
   });
 
   it('criterion 3: a date of birth after today keeps the sheet open with the "not in the future" message and sends nothing', async () => {

@@ -22,11 +22,13 @@ import {
   isClosedWithoutVisit,
 } from './visitOutcome';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
   fonts,
   labelText,
+  LABEL_MAX_SCALE,
   radii,
   useLargeText,
   usePlaceholder,
@@ -78,7 +80,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
   );
   const savingRef = useRef(false);
   const [summary, setSummary] = useState(visit.visitSummary ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   const notHeld = isClosedWithoutVisit(outcome);
   const prepNotes = visit.prepNotes ?? visit.appointment.notes;
 
@@ -112,6 +114,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       onClose={handleClose}
       eyebrow="COMPLETED VISIT RECORD"
       title="Update visit summary"
+      error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -129,14 +132,20 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       }
     >
       <View style={styles.locked}>
-        <View style={[styles.lockedHeader, largeText && styles.wrapRow]}>
+        <View style={styles.lockedHeader}>
           <View style={styles.lockedTitleRow}>
             <Ionicons
               name="lock-closed-outline"
               size={14}
               color={colors.primary}
             />
-            <Text style={styles.smallLabel}>LOCKED APPOINTMENT DETAILS</Text>
+            {/* A heading: at the largest size "APPOINTMENT" broke one letter short of fitting. */}
+            <Text
+              maxFontSizeMultiplier={LABEL_MAX_SCALE}
+              style={styles.smallLabel}
+            >
+              LOCKED APPOINTMENT DETAILS
+            </Text>
           </View>
           <Text style={styles.modality}>{MODALITY_LABELS[visit.modality]}</Text>
         </View>
@@ -210,12 +219,6 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Visit summary"
       />
-
-      {error && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
     </BottomSheet>
   );
 }
@@ -229,13 +232,21 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 6,
   },
+  // Wraps: when the heading and the modality do not fit side by side, the modality takes its own line.
   lockedHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
   },
-  lockedTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  smallLabel: { ...labelText, fontSize: 14 },
+  lockedTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: 6,
+  },
+  smallLabel: { ...labelText, fontSize: 14, flexShrink: 1 },
   modality: {
     fontFamily: fonts.mono,
     fontSize: 14,
@@ -275,8 +286,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
-  // At large text the title and modality wrap, and side-by-side parts go one under the other.
-  wrapRow: { flexWrap: 'wrap', gap: 6 },
+  // At large text side-by-side parts go one under the other.
   flexNone: { flex: 0 },
   stackColumn: { flexDirection: 'column' },
   outcomeRow: { flexDirection: 'row', gap: 8 },
@@ -311,5 +321,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
   },
-  error: { color: colors.destructive, marginTop: 12 },
 });

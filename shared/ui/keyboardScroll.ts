@@ -1,4 +1,4 @@
-import type { ScrollViewProps } from 'react-native';
+import { Platform, type ScrollViewProps } from 'react-native';
 
 // Keyboard avoidance: ONE mechanism on both platforms, react-native-keyboard-controller.
 //
@@ -14,27 +14,40 @@ import type { ScrollViewProps } from 'react-native';
 //     just above the keyboard, once, also when Next moves to another field).
 //   - A bottom sheet (shared/ui/BottomSheet.tsx) does not move or shrink for the keyboard: its body
 //     is a KeyboardAwareScrollView, which adds room below the form and scrolls the focused field
-//     (also a low field of a tall sheet) just above the keyboard. The keyboard covers the footer
-//     while it is open; a drag down closes it. (A KeyboardAvoidingView lift around
+//     (also a low field of a tall sheet) just above the keyboard. (A KeyboardAvoidingView lift around
 //     that scroller moved the field after the library measured it, so the body scrolled too far on
 //     focus and back on the next keystroke.)
+//   - So that Save can be reached without closing the keyboard, the sheet's pinned footer, and only
+//     it, slides up onto the keyboard (a transform: the body does not move or resize), and the body
+//     keeps the footer's height free under the focused field (bottomOffset). Do not move the footer
+//     into the body for the keyboard: that remounted its buttons, which dropped a press in progress,
+//     and grew the content, which scrolled a second time. At the largest text sizes, and where the
+//     sheet is too short for a lifted footer, the footer is always at the end of the body and is
+//     scrolled to; which of the two is decided from the layout, never by the keyboard showing.
+//   - A failed save's message goes to BottomSheet's `error`, which shows it above the body: at the
+//     end of the form it was behind the footer and the keyboard.
+//   - The number and phone pads carry a "Done" bar (NumberInput). Its height is part of the keyboard's
+//     height, so it must be a whole number of points: see NumberInput.
+//   - On iOS only a drag down onto the keyboard closes it; on Android any drag does.
 //   - Never use a `KeyboardAvoidingView` (RN's or the library's), `automaticallyAdjustKeyboardInsets`,
 //     or `windowSoftInputMode` tricks, and never nest one mechanism inside the other.
 // `<KeyboardProvider>` sits at the root of the app (App.tsx).
 export {
   KeyboardAwareScrollView,
+  KeyboardEvents,
   KeyboardProvider,
 } from 'react-native-keyboard-controller';
 export type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 
 // Props every text-field screen passes to its KeyboardAwareScrollView: taps on buttons still work
-// with the keyboard open, a drag down closes it, and the focused field stops 24 points above the
-// keyboard (room for its label and the field's error line).
+// with the keyboard open, scrolling leaves it open (on iOS only a drag down onto the keyboard closes
+// it, so a save button below the fields can be scrolled to), and the focused field stops 24 points
+// above the keyboard (room for its label and the field's error line).
 export const keyboardScrollProps: Pick<
   ScrollViewProps,
   'keyboardShouldPersistTaps' | 'keyboardDismissMode'
 > & { bottomOffset: number } = {
   keyboardShouldPersistTaps: 'handled',
-  keyboardDismissMode: 'on-drag',
+  keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
   bottomOffset: 24,
 };
