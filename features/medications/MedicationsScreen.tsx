@@ -4,7 +4,6 @@ import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationListData } from '../../shared/types';
-import { enteredPrescriber } from './hooks/medicationForm';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
 import { useCanLoadMedications } from './hooks/useCanLoadMedications';
@@ -39,7 +38,6 @@ function MedicationCard({
   today: string;
   onEdit: () => void;
 }) {
-  const prescriber = enteredPrescriber(medication.prescriber);
   // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
   // a word such as "infusion" is not broken by a column the icon narrowed.
   const largeText = useLargeText();
@@ -111,7 +109,7 @@ function MedicationCard({
         </View>
       ) : null}
 
-      {medication.refillDate != null || prescriber !== null ? (
+      {medication.refillDate != null || medication.prescriber ? (
         <View style={styles.cardFooter}>
           {medication.refillDate != null ? (
             <Text style={styles.footerText}>
@@ -123,8 +121,10 @@ function MedicationCard({
               })}
             </Text>
           ) : null}
-          {prescriber !== null ? (
-            <Text style={styles.footerText}>Prescriber: {prescriber}</Text>
+          {medication.prescriber ? (
+            <Text style={styles.footerText}>
+              Prescriber: {medication.prescriber}
+            </Text>
           ) : null}
         </View>
       ) : null}
