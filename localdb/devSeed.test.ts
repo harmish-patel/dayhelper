@@ -7,6 +7,7 @@ import { normalizeVisitSummary } from '../shared/rules/occurrence/visitSummary';
 import { normalizePatientProfileInput } from '../shared/rules/profile/patientProfile';
 
 import { setNowForTests } from './clock';
+import { getJournalDayView } from './dayView';
 import { openDatabase } from './expoSqlite';
 import { migrate } from './migrate';
 import { dumpDatabase } from './dump';
@@ -378,4 +379,129 @@ describe('loadDevSeed', () => {
       });
     }
   });
+});
+
+// Issue #13: the demo data is an everyday life, and it is also what the store screenshots show.
+describe('demo data about everyday life (issue #13)', () => {
+  it('criterion 1: a person, past, upcoming and repeating appointments, medications and tasks in all four categories', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    expect(await count(db, 'patient')).toBe(1);
+    expect(
+      await count(db, 'appointment_occurrences', `date < '${TODAY}'`),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(db, 'appointment_occurrences', `date > '${TODAY}'`),
+    ).toBeGreaterThan(0);
+    expect(
+      await count(db, 'appointments', 'repeat_frequency IS NOT NULL'),
+    ).toBeGreaterThan(0);
+    expect(await count(db, 'medications')).toBeGreaterThan(0);
+    const categories = await db.all<{ category: string }>(
+      'SELECT DISTINCT category FROM care_routines ORDER BY category',
+    );
+    expect(categories.map((row) => row.category)).toEqual([
+      'errands',
+      'health',
+      'home',
+      'personal',
+    ]);
+  });
+
+  it.each(['2026-12-05', '2027-03-01'])(
+    'criterion 1: journal entries are dated from today (%s), not fixed dates',
+    async (today) => {
+      const db = await freshDb();
+      setNowForTests(() => new Date(`${today}T10:00:00`));
+      try {
+        await loadDevSeed(db, today);
+      } finally {
+        restoreLocalClock();
+      }
+
+      const entries = await db.all<{ entry_date: string }>(
+        'SELECT entry_date FROM journal_entries ORDER BY entry_date DESC',
+      );
+      expect(entries.map((row) => row.entry_date)).toEqual(
+        [-1, -4, -9, -16].map((offset) => addDays(today, offset)),
+      );
+    },
+  );
+
+  it('criterion 2: every phone number is in the reserved fictional range 555-0100 to 555-0199', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    const patient = (await db.get<{ physician_phone: string }>(
+      'SELECT physician_phone FROM patient',
+    ))!;
+    expect(patient.physician_phone).toMatch(/555-01\d\d$/);
+    // Anything else shaped like a phone number, anywhere in the data.
+    const text = JSON.stringify((await dumpDatabase(db)).tables);
+    const phones = text.match(/\b\d{3}-\d{4}\b/g)!;
+    expect(phones.length).toBeGreaterThan(0);
+    for (const phone of phones) expect(phone).toMatch(/^555-01\d\d$/);
+  });
+
+  it('criterion 2: the medicines are supplements and over-the-counter items, and no text names an illness', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    const medicines = await db.all<{ name: string; prescriber: string }>(
+      'SELECT name, prescriber FROM medications ORDER BY name',
+    );
+    expect(medicines).toEqual(
+      ['Calcium', 'Fish Oil', 'Melatonin', 'Vitamin D3'].map((name) => ({
+        name,
+        prescriber: 'OTC',
+      })),
+    );
+    const text = JSON.stringify((await dumpDatabase(db)).tables);
+    expect(text).not.toMatch(
+      /\bALS\b|neurolog|sclerosis|diagnos|disease|symptom log|infusion|riluzole|edaravone|baclofen/i,
+    );
+  });
+
+  it('criterion 3: each of the seven days before today has an entry or a record in the Journal', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    for (let back = 1; back <= 7; back += 1) {
+      const view = await getJournalDayView(db, addDays(TODAY, -back));
+      expect(
+        view.medications.length +
+          view.appointments.length +
+          view.careRoutines.length +
+          (view.journalEntry ? 1 : 0),
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  const STAMPS = "'a', 'a'";
+  it.each([
+    [
+      'only a profile name',
+      `INSERT INTO patient (id, name, created_at, updated_at) VALUES ('x', 'Sol', ${STAMPS})`,
+    ],
+    [
+      'only one journal entry',
+      `INSERT INTO journal_entries (id, entry_date, overall_feeling, created_at, updated_at) VALUES ('x', '2026-01-01', 'good', ${STAMPS})`,
+    ],
+    [
+      'only one task',
+      `INSERT INTO care_routines (id, title, category, start_date, schedule_from, time_of_day, repeat_frequency, repeat_interval, generated_through, created_at, updated_at) VALUES ('x', 'Water plants', 'home', '2026-01-01', '2026-01-01', '09:00', 'daily', 1, '2026-01-01', ${STAMPS})`,
+    ],
+  ])(
+    'criterion 4: with %s the load is refused and nothing changes',
+    async (_, insert) => {
+      const db = await freshDb();
+      await db.run(insert);
+      const before = await dumpDatabase(db);
+
+      expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'refused' });
+
+      expect(await dumpDatabase(db)).toEqual(before);
+    },
+  );
 });
