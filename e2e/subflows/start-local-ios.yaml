@@ -1,6 +1,6 @@
 # Starts the LOCAL app on the iOS Simulator from a first launch (cleared app data) and leaves it on
-# its first screen. The iOS twin of start-local.yaml (story #98). Run with
-# APP_ID: com.harmishpatel.dayhelper.dev on the simulator `qa_ready.py --platform ios` reports READY.
+# its first screen. Run with APP_ID: com.harmishpatel.dayhelper.dev on the simulator that
+# `tools/qa-ready.py` reports READY.
 appId: ${APP_ID}
 ---
 - retry:
@@ -24,7 +24,7 @@ appId: ${APP_ID}
     commands:
       - tapOn: 'Open'
 # The dev client's welcome sheet ("Continue") shows only the first time on a simulator; after that
-# (the iPhone SE QA simulator, #138) the developer menu opens directly.
+# the developer menu opens directly.
 - extendedWaitUntil:
     visible: 'Continue|Go home'
     timeout: 90000
