@@ -19,6 +19,9 @@ done
 
 step() { printf '\npre-push: %s\n' "$1"; }
 
+step 'leftover names'
+npm run -s check:names
+
 step 'lint'
 npm run -s lint
 
