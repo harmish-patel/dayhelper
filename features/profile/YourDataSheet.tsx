@@ -27,12 +27,18 @@ import {
 } from './hooks/useImportMyData';
 import ImportConfirmSheet from './ImportConfirmSheet';
 import {
+  HEALTH_DATA_NOTICE_URL,
   NOT_MEDICAL_ADVICE,
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
 } from '../../shared/privacyPolicy';
 import Touchable from '../../shared/ui/Touchable';
-import { POLICY_FAILED, TERMS_FAILED, openLink } from './openLink';
+import {
+  HEALTH_DATA_FAILED,
+  POLICY_FAILED,
+  TERMS_FAILED,
+  openLink,
+} from './openLink';
 import { useDataRecovery } from '../session/hooks/useDataRecovery';
 
 const FAILED = 'Could not export your data. Try again.';
@@ -122,6 +128,8 @@ export default function YourDataSheet({
   }
   const onOpenPolicy = () => openPage(PRIVACY_POLICY_URL, POLICY_FAILED);
   const onOpenTerms = () => openPage(TERMS_OF_USE_URL, TERMS_FAILED);
+  const onOpenHealthData = () =>
+    openPage(HEALTH_DATA_NOTICE_URL, HEALTH_DATA_FAILED);
 
   // One share presentation at a time: a second one from inside the modal would be refused.
   async function onSendReport() {
@@ -402,6 +410,15 @@ export default function YourDataSheet({
             <Ionicons name="open-outline" size={16} color={colors.primary} />
             <Text style={styles.linkText}>Terms of use</Text>
           </Touchable>
+          <Touchable
+            style={styles.link}
+            onPress={onOpenHealthData}
+            accessibilityRole="link"
+            accessibilityLabel="Health data notice"
+          >
+            <Ionicons name="open-outline" size={16} color={colors.primary} />
+            <Text style={styles.linkText}>Health data notice</Text>
+          </Touchable>
         </View>
         {policyMessage !== null && (
           <Text style={styles.error}>{policyMessage}</Text>
@@ -441,7 +458,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 16,
   },
-  // Side by side; at large text they wrap onto two lines instead of squeezing.
+  // Side by side; where they do not fit they wrap onto more lines instead of squeezing.
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
   link: {
     flexDirection: 'row',

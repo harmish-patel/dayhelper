@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 
-import { BottomSheet, colors, fonts } from '../../shared/ui';
+import { BottomSheet, HEADING_MAX_SCALE, colors, fonts } from '../../shared/ui';
 import BrandMark from '../../shared/ui/BrandMark';
 import Touchable from '../../shared/ui/Touchable';
 import MedicalNotice from '../../shared/components/MedicalNotice';
@@ -14,6 +14,7 @@ import {
 } from '../../shared/appInfo';
 import { BRAND_NAME } from '../../shared/utils/brand';
 import {
+  HEALTH_DATA_FAILED,
   MAIL_FAILED,
   POLICY_FAILED,
   SUPPORT_PAGE_FAILED,
@@ -21,6 +22,7 @@ import {
   openLink,
 } from './openLink';
 import {
+  HEALTH_DATA_NOTICE_URL,
   PRIVACY_POLICY_URL,
   TERMS_OF_USE_URL,
 } from '../../shared/privacyPolicy';
@@ -69,7 +71,10 @@ export default function AboutSheet({
       title="About"
     >
       <BrandMark size={56} />
-      <Text style={styles.name}>{BRAND_NAME}</Text>
+      {/* Capped like a heading: at the largest text size the name broke mid-word. */}
+      <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.name}>
+        {BRAND_NAME}
+      </Text>
       <Text style={styles.body}>{INTENDED_PURPOSE_SHORT}</Text>
       <Text style={styles.body}>Version {version}</Text>
       <MedicalNotice />
@@ -102,6 +107,12 @@ export default function AboutSheet({
         label="Terms of use"
         a11y="Terms of use"
         onPress={() => void open(TERMS_OF_USE_URL, TERMS_FAILED)}
+      />
+      <Link
+        icon="open-outline"
+        label="Health data notice"
+        a11y="Health data notice"
+        onPress={() => void open(HEALTH_DATA_NOTICE_URL, HEALTH_DATA_FAILED)}
       />
       {message !== null && <Text style={styles.error}>{message}</Text>}
     </BottomSheet>
