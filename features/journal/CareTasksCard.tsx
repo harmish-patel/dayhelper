@@ -20,6 +20,7 @@ import {
   radii,
   useLargeText,
 } from '../../shared/ui';
+import CategoryIcon from '../../shared/components/CategoryIcon';
 import { formatTimeOfDay } from '../../shared/utils/date';
 
 export type CareSession = CareSessionRow & { done: boolean };
@@ -234,7 +235,10 @@ export default function CareTasksCard({
                     </View>
                   )}
                 </View>
-                <Text style={styles.detail}>{detailLine(session)}</Text>
+                <View style={styles.detailRow}>
+                  <CategoryIcon category={session.routine.category} size={14} />
+                  <Text style={styles.detail}>{detailLine(session)}</Text>
+                </View>
               </Touchable>
               {!editing && !!session.note && (
                 <Text style={styles.noteText}>{session.note}</Text>
@@ -362,11 +366,17 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.mono, fontSize: 14 },
   chipTextDone: { color: colors.accent },
   chipTextSkipped: { color: colors.mutedForeground },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
   detail: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,
-    marginTop: 2,
   },
   noteText: {
     fontSize: 14,

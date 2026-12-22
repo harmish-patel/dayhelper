@@ -68,6 +68,7 @@ import {
   usePlaceholder,
   useWrapInput,
   oneLine,
+  NumberInput,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this routine. Try again.';
@@ -419,11 +420,10 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 
       <Text style={styles.label}>DURATION</Text>
       <View style={[styles.input, styles.durationRow]}>
-        <TextInput
+        <NumberInput
           style={styles.durationInput}
           value={form.duration}
           onChangeText={(text) => update({ duration: digitsOnly(text) })}
-          keyboardType="number-pad"
           placeholder={hint('No duration')}
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel="Duration in minutes"
@@ -466,11 +466,10 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         </View>
         <View style={styles.everyRow}>
           <Text style={styles.everyText}>Every</Text>
-          <TextInput
+          <NumberInput
             style={styles.intervalInput}
             value={form.interval}
             onChangeText={(text) => update({ interval: digitsOnly(text) })}
-            keyboardType="number-pad"
             accessibilityLabel="Repeat every"
           />
           <Text style={styles.everyText}>{frequency?.unit ?? YEARLY_UNIT}</Text>
