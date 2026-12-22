@@ -129,6 +129,70 @@ function edit(
 
 afterAll(restoreLocalClock);
 
+describe('no score or body measure in an export (issue #6)', () => {
+  const REMOVED =
+    /als.?frs|weight|score|functional|bulbar|fine_motor|gross_motor/i;
+
+  // Every table name, column name and text value of an export.
+  function words(file: { tables: Record<string, Record<string, unknown>[]> }) {
+    return Object.entries(file.tables).flatMap(([table, rows]) => [
+      table,
+      ...rows.flatMap((row) =>
+        Object.entries(row).flatMap(([key, value]) => [
+          key,
+          typeof value === 'string' ? value : '',
+        ]),
+      ),
+    ]);
+  }
+
+  it('criterion 4: the export of the demo data holds no score or weight key or value', async () => {
+    const source = await seededExport();
+    const file = JSON.parse(source.text);
+
+    expect(words(file).filter((word) => REMOVED.test(word))).toEqual([]);
+    expect(Object.keys(file.tables).sort()).toEqual([
+      'appointment_occurrences',
+      'appointments',
+      'care_routine_occurrences',
+      'care_routines',
+      'journal_entries',
+      'medication_day_notes',
+      'medication_doses',
+      'medication_schedule_times',
+      'medications',
+      'patient',
+    ]);
+  });
+
+  it('criterion 4: importing that export counts no score entries and restores the same data', async () => {
+    const source = await seededExport();
+    await otherPhone();
+
+    const result = await prepared(source.text);
+    expect(Object.keys(result.counts).sort()).toEqual([
+      'appointments',
+      'careRoutines',
+      'doses',
+      'hasPhoto',
+      'medications',
+      'profiles',
+      'reflections',
+      'sessions',
+      'visits',
+    ]);
+    await swapImport(result, swapDeps());
+
+    const live = await dumpDatabase(await livePhone());
+    expect(withoutPhoto(live)).toEqual(withoutPhoto(source.dump));
+    for (const [table, rows] of Object.entries(source.dump.tables)) {
+      expect(live.tables[table]).toHaveLength(rows.length);
+    }
+    expect(live.tables.medication_doses!.length).toBeGreaterThan(0);
+    expect(live.tables.journal_entries!.length).toBeGreaterThan(0);
+  });
+});
+
 describe('import (issue #85)', () => {
   it('criterion 1: a good file is checked into counts of what it holds and nothing on the phone changes', async () => {
     const source = await seededExport();
@@ -142,7 +206,6 @@ describe('import (issue #85)', () => {
       profiles: 1,
       medications: count('medications'),
       doses: count('medication_doses'),
-      assessments: count('functional_assessments'),
       appointments: count('appointments'),
       visits: count('appointment_occurrences'),
       careRoutines: count('care_routines'),
@@ -150,7 +213,6 @@ describe('import (issue #85)', () => {
       reflections: count('journal_entries'),
       hasPhoto: true,
     });
-    expect(result.counts.assessments).toBe(10);
     expect(await dumpDatabase(await livePhone())).toEqual(before);
     await discardImport(result, { databases });
   });
@@ -257,18 +319,6 @@ describe('import (issue #85)', () => {
       expect(await dumpDatabase(db)).toBeDefined();
     });
 
-    it('an ALSFRS-R score of 13 names its row', async () => {
-      const { file } = await seededExport();
-      const text = edit(file, (tables) => {
-        tables.functional_assessments[3].bulbar = 13;
-      });
-      await refuses(text, {
-        kind: 'bad-row',
-        table: 'functional_assessments',
-        row: 4,
-      });
-    });
-
     it('a reflection or a visit logged after today, and a row a shared rule would change', async () => {
       const { file } = await seededExport();
       const reflection = edit(file, (t) => {
@@ -279,11 +329,11 @@ describe('import (issue #85)', () => {
         refusal: { table: 'journal_entries', row: 3 },
       });
       const padded = edit(file, (t) => {
-        t.functional_assessments[0].visit_label = '  padded  ';
+        t.care_routines[0].title = '  padded  ';
       });
       expect(await prepare(padded)).toMatchObject({
         ok: false,
-        refusal: { table: 'functional_assessments', row: 1 },
+        refusal: { table: 'care_routines', row: 1 },
       });
       const longNote = edit(file, (t) => {
         t.journal_entries[0].notes = 'x'.repeat(10001);
@@ -769,7 +819,7 @@ describe('import (issue #85)', () => {
   it('an oversized photo is named as such even when a row is also bad', async () => {
     const { file } = await seededExport();
     const broken = JSON.parse(JSON.stringify(file));
-    broken.tables.functional_assessments[0].bulbar = 13;
+    broken.tables.journal_entries[0].energy_level = 9;
     broken.photo = {
       ...file.photo!,
       base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),

@@ -5,7 +5,6 @@ import type { LocalDb } from './sqlite';
 // The tables a write declares it changed and a live query declares it reads.
 export type TableName =
   | 'patient'
-  | 'functional_assessments'
   | 'medications'
   | 'medication_schedule_times'
   | 'medication_doses'

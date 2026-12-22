@@ -5,17 +5,16 @@ import {
   APPOINTMENT_TABLES,
   getUpcomingAppointments,
 } from '../../../localdb/appointments';
-import { getFunctionalAssessments } from '../../../localdb/alsfrs';
 import { getPatient } from '../../../localdb/profile';
 import type { ProfileData } from '../../../shared/types';
 
-// The profile card, the ALSFRS-R history and the upcoming visits, read from the phone's database. `skip` holds the read back. The ALSFRS-R
-// history is every entry, oldest first. The upcoming visits are the
+// The profile card and the upcoming visits, read from the phone's database. `skip` holds the read
+// back. The upcoming visits are the
 // Appointments tab's (one per appointment, soonest first; the card shows the first).
 export function useProfile(skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery<ProfileData>(
     ['profile', localToday()],
-    ['patient', 'functional_assessments', ...APPOINTMENT_TABLES],
+    ['patient', ...APPOINTMENT_TABLES],
     async (db) => {
       const patient = await getPatient(db);
       return {
@@ -34,12 +33,6 @@ export function useProfile(skip: boolean) {
           carePartnerName: patient.carePartnerName,
           carePartnerRelation: patient.carePartnerRelation,
         },
-        functionalAssessments: (await getFunctionalAssessments(db)).map(
-          ({ createdAt, updatedAt, ...entry }) => ({
-            __typename: 'FunctionalAssessment' as const,
-            ...entry,
-          }),
-        ),
         upcomingAppointments: await getUpcomingAppointments(db),
       } as ProfileData;
     },

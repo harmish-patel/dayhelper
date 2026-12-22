@@ -5,7 +5,6 @@ import {
   calculateAge,
   formatDate,
   formatDateTime,
-  formatShortMonthYear,
   formatTimeOfDay,
   parseDate,
   parseDoseTimes,
@@ -110,12 +109,6 @@ describe('calculateAge', () => {
 
   it('subtracts one year when the birthday has not happened yet this year', () => {
     expect(calculateAge('2000-12-25')).toBe(25);
-  });
-});
-
-describe('formatShortMonthYear', () => {
-  it('criterion 2: the first of a month stays in that month ("Mar \'25")', () => {
-    expect(formatShortMonthYear('2025-03-01')).toBe("Mar '25");
   });
 });
 

@@ -12,7 +12,6 @@ import JournalAppointmentsCard, {
   type JournalVisit,
 } from '../../features/journal/JournalAppointmentsCard';
 import MedicationNoteEditor from '../../features/journal/MedicationNoteEditor';
-import AlsfrsLog, { type LogEntry } from '../../features/alsfrs/AlsfrsLog';
 
 // At the largest text size the sheet header and footer filled the whole screen and the
 // header back link broke mid-word.
@@ -208,40 +207,12 @@ describe('large text layouts (issue #117)', () => {
         onManageAppointments={jest.fn()}
         onUpdateMedications={jest.fn()}
         onUpdateRoutines={jest.fn()}
-        onUpdateAlsfrs={jest.fn()}
       />,
     );
     const title = screen.getByText('Nutrition & Swallowing Check-in');
     // title -> chip row -> title block -> visit header
     const header = title.parent!.parent!.parent!;
     expect(StyleSheet.flatten(header.props.style).flexDirection).toBe('column');
-  });
-
-  // Guards a fault seen on a phone: the visit label ended in "…" and the score overlapped the CURRENT tag.
-  const ENTRY: LogEntry = {
-    id: 'f1',
-    assessmentDate: '2026-11-11',
-    bulbar: 6,
-    fineMotor: 5,
-    grossMotor: 6,
-    respiratory: 5,
-    total: 22,
-    visitLabel: 'Multidisciplinary Clinic · Dr. Amara Osei-Bonsu',
-  };
-
-  it('criterion 1: at the largest text the ALSFRS-R log shows the whole visit label and stacks the score', async () => {
-    setScale(3);
-    await render(<AlsfrsLog assessments={[ENTRY]} onEdit={jest.fn()} />);
-    const label = screen.getByText(ENTRY.visitLabel);
-    expect(label.props.numberOfLines).toBeUndefined();
-    const entry = label.parent!.parent!;
-    expect(StyleSheet.flatten(entry.props.style).flexDirection).toBe('column');
-  });
-
-  it('criterion 1: at the normal text size the ALSFRS-R log keeps the label to one line', async () => {
-    setScale(1);
-    await render(<AlsfrsLog assessments={[ENTRY]} onEdit={jest.fn()} />);
-    expect(screen.getByText(ENTRY.visitLabel).props.numberOfLines).toBe(1);
   });
 
   // Guards a fault seen on a phone: a field's example text was cut off at large text.

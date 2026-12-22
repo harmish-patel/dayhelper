@@ -1,4 +1,4 @@
-// A value with no time ("2026-03-14", what the API sends for refill, birth and assessment
+// A value with no time ("2026-03-14", what the API sends for refill and birth
 // dates) names a calendar day, not an instant. `new Date("2026-03-14")` reads it as midnight
 // UTC, which west of UTC is still the day before, so a date-only value is built as local
 // midnight instead. Values with a time are left to `new Date`, which converts them to the
@@ -64,14 +64,6 @@ export function calculateAge(
     (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
   if (!hasHadBirthdayThisYear) age -= 1;
   return age;
-}
-
-// e.g. "2025-03-14" -> "Mar '25" (Intl gives "Mar 25"; inserting the apostrophe matches
-// the mock's trend-chart axis labels).
-export function formatShortMonthYear(value: string): string {
-  return parseDate(value)
-    .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-    .replace(' ', " '");
 }
 
 // Local calendar date -> "YYYY-MM-DD", reading local getFullYear/getMonth/getDate rather than

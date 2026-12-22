@@ -2,7 +2,6 @@ import { StyleSheet, useWindowDimensions } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import AlsfrsCheckinSheet from '../../features/alsfrs/AlsfrsCheckinSheet';
 import JournalReflection from '../../features/journal/JournalReflection';
 import MedicationSheet, {
   type EditableMedication,
@@ -43,19 +42,6 @@ jest.mock(
     }),
   }),
 );
-jest.mock('../../features/alsfrs/hooks/useAlsfrsVisits', () => ({
-  useAlsfrsVisits: () => ({ visits: [], loading: false }),
-}));
-jest.mock('../../features/alsfrs/hooks/useCreateFunctionalAssessment', () => ({
-  useCreateFunctionalAssessment: () => ({ create: jest.fn(), saving: false }),
-}));
-jest.mock('../../features/alsfrs/hooks/useUpdateFunctionalAssessment', () => ({
-  useUpdateFunctionalAssessment: () => ({ update: jest.fn(), saving: false }),
-}));
-jest.mock('../../features/alsfrs/hooks/useDeleteFunctionalAssessment', () => ({
-  useDeleteFunctionalAssessment: () => ({ remove: jest.fn(), removing: false }),
-}));
-
 const mockDims = useWindowDimensions as unknown as jest.Mock;
 const METRICS = {
   frame: { x: 0, y: 0, width: 375, height: 667 },
@@ -148,30 +134,6 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
       screen.getByTestId('sheet-body').props.maintainVisibleContentPosition,
     ).toBeUndefined();
     expect(style(field).maxHeight).toBe(160);
-  });
-
-  it('other finding: at the largest text the Update scores weight field takes its own line, so "128.5" is not cut to "1..."', async () => {
-    setScale(AX5);
-    await render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AlsfrsCheckinSheet visible onClose={jest.fn()} />
-      </SafeAreaProvider>,
-    );
-    expect(style(screen.getByLabelText('Weight in pounds')).flexBasis).toBe(
-      '100%',
-    );
-  });
-
-  it('other finding: at the normal text size the weight field stays between "- 1 lb" and "+ 1 lb"', async () => {
-    setScale(1);
-    await render(
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AlsfrsCheckinSheet visible onClose={jest.fn()} />
-      </SafeAreaProvider>,
-    );
-    expect(
-      style(screen.getByLabelText('Weight in pounds')).flexBasis,
-    ).toBeUndefined();
   });
 
   it('other finding: at the largest text the saved reflection card keeps little side padding, so "REFLECTION" fits an iPhone SE whole', async () => {

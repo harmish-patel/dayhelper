@@ -77,7 +77,6 @@ type Props = {
   // The links under a saved summary.
   onUpdateMedications: () => void;
   onUpdateRoutines: () => void;
-  onUpdateAlsfrs: (visit: JournalVisit) => void;
 };
 
 // The Journal's "Appointments" card for the selected day. Mount it with `key` set to the day, so
@@ -93,7 +92,6 @@ export default function JournalAppointmentsCard({
   onManageAppointments,
   onUpdateMedications,
   onUpdateRoutines,
-  onUpdateAlsfrs,
 }: Props) {
   const allLogged = summary ? summary.logged === summary.scheduled : false;
   const pill = isFuture
@@ -145,7 +143,6 @@ export default function JournalAppointmentsCard({
             onSavePrep={onSavePrep}
             onUpdateMedications={onUpdateMedications}
             onUpdateRoutines={onUpdateRoutines}
-            onUpdateAlsfrs={() => onUpdateAlsfrs(visit)}
           />
         ))
       )}
@@ -161,7 +158,6 @@ function VisitRow({
   onSavePrep,
   onUpdateMedications,
   onUpdateRoutines,
-  onUpdateAlsfrs,
 }: {
   visit: JournalVisit;
   isFuture: boolean;
@@ -170,7 +166,6 @@ function VisitRow({
   onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
   onUpdateMedications: () => void;
   onUpdateRoutines: () => void;
-  onUpdateAlsfrs: () => void;
 }) {
   // The outcome tapped while its save runs, shown at once; it goes away when the save ends, and
   // the saved outcome (or, after a failure, the old one) shows again.
@@ -398,7 +393,6 @@ function VisitRow({
           <CarePlanFollowUp
             onUpdateMedications={onUpdateMedications}
             onUpdateRoutines={onUpdateRoutines}
-            onUpdateAlsfrs={onUpdateAlsfrs}
           />
         </View>
       ) : null}

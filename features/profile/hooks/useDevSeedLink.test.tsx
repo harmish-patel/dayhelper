@@ -21,7 +21,6 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('../../../shared/ui/fonts', () => ({ useAppFonts: () => true }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,

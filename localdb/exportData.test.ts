@@ -27,7 +27,6 @@ const ALL_TABLES = [
   'appointments',
   'care_routine_occurrences',
   'care_routines',
-  'functional_assessments',
   'journal_entries',
   'medication_day_notes',
   'medication_doses',
@@ -364,8 +363,8 @@ describe('the export (issue #84)', () => {
 });
 
 describe("the export carries DayHelper's name (issue #3)", () => {
-  // What the demo data itself recorded (its content is the dev seed), and the score's name.
-  const RECORDED = /Quillmoor ALS Center|ALS Clinic|ALSFRS/g;
+  // What the demo data itself recorded (its content is the dev seed).
+  const RECORDED = /Quillmoor ALS Center|ALS Clinic/g;
 
   async function exported(seed: (db: LocalDb) => Promise<unknown>) {
     const db = await freshDb();

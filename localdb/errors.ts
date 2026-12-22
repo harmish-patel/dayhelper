@@ -3,8 +3,7 @@ import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
 // What a data-layer call throws, with a code the hooks branch on (never the message text).
 // BAD_USER_INPUT carries a shared rule's message word for word, which a screen shows as it is
 // (shared/utils/dataErrors.ts).
-export type LocalDataErrorCode =
-  'BAD_USER_INPUT' | 'NOT_FOUND' | 'DUPLICATE_ASSESSMENT' | 'INTERNAL';
+export type LocalDataErrorCode = 'BAD_USER_INPUT' | 'NOT_FOUND' | 'INTERNAL';
 
 export class LocalDataError extends Error {
   readonly code: LocalDataErrorCode;

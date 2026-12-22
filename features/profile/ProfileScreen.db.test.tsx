@@ -27,7 +27,6 @@ import ProfileScreen from './ProfileScreen';
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 let mockPickedDate = new Date(1958, 2, 14, 12);
 jest.mock('@react-native-community/datetimepicker', () => {
@@ -152,7 +151,7 @@ describe('Local Profile tab', () => {
     ).toBeOnTheScreen();
   });
 
-  it('criterion 7: with no ALSFRS-R entry and no appointments the profile loads with no error', async () => {
+  it('criterion 7: with no appointments the profile loads with no error', async () => {
     await seed();
     await renderScreen();
 
@@ -359,38 +358,5 @@ describe('Local Profile tab', () => {
     expect(
       within(headerBadge()).getByLabelText('Profile photo').props.source.uri,
     ).toContain(patient?.photoFile);
-  });
-});
-
-describe('Local Profile tab, ALSFRS-R empty state (issue #77)', () => {
-  it('criterion 1: from first launch the empty ALSFRS-R card shows, with no chart, score or "Update after visit"', async () => {
-    await seed();
-    await renderScreen();
-
-    expect(await screen.findByText('No scores recorded yet')).toBeOnTheScreen();
-    expect(screen.getByText('ALSFRS-R')).toBeOnTheScreen();
-    expect(screen.getByText('Add first check-in')).toBeOnTheScreen();
-    expect(screen.queryByText('Update after visit')).toBeNull();
-    expect(screen.queryByText(/current score:/)).toBeNull();
-  });
-
-  it('criterion 2: "Add first check-in" opens the score sheet without Prior hints, and criterion 3: closing leaves the card', async () => {
-    await seed();
-    await renderScreen();
-
-    await fireEvent.press(await screen.findByText('Add first check-in'));
-    expect(
-      await screen.findByText('Update scores after a visit'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText(/^Prior:/)).toBeNull();
-    expect(screen.queryByText(/^Prev \d+\/12$/)).toBeNull();
-
-    await fireEvent.press(screen.getByText('Cancel'));
-    await waitFor(() =>
-      expect(
-        screen.queryByText('Update scores after a visit'),
-      ).not.toBeVisible(),
-    );
-    expect(screen.getByText('No scores recorded yet')).toBeOnTheScreen();
   });
 });

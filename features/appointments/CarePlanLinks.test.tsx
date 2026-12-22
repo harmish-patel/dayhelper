@@ -11,7 +11,6 @@ import JournalScreen from '../journal/JournalScreen';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
 import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
 import * as appointmentData from '../../localdb/appointments';
-import * as alsfrsData from '../../localdb/alsfrs';
 import * as routineData from '../../localdb/careRoutines';
 import * as dayViewData from '../../localdb/dayView';
 import * as journalData from '../../localdb/journal';
@@ -38,8 +37,6 @@ afterEach(() => jest.restoreAllMocks());
 const TODAY = toISODateString(new Date());
 const PAST_DATE = '2026-11-20';
 const FOLLOW_UP = 'Next steps:';
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // ---------------------------------------------------------------- Journal
 
@@ -108,26 +105,6 @@ describe('Journal, links to where a day is acted on (issue #26)', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('Medications');
     await fireEvent.press(screen.getByText('Update routines'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Tasks');
-    expect(screen.getByText('Update ALSFRS-R')).toBeOnTheScreen();
-  });
-
-  it('criterion 5: "Update ALSFRS-R" on the Journal day opens the sheet with that visit and its day', async () => {
-    await renderJournal([
-      journalDay('Liver panel normal.', 'ATTENDED'),
-      latestAlsfrs,
-      alsfrsVisits([
-        visit('v1', 'a1', 'Pulmonary Baseline', TODAY, 'ATTENDED', 'Dr. Osei'),
-      ]),
-    ]);
-
-    await fireEvent.press(await screen.findByText('Update ALSFRS-R'));
-
-    expect(
-      await screen.findByText('Update scores after a visit'),
-    ).toBeOnTheScreen();
-    expect(
-      await screen.findByText(/Today \(.*\) — Pulmonary Baseline · Dr\. Osei/),
-    ).toBeOnTheScreen();
   });
 
   it('criterion 8: a visit with no saved summary has no follow-up line', async () => {
@@ -137,49 +114,6 @@ describe('Journal, links to where a day is acted on (issue #26)', () => {
     expect(screen.queryByText(FOLLOW_UP)).not.toBeOnTheScreen();
   });
 });
-
-// ---------------------------------------------------------------- ALSFRS-R reads
-
-const LATEST = [
-  {
-    id: 'f1',
-    assessmentDate: '2026-11-01',
-    bulbar: 9,
-    fineMotor: 8,
-    grossMotor: 7,
-    respiratory: 10,
-  },
-];
-const latestAlsfrs = () => {
-  fake(alsfrsData, 'getFunctionalAssessments', async () => LATEST);
-};
-
-function visit(
-  id: string,
-  appointmentId: string,
-  title: string,
-  date: string,
-  outcome: string | null,
-  providerName = 'Quest Diagnostics',
-) {
-  return {
-    id,
-    date,
-    timeOfDay: '09:00',
-    providerName,
-    outcome,
-    appointment: { id: appointmentId, title },
-  };
-}
-
-function alsfrsVisits(visits: ReturnType<typeof visit>[]) {
-  return () => {
-    fake(alsfrsData, 'getAlsfrsVisits', async () => ({
-      todayVisits: visits.filter((v) => v.date === TODAY),
-      pastVisits: visits.filter((v) => v.date !== TODAY),
-    }));
-  };
-}
 
 // ---------------------------------------------------------------- Appointments
 
@@ -207,14 +141,13 @@ function pastVisit(id: string, title: string, stored: Stored) {
   };
 }
 
-function appointmentsData(past: unknown[], extra: (() => void)[] = []) {
+function appointmentsData(past: unknown[]) {
   return [
     () => {
       fake(appointmentData, 'getUpcomingAppointments', async () => []);
       fake(appointmentData, 'getPastAppointmentOccurrences', async () => past);
       fake(appointmentData, 'getVisitsNeedingOutcomeCount', async () => 0);
     },
-    ...extra,
   ];
 }
 
@@ -235,14 +168,14 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
     visitSummary: 'Liver panel normal.',
   });
 
-  it('criterion 2: a past visit with a summary shows "Next steps" with the three links under it', async () => {
+  it('criterion 2: a past visit with a summary shows "Next steps" with the two links under it and nothing about a score', async () => {
     await renderPast(appointmentsData([LAB]));
 
     expect(await screen.findByText('Liver panel normal.')).toBeOnTheScreen();
     expect(screen.getByText(FOLLOW_UP)).toBeOnTheScreen();
     expect(screen.getByText('Update medications')).toBeOnTheScreen();
     expect(screen.getByText('Update routines')).toBeOnTheScreen();
-    expect(screen.getByText('Update ALSFRS-R')).toBeOnTheScreen();
+    expect(screen.queryByText(/als.?frs|score/i)).toBeNull();
   });
 
   it('criterion 3: "Update medications" opens the Medications tab and "Update routines" the Tasks tab', async () => {
@@ -252,38 +185,6 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('Medications');
     await fireEvent.press(screen.getByText('Update routines'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Tasks');
-  });
-
-  it('criterion 4: "Update ALSFRS-R" opens "Update scores after a visit" with that visit and its date chosen', async () => {
-    await renderPast(
-      appointmentsData(
-        [LAB],
-        [
-          latestAlsfrs,
-          alsfrsVisits([
-            visit(
-              'p1',
-              'a-p1',
-              'Lab Work — Liver Function Panel',
-              PAST_DATE,
-              'ATTENDED',
-            ),
-          ]),
-        ],
-      ),
-    );
-
-    await fireEvent.press(await screen.findByText('Update ALSFRS-R'));
-
-    expect(
-      await screen.findByText('Update scores after a visit'),
-    ).toBeOnTheScreen();
-    expect(
-      await screen.findByText(
-        'Nov 20 — Lab Work — Liver Function Panel · Quest Diagnostics',
-      ),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('Nov 20, 2026')).toBeOnTheScreen();
   });
 
   it('criterion 8: a past visit with no summary has no follow-up line', async () => {
@@ -307,7 +208,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
 
 const OPEN_VISIT: LoggableVisit = {
   id: 'v9',
-  date: TODAY,
+  date: PAST_DATE,
   timeOfDay: '09:30',
   providerName: 'Dr. Rivera',
   location: 'City Clinic',
@@ -316,96 +217,58 @@ const OPEN_VISIT: LoggableVisit = {
   appointment: { id: 'a9', title: 'QA link visit' },
 };
 
-const BOX_TITLE = 'Did your care team score ALSFRS-R at this visit?';
-const BOX_HINT =
-  'Pre-filled with your last check-in so you only adjust changed domains.';
+describe('Outcome sheet (issue #6)', () => {
+  it('criterion 2: no outcome asks about a score, and Save stores the outcome and summary and closes the sheet', async () => {
+    const save = fake(appointmentData, 'logAppointmentOutcome', async () => {});
+    const onClose = jest.fn();
+    await render(
+      <LocalDbHarness>
+        <VisitOutcomeSheet visible visit={OPEN_VISIT} onClose={onClose} />
+      </LocalDbHarness>,
+    );
 
-type Saved = { occurrenceId: string; outcome: string; visitSummary: string };
-
-async function renderOutcomeSheet(
-  calls: Saved[] = [],
-  fail = false,
-  onUpdateAlsfrs: jest.Mock = jest.fn(),
-  onClose: jest.Mock = jest.fn(),
-) {
-  fake(
-    appointmentData,
-    'logAppointmentOutcome',
-    async (
-      _db,
-      occurrenceId: string,
-      outcome: string,
-      visitSummary: string,
-    ) => {
-      if (fail) throw new Error('Unavailable');
-      calls.push({ occurrenceId, outcome, visitSummary });
-    },
-  );
-  await render(
-    <LocalDbHarness>
-      <VisitOutcomeSheet
-        visible
-        visit={OPEN_VISIT}
-        onClose={onClose}
-        onUpdateAlsfrs={onUpdateAlsfrs}
-      />
-    </LocalDbHarness>,
-  );
-  await screen.findByText(BOX_TITLE);
-  return { onUpdateAlsfrs, onClose };
-}
-
-describe('Outcome sheet, ALSFRS-R box (issue #26)', () => {
-  it('criterion 6: with Attended the box and its "Update ALSFRS-R" button show; with Cancelled or Missed they are hidden', async () => {
-    await renderOutcomeSheet();
-
-    expect(screen.getByText(BOX_TITLE)).toBeOnTheScreen();
-    expect(screen.getByText(BOX_HINT)).toBeOnTheScreen();
-    expect(screen.getByText('Update ALSFRS-R')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByLabelText('Visit outcome: Cancelled'));
-    expect(screen.queryByText(BOX_TITLE)).not.toBeOnTheScreen();
-    expect(screen.queryByText('Update ALSFRS-R')).not.toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByLabelText('Visit outcome: Missed'));
-    expect(screen.queryByText(BOX_TITLE)).not.toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByLabelText('Visit outcome: Attended'));
-    expect(screen.getByText(BOX_TITLE)).toBeOnTheScreen();
-  });
-
-  it('criterion 7: "Update ALSFRS-R" saves the outcome and summary first, then closes the sheet and opens the ALSFRS-R sheet for that visit', async () => {
-    const calls: Saved[] = [];
-    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet(calls);
-
+    for (const outcome of ['Cancelled', 'Missed', 'Attended']) {
+      await fireEvent.press(
+        await screen.findByLabelText(`Visit outcome: ${outcome}`),
+      );
+      expect(screen.queryByText(/als.?frs|score|check-?in/i)).toBeNull();
+    }
     await fireEvent.changeText(
       screen.getByLabelText('Visit summary'),
-      'QA linked',
+      'Liver panel normal.',
     );
-    await fireEvent.press(screen.getByText('Update ALSFRS-R'));
+    await fireEvent.press(screen.getByText('Save visit summary'));
 
-    await waitFor(() => expect(onUpdateAlsfrs).toHaveBeenCalledTimes(1));
-    expect(calls).toEqual([
-      expect.objectContaining({
-        occurrenceId: 'v9',
-        outcome: 'ATTENDED',
-        visitSummary: 'QA linked',
-      }),
-    ]);
-    expect(onUpdateAlsfrs).toHaveBeenCalledWith(OPEN_VISIT);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(save).toHaveBeenCalledWith(
+      expect.anything(),
+      'v9',
+      'ATTENDED',
+      'Liver panel normal.',
+    );
   });
 
-  it('criterion 7: when the save fails the sheet stays open with an error and the ALSFRS-R sheet does not open', async () => {
-    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet([], true);
+  it('criterion 2: a failed save keeps the sheet open with what was entered', async () => {
+    fake(appointmentData, 'logAppointmentOutcome', async () => {
+      throw new Error('Unavailable');
+    });
+    const onClose = jest.fn();
+    await render(
+      <LocalDbHarness>
+        <VisitOutcomeSheet visible visit={OPEN_VISIT} onClose={onClose} />
+      </LocalDbHarness>,
+    );
 
-    await fireEvent.press(screen.getByText('Update ALSFRS-R'));
+    await fireEvent.changeText(
+      await screen.findByLabelText('Visit summary'),
+      'Kept',
+    );
+    await fireEvent.press(screen.getByText('Save visit summary'));
 
     expect(
       await screen.findByText('Could not save this visit. Try again.'),
     ).toBeOnTheScreen();
-    await settle();
-    expect(onUpdateAlsfrs).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Visit summary').props.value).toBe('Kept');
     expect(onClose).not.toHaveBeenCalled();
   });
 });

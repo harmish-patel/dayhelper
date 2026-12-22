@@ -7,9 +7,6 @@ import ProfileScreen from './ProfileScreen';
 import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The chart library ships untranspiled ES modules, which Jest cannot load; no test here draws a chart.
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
-
 const PATIENT = {
   id: 'p1',
   name: 'Maya Ellison',

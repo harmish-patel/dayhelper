@@ -1,8 +1,4 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import {
-  assertAssessmentDates,
-  normalizeFunctionalAssessmentInput,
-} from '@alsli-lite/shared/dist/alsfrs/assessment';
 import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
 import { assertNotAfter } from '@alsli-lite/shared/dist/date/today';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
@@ -64,7 +60,6 @@ export interface ImportCounts {
   profiles: number;
   medications: number;
   doses: number;
-  assessments: number;
   appointments: number;
   visits: number;
   careRoutines: number;
@@ -452,31 +447,6 @@ async function validate(db: LocalDb, today: string): Promise<void> {
     });
   }
 
-  (await rows('functional_assessments')).forEach((r, i) => {
-    onRow('functional_assessments', i + 1, () => {
-      const clean = normalizeFunctionalAssessmentInput({
-        assessmentDate: r.assessment_date,
-        bulbar: r.bulbar,
-        fineMotor: r.fine_motor,
-        grossMotor: r.gross_motor,
-        respiratory: r.respiratory,
-        visitLabel: r.visit_label,
-        notes: r.notes,
-        appointmentId: r.appointment_id,
-        appointmentDate: r.appointment_date,
-        weightLbs: r.weight_lbs,
-      });
-      assertAssessmentDates(clean, today);
-      mustMatch(
-        'functional_assessments',
-        i + 1,
-        clean.visitLabel === r.visit_label &&
-          clean.notes === r.notes &&
-          clean.weightLbs === r.weight_lbs,
-      );
-    });
-  });
-
   const medications = await rows('medications');
   for (const [i, r] of medications.entries()) {
     const times = await db.all<{ time_of_day: string }>(
@@ -636,7 +606,6 @@ async function countRows(
     profiles: await count('patient'),
     medications: await count('medications'),
     doses: await count('medication_doses'),
-    assessments: await count('functional_assessments'),
     appointments: await count('appointments'),
     visits: await count('appointment_occurrences'),
     careRoutines: await count('care_routines'),

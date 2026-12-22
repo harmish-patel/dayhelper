@@ -42,7 +42,6 @@ import {
 import { useImportMyData } from './hooks/useImportMyData';
 import ProfileScreen from './ProfileScreen';
 
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(),
   shareAsync: jest.fn(),
@@ -125,9 +124,9 @@ describe("DayHelper's own files only (issue #3)", () => {
 
     expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
     const db = await openDatabase(DATABASE_FILE);
-    expect(
-      await db.get('SELECT count(*) AS n FROM functional_assessments'),
-    ).toEqual({ n: 10 });
+    expect(await db.get('SELECT count(*) AS n FROM medications')).toEqual({
+      n: 4,
+    });
   });
 
   it('criterion 6: an ALS Ally export file is refused with a plain message and nothing changes', async () => {
@@ -164,6 +163,33 @@ describe("DayHelper's own files only (issue #3)", () => {
 });
 
 describe('Import from a file (issue #85)', () => {
+  it('criterion 4: the confirmation lists these counts and none for scores', async () => {
+    setPickedImportFile(await exportOfDemoPhone());
+    await renderOtherPhone();
+
+    await openImportConfirm();
+
+    expect(await screen.findByText('Replace your data?')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        /^1 profile, \d+ medications, [\d,]+ doses, \d+ appointments, [\d,]+ visits, \d+ tasks, [\d,]+ task sessions, \d+ reflections$/,
+      ),
+    ).toBeOnTheScreen();
+    for (const label of [
+      'Profile',
+      'Medications',
+      'Doses taken or skipped',
+      'Appointments',
+      'Visits',
+      'Tasks',
+      'Task sessions',
+      'Journal reflections',
+    ]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByText(/als.?frs|score|weight/i)).toBeNull();
+  });
+
   it('criterion 1: choosing a good file shows what it holds as counts, "Export my current data first" and "Replace everything on this phone"', async () => {
     setPickedImportFile(await exportOfDemoPhone());
     await renderOtherPhone();
@@ -171,8 +197,7 @@ describe('Import from a file (issue #85)', () => {
     await openImportConfirm();
 
     expect(await screen.findByText('Replace your data?')).toBeOnTheScreen();
-    expect(screen.getByText('ALSFRS-R entries')).toBeOnTheScreen();
-    expect(screen.getByText('10')).toBeOnTheScreen();
+    expect(screen.getByText('Appointments')).toBeOnTheScreen();
     expect(screen.getByText('Medications')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Export my current data first' }),
@@ -182,7 +207,7 @@ describe('Import from a file (issue #85)', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        /^1 profile, \d+ medications, [\d,]+ doses, 10 ALSFRS-R entries/,
+        /^1 profile, \d+ medications, [\d,]+ doses, \d+ appointments/,
       ),
     ).toBeOnTheScreen();
     // Nothing replaced yet.
@@ -313,7 +338,7 @@ describe('Import from a file (issue #85)', () => {
 
   it('criterion 4: a file with a bad row names the kind of record and the row', async () => {
     const text = JSON.parse(await exportOfDemoPhone());
-    text.tables.functional_assessments[2].bulbar = 13;
+    text.tables.medications[2].category = 'no such category';
     setPickedImportFile(JSON.stringify(text));
     await renderOtherPhone();
 
@@ -322,7 +347,7 @@ describe('Import from a file (issue #85)', () => {
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert).toHaveBeenCalledWith(
       "This file can't be imported",
-      'ALSFRS-R entries, row 3\n\nNothing on this phone was changed.',
+      'Medications, row 3\n\nNothing on this phone was changed.',
     );
   });
 

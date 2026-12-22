@@ -1,6 +1,6 @@
 import type { Migration } from './index';
 
-// Schema version 1: the whole local model (eleven STRICT tables,
+// Schema version 1: the whole local model (ten STRICT tables,
 // every CHECK, UNIQUE and cascade of the live Postgres schemas). An applied migration is never
 // edited from the first merge on; a change is a new migration. Only `patient` is written by the
 // first-launch story; the rest start empty. The printed result is `localdb/schema.sql`.
@@ -26,23 +26,6 @@ CREATE TABLE patient (
   updated_at            TEXT NOT NULL,
   CHECK (care_partner_relation IS NULL OR care_partner_name IS NOT NULL),
   CHECK (NOT under_evaluation OR diagnosis_year_month IS NULL)
-) STRICT;
-
-CREATE TABLE functional_assessments (
-  id               TEXT PRIMARY KEY,
-  assessment_date  TEXT NOT NULL UNIQUE CHECK (assessment_date IS date(assessment_date)),
-  bulbar           INTEGER NOT NULL CHECK (bulbar BETWEEN 0 AND 12),
-  fine_motor       INTEGER NOT NULL CHECK (fine_motor BETWEEN 0 AND 12),
-  gross_motor      INTEGER NOT NULL CHECK (gross_motor BETWEEN 0 AND 12),
-  respiratory      INTEGER NOT NULL CHECK (respiratory BETWEEN 0 AND 12),
-  visit_label      TEXT NOT NULL CHECK (trim(visit_label) <> ''),
-  appointment_id   TEXT,
-  appointment_date TEXT CHECK (appointment_date IS date(appointment_date)),
-  notes            TEXT,
-  weight_lbs       REAL CHECK (weight_lbs IS NULL OR weight_lbs BETWEEN 40 AND 500),
-  created_at       TEXT NOT NULL,
-  updated_at       TEXT NOT NULL,
-  CHECK ((appointment_id IS NULL) = (appointment_date IS NULL))
 ) STRICT;
 
 CREATE TABLE medications (

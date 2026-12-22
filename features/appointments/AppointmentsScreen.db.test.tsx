@@ -377,46 +377,6 @@ describe('Local Appointments tab (the dev seed)', () => {
     expect(past.every((v) => v.time_of_day === '14:00')).toBe(true);
     expect(past.every((v) => v.outcome === 'attended')).toBe(true);
   });
-
-  it('"Update ALSFRS-R" in a logged past visit\'s follow-up opens the ALSFRS-R sheet', async () => {
-    await seededDb();
-    await renderScreen();
-    await fireEvent.press(
-      screen.getByRole('button', { name: /Past appointments/ }),
-    );
-    // From the care plan follow-up of a logged visit.
-    const links = await screen.findAllByRole('button', {
-      name: 'Update ALSFRS-R',
-    });
-    await fireEvent.press(links[0]!);
-    expect(
-      await screen.findByText('ALSFRS-R POST-VISIT CHECK-IN'),
-    ).toBeOnTheScreen();
-  });
-
-  it('"Update ALSFRS-R" in the outcome sheet saves the visit, then opens the ALSFRS-R sheet', async () => {
-    await seededDb();
-    await renderScreen();
-    await fireEvent.press(
-      screen.getByRole('button', { name: /Past appointments/ }),
-    );
-    await fireEvent.press(
-      (await screen.findAllByText('Log outcome & summary'))[0]!,
-    );
-    await screen.findByText('Update visit summary');
-
-    // The sheet's own button comes after the follow-up links of the cards behind it.
-    await fireEvent.press(
-      screen.getAllByRole('button', { name: 'Update ALSFRS-R' }).at(-1)!,
-    );
-
-    await waitFor(() =>
-      expect(screen.queryByText('Update visit summary')).not.toBeOnTheScreen(),
-    );
-    expect(
-      await screen.findByText('ALSFRS-R POST-VISIT CHECK-IN'),
-    ).toBeOnTheScreen();
-  });
 });
 
 describe('Local appointment hooks', () => {

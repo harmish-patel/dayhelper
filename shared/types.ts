@@ -82,18 +82,6 @@ export type DayViewData = {
   appointmentSummary: { date: string; scheduled: number; logged: number };
 };
 
-export type LatestAlsfrsData = {
-  functionalAssessments: {
-    id: string;
-    assessmentDate: string;
-    bulbar: number;
-    fineMotor: number;
-    grossMotor: number;
-    respiratory: number;
-    weightLbs: number | null;
-  }[];
-};
-
 export type MedicationCategory =
   'DISEASE_MODIFYING' | 'OTHER' | 'SLEEP' | 'SYMPTOM_MANAGEMENT';
 
@@ -211,20 +199,6 @@ export type ProfileData = {
     carePartnerName: string | null;
     carePartnerRelation: CarePartnerRelation | null;
   } | null;
-  functionalAssessments: {
-    id: string;
-    assessmentDate: string;
-    bulbar: number;
-    fineMotor: number;
-    grossMotor: number;
-    respiratory: number;
-    total: number;
-    visitLabel: string;
-    appointmentId: string | null;
-    appointmentDate: string | null;
-    notes: string | null;
-    weightLbs: number | null;
-  }[];
   upcomingAppointments: { id: string; date: string }[];
 };
 

@@ -34,7 +34,6 @@ export type ConfirmResult = 'imported' | 'failed';
 
 const KINDS: Record<string, string> = {
   patient: 'Profile',
-  functional_assessments: 'ALSFRS-R entries',
   medications: 'Medications',
   medication_schedule_times: 'Medication times',
   medication_doses: 'Doses',
@@ -51,13 +50,12 @@ const thousands = (n: number) =>
 const plural = (n: number, one: string, many: string) =>
   `${thousands(n)} ${n === 1 ? one : many}`;
 
-// "1 profile, 4 medications, 1,204 doses, 10 ALSFRS-R entries, ..."
+// "1 profile, 4 medications, 1,204 doses, 12 appointments, ..."
 export function summarizeCounts(c: ImportCounts): string {
   return [
     plural(c.profiles, 'profile', 'profiles'),
     plural(c.medications, 'medication', 'medications'),
     plural(c.doses, 'dose', 'doses'),
-    plural(c.assessments, 'ALSFRS-R entry', 'ALSFRS-R entries'),
     plural(c.appointments, 'appointment', 'appointments'),
     plural(c.visits, 'visit', 'visits'),
     plural(c.careRoutines, 'task', 'tasks'),

@@ -1,4 +1,4 @@
--- Frozen fixture for schema version 1: one realistic row in each of the eleven tables, valid
+-- Frozen fixture for schema version 1: one realistic row in each of the ten tables, valid
 -- under every CHECK and foreign key. Never edited. The next migration's test loads it into a
 -- version-1 file, migrates, and checks that nothing was lost (ARCHITECTURE.md section 8.2).
 INSERT INTO patient (id, name, photo_file, date_of_birth, condition, physician_name, care_center_name,
@@ -7,12 +7,6 @@ INSERT INTO patient (id, name, photo_file, date_of_birth, condition, physician_n
 VALUES ('11111111-1111-4111-8111-111111111111', 'Margaret Chen', 'photo-aaaa.jpg', '1958-03-14', 'ALS',
   'Dr. Amara Osei-Bonsu', 'Stanford ALS Center', '+1 (650) 723-4000', '2024-06', 0, 'James Chen',
   'SPOUSE_PARTNER', '2026-01-05T09:00:00.000Z', '2026-01-05T09:00:00.000Z');
-
-INSERT INTO functional_assessments (id, assessment_date, bulbar, fine_motor, gross_motor, respiratory,
-  visit_label, appointment_id, appointment_date, notes, weight_lbs, created_at, updated_at)
-VALUES ('22222222-2222-4222-8222-222222222222', '2026-02-10', 10, 8, 7, 11, 'Clinic visit',
-  '77777777-7777-4777-8777-777777777777', '2026-02-10', 'Walking is slower.', 148.5,
-  '2026-02-10T15:00:00.000Z', '2026-02-10T15:00:00.000Z');
 
 INSERT INTO medications (id, name, dosage, frequency_label, category, instructions, refill_date,
   prescriber, start_date, end_date, generated_through, created_at, updated_at)
