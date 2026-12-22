@@ -19,7 +19,7 @@ describe('installGlobalErrorHandler', () => {
     const error = new Error('uncaught');
     handler(error, true);
 
-    expect(errorSpy).toHaveBeenCalledWith('[ALSLI] global fatal: uncaught');
+    expect(errorSpy).toHaveBeenCalledWith('[DayHelper] global fatal: uncaught');
     expect(previous).toHaveBeenCalledWith(error, true);
 
     getSpy.mockRestore();

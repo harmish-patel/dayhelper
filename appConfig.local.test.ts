@@ -55,8 +55,8 @@ const installedNextToIt = [
 describe('local production identity', () => {
   const local = configFor('local', 'production');
 
-  it('criterion 1: is called ALS Ally, with its own icon, adaptive icon and splash', () => {
-    expect(local.name).toBe('ALS Ally');
+  it('criterion 1: is called DayHelper, with its own icon, adaptive icon and splash', () => {
+    expect(local.name).toBe('DayHelper');
     expect(local.icon).toBe('./assets/icon.local.png');
     expect(local.android.adaptiveIcon.foregroundImage).toBe(
       './assets/android-icon-foreground.local.png',
@@ -69,8 +69,8 @@ describe('local production identity', () => {
     expect(splash[1].backgroundColor).toBe('#f4f1ec');
   });
 
-  it('criterion 3: has package com.harmishpatel.alsally, different from every other build', () => {
-    expect(local.android.package).toBe('com.harmishpatel.alsally');
+  it('criterion 3: has package com.harmishpatel.dayhelper, different from every other build', () => {
+    expect(local.android.package).toBe('com.harmishpatel.dayhelper');
     for (const [flavor, variant] of installedNextToIt) {
       expect(configFor(flavor, variant).android.package).not.toBe(
         local.android.package,
@@ -123,19 +123,19 @@ describe('release permissions (issue #90)', () => {
   });
 });
 
-describe('the app is called ALS Ally (issue #94)', () => {
-  it('criterion 1: production reads "ALS Ally"; dev and preview keep a suffix that tells them apart', () => {
-    expect(configFor('local', 'production').name).toBe('ALS Ally');
-    expect(configFor('local', 'dev').name).toBe('ALS Ally (Dev)');
-    expect(configFor('local', 'preview').name).toBe('ALS Ally (Preview)');
+describe('the app is called DayHelper (issue #94)', () => {
+  it('criterion 1: production reads "DayHelper"; dev and preview keep a suffix that tells them apart', () => {
+    expect(configFor('local', 'production').name).toBe('DayHelper');
+    expect(configFor('local', 'dev').name).toBe('DayHelper (Dev)');
+    expect(configFor('local', 'preview').name).toBe('DayHelper (Preview)');
   });
 
-  it('criterion 2: the camera permission text names ALS Ally', () => {
+  it('criterion 2: the camera permission text names DayHelper', () => {
     const picker = configFor('local', 'production').plugins.find(
       (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
     ) as [string, { cameraPermission: string }];
     expect(picker[1].cameraPermission).toBe(
-      'ALS Ally uses the camera only when you take a profile photo.',
+      'DayHelper uses the camera only when you take a profile photo.',
     );
   });
 
@@ -182,42 +182,41 @@ describe('the app is called ALS Ally (issue #94)', () => {
     expect(play.readUInt32BE(20)).toBe(512); // IHDR height
   });
 
-  it('criterion 6: the internal identifiers keep their old spelling', () => {
+  it('criterion 6: the internal identifiers are DayHelper ones', () => {
     const local = configFor('local', 'production');
-    expect(local.android.package).toBe('com.harmishpatel.alsally');
-    expect(local.scheme).toBe('alslilite');
-    expect(local.slug).toBe('als-ally'); // its own EAS project (#119)
-    expect(EXPORT_FORMAT).toBe('alsli-lite-export');
-    expect(exportFileName('2026-12-05')).toBe('als-ally-2026-12-05.json');
+    expect(local.android.package).toBe('com.harmishpatel.dayhelper');
+    expect(local.scheme).toBe('dayhelper');
+    expect(local.slug).toBe('dayhelper');
+    expect(EXPORT_FORMAT).toBe('dayhelper-export');
+    expect(exportFileName('2026-12-05')).toBe('dayhelper-2026-12-05.json');
   });
 });
 
 describe('EAS project per flavor (issue #119)', () => {
-  it('criterion 1: local is als-ally, connected stays on alsli-lite-mvp, each with its own project id', () => {
+  it('criterion 1: local is dayhelper with no EAS project yet; connected stays on alsli-lite-mvp', () => {
     const local = configFor('local', 'production');
     const connected = configFor('connected', 'production');
     const projectId = (c: unknown) =>
-      (c as { extra: { eas: { projectId: string } } }).extra.eas.projectId;
-    expect(local.slug).toBe('als-ally');
+      (c as { extra: { eas?: { projectId: string } } }).extra.eas?.projectId;
+    expect(local.slug).toBe('dayhelper');
     expect(connected.slug).toBe('alsli-lite-mvp');
     expect(projectId(connected)).toBe('4551ac9f-836a-4f00-a4fb-c5e049c11bb2');
-    expect(projectId(local)).toMatch(/^[0-9a-f-]{36}$/);
-    expect(projectId(local)).not.toBe(projectId(connected));
+    expect(projectId(local)).toBeUndefined();
   });
 });
 
 describe('package id (issue #95)', () => {
-  it('criterion 1: local ids are com.harmishpatel.alsally with .preview and .dev; scheme and connected ids unchanged', () => {
+  it('criterion 1: local ids are com.harmishpatel.dayhelper with .preview and .dev; scheme and connected ids unchanged', () => {
     expect(configFor('local', 'production').android.package).toBe(
-      'com.harmishpatel.alsally',
+      'com.harmishpatel.dayhelper',
     );
     expect(configFor('local', 'preview').android.package).toBe(
-      'com.harmishpatel.alsally.preview',
+      'com.harmishpatel.dayhelper.preview',
     );
     expect(configFor('local', 'dev').android.package).toBe(
-      'com.harmishpatel.alsally.dev',
+      'com.harmishpatel.dayhelper.dev',
     );
-    expect(configFor('local', 'production').scheme).toBe('alslilite');
+    expect(configFor('local', 'production').scheme).toBe('dayhelper');
     expect(configFor('connected', 'production').android.package).toBe(
       'com.harmishpatel.alslilite.mvp',
     );
@@ -243,13 +242,13 @@ describe('exported components (issue #107)', () => {
 describe('iOS identity and privacy (issue #97)', () => {
   it('criterion 2: the three local variants have bundle ids ending nothing, .preview and .dev', () => {
     expect(configFor('local', 'production').ios.bundleIdentifier).toBe(
-      'com.harmishpatel.alsally',
+      'com.harmishpatel.dayhelper',
     );
     expect(configFor('local', 'preview').ios.bundleIdentifier).toBe(
-      'com.harmishpatel.alsally.preview',
+      'com.harmishpatel.dayhelper.preview',
     );
     expect(configFor('local', 'dev').ios.bundleIdentifier).toBe(
-      'com.harmishpatel.alsally.dev',
+      'com.harmishpatel.dayhelper.dev',
     );
   });
 
@@ -264,12 +263,12 @@ describe('iOS identity and privacy (issue #97)', () => {
     }
   });
 
-  it('criterion 4: the photo plugin asks for the camera in plain words naming ALS Ally, nothing for library or microphone', () => {
+  it('criterion 4: the photo plugin asks for the camera in plain words naming DayHelper, nothing for library or microphone', () => {
     const picker = configFor('local', 'production').plugins.find(
       (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
     ) as [string, Record<string, unknown>];
     expect(picker[1].cameraPermission).toBe(
-      'ALS Ally uses the camera only when you take a profile photo.',
+      'DayHelper uses the camera only when you take a profile photo.',
     );
     expect(picker[1].photosPermission).toBe(false);
     expect(picker[1].microphonePermission).toBe(false);
@@ -334,5 +333,19 @@ describe('iOS identity and privacy (issue #97)', () => {
         (p) => Array.isArray(p) && p[0] === 'expo-image-picker',
       ),
     ).toBe(false);
+  });
+});
+
+describe('the app is DayHelper (issue #3)', () => {
+  it('criterion 1: the development and store builds have their DayHelper names and ids', () => {
+    const dev = configFor('local', 'dev');
+    expect(dev.name).toBe('DayHelper (Dev)');
+    expect(dev.ios.bundleIdentifier).toBe('com.harmishpatel.dayhelper.dev');
+    expect(dev.android.package).toBe('com.harmishpatel.dayhelper.dev');
+
+    const store = configFor('local', 'production');
+    expect(store.name).toBe('DayHelper');
+    expect(store.ios.bundleIdentifier).toBe('com.harmishpatel.dayhelper');
+    expect(store.android.package).toBe('com.harmishpatel.dayhelper');
   });
 });

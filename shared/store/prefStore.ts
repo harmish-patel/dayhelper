@@ -29,7 +29,7 @@ const prefsCreator: StateCreator<PrefState> = (set) => ({
 
 export const usePrefs = create<PrefState>()(
   persist(prefsCreator, {
-    name: 'alsli-prefs',
+    name: 'dayhelper-prefs',
     storage: createJSONStorage(() => AsyncStorage),
     partialize: (state) => ({ lastTab: state.lastTab }),
     merge: (persisted, current) => {

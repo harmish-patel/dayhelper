@@ -73,19 +73,19 @@ function getNextVisitLabel(visits: UpcomingVisit[]): string | null {
   return visits[0] ? formatDate(visits[0].date) : null;
 }
 
-// The condition chip: the month when one is set, "Diagnostic evaluation" while it is being
-// evaluated, and the condition alone otherwise.
+// The condition chip: the condition, then "Diagnostic evaluation" while it is being evaluated or
+// the diagnosis month when one is set. The phone app records no condition, so the chip can be
+// empty (then it is not shown).
 function diagnosisChipText(patient: Patient): string {
-  if (patient.underEvaluation)
-    return `${patient.condition} · Diagnostic evaluation`;
-  if (patient.diagnosisYearMonth) {
-    const month = formatDate(`${patient.diagnosisYearMonth}-01`, {
-      month: 'short',
-      year: 'numeric',
-    });
-    return `${patient.condition} · Diagnosed ${month}`;
-  }
-  return patient.condition;
+  const diagnosis = patient.underEvaluation
+    ? 'Diagnostic evaluation'
+    : patient.diagnosisYearMonth
+      ? `Diagnosed ${formatDate(`${patient.diagnosisYearMonth}-01`, {
+          month: 'short',
+          year: 'numeric',
+        })}`
+      : null;
+  return [patient.condition, diagnosis].filter(Boolean).join(' · ');
 }
 
 function carePartnerChipText(patient: Patient): string | null {
@@ -108,6 +108,7 @@ function drawProfileCard(
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
     : 'Primary patient care profile';
   const partnerText = carePartnerChipText(patient);
+  const diagnosisText = diagnosisChipText(patient);
 
   return (
     <View style={styles.card}>
@@ -131,10 +132,12 @@ function drawProfileCard(
         </View>
       </View>
 
-      <View style={styles.conditionPill}>
-        <Ionicons name="pulse-outline" size={14} color="#2f5865" />
-        <Text style={styles.conditionText}>{diagnosisChipText(patient)}</Text>
-      </View>
+      {diagnosisText !== '' && (
+        <View testID="condition-pill" style={styles.conditionPill}>
+          <Ionicons name="pulse-outline" size={14} color="#2f5865" />
+          <Text style={styles.conditionText}>{diagnosisText}</Text>
+        </View>
+      )}
 
       <Touchable
         style={styles.editButton}
@@ -274,7 +277,7 @@ function drawChartCard(
             maxFontSizeMultiplier={HEADING_MAX_SCALE}
             style={[styles.cardTitle, styles.chartTitle]}
           >
-            ALS Functional Rating Scale
+            ALSFRS-R
           </Text>
           {drawChangeChip(change)}
         </View>
@@ -369,7 +372,7 @@ function drawEmptyAlsfrsCard(onAddFirst: () => void) {
   return (
     <View style={[styles.card, styles.contactEmpty]}>
       <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.cardTitle}>
-        ALS Functional Rating Scale
+        ALSFRS-R
       </Text>
       <Text style={styles.emptyText}>No scores recorded yet</Text>
       <PrimaryAddButton label="Add first check-in" onPress={onAddFirst} />
@@ -497,7 +500,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
           </View>
           <View style={styles.contactText}>
             <Text style={styles.contactName}>
-              Add your ALS clinic or neurologist
+              Add your clinic or neurologist
             </Text>
             <Text style={styles.contactCenter}>
               Keep your clinic&apos;s phone number and your clinician&apos;s

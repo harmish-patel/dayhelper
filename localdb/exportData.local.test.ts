@@ -121,7 +121,7 @@ describe('the export (issue #84)', () => {
     await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
     const read = <T>(fn: (d: LocalDb) => Promise<T>) => fn(db);
     let seen: string[] = [];
-    const name = `file:///cache/als-ally-${TODAY}.json`;
+    const name = `file:///cache/dayhelper-${TODAY}.json`;
 
     // Sent.
     expect(
@@ -164,7 +164,7 @@ describe('the export (issue #84)', () => {
     expect(cacheFileUris()).toEqual([]);
   });
 
-  it('criterion 3: the file handed to the share sheet is named als-ally-<today>.json and holds the export text', async () => {
+  it('criterion 3: the file handed to the share sheet is named dayhelper-<today>.json and holds the export text', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
     let shared: { name: string; text?: string } | null = null;
@@ -177,7 +177,7 @@ describe('the export (issue #84)', () => {
       }),
     );
 
-    expect(shared!.name).toBe('als-ally-2026-12-05.json');
+    expect(shared!.name).toBe('dayhelper-2026-12-05.json');
     expect(JSON.parse(shared!.text!).format).toBe(EXPORT_FORMAT);
   });
 
@@ -326,7 +326,7 @@ describe('the export (issue #84)', () => {
     });
 
     expect(seen).toEqual({
-      name: 'als-ally-2026-12-05.json',
+      name: 'dayhelper-2026-12-05.json',
       title: 'Save a copy of my data',
     });
   });
@@ -360,5 +360,44 @@ describe('the export (issue #84)', () => {
       { k: 'a', v: '1' },
       { k: 'b', v: '2' },
     ]);
+  });
+});
+
+describe("the export carries DayHelper's name (issue #3)", () => {
+  // What the demo data itself recorded (its content is issue #13), and the score's name.
+  const RECORDED = /Quillmoor ALS Center|ALS Clinic|ALSFRS/g;
+
+  async function exported(seed: (db: LocalDb) => Promise<unknown>) {
+    const db = await freshDb();
+    await seed(db);
+    let name = '';
+    let text = '';
+    await shareExport((fn) => fn(db), {
+      ...deps(async (uri, fileName) => {
+        name = fileName;
+        text = cacheText(uri) ?? '';
+        return true;
+      }),
+    });
+    return { name, text };
+  }
+
+  it('criterion 5: the demo data exports as dayhelper-YYYY-MM-DD.json with no ALS or ALSLI name beyond what was recorded', async () => {
+    const { name, text } = await exported((db) => loadDevSeed(db, TODAY));
+
+    expect(name).toBe('dayhelper-2026-12-05.json');
+    expect(JSON.parse(text).format).toBe('dayhelper-export');
+    expect(text.replace(RECORDED, '')).not.toMatch(
+      /\bALS\b|alsli|als[ _-]?ally/i,
+    );
+  });
+
+  it('criterion 5: a new profile exports with no "ALS" anywhere in the file', async () => {
+    const { text } = await exported((db) =>
+      createPatientProfile(db, photoFiles, { name: 'Margaret Chen' }),
+    );
+
+    expect(JSON.parse(text).tables.patient[0].condition).toBe('');
+    expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);
   });
 });

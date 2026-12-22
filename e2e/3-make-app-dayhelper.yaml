@@ -1,0 +1,24 @@
+# Issue #3: the app calls itself DayHelper and answers dayhelper:// links. From a first launch,
+# loads the demo data by link and opens About. Run with APP_ID: com.harmishpatel.dayhelper.dev
+# and Metro from `npm run start:local` (port 8083).
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- assertVisible: 'WELCOME TO DAYHELPER'
+- openLink: 'dayhelper://dev/seed'
+- runFlow:
+    when:
+      visible: 'Open in .*'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Manage medications'
+    timeout: 60000
+- assertVisible: 'DayHelper'
+- tapOn: 'Tab 1 of 5.*'
+- scrollUntilVisible:
+    element: 'About.*'
+    timeout: 60000
+- tapOn: 'About.*'
+- assertVisible: 'A personal record to share with your care team.'
+- assertVisible: 'DayHelper'

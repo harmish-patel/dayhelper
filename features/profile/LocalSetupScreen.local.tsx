@@ -173,7 +173,7 @@ export default function LocalSetupScreen() {
       ]}
       {...keyboardScrollProps}
     >
-      <Text style={styles.eyebrow}>WELCOME TO ALS ALLY</Text>
+      <Text style={styles.eyebrow}>WELCOME TO DAYHELPER</Text>
       <Text style={styles.title} accessibilityRole="header">
         Create your care profile
       </Text>
@@ -185,12 +185,12 @@ export default function LocalSetupScreen() {
       <MedicalNotice />
 
       <Text style={[styles.label, styles.sectionTop]}>
-        WHO IS SETTING UP ALS ALLY?
+        WHO IS SETTING UP DAYHELPER?
       </Text>
       <RoleCard
         icon="person-outline"
         title="For myself"
-        body="I am the person living with ALS"
+        body="I am keeping my own record"
         selected={role === 'myself'}
         onPress={() => setRole('myself')}
       />

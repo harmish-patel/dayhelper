@@ -68,7 +68,7 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
       careCenterName: 'Stanford ALS Center',
       carePartnerName: 'James',
       carePartnerRelation: 'SPOUSE_PARTNER',
-      condition: 'ALS',
+      condition: '',
       photoFile: before?.photoFile,
     });
     expect(before?.photoFile).toMatch(/^photo-.*\.jpg$/);

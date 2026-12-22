@@ -164,7 +164,7 @@ export const importReads = { count: 0 };
 export const importFiles: ImportFiles = {
   pick: async () => {
     if (picked.text === undefined || picked.text === null) return null;
-    return 'content://picked/export.alsli.json';
+    return 'content://picked/export.json';
   },
   readText: async (_uri, maxBytes) => {
     importReads.count += 1;

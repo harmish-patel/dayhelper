@@ -117,7 +117,7 @@ describe('Your data (issue #84)', () => {
     expect(screen.queryByText(/iCloud|sync/i)).not.toBeOnTheScreen();
   });
 
-  it('criterion 3: tapping "Export my data" opens the share sheet with als-ally-<today>.json holding the export, and the cache copy is gone after', async () => {
+  it('criterion 3: tapping "Export my data" opens the share sheet with dayhelper-<today>.json holding the export, and the cache copy is gone after', async () => {
     let text = '';
     let uriSeen = '';
     (Sharing.shareAsync as jest.Mock).mockImplementation(async (uri) => {
@@ -132,7 +132,7 @@ describe('Your data (issue #84)', () => {
     );
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
-    expect(uriSeen).toBe('file:///cache/als-ally-2026-12-05.json');
+    expect(uriSeen).toBe('file:///cache/dayhelper-2026-12-05.json');
     // iOS needs the type to show the file as JSON in Files.
     expect(Sharing.shareAsync).toHaveBeenCalledWith(
       uriSeen,
@@ -142,7 +142,7 @@ describe('Your data (issue #84)', () => {
       }),
     );
     expect(JSON.parse(text)).toMatchObject({
-      format: 'alsli-lite-export',
+      format: 'dayhelper-export',
       tables: { patient: [{ name: 'Margaret Chen' }] },
     });
     await waitFor(() => expect(cacheFileUris()).toEqual([]));
@@ -212,16 +212,16 @@ describe('Your data (issue #84)', () => {
 });
 
 describe('Your data on iOS (issue #101)', () => {
-  it('criterion 6: on iOS the sheet names ALS Ally, says not medical advice, and its backup line is the iOS one', async () => {
+  it('criterion 6: on iOS the sheet names DayHelper, says not medical advice, and its backup line is the iOS one', async () => {
     Platform.OS = 'ios';
     await renderProfile();
     await openSheet();
 
     expect(
-      screen.getByText(/Remove everything ALS Ally holds on this phone/),
+      screen.getByText(/Remove everything DayHelper holds on this phone/),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('ALS Ally is not medical advice.'),
+      screen.getByText('DayHelper is not medical advice.'),
     ).toBeOnTheScreen();
     expect(
       screen.getByText(
@@ -239,11 +239,13 @@ describe('Privacy policy link (issue #89)', () => {
     await openSheet();
 
     expect(
-      screen.getByText('ALS Ally is not medical advice.'),
+      screen.getByText('DayHelper is not medical advice.'),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'Privacy policy' }));
 
-    expect(open).toHaveBeenCalledWith('https://alsli-lite.gitlab.io/privacy/');
+    expect(open).toHaveBeenCalledWith(
+      'https://profile.harmishpatel.com/dayhelper-privacy/',
+    );
     open.mockRestore();
   });
 
@@ -318,7 +320,7 @@ describe('Privacy policy link (issue #89)', () => {
 
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith(
-      'https://alsli-lite.gitlab.io/privacy/terms/',
+      'https://profile.harmishpatel.com/dayhelper-privacy/terms/',
     );
     open.mockRestore();
   });

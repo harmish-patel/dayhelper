@@ -91,7 +91,7 @@ describe('migration 1 (the whole local schema)', () => {
     const db = await openDatabase('again.db');
     await migrate(db);
     expect(await migrate(db)).toEqual({ status: 'ready' });
-    expect(testDatabase('alsli-lite.pre-v1.db')).toBeUndefined();
+    expect(testDatabase('dayhelper.pre-v1.db')).toBeUndefined();
   });
 
   it('upgrades a version-0 file that already holds unrelated tables, leaving them alone', async () => {
@@ -171,7 +171,7 @@ describe('the runner', () => {
     expect(await counts(db)).toEqual(before);
     expect(await db.all('PRAGMA foreign_key_check')).toEqual([]);
     // One consistent copy of the pre-update state, holding the old data at the old version.
-    const snapshot = testDatabase('alsli-lite.pre-v1.db');
+    const snapshot = testDatabase('dayhelper.pre-v1.db');
     expect(snapshot?.pragma('user_version', { simple: true })).toBe(1);
     expect(
       snapshot?.prepare('SELECT count(*) AS n FROM patient').get(),
@@ -242,7 +242,7 @@ describe('the runner', () => {
     expect(testDatabase('newer.db')?.serialize().equals(bytesBefore!)).toBe(
       true,
     );
-    expect(testDatabase('alsli-lite.pre-v5.db')).toBeUndefined();
+    expect(testDatabase('dayhelper.pre-v5.db')).toBeUndefined();
   });
 
   it('the generic dump reads any version, including a file the app cannot open', async () => {
@@ -251,7 +251,7 @@ describe('the runner', () => {
       "PRAGMA user_version = 9; CREATE TABLE odd (a TEXT, b INTEGER); INSERT INTO odd VALUES ('x', 2);",
     );
     expect(await dumpDatabase(db)).toEqual({
-      format: 'alsli-lite-dump',
+      format: 'dayhelper-dump',
       schemaVersion: 9,
       tables: { odd: [{ a: 'x', b: 2 }] },
     });

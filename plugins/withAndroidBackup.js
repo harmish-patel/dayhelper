@@ -14,8 +14,8 @@ const {
 // An include that names a missing file is ignored, so an ordinary backup holds the database and
 // the photo folder. No BackupAgent: Android runs full backups while the app is idle.
 const INCLUDES = [
-  { domain: 'file', path: 'SQLite/alsli-lite.db' },
-  { domain: 'file', path: 'SQLite/alsli-lite.db-journal' },
+  { domain: 'file', path: 'SQLite/dayhelper.db' },
+  { domain: 'file', path: 'SQLite/dayhelper.db-journal' },
   { domain: 'file', path: 'profile' },
 ];
 

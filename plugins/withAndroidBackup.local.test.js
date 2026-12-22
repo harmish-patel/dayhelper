@@ -6,8 +6,8 @@ const path = require('path');
 const plugin = require('./withAndroidBackup');
 
 const EXPECTED = [
-  'SQLite/alsli-lite.db',
-  'SQLite/alsli-lite.db-journal',
+  'SQLite/dayhelper.db',
+  'SQLite/dayhelper.db-journal',
   'profile',
 ];
 

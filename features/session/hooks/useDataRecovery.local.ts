@@ -43,7 +43,7 @@ export function useDataRecovery() {
     const version = await fileVersion();
     const lines = [
       `Send this to ${SUPPORT_EMAIL}`,
-      'ALS Ally problem report',
+      'DayHelper problem report',
       `App version: ${Constants.expoConfig?.version ?? 'unknown'}`,
       `Data version on this phone: ${version ?? 'unknown'}`,
       `Data version this app expects: ${LATEST_VERSION}`,
@@ -57,9 +57,9 @@ export function useDataRecovery() {
     ];
     try {
       await Share.share(
-        { title: 'ALS Ally problem report', message: lines.join('\n') },
+        { title: 'DayHelper problem report', message: lines.join('\n') },
         // iOS ignores `title`; its mail share takes the subject from here.
-        { subject: 'ALS Ally problem report' },
+        { subject: 'DayHelper problem report' },
       );
     } catch (error) {
       reportError(error, 'send a problem report');

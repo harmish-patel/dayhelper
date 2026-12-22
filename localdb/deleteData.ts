@@ -12,11 +12,10 @@ import { DATABASE_FILE } from './sqlite';
 // - The pending record (a small JSON file, not a `.db` name, so no database sweep sees it) lists the
 //   exact old copies still to be removed. It exists only once the marker is gone.
 
-export const DELETING_FILE = 'alsli-lite.deleting.db';
-export const PENDING_FILE = 'alsli-lite.delete-pending.json';
+export const DELETING_FILE = 'dayhelper.deleting.db';
+export const PENDING_FILE = 'dayhelper.delete-pending.json';
 // What the export leaves in the cache if the app dies while the share sheet is open.
-export const CACHE_EXPORT =
-  /^(?:alsli-lite-.*\.alsli\.json|als-ally-.*\.json)$/;
+export const CACHE_EXPORT = /^dayhelper-.*\.json$/;
 
 export interface PendingRecord {
   // When the record was made (ms since the epoch). A listed file changed after it is newer data

@@ -87,7 +87,7 @@ async function setUpAndOpenSheet() {
   await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
   putProfileFile('photo-aaaa.jpg');
   await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
-  await db.snapshot('alsli-lite.pre-v1.db');
+  await db.snapshot('dayhelper.pre-v1.db');
   await render(<App />);
   await fireEvent.press(
     await screen.findByRole('button', { name: 'Your data' }),
@@ -129,7 +129,7 @@ describe('Delete all my data (issue #87)', () => {
 
     expect(last().title).toBe(FIRST_TITLE);
     expect(last().message).toMatch(
-      /^Everything recorded in ALS Ally on this phone will be removed/,
+      /^Everything recorded in DayHelper on this phone will be removed/,
     );
     expect(last().buttons.map((b) => b.text)).toEqual([
       'Export my data first',
@@ -177,12 +177,12 @@ describe('Delete all my data (issue #87)', () => {
     await press(FIRST_TITLE, 'Continue');
     expect(last().title).toBe(LAST_TITLE);
     expect(last().message).toBe(
-      'This removes everything on this phone from ALS Ally. This cannot be undone.',
+      'This removes everything on this phone from DayHelper. This cannot be undone.',
     );
     await press(LAST_TITLE, 'Cancel');
 
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
-    expect(await listDatabases()).toContain('alsli-lite.pre-v1.db');
+    expect(await listDatabases()).toContain('dayhelper.pre-v1.db');
     expect(screen.getByText('Margaret Chen')).toBeOnTheScreen();
   });
 
@@ -216,7 +216,7 @@ describe('Delete all my data (issue #87)', () => {
 
     // A seed link heard now loads the demo record again.
     await act(async () =>
-      handlers.forEach((handler) => handler({ url: 'alslilite://dev/seed' })),
+      handlers.forEach((handler) => handler({ url: 'dayhelper://dev/seed' })),
     );
     expect(
       (await screen.findAllByText('Margaret Chen')).length,

@@ -37,7 +37,7 @@ export function testDatabase(fileName: string): Database.Database | undefined {
 // The names of the files set aside by a start over.
 export function asideNames(): string[] {
   return [...copies.keys()].filter((name) =>
-    name.startsWith('alsli-lite.failed-'),
+    name.startsWith('dayhelper.failed-'),
   );
 }
 

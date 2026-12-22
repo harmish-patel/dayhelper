@@ -40,7 +40,7 @@ export default function DataProblemScreen() {
   function handleStartOver() {
     Alert.alert(
       'Save a copy first?',
-      'Starting over removes your records from ALS Ally. A copy lets you keep them.',
+      'Starting over removes your records from DayHelper. A copy lets you keep them.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -60,7 +60,7 @@ export default function DataProblemScreen() {
   function confirmFirst() {
     Alert.alert(
       'Start over?',
-      'This removes everything on this phone from ALS Ally.',
+      'This removes everything on this phone from DayHelper.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Continue', onPress: confirmSecond },
@@ -71,7 +71,7 @@ export default function DataProblemScreen() {
   function confirmSecond() {
     Alert.alert(
       'Are you sure?',
-      'ALS Ally will open empty. Your old data stays on this phone, set aside, until you delete all your data.',
+      'DayHelper will open empty. Your old data stays on this phone, set aside, until you delete all your data.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -104,8 +104,8 @@ export default function DataProblemScreen() {
       <Ionicons name="alert-circle-outline" size={32} color="#c0392b" />
       <Text style={styles.title} accessibilityRole="header">
         {newer
-          ? 'This data was saved by a newer version of ALS Ally.'
-          : "ALS Ally couldn't finish updating your data."}
+          ? 'This data was saved by a newer version of DayHelper.'
+          : "DayHelper couldn't finish updating your data."}
       </Text>
       <Text style={styles.body}>
         {newer

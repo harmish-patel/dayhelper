@@ -164,7 +164,7 @@ CREATE TABLE patient (
   name                  TEXT NOT NULL CHECK (trim(name) <> ''),
   photo_file            TEXT,
   date_of_birth         TEXT CHECK (date_of_birth IS date(date_of_birth)),
-  condition             TEXT NOT NULL DEFAULT 'ALS',
+  condition             TEXT NOT NULL DEFAULT '',
   physician_name        TEXT,
   care_center_name      TEXT,
   physician_phone       TEXT,

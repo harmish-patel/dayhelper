@@ -117,7 +117,7 @@ describe('local App', () => {
       ).toBeOnTheScreen(),
     );
     expect(screen.getByTestId('header-initials-badge')).toHaveTextContent('DM');
-    expect(screen.getByText('ALS Ally')).toBeOnTheScreen();
+    expect(screen.getByText('DayHelper')).toBeOnTheScreen();
     for (const tab of tabs) {
       await fireEvent.press(screen.getByLabelText(new RegExp(`, ${tab}$`)));
       expect(screen.queryByLabelText('Sign out')).toBeNull();
@@ -178,7 +178,7 @@ describe('local App', () => {
     await render(<App />);
 
     expect(
-      await screen.findByText("ALS Ally couldn't finish updating your data."),
+      await screen.findByText("DayHelper couldn't finish updating your data."),
     ).toBeOnTheScreen();
     expect(screen.queryByText('Create your care profile')).toBeNull();
     expect(screen.queryByText('x')).toBeNull();

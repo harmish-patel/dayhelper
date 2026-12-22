@@ -86,97 +86,97 @@ beforeEach(() => {
 });
 
 test('criterion 2: the import swap (live aside, then the new file in) finishes each move before the next starts', async () => {
-  put('alsli-lite.db', 'alsli-lite.db-journal', 'import-1.db');
+  put('dayhelper.db', 'dayhelper.db-journal', 'import-1.db');
 
-  await renameDatabase('alsli-lite.db', 'pre-import.db');
-  // Before the fix this threw "alsli-lite.db already exists": the first move had not finished.
-  await renameDatabase('import-1.db', 'alsli-lite.db');
+  await renameDatabase('dayhelper.db', 'pre-import.db');
+  // Before the fix this threw "dayhelper.db already exists": the first move had not finished.
+  await renameDatabase('import-1.db', 'dayhelper.db');
 
   expect(names()).toEqual([
-    'alsli-lite.db',
+    'dayhelper.db',
     'pre-import.db',
     'pre-import.db-journal',
   ]);
 });
 
 test('criterion 2: a rename is complete when it returns (the journal moves with the file)', async () => {
-  put('alsli-lite.db', 'alsli-lite.db-journal');
+  put('dayhelper.db', 'dayhelper.db-journal');
 
-  await renameDatabase('alsli-lite.db', 'pre-import.db');
+  await renameDatabase('dayhelper.db', 'pre-import.db');
 
-  expect(await databaseExists('alsli-lite.db')).toBe(false);
+  expect(await databaseExists('dayhelper.db')).toBe(false);
   expect(names()).toEqual(['pre-import.db', 'pre-import.db-journal']);
 });
 
 test('criterion 3: delete all data renames the live file away, then deletes it, in order', async () => {
-  put('alsli-lite.db', 'alsli-lite.db-journal');
+  put('dayhelper.db', 'dayhelper.db-journal');
 
-  await renameDatabase('alsli-lite.db', 'alsli-lite.deleting.db');
-  await deleteDatabase('alsli-lite.deleting.db');
+  await renameDatabase('dayhelper.db', 'dayhelper.deleting.db');
+  await deleteDatabase('dayhelper.deleting.db');
 
   expect(names()).toEqual([]);
 });
 
 test('criterion 3: the migration recovery sets the file aside and a fresh one can take its name at once', async () => {
-  put('alsli-lite.db');
+  put('dayhelper.db');
 
-  await moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db');
+  await moveDatabaseAside('dayhelper.db', 'dayhelper.failed-v1-1.db');
 
-  expect(await databaseExists('alsli-lite.db')).toBe(false);
-  expect(names()).toEqual(['alsli-lite.failed-v1-1.db']);
+  expect(await databaseExists('dayhelper.db')).toBe(false);
+  expect(names()).toEqual(['dayhelper.failed-v1-1.db']);
   // A second start-over finds the first copy and refuses to replace it.
-  put('alsli-lite.db');
+  put('dayhelper.db');
   await expect(
-    moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db'),
+    moveDatabaseAside('dayhelper.db', 'dayhelper.failed-v1-1.db'),
   ).rejects.toThrow('already exists');
 });
 
 test('criterion 3: a journal move that fails leaves the old data whole (import rollback, start over)', async () => {
-  put('alsli-lite.db', 'alsli-lite.db-journal');
-  mockFailMove = `${DIR}/alsli-lite.db-journal`;
+  put('dayhelper.db', 'dayhelper.db-journal');
+  mockFailMove = `${DIR}/dayhelper.db-journal`;
 
-  await expect(
-    renameDatabase('alsli-lite.db', 'pre-import.db'),
-  ).rejects.toThrow('move failed');
+  await expect(renameDatabase('dayhelper.db', 'pre-import.db')).rejects.toThrow(
+    'move failed',
+  );
   // The main file did not move first, so nothing sits half-moved and the journal is not lost.
-  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+  expect(names()).toEqual(['dayhelper.db', 'dayhelper.db-journal']);
 
   await expect(
-    moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db'),
+    moveDatabaseAside('dayhelper.db', 'dayhelper.failed-v1-1.db'),
   ).rejects.toThrow('move failed');
-  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+  expect(names()).toEqual(['dayhelper.db', 'dayhelper.db-journal']);
 });
 
 test('criterion 3: a failure on the main file puts the already moved journal back', async () => {
-  put('alsli-lite.db', 'alsli-lite.db-journal');
-  mockFailMove = `${DIR}/alsli-lite.db`;
+  put('dayhelper.db', 'dayhelper.db-journal');
+  mockFailMove = `${DIR}/dayhelper.db`;
 
   await expect(
-    renameDatabase('alsli-lite.db', 'alsli-lite.deleting.db'),
+    renameDatabase('dayhelper.db', 'dayhelper.deleting.db'),
   ).rejects.toThrow('move failed');
 
-  expect(names()).toEqual(['alsli-lite.db', 'alsli-lite.db-journal']);
+  expect(names()).toEqual(['dayhelper.db', 'dayhelper.db-journal']);
 });
 
 test('criterion 1: a rename onto the live name leaves it unflagged, though the file brought its flag along', async () => {
-  const live = `${DOCUMENTS}/SQLite/alsli-lite.db`;
-  put('alsli-lite.pre-import.db');
-  const preImport = `${DOCUMENTS}/SQLite/alsli-lite.pre-import.db`;
+  const live = `${DOCUMENTS}/SQLite/dayhelper.db`;
+  put('dayhelper.pre-import.db');
+  const preImport = `${DOCUMENTS}/SQLite/dayhelper.pre-import.db`;
   putPath(preImport);
   // The pre-import copy is flagged; the real move carries the flag onto the live name.
   backupNative()?.setExcludedFromBackup(preImport, true);
 
-  await renameDatabase('alsli-lite.pre-import.db', 'alsli-lite.db');
+  await renameDatabase('dayhelper.pre-import.db', 'dayhelper.db');
 
   expect(isFlagged(live)).toBe(false);
 });
 
 test('criterion 2: start over flags the set-aside database as soon as it is moved', async () => {
-  const aside = `${DOCUMENTS}/SQLite/alsli-lite.failed-v1-1.db`;
-  put('alsli-lite.db');
-  putPath(`${DOCUMENTS}/SQLite/alsli-lite.db`);
+  const aside = `${DOCUMENTS}/SQLite/dayhelper.failed-v1-1.db`;
+  put('dayhelper.db');
+  putPath(`${DOCUMENTS}/SQLite/dayhelper.db`);
 
-  await moveDatabaseAside('alsli-lite.db', 'alsli-lite.failed-v1-1.db');
+  await moveDatabaseAside('dayhelper.db', 'dayhelper.failed-v1-1.db');
 
   expect(isFlagged(aside)).toBe(true);
 });

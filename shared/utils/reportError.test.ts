@@ -19,16 +19,16 @@ describe('reportError', () => {
     const error = new Error('boom');
     reportError(error, 'render Foo');
 
-    expect(spy).toHaveBeenNthCalledWith(1, '[ALSLI] render Foo: boom');
+    expect(spy).toHaveBeenNthCalledWith(1, '[DayHelper] render Foo: boom');
     expect(spy).toHaveBeenNthCalledWith(2, error.stack);
   });
 
   it('stringifies a non-Error throw', () => {
     reportError('just a string', 'global');
-    expect(spy).toHaveBeenCalledWith('[ALSLI] global: just a string');
+    expect(spy).toHaveBeenCalledWith('[DayHelper] global: just a string');
 
     reportError({ code: 1 }, 'global');
-    expect(spy).toHaveBeenCalledWith('[ALSLI] global: [object Object]');
+    expect(spy).toHaveBeenCalledWith('[DayHelper] global: [object Object]');
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
@@ -54,7 +54,9 @@ describe('reportError', () => {
     reportError(error, 'save a medication');
 
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith('[ALSLI] save a medication: RangeError');
+    expect(spy).toHaveBeenCalledWith(
+      '[DayHelper] save a medication: RangeError',
+    );
     const logged = JSON.stringify(spy.mock.calls);
     expect(logged).not.toContain('Riluzole');
 

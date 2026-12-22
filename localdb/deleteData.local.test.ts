@@ -38,14 +38,14 @@ import {
 } from './testing/nodeFiles';
 
 // Issue #87: Delete all my data's data layer, on Node databases and an in-memory folder. A failure
-// is injected at a named step ("deleteDatabase:alsli-lite.db", "removeProfile", ...); the "next
+// is injected at a named step ("deleteDatabase:dayhelper.db", "removeProfile", ...); the "next
 // launch" is finishInterruptedDelete, repairInterruptedSwap, then opening the file.
 
-const SNAPSHOT = 'alsli-lite.pre-v1.db';
-const FAILED_DB = 'alsli-lite.failed-v1-100.db';
+const SNAPSHOT = 'dayhelper.pre-v1.db';
+const FAILED_DB = 'dayhelper.failed-v1-100.db';
 const IMPORT_TEMP = 'import-100-abcd.db';
 const FAILED_PHOTOS = 'profile-failed-v1-100/photo-old.jpg';
-const CACHE_EXPORT = 'alsli-lite-2026-12-04.alsli.json';
+const CACHE_EXPORT = 'dayhelper-2026-12-04.json';
 
 afterAll(restoreLocalClock);
 
@@ -325,10 +325,10 @@ describe('Delete all my data: files (issue #87)', () => {
     putProfileFile('photo-new.jpg');
     await fresh.run("UPDATE patient SET photo_file = 'photo-new.jpg'");
     await (
-      await openDatabase('alsli-lite.failed-v1-200.db')
+      await openDatabase('dayhelper.failed-v1-200.db')
     ).exec('CREATE TABLE a (x)');
     await (
-      await openDatabase('alsli-lite.pre-v2.db')
+      await openDatabase('dayhelper.pre-v2.db')
     ).exec('CREATE TABLE a (x)');
     putFile('profile-failed-v1-200/photo-b.jpg');
     // A recorded name that was made again after the delete (a later snapshot of the same name).
@@ -341,8 +341,8 @@ describe('Delete all my data: files (issue #87)', () => {
     expect((await databases.listDatabases()).sort()).toEqual(
       [
         DATABASE_FILE,
-        'alsli-lite.failed-v1-200.db',
-        'alsli-lite.pre-v2.db',
+        'dayhelper.failed-v1-200.db',
+        'dayhelper.pre-v2.db',
         SNAPSHOT,
       ].sort(),
     );
@@ -460,7 +460,7 @@ describe('Delete all my data: files (issue #87)', () => {
     await deleteAllData(
       makeDeps(
         (s) =>
-          s.startsWith('deleteDatabase:alsli-lite.') &&
+          s.startsWith('deleteDatabase:dayhelper.') &&
           s.endsWith('.db') &&
           s !== 'deleteDatabase:' + DATABASE_FILE &&
           s !== 'deleteDatabase:' + PRE_IMPORT_FILE &&
@@ -526,14 +526,14 @@ describe('Delete all my data: files (issue #87)', () => {
 
     expect(await fingerprint(await openDatabase(DATABASE_FILE))).toEqual(whole);
     expect(allFilePaths()).toEqual(files);
-    expect(PENDING_FILE).toBe('alsli-lite.delete-pending.json');
+    expect(PENDING_FILE).toBe('dayhelper.delete-pending.json');
   });
 });
 
 describe('Delete all my data: leftover export names (issue #134)', () => {
   it('criterion 3: the cache sweep matches the new export name and earlier exports', () => {
-    expect('als-ally-2026-12-06.json').toMatch(CACHE_EXPORT_NAME);
-    expect('alsli-lite-2026-12-04.alsli.json').toMatch(CACHE_EXPORT_NAME);
+    expect('dayhelper-2026-12-06.json').toMatch(CACHE_EXPORT_NAME);
+    expect('dayhelper-2026-12-06-2.json').toMatch(CACHE_EXPORT_NAME);
     expect('notes.json').not.toMatch(CACHE_EXPORT_NAME);
   });
 });

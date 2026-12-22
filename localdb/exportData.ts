@@ -6,7 +6,7 @@ import type { LocalDb } from './sqlite';
 // It knows no schema: every table the file holds, by the file's own column names, so it works at
 // any version, even a half-understood or newer one.
 
-export const EXPORT_FORMAT = 'alsli-lite-export';
+export const EXPORT_FORMAT = 'dayhelper-export';
 export const EXPORT_FORMAT_VERSION = 1;
 
 // What the phone's files give the export (expoFiles.ts on the phone, testing/nodeFiles.ts in Jest).
@@ -127,5 +127,5 @@ export function serializeExport(file: ExportFile): string {
 }
 
 export function exportFileName(today: string): string {
-  return `als-ally-${today}.json`;
+  return `dayhelper-${today}.json`;
 }

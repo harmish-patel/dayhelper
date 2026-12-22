@@ -1,5 +1,7 @@
-// Where the published privacy policy lives (repo alsli-lite/privacy, served by GitLab Pages).
-export const PRIVACY_POLICY_URL = 'https://alsli-lite.gitlab.io/privacy/';
-// The terms of use, on the same Pages site (file public/terms/index.html in the privacy repo).
-export const TERMS_OF_USE_URL = 'https://alsli-lite.gitlab.io/privacy/terms/';
-export const NOT_MEDICAL_ADVICE = 'ALS Ally is not medical advice.';
+// Where the published privacy policy lives (repo dayhelper-privacy).
+export const PRIVACY_POLICY_URL =
+  'https://profile.harmishpatel.com/dayhelper-privacy/';
+// The terms of use, on the same site.
+export const TERMS_OF_USE_URL =
+  'https://profile.harmishpatel.com/dayhelper-privacy/terms/';
+export const NOT_MEDICAL_ADVICE = 'DayHelper is not medical advice.';

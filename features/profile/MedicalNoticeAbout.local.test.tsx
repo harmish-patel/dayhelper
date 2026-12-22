@@ -148,7 +148,7 @@ describe('Medical notice and About (issue #141)', () => {
     await renderProfile();
     await openAbout();
 
-    expect(screen.getByText('ALS Ally')).toBeOnTheScreen();
+    expect(screen.getByText('DayHelper')).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
     expect(screen.getByText(SUPPORT_EMAIL)).toBeOnTheScreen();
     expect(screen.getByText('Support page')).toBeOnTheScreen();
@@ -196,7 +196,7 @@ describe('Medical notice and About (issue #141)', () => {
     await waitFor(() => expect(share).toHaveBeenCalled());
     const args = share.mock.calls[0][0];
     expect((args.message ?? '').split('\n')[0]).toContain(SUPPORT_EMAIL);
-    expect(args.title).toBe('ALS Ally problem report');
+    expect(args.title).toBe('DayHelper problem report');
   });
 
   it('the Support page link says so when the browser cannot open it', async () => {
@@ -292,7 +292,7 @@ describe('Medical notice and About (issue #141)', () => {
     const texts = screen
       .getAllByText(/.+/)
       .map((t) => [t.props.children].flat().join(''));
-    const i = texts.indexOf('ALS Ally');
+    const i = texts.indexOf('DayHelper');
     expect(texts[i + 1]).toBe(INTENDED_PURPOSE_SHORT);
     expect(texts[i + 2]).toBe('Version 1.2.3');
   });
@@ -315,5 +315,25 @@ describe('Medical notice and About (issue #141)', () => {
 
     expect(screen.getAllByText(INTENDED_PURPOSE_SHORT)).toHaveLength(1);
     expect(INTENDED_PURPOSE_SHORT.length).toBeGreaterThan(0);
+  });
+});
+
+describe("About's links (issue #3)", () => {
+  it('criterion 7: privacy policy, terms and support each open an address under the DayHelper pages', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderProfile();
+    await openAbout();
+    open.mockClear();
+
+    for (const name of ['Privacy policy', 'Terms of use', 'Support page']) {
+      await fireEvent.press(screen.getByRole('link', { name }));
+    }
+
+    expect(open).toHaveBeenCalledTimes(3);
+    for (const [url] of open.mock.calls) {
+      expect(url).toMatch(
+        /^https:\/\/profile\.harmishpatel\.com\/dayhelper-privacy\//,
+      );
+    }
   });
 });

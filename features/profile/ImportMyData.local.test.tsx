@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { useEffect, useState } from 'react';
 import { Alert, Text } from 'react-native';
 import {
@@ -18,6 +20,7 @@ import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_PHOTO_BASE64,
 } from '../../localdb/importData';
+import { dumpDatabase } from '../../localdb/dump';
 import { devSeedDummy } from '../../localdb/importTestHelpers';
 import { useLiveQuery } from '../../localdb/live';
 import { migrate } from '../../localdb/migrate';
@@ -105,6 +108,60 @@ beforeEach(async () => {
 });
 afterEach(() => alert.mockRestore());
 afterAll(restoreLocalClock);
+
+describe("DayHelper's own files only (issue #3)", () => {
+  it('criterion 6: a DayHelper export restores the data', async () => {
+    const text = await exportOfDemoPhone();
+    expect(JSON.parse(text).format).toBe('dayhelper-export');
+    setPickedImportFile(text);
+    await renderOtherPhone();
+
+    await openImportConfirm();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: 'Replace everything on this phone',
+      }),
+    );
+
+    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    const db = await openDatabase(DATABASE_FILE);
+    expect(
+      await db.get('SELECT count(*) AS n FROM functional_assessments'),
+    ).toEqual({ n: 10 });
+  });
+
+  it('criterion 6: an ALS Ally export file is refused with a plain message and nothing changes', async () => {
+    // ALS Ally writes the same file under the format "alsli-lite-export". Only the format differs
+    // here from a file that imports, so it is what gets the file refused.
+    const file = JSON.parse(
+      readFileSync(
+        join(
+          __dirname,
+          '../../localdb/migrations/fixtures/export-v1.dayhelper.json',
+        ),
+        'utf8',
+      ),
+    );
+    setPickedImportFile(
+      JSON.stringify({ ...file, format: 'alsli-lite-export' }),
+    );
+    await renderOtherPhone();
+    const db = await openDatabase(DATABASE_FILE);
+    const before = await dumpDatabase(db);
+
+    await openImportConfirm();
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      "This file can't be imported",
+      'Nothing on this phone was changed.',
+    );
+    expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen();
+    expect(await dumpDatabase(db)).toEqual(before);
+    expect(profileFileNames()).toEqual(['photo-old.jpg']);
+    expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
+  });
+});
 
 describe('Import from a file (issue #85)', () => {
   it('criterion 1: choosing a good file shows what it holds as counts, "Export my current data first" and "Replace everything on this phone"', async () => {
@@ -279,7 +336,7 @@ describe('Import from a file (issue #85)', () => {
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert).toHaveBeenCalledWith(
       "This file can't be imported",
-      'This file is too big (over 25 MB). Export again from ALS Ally and try that file.\n\nNothing on this phone was changed.',
+      'This file is too big (over 25 MB). Export again from DayHelper and try that file.\n\nNothing on this phone was changed.',
     );
     expect(importReads.count).toBe(0);
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
@@ -307,7 +364,7 @@ describe('Import from a file (issue #85)', () => {
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert).toHaveBeenCalledWith(
       "This file can't be imported",
-      'This file is too big (over 25 MB). Export again from ALS Ally and try that file.\n\nNothing on this phone was changed.',
+      'This file is too big (over 25 MB). Export again from DayHelper and try that file.\n\nNothing on this phone was changed.',
     );
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-old.jpg']);
@@ -359,7 +416,7 @@ describe('Import from a file (issue #85)', () => {
 
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(alert.mock.calls[0][1]).toContain(
-      'This file was made by a newer version of ALS Ally. Update the app first.',
+      'This file was made by a newer version of DayHelper. Update the app first.',
     );
     expect(screen.getByText('Someone Else')).toBeOnTheScreen();
   });
