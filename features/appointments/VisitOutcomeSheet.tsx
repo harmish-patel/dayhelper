@@ -27,6 +27,7 @@ import {
   colors,
   fonts,
   labelText,
+  LABEL_MAX_SCALE,
   radii,
   useLargeText,
   usePlaceholder,
@@ -136,7 +137,13 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
               size={14}
               color={colors.primary}
             />
-            <Text style={styles.smallLabel}>LOCKED APPOINTMENT DETAILS</Text>
+            {/* A heading: at the largest size "APPOINTMENT" broke one letter short of fitting. */}
+            <Text
+              maxFontSizeMultiplier={LABEL_MAX_SCALE}
+              style={styles.smallLabel}
+            >
+              LOCKED APPOINTMENT DETAILS
+            </Text>
           </View>
           <Text style={styles.modality}>{MODALITY_LABELS[visit.modality]}</Text>
         </View>
