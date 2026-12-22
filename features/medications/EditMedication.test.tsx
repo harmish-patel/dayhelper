@@ -5,20 +5,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { ApolloClient, InMemoryCache } from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
-import {
-  PREVIEW_MEDICATION_CHANGE_QUERY,
-  UPDATE_MEDICATION_MUTATION,
-} from './hooks/addMedication';
-import {
-  MEDICATION_DOSES_FOR_DAY_QUERY,
-  MEDICATIONS_LIST_QUERY,
-} from './hooks/medicationQueries';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as medicationData from '../../localdb/medications';
 
 // The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
@@ -27,10 +18,7 @@ jest.mock('../../shared/featureFlags', () => ({
 }));
 
 // The edit-medication sheet through the Medications tab: the screen and the sheet are
-// real, the session, navigation, native date picker and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// real; navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -40,11 +28,6 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 type Input = {
   name: string;
   dosage: string;
@@ -53,7 +36,6 @@ type Input = {
 };
 
 const BACLOFEN = {
-  __typename: 'Medication',
   id: 'm3',
   name: 'Baclofen',
   category: 'SYMPTOM_MANAGEMENT',
@@ -69,19 +51,14 @@ const BACLOFEN = {
 let saved: { id: string; input: Input }[];
 let previews: { id: string | null; input: Input }[];
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
-// The server's dry run, as far as these tests need: a different dose replaces all three of
+// The data layer's dry run, as far as these tests need: a different dose replaces all three of
 // today's doses; anything else changes no doses.
 function plan(input: Input) {
   const replaced = input.dosage !== BACLOFEN.dosage;
   return {
-    __typename: 'MedicationChangePreview',
     firstChangedDate: null,
     backfillFrom: null,
     today: input.scheduleTimes.map((timeOfDay) => ({
-      __typename: 'PlannedDose',
       timeOfDay,
       dosage: input.dosage,
       taken: false,
@@ -90,51 +67,32 @@ function plan(input: Input) {
   };
 }
 
-function client() {
-  const link = new MockLink([
-    {
-      request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
-      result: { data: { medications: [BACLOFEN] } },
-      ...forever,
+function fakeData() {
+  fake(medicationData, 'getMedications', async () => [BACLOFEN]);
+  fake(medicationData, 'getMedicationsForDate', async () => []);
+  fake(
+    medicationData,
+    'previewMedicationChange',
+    async (_db, id: string | null, input: Input) => {
+      previews.push({ id, input });
+      return plan(input);
     },
-    {
-      request: {
-        query: MEDICATION_DOSES_FOR_DAY_QUERY,
-        variables: anyVariables,
-      },
-      result: { data: { medicationsForDate: [] } },
-      ...forever,
+  );
+  fake(
+    medicationData,
+    'updateMedication',
+    async (_db, id: string, input: Input) => {
+      saved.push({ id, input });
+      return { ...BACLOFEN, ...input };
     },
-    {
-      request: {
-        query: PREVIEW_MEDICATION_CHANGE_QUERY,
-        variables: anyVariables,
-      },
-      result: ({ id, input }: { id: string | null; input: Input }) => {
-        previews.push({ id, input });
-        return { data: { previewMedicationChange: plan(input) } };
-      },
-      ...forever,
-    },
-    {
-      request: { query: UPDATE_MEDICATION_MUTATION, variables: anyVariables },
-      result: ({ id, input }: { id: string; input: Input }) => {
-        saved.push({ id, input });
-        return { data: { updateMedication: { ...BACLOFEN, ...input } } };
-      },
-      ...forever,
-    },
-  ] as never);
-  return new ApolloClient({ cache: new InMemoryCache(), link });
+  );
 }
 
 async function renderScreen() {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <MedicationsScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <MedicationsScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText('Baclofen');
 }
@@ -158,6 +116,7 @@ beforeEach(() => {
   saved = [];
   previews = [];
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -273,42 +232,15 @@ describe('edit medication (issue #7)', () => {
   });
 
   it('criterion 14: a failed save keeps the sheet open with what was typed', async () => {
-    const failing = new MockLink([
-      {
-        request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
-        result: { data: { medications: [BACLOFEN] } },
-        ...forever,
-      },
-      {
-        request: {
-          query: MEDICATION_DOSES_FOR_DAY_QUERY,
-          variables: anyVariables,
-        },
-        result: { data: { medicationsForDate: [] } },
-        ...forever,
-      },
-      {
-        request: {
-          query: PREVIEW_MEDICATION_CHANGE_QUERY,
-          variables: anyVariables,
-        },
-        error: new Error('Network request failed'),
-        ...forever,
-      },
-      {
-        request: { query: UPDATE_MEDICATION_MUTATION, variables: anyVariables },
-        error: new Error('Network request failed'),
-        ...forever,
-      },
-    ] as never);
+    const fails = async () => {
+      throw new Error('Unavailable');
+    };
+    fake(medicationData, 'previewMedicationChange', fails);
+    fake(medicationData, 'updateMedication', fails);
     await render(
-      <ApolloProvider
-        client={new ApolloClient({ cache: new InMemoryCache(), link: failing })}
-      >
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <MedicationsScreen />
-        </SafeAreaProvider>
-      </ApolloProvider>,
+      <LocalDbHarness>
+        <MedicationsScreen />
+      </LocalDbHarness>,
     );
     await screen.findByText('Baclofen');
     await openSheet();
