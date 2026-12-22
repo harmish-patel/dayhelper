@@ -420,48 +420,48 @@ describe('the schedule as typed (issue #41)', () => {
   it('criterion 1: "Once daily" typed for a new medication is saved and shown on its card and edit sheet, also after a relaunch', async () => {
     const db = await openDb();
     const first = await tab();
-    await add('Add first medication', 'Gabapentin', 'Once daily');
+    await add('Add first medication', 'Ibuprofen', 'Once daily');
 
-    expect(await storedSchedules(db)).toEqual({ Gabapentin: 'Once daily' });
+    expect(await storedSchedules(db)).toEqual({ Ibuprofen: 'Once daily' });
     expect(screen.getByTestId('medication-schedule')).toHaveTextContent(
       'Once daily',
     );
-    expect(await editSheetSchedule('Gabapentin')).toBe('Once daily');
+    expect(await editSheetSchedule('Ibuprofen')).toBe('Once daily');
 
     await first.unmount();
     await tab();
     expect(await screen.findByTestId('medication-schedule')).toHaveTextContent(
       'Once daily',
     );
-    expect(await editSheetSchedule('Gabapentin')).toBe('Once daily');
+    expect(await editSheetSchedule('Ibuprofen')).toBe('Once daily');
   });
 
   it('criterion 2: a medication added with no schedule has no schedule line on its card and an empty field in its edit sheet', async () => {
     await openDb();
     await tab();
-    await add('Add first medication', 'Riluzole', '');
+    await add('Add first medication', 'Vitamin D3', '');
 
     expect(screen.queryByTestId('medication-schedule')).toBeNull();
     expect(screen.queryByText('Once daily')).toBeNull();
-    expect(await editSheetSchedule('Riluzole')).toBe('');
+    expect(await editSheetSchedule('Vitamin D3')).toBe('');
   });
 
   it('criterion 3: an empty or cleared schedule is stored as NULL, and export then import keeps it apart from "Once daily"', async () => {
     const db = await openDb();
     await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const view = await tab();
-    await add('Add first medication', 'Riluzole', '   ');
-    await add('Add medication', 'Gabapentin', 'Once daily');
-    await add('Add medication', 'Baclofen', 'At bedtime');
+    await add('Add first medication', 'Vitamin D3', '   ');
+    await add('Add medication', 'Ibuprofen', 'Once daily');
+    await add('Add medication', 'Cetirizine', 'At bedtime');
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Edit Baclofen' }),
+      screen.getByRole('button', { name: 'Edit Cetirizine' }),
     );
     await screen.findByText('Save changes');
     await saveSheet('Save changes', '');
     const expected = {
-      Riluzole: null,
-      Gabapentin: 'Once daily',
-      Baclofen: null,
+      'Vitamin D3': null,
+      Ibuprofen: 'Once daily',
+      Cetirizine: null,
     };
     await waitFor(async () =>
       expect(await storedSchedules(db)).toEqual(expected),
