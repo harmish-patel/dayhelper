@@ -1,8 +1,6 @@
-// The preview summary of an edit plan (ARCHITECTURE.md §7.3 "The preview", R13, R24): what the live
-// line on an add or edit sheet reads. A thin read of the plan the save would apply, so the line and
-// the saved result cannot disagree. The wording is each sheet's story (R35).
-//
-// Pure and dependency-free on purpose: copied unchanged into the local-only app (§7.4, R37).
+// The preview summary of an edit plan: what the live line on an add or edit sheet reads. A thin read
+// of the plan the save would apply, so the line and the saved result cannot disagree. The wording is
+// each sheet's own.
 
 import { isDoseLogged, isSessionLogged, isVisitLogged } from './logged';
 import {
@@ -14,7 +12,7 @@ import {
   VisitEditPlan,
 } from './occurrencePlan';
 
-/** Maps to the GraphQL enums DoseChange / OccurrenceChange (KEPT_LOGGED ...). */
+/** What a save does to a dose or an occurrence (KEPT_LOGGED ...). */
 export type RowChange =
   'kept_logged' | 'unchanged' | 'replaced' | 'added' | 'removed';
 
@@ -33,7 +31,7 @@ export interface DosePlanSummary {
   today: PlannedDose[];
   /** The first dose day after today. */
   nextOccurrence: string | null;
-  /** The earliest inserted row before today (R14). */
+  /** The earliest inserted row before today. */
   backfillFrom: string | null;
 }
 
@@ -73,7 +71,7 @@ function backfillFrom(
   );
 }
 
-/** The medication preview (R13, R24). */
+/** The medication preview. */
 export function summarizeDosePlan(plan: DoseEditPlan): DosePlanSummary {
   const { today } = plan;
   const deletedToday = plan.delete.filter((row) => row.date === today);

@@ -9,7 +9,7 @@ import {
 } from './limits';
 import { InvalidInputError } from './today';
 
-// Today is Sunday 29 November 2026 in every criterion of alsli-lite-docs#33.
+// Today is Sunday 29 November 2026 in every test.
 const TODAY = '2026-11-29';
 const TOO_EARLY = 'The start date can be at most one year before today.';
 
@@ -37,14 +37,14 @@ describe('limits', () => {
 });
 
 describe('assertStartDate', () => {
-  it('criterion 4: today - 365 days and any later date are accepted', () => {
+  it('today - 365 days and any later date are accepted', () => {
     expect(() => assertStartDate('2025-11-29', TODAY)).not.toThrow();
     expect(() => assertStartDate('2025-11-30', TODAY)).not.toThrow();
     expect(() => assertStartDate(TODAY, TODAY)).not.toThrow();
     expect(() => assertStartDate('2030-01-01', TODAY)).not.toThrow();
   });
 
-  it('criterion 4: an earlier date is refused with the shared message', () => {
+  it('an earlier date is refused with the shared message', () => {
     expectRefused(() => assertStartDate('2025-11-28', TODAY), TOO_EARLY);
     expectRefused(() => assertStartDate('0100-01-01', TODAY), TOO_EARLY);
     expectRefused(
@@ -53,7 +53,7 @@ describe('assertStartDate', () => {
     );
   });
 
-  it('criterion 5: a one-off appointment may be dated further back', () => {
+  it('a one-off appointment may be dated further back', () => {
     expect(() =>
       assertStartDate('2025-11-28', TODAY, { oneOff: true }),
     ).not.toThrow();
@@ -62,14 +62,14 @@ describe('assertStartDate', () => {
     ).not.toThrow();
   });
 
-  it('criterion 5: a one-off date must still be a real date', () => {
+  it('a one-off date must still be a real date', () => {
     expectRefused(
       () => assertStartDate('2020-02-30', TODAY, { oneOff: true }),
       'startDate is not a valid date.',
     );
   });
 
-  it('criterion 6: an edit that keeps an old start date is accepted, a moved one is limited', () => {
+  it('an edit that keeps an old start date is accepted, a moved one is limited', () => {
     const current = '2025-03-01';
     expect(() =>
       assertStartDate(current, TODAY, { currentStartDate: current }),
@@ -112,12 +112,12 @@ describe('assertStartDate', () => {
 });
 
 describe('assertReadRange', () => {
-  it('criterion 5: accepts a one-day range and a 366-day range', () => {
+  it('accepts a one-day range and a 366-day range', () => {
     expect(() => assertReadRange('2026-12-01', '2026-12-01')).not.toThrow();
     expect(() => assertReadRange('2026-12-01', '2027-12-01')).not.toThrow();
   });
 
-  it('criterion 6: refuses 367 days and names the limit', () => {
+  it('refuses 367 days and names the limit', () => {
     expect(() => assertReadRange('2026-12-01', '2027-12-02')).toThrow(
       InvalidInputError,
     );
@@ -127,7 +127,7 @@ describe('assertReadRange', () => {
     expect(MAX_RANGE_DAYS).toBe(366);
   });
 
-  it('criterion 6: refuses a start after the end and dates that are not real', () => {
+  it('refuses a start after the end and dates that are not real', () => {
     expect(() => assertReadRange('2026-12-02', '2026-12-01')).toThrow(
       InvalidInputError,
     );

@@ -1,7 +1,6 @@
 // Pure functions that plan an appointment save and a care routine save: an add, an edit, and the
-// edit's preview (alsli-lite-docs#71, R37, R-L6, R-L7, R-L9, R-L10, R-L14). The connected service
-// and the local data layer both load the stored rows, call these, and write what they return, so
-// they make the same changes and the sheet's preview line always equals the save.
+// edit's preview. The data layer loads the stored rows, calls these, and writes what they return, so
+// the sheet's preview line always equals the save.
 
 import { assertStartDate } from '../date/limits';
 import { InvalidInputError, assertPlausibleToday } from '../date/today';
@@ -22,8 +21,8 @@ import {
   type RepeatRule,
 } from './recurrence';
 
-// A week has seven days; a longer list is a malformed request, and rejecting it keeps the work
-// below proportional to a constant, not to what a client sends.
+// A week has seven days; a longer list is malformed input, and rejecting it keeps the work below
+// proportional to a constant, not to what a caller sends.
 const MAX_WEEKDAYS = 7;
 
 /** The form's repeat input: the weekdays are a list (0 = Sunday), not yet the stored mask. */
@@ -44,7 +43,7 @@ export interface StoredRepeat {
   occurrenceCount: number | null;
 }
 
-/** The form input of an appointment save; the same fields as the GraphQL AppointmentInput. */
+/** The form input of an appointment save. */
 export interface AppointmentSaveInput {
   title: string;
   notes?: string | null;
@@ -60,7 +59,7 @@ export interface AppointmentSaveInput {
   repeat?: RepeatInput | null;
 }
 
-/** The form input of a care routine save; the same fields as the GraphQL CareRoutineInput. */
+/** The form input of a care routine save. */
 export interface CareRoutineSaveInput {
   title: string;
   category: string;
@@ -97,7 +96,7 @@ export interface CareRoutineSavePlan<
   plan: SessionEditPlan;
 }
 
-/** A template's stored repeat columns as the shared rule; null = one-off. */
+/** A template's stored repeat columns as a repeat rule; null = one-off. */
 export function ruleOf(stored: StoredRepeat): RepeatRule | null {
   if (stored.frequency === null || stored.interval === null) return null;
   return {
@@ -109,7 +108,7 @@ export function ruleOf(stored: StoredRepeat): RepeatRule | null {
   };
 }
 
-/** The form's repeat input as the shared rule (weekdays become a mask); null = no repeat. */
+/** The form's repeat input as a repeat rule (weekdays become a mask); null = no repeat. */
 export function repeatRuleOf(
   repeat: RepeatInput | null | undefined,
 ): RepeatRule | null {
@@ -129,7 +128,7 @@ export function repeatRuleOf(
   };
 }
 
-/** A care routine's stored repeat as the shared rule. A routine never has an end or a count. */
+/** A care routine's stored repeat as a repeat rule. A routine never has an end or a count. */
 export function routineRuleOf(stored: {
   frequency: 'daily' | 'weekly' | 'monthly';
   interval: number;
@@ -148,9 +147,9 @@ export function routineRuleOf(stored: {
  * Plans an appointment add (`stored` null) or edit. Throws InvalidInputError, in this order, for an
  * implausible `today`, a start date more than 365 days back (checked on the start the planner will
  * use: the stored one when the template has history, else the form's; skipped for a one-off), more
- * than seven weekdays, every refusal of the shared edit planner, and the same start-date check on
- * the planned start. Only stored rows dated today or later are considered. The text fields are
- * stored as sent. `now` is only for tests.
+ * than seven weekdays, every refusal of the edit planner, and the same start-date check on the
+ * planned start. Only stored rows dated today or later are considered. The text fields are stored as
+ * sent. `now` is only for tests.
  */
 export function planAppointmentSave(args: {
   input: AppointmentSaveInput;
@@ -193,11 +192,11 @@ export function planAppointmentSave(args: {
 
 /**
  * Plans a care routine add (`stored` null) or edit. Throws InvalidInputError, in this order, for an
- * implausible `today`, a blank title, a missing repeat, a start date more than 365 days back (on the start the planner
- * will use), more than seven weekdays, every refusal of the shared edit planner (which includes a
- * repeat with an end date or a count), and the start-date check on the planned start. Blank
- * instructions become null. Only stored rows dated today or later are considered. `now` is only
- * for tests.
+ * implausible `today`, a blank title, a missing repeat, a start date more than 365 days back (on the
+ * start the planner will use), more than seven weekdays, every refusal of the edit planner (which
+ * includes a repeat with an end date or a count), and the start-date check on the planned start.
+ * Blank instructions become null. Only stored rows dated today or later are considered. `now` is
+ * only for tests.
  */
 export function planCareRoutineSave<T extends CareRoutineSaveInput>(args: {
   input: T;

@@ -53,7 +53,7 @@ const rows = [
 ];
 
 describe('planMedicationSave', () => {
-  it('criterion 1: trims the text and stores an empty optional text as null', () => {
+  it('trims the text and stores an empty optional text as null', () => {
     const { template } = planMedicationSave({
       input: {
         ...input,
@@ -74,7 +74,7 @@ describe('planMedicationSave', () => {
     expect(template.instructions).toBeNull();
   });
 
-  it('criterion 2: refuses a blank name, a tab-only name and no times', () => {
+  it('refuses a blank name, a tab-only name and no times', () => {
     for (const name of ['', '   ', '\t\t']) {
       expect(() =>
         planMedicationSave({
@@ -140,7 +140,7 @@ describe('planMedicationSave', () => {
     expect(() => assertMedicationLabels(input)).not.toThrow();
   });
 
-  it('criterion 3: refuses a start date over 365 days back for an add and a changed edit', () => {
+  it('refuses a start date over 365 days back for an add and a changed edit', () => {
     const old = { ...input, startDate: '2025-12-04' };
     const message = 'The start date can be at most one year before today.';
     expect(() =>
@@ -164,7 +164,7 @@ describe('planMedicationSave', () => {
     ).not.toThrow();
   });
 
-  it('criterion 3: skips the start-date check when an edit leaves the start unchanged', () => {
+  it('skips the start-date check when an edit leaves the start unchanged', () => {
     const old = {
       startDate: '2025-01-01',
       endDate: null,
@@ -179,7 +179,7 @@ describe('planMedicationSave', () => {
     expect(plan.startDate).toBe('2025-01-01');
   });
 
-  it('criterion 4: an edit of the times lists the replaced doses, only from today on', () => {
+  it('an edit of the times lists the replaced doses, only from today on', () => {
     const { plan } = planMedicationSave({
       input: {
         ...input,
@@ -202,7 +202,7 @@ describe('planMedicationSave', () => {
     expect(plan.keep.map((row) => row.id)).not.toContain('before');
   });
 
-  it('criterion 4: the plan equals the existing edit planner on the rows from today on', () => {
+  it('the plan equals the existing edit planner on the rows from today on', () => {
     const edited = {
       ...input,
       startDate: medication.startDate,
@@ -229,7 +229,7 @@ describe('planMedicationSave', () => {
     );
   });
 
-  it('criterion 5: the preview summary equals the plan', () => {
+  it('the preview summary equals the plan', () => {
     const { plan } = planMedicationSave({
       input: {
         ...input,

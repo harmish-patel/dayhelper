@@ -1,7 +1,7 @@
-// The rule for whether a medication may be removed (alsli-lite-docs#37, #109, R37). Exactly one of
-// Remove and End is allowed (stopAction): a medication that started before today has past days that
-// removing it would wipe, and one with a ticked dose has a recorded dose to lose, whatever the date
-// says (the phone clock may be set back). Pure and plain-error, like the other date rules.
+// The rule for whether a medication may be removed. Exactly one of Remove and End is allowed
+// (stopAction): a medication that started before today has past days that removing it would wipe,
+// and one with a ticked dose has a recorded dose to lose, whatever the date says (the phone clock
+// may be set back). Pure and plain-error, like the other date rules.
 
 import { isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError, assertPlausibleToday } from '../date/today';

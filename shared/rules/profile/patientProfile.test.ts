@@ -9,13 +9,13 @@ import {
 const base = { name: 'Margaret Chen' };
 
 describe('normalizePatientProfileInput', () => {
-  it('criterion 1: trims the name', () => {
+  it('trims the name', () => {
     expect(
       normalizePatientProfileInput({ name: '  Margaret Chen  ' }).name,
     ).toBe('Margaret Chen');
   });
 
-  it('criterion 2: refuses a blank, whitespace-only, missing or non-text name', () => {
+  it('refuses a blank, whitespace-only, missing or non-text name', () => {
     for (const name of ['', '   ', null, undefined, 5]) {
       expect(() => normalizePatientProfileInput({ name })).toThrow(
         InvalidInputError,
@@ -23,7 +23,7 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('criterion 3: blank optional text becomes null, other text is trimmed', () => {
+  it('blank optional text becomes null, other text is trimmed', () => {
     for (const blank of [null, undefined, '', '   ']) {
       const result = normalizePatientProfileInput({
         ...base,
@@ -50,7 +50,7 @@ describe('normalizePatientProfileInput', () => {
     expect(result.carePartnerName).toBe('Ana Lopez');
   });
 
-  it('criterion 4: a blank care partner name drops the relation', () => {
+  it('a blank care partner name drops the relation', () => {
     for (const carePartnerName of [null, undefined, '', '  ']) {
       const result = normalizePatientProfileInput({
         ...base,
@@ -62,7 +62,7 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('criterion 5: keeps a care partner name with its relation', () => {
+  it('keeps a care partner name with its relation', () => {
     const result = normalizePatientProfileInput({
       ...base,
       carePartnerName: 'Ana Lopez',
@@ -86,7 +86,7 @@ describe('normalizePatientProfileInput', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('criterion 6: keeps a real diagnosis month, refuses a bad one, null becomes null', () => {
+  it('keeps a real diagnosis month, refuses a bad one, null becomes null', () => {
     expect(
       normalizePatientProfileInput({ ...base, diagnosisYearMonth: '2025-06' })
         .diagnosisYearMonth,
@@ -110,7 +110,7 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('criterion 7: under evaluation refuses a month and keeps no month', () => {
+  it('under evaluation refuses a month and keeps no month', () => {
     expect(() =>
       normalizePatientProfileInput({
         ...base,
@@ -126,7 +126,7 @@ describe('normalizePatientProfileInput', () => {
     expect(result.diagnosisYearMonth).toBeNull();
   });
 
-  it('criterion 8: date of birth null, undefined or empty is null; a real date is kept; a fake one refused', () => {
+  it('date of birth null, undefined or empty is null; a real date is kept; a fake one refused', () => {
     for (const dateOfBirth of [null, undefined, '']) {
       expect(
         normalizePatientProfileInput({ ...base, dateOfBirth }).dateOfBirth,
@@ -143,7 +143,7 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('criterion 9: refuses text over the limits and keeps text at them', () => {
+  it('refuses text over the limits and keeps text at them', () => {
     const text = (n: number) => 'a'.repeat(n);
     const max = PATIENT_PROFILE_TEXT_MAX_LENGTH;
     expect(max).toBe(200);
@@ -180,7 +180,7 @@ describe('normalizePatientProfileInput', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('criterion 10: does not change the input and is repeatable', () => {
+  it('does not change the input and is repeatable', () => {
     const input = {
       name: '  Margaret Chen ',
       dateOfBirth: '',
@@ -199,7 +199,7 @@ describe('normalizePatientProfileInput', () => {
 describe('assertPatientProfileDates', () => {
   const today = '2026-12-05';
 
-  it('criterion 5: the date of birth may be today, not tomorrow', () => {
+  it('the date of birth may be today, not tomorrow', () => {
     expect(() =>
       assertPatientProfileDates(
         { dateOfBirth: today, diagnosisYearMonth: null },
@@ -215,7 +215,7 @@ describe('assertPatientProfileDates', () => {
     expect(run).toThrow('The date of birth cannot be in the future.');
   });
 
-  it('criterion 5: the diagnosis month may be this month, not next', () => {
+  it('the diagnosis month may be this month, not next', () => {
     expect(() =>
       assertPatientProfileDates(
         { dateOfBirth: null, diagnosisYearMonth: '2026-12' },

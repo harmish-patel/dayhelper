@@ -1,7 +1,7 @@
-// Which repeat anchor ("schedule from" date) an edited care routine is saved with (alsli-lite-docs#43,
-// R37). A picked date wins; otherwise a changed repeat restarts at today; otherwise the stored anchor
-// stays, so saving only a title or a time never moves a monthly or every-N routine. Pure: no input is
-// changed. Throws the shared plain InvalidInputError, never a GraphQLError.
+// Which repeat anchor ("schedule from" date) an edited care routine is saved with. A picked date
+// wins; otherwise a changed repeat restarts at today; otherwise the stored anchor stays, so saving
+// only a title or a time never moves a monthly or every-N routine. Pure: no input is changed. Throws
+// the plain InvalidInputError.
 import { isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError } from '../date/errors';
 

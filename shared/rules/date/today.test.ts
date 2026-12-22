@@ -115,7 +115,7 @@ describe('assertNotAfter', () => {
     );
   });
 
-  it('has the name and code a service can match without instanceof', () => {
+  it('has the name and code a caller can match without instanceof', () => {
     expect.assertions(2);
     try {
       assertNotAfter('2026-12-01', '2026-11-30');

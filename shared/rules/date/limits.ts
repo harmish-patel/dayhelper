@@ -1,7 +1,6 @@
-// How far ahead a read may make rows, and how far back a start date may go (ARCHITECTURE.md §7.1,
-// alsli-lite-docs#33). Pure and dependency-free like today.ts: copied unchanged into the local-only
-// app (§7.4, R37). Every function is O(1) date arithmetic: none builds a list, so none grows with
-// its input. Refusals throw InvalidInputError.
+// How far ahead a read may make rows, and how far back a start date may go. Every function is O(1)
+// date arithmetic: none builds a list, so none grows with its input. Refusals throw
+// InvalidInputError.
 
 import { addDays, isRealCalendarDate, toDayNumber } from './calendar';
 import { InvalidInputError } from './errors';
@@ -67,7 +66,7 @@ export function assertStartDate(
   }
 }
 
-/** The most days one range read may cover, both ends counted (alsli-lite-docs#42). */
+/** The most days one range read may cover, both ends counted. */
 export const MAX_RANGE_DAYS = 366;
 
 /**

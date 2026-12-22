@@ -1,5 +1,4 @@
-// Which medications a day lists, in what order, and whether one is still active (alsli-lite-docs#73;
-// R37; R-L21, R-L22, R-L23): the same rules for the service and the local app. Pure, no database:
+// Which medications a day lists, in what order, and whether one is still active. Pure, no database:
 // the caller loads the rows and passes them in.
 import { InvalidInputError } from '../date/errors';
 import { assertDate } from '../occurrence/recurrence';
@@ -38,9 +37,9 @@ function compareText(a: string, b: string): number {
 }
 
 /**
- * A new array of the same objects in the one medication order (R-L22): startDate, then createdAt,
- * then id. Plain text comparison, not locale aware, so Node and Hermes agree. Two rows created in
- * the same millisecond fall through to `id`. The input is not changed.
+ * A new array of the same objects in the one medication order: startDate, then createdAt, then id.
+ * Plain text comparison, not locale aware, so Node and Hermes agree. Two rows created in the same
+ * millisecond fall through to `id`. The input is not changed.
  */
 export function orderMedications<T extends OrderableMedication>(
   medications: readonly T[],
@@ -54,7 +53,7 @@ export function orderMedications<T extends OrderableMedication>(
 }
 
 /**
- * The medications a day lists (R-L21): only those with at least one dose row on `date`, in
+ * The medications a day lists: only those with at least one dose row on `date`, in
  * `orderMedications` order, each with that day's doses by timeOfDay and that day's note (or null).
  * Rows and notes for other dates are ignored. A medication that had not started, or had ended, has
  * no row that day, so it is not listed: there is no started/ended check here. Throws
@@ -93,9 +92,9 @@ export function medicationsOnDate<
 }
 
 /**
- * Whether a medication or care routine is still active on `today` (R-L23): true when it has no end
- * date or the end date is today or later. There is no start check: one that starts later is still
- * shown. Throws InvalidInputError for an end date or a `today` that is not a real date.
+ * Whether a medication or care routine is still active on `today`: true when it has no end date or
+ * the end date is today or later. There is no start check: one that starts later is still shown.
+ * Throws InvalidInputError for an end date or a `today` that is not a real date.
  */
 export function isActiveOn(endDate: string | null, today: string): boolean {
   assertDate(today, 'date');

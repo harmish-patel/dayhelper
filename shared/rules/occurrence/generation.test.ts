@@ -26,7 +26,7 @@ function slots(
 }
 
 describe('dosesInRange', () => {
-  it('criterion 12: both times on each day from start to end, every day with no end, none before the start', () => {
+  it('both times on each day from start to end, every day with no end, none before the start', () => {
     const times = ['08:00', '20:00'];
     const ended: DoseSchedule = {
       startDate: '2026-11-01',
@@ -190,7 +190,7 @@ describe('nextDoseDate', () => {
 describe('generationHorizon', () => {
   const today = '2026-11-29';
 
-  it('criterion 13: today + 90 days for a daily template, at least the next occurrence for a yearly one', () => {
+  it('today + 90 days for a daily template, at least the next occurrence for a yearly one', () => {
     expect(HORIZON_DAYS).toBe(90);
 
     const daily: RepeatRule = { frequency: 'daily', interval: 1 };
@@ -261,7 +261,7 @@ describe('generationHorizon', () => {
 });
 
 describe('rangeToGenerate', () => {
-  it('criterion 14: tops up from the day after the generated rows, never past the end date', () => {
+  it('tops up from the day after the generated rows, never past the end date', () => {
     expect(rangeToGenerate('2026-11-30', '2026-12-10', null, TODAY)).toEqual({
       from: '2026-12-01',
       to: '2026-12-10',
@@ -313,15 +313,15 @@ describe('rangeToGenerate', () => {
     );
   });
 
-  describe('the read limit (alsli-lite-docs#33), today = 2026-11-29', () => {
-    it('criterion 1: a read within the limit still tops up as before', () => {
+  describe('the read limit (), today = 2026-11-29', () => {
+    it('a read within the limit still tops up as before', () => {
       expect(rangeToGenerate('2026-12-31', '2027-01-10', null, TODAY)).toEqual({
         from: '2027-01-01',
         to: '2027-01-10',
       });
     });
 
-    it('criterion 2: a read past the limit tops up to today + 730 days and no later', () => {
+    it('a read past the limit tops up to today + 730 days and no later', () => {
       const expected = { from: '2027-01-01', to: '2028-11-28' };
       expect(rangeToGenerate('2026-12-31', '2028-11-28', null, TODAY)).toEqual(
         expected,
@@ -334,7 +334,7 @@ describe('rangeToGenerate', () => {
       );
     });
 
-    it('criterion 3: rows already past the limit make nothing, and a far read does not throw', () => {
+    it('rows already past the limit make nothing, and a far read does not throw', () => {
       expect(
         rangeToGenerate('2028-12-31', '2029-01-01', null, TODAY),
       ).toBeNull();

@@ -1,6 +1,4 @@
-// Rules about the phone's "today" (ARCHITECTURE.md §7.5, R8). Pure and dependency-free on purpose:
-// this file is copied unchanged into the local-only app (§7.4), so it throws its own plain error and
-// never a GraphQLError. A service turns InvalidInputError into its transport error.
+// Rules about the phone's "today". Pure: it throws its own plain error.
 
 import { isRealCalendarDate } from './calendar';
 import { InvalidInputError } from './errors';
@@ -29,8 +27,8 @@ export function plausibleToday(now: Date = new Date()): {
 }
 
 /**
- * The `today` a read without one measures the read limit from (§7.5): plausibleToday(now).latest,
- * the date at UTC+14. Backend only; the local-only app passes the device's date.
+ * The `today` a read without one measures the read limit from: plausibleToday(now).latest, the date
+ * at UTC+14. The app passes the device's date instead.
  */
 export function readToday(now: Date = new Date()): string {
   return plausibleToday(now).latest;

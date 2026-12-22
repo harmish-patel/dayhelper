@@ -1,7 +1,6 @@
-// The post-visit summary of an appointment (alsli-lite-docs#44, R37): one rule for how a summary is
-// cleaned and checked, so the app and the service store the same thing. Kept apart from
-// normalizeSessionNote so the two limits can differ later. Throws the shared plain
-// InvalidInputError, never a GraphQLError.
+// The post-visit summary of an appointment: one rule for how a summary is cleaned and checked. Kept
+// apart from normalizeSessionNote so the two limits can differ later. Throws the plain
+// InvalidInputError.
 import { InvalidInputError } from '../date/errors';
 
 export const VISIT_SUMMARY_MAX_LENGTH = 2000;

@@ -1,6 +1,5 @@
-// How a saved patient profile is cleaned and checked (alsli-lite-docs#48, R37): one rule, so the
-// profile service and the local-only app decide the same way about blank fields, the care partner
-// and the diagnosis month. Pure: no database, no Node APIs. Throws the shared plain InvalidInputError.
+// How a saved patient profile is cleaned and checked: one rule for blank fields, the care partner
+// and the diagnosis month. Pure: no database, no Node APIs. Throws the plain InvalidInputError.
 import { isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError } from '../date/errors';
 
@@ -154,8 +153,8 @@ export function normalizePatientProfileInput(
 
 /**
  * Refuses a date of birth after `today` or a diagnosis month after `today`'s month. `today` is a
- * "YYYY-MM-DD" day the caller supplies (the service its latest-on-Earth day, the phone its own);
- * never read here. Takes the normaliser's output. Throws InvalidInputError.
+ * "YYYY-MM-DD" day the caller supplies (the phone's own); never read here. Takes the normaliser's
+ * output. Throws InvalidInputError.
  */
 export function assertPatientProfileDates(
   profile: Pick<NormalizedPatientProfile, 'dateOfBirth' | 'diagnosisYearMonth'>,

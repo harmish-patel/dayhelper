@@ -151,7 +151,7 @@ function planSeries(
 }
 
 describe('summarizeDosePlan', () => {
-  it('criterion 15: a new medication starting 24 November gives 24 November as where the past rows start', () => {
+  it('a new medication starting 24 November gives 24 November as where the past rows start', () => {
     const plan = planMed(
       medRegimen({ startDate: '2026-11-24', times: ['08:00'] }),
       [],
@@ -165,7 +165,7 @@ describe('summarizeDosePlan', () => {
     ]);
   });
 
-  it('criterion 19: raised to 20 mg: changes from today, 8 AM kept-logged, 2 PM and 8 PM replaced', () => {
+  it('raised to 20 mg: changes from today, 8 AM kept-logged, 2 PM and 8 PM replaced', () => {
     const plan = planMed(
       medRegimen({ dosage: '20 mg' }),
       doseRows(THREE_TIMES, ['08:00']),
@@ -187,7 +187,7 @@ describe('summarizeDosePlan', () => {
     expect(summary.backfillFrom).toBeNull();
   });
 
-  it('criterion 19: 8 AM moved to 9 AM: changes from 30 November, 8 AM kept-logged, 2 PM and 8 PM unchanged', () => {
+  it('8 AM moved to 9 AM: changes from 30 November, 8 AM kept-logged, 2 PM and 8 PM unchanged', () => {
     const plan = planMed(
       medRegimen({ times: ['09:00', '14:00', '20:00'] }),
       doseRows(THREE_TIMES, ['08:00']),
@@ -217,7 +217,7 @@ describe('summarizeDosePlan', () => {
     ]);
   });
 
-  it('criterion 20: a label-only medication edit has no first changed date', () => {
+  it('a label-only medication edit has no first changed date', () => {
     const plan = planMed(medRegimen(), doseRows(THREE_TIMES, ['08:00']));
     expect(plan.insert).toEqual([]);
     expect(plan.delete).toEqual([]);
@@ -268,7 +268,7 @@ describe('summarizeDosePlan', () => {
 });
 
 describe('summarizeOccurrencePlan', () => {
-  it('criterion 20: a label-only routine or appointment edit has no first changed date', () => {
+  it('a label-only routine or appointment edit has no first changed date', () => {
     const routine = summarizeOccurrencePlan(
       planRoutine(routineRegimen(), sessionRows(true)),
     );
@@ -292,7 +292,7 @@ describe('summarizeOccurrencePlan', () => {
     expect(series.prepNotesMoves).toEqual([]);
   });
 
-  it('criterion 21: the weekly Friday series gives Friday 4 December as the next occurrence', () => {
+  it('the weekly Friday series gives Friday 4 December as the next occurrence', () => {
     const plan = planSeries(
       seriesRegimen({ timeOfDay: '15:00' }),
       visitRows(FRIDAYS, { '2026-12-04': 'Bring band' }),

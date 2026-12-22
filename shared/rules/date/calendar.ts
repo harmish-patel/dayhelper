@@ -1,7 +1,6 @@
-// Plain calendar arithmetic on "YYYY-MM-DD" strings (ARCHITECTURE.md §7.4). UTC only, no Node APIs
-// and no local-time Date methods, and the only import is the plain error in errors.ts, so this file
-// runs unchanged in the local-only app.
-// The day numbers below are days since 1970-01-01; callers outside src/ use the strings.
+// Plain calendar arithmetic on "YYYY-MM-DD" strings. UTC only, no Node APIs and no local-time Date
+// methods, and the only import is the plain error in errors.ts.
+// The day numbers below are days since 1970-01-01; callers outside this folder use the strings.
 
 import { InvalidInputError } from './errors';
 
@@ -64,9 +63,9 @@ export function daysInMonth(year: number, month: number): number {
 }
 
 /**
- * `date` + `n` days (n may be negative), UTC calendar arithmetic. Services need today - 1
- * (§7.1 End) and today + 1. Throws InvalidInputError for a date that is not a real "YYYY-MM-DD"
- * date, a non-whole `n`, or a result outside 0100-01-01 .. 9999-12-31 (what a date string can hold).
+ * `date` + `n` days (n may be negative), UTC calendar arithmetic. Throws InvalidInputError for a
+ * date that is not a real "YYYY-MM-DD" date, a non-whole `n`, or a result outside
+ * 0100-01-01 .. 9999-12-31 (what a date string can hold).
  */
 export function addDays(date: string, n: number): string {
   if (!isRealCalendarDate(date))

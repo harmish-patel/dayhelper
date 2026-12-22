@@ -1,16 +1,14 @@
-// Row generation: which dose slots a medication has, and how far ahead and over which range a
-// service makes rows (ARCHITECTURE.md §7.1, decision R32). Pure and dependency-free on purpose, like
-// recurrence.ts: copied unchanged into the local-only app (§7.4, R37). No SQL, no locking; each
-// service loads the template, calls these, and writes the result.
+// Row generation: which dose slots a medication has, and how far ahead and over which range rows are
+// made. No SQL: the data layer loads the template, calls these, and writes the result.
 //
-// A time is "HH:MM" (24 h). Postgres `time` reads back as "08:00:00": trim it before calling.
+// A time is "HH:MM" (24 h).
 
 import { addDays, fromDayNumber, toDayNumber } from '../date/calendar';
 import { readLimit } from '../date/limits';
 import { InvalidInputError } from '../date/today';
 import { assertDate } from './recurrence';
 
-/** R32: rows are generated at least this many days past today. */
+/** Rows are generated at least this many days past today. */
 export const HORIZON_DAYS = 90;
 
 /** One dose slot of a medication: the row's slot key minus the medication id. */
@@ -21,7 +19,7 @@ export interface DoseSlot {
   timeOfDay: string;
 }
 
-/** What the dose generator needs from a medication template (medications repeat daily, R22). */
+/** What the dose generator needs from a medication template (medications repeat daily). */
 export interface DoseSchedule {
   /** medications.start_date */
   startDate: string;
@@ -62,7 +60,7 @@ function assertDoseSchedule(schedule: DoseSchedule): void {
 }
 
 /**
- * Every dose slot in [from, to]: each time on each day from startDate to endDate (criterion 12).
+ * Every dose slot in [from, to]: each time on each day from startDate to endDate.
  * Sorted by date, then time.
  */
 export function dosesInRange(
@@ -107,7 +105,7 @@ export function nextDoseDate(
 }
 
 /**
- * R32, §7.1: the last date rows are generated through after a save:
+ * The last date rows are generated through after a save:
  * max(today + HORIZON_DAYS, nextOccurrence). nextOccurrence = null (the series or medication has
  * ended) gives today + HORIZON_DAYS. Callers pass the template's first occurrence AFTER today, so
  * the horizon still reaches the next one once today's is logged (a yearly visit today):
@@ -128,15 +126,15 @@ export function generationHorizon(
 }
 
 /**
- * Top-up on read (§7.1): which dates a read through `through` must generate first, or null if none.
+ * Top-up on read: which dates a read through `through` must generate first, or null if none.
  * Returns { from: generatedThrough + 1, to } with to = min(through, endDate, readLimit(today)) when
- * that is non-empty (criteria 14, 33-1..3). The caller generates that range from the current
- * template, then sets generated_through = to. endDate is the template's end_date (or a series'
- * repeat_ends_on), null when open. A read past the limit tops up to the limit only, and when rows
- * already reach it (a save's horizon may pass it) the result is null: the read shows the stored
- * rows and makes none. Never throws for a far read. `today` is the client's, or readToday() for a
- * read that takes none (§7.5). Callers must run assertPlausibleToday(today) first (this only checks
- * that `today` is a real date), or a far-off `today` moves the limit with it.
+ * that is non-empty. The caller generates that range from the current template, then sets
+ * generated_through = to. endDate is the template's end_date (or a series' repeat_ends_on), null
+ * when open. A read past the limit tops up to the limit only, and when rows already reach it (a
+ * save's horizon may pass it) the result is null: the read shows the stored rows and makes none.
+ * Never throws for a far read. `today` is the phone's, or readToday() for a read that takes none.
+ * Callers must run assertPlausibleToday(today) first (this only checks that `today` is a real
+ * date), or a far-off `today` moves the limit with it.
  */
 export function rangeToGenerate(
   generatedThrough: string,

@@ -1,6 +1,5 @@
-// The rules for a daily reflection (alsli-lite-docs#36, R37): how a topics line is split, and how a
-// saved reflection is cleaned and checked. Pure and dependency-free: copied unchanged into the
-// local-only app (§7.4), so it throws the shared plain InvalidInputError, never a GraphQLError.
+// The rules for a daily reflection: how a topics line is split, and how a saved reflection is
+// cleaned and checked. Pure: it throws the plain InvalidInputError.
 
 import { InvalidInputError } from '../date/errors';
 
@@ -22,7 +21,7 @@ export interface NormalizedJournalEntry {
   topics: string[];
 }
 
-/** The longest a reflection note may be, as sent (UTF-16 units, like the other caps; L-D12). */
+/** The longest a reflection note may be, as sent (UTF-16 units, like the other caps). */
 export const JOURNAL_NOTE_MAX_LENGTH = 10000;
 
 const FEELINGS: readonly string[] = ['GOOD', 'MODERATE', 'DIFFICULT'];

@@ -1,7 +1,5 @@
-// Repeat rules: on which dates a medication, routine or appointment occurs (ARCHITECTURE.md §7.3,
-// proposal §2.3, decisions R18, R28). Pure and dependency-free on purpose: this file is copied
-// unchanged into the local-only app (§7.4, R37), so it uses UTC arithmetic only and throws the plain
-// InvalidInputError, never a GraphQLError.
+// Repeat rules: on which dates a medication, routine or appointment occurs. UTC arithmetic only, and
+// it throws the plain InvalidInputError.
 //
 // Conventions: a date is a "YYYY-MM-DD" string; every list is ascending without duplicates;
 // a null rule is a one-off (repeat_frequency IS NULL), everywhere.
@@ -18,15 +16,15 @@ import {
 } from '../date/calendar';
 import { InvalidInputError } from '../date/today';
 
-/** How a template repeats. Maps 1:1 to the repeat_* columns (proposal §2.8). */
+/** How a template repeats. Maps 1:1 to the repeat_* columns. */
 export type RepeatFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export interface RepeatRule {
-  /** repeat_frequency; 'yearly' is appointments only (the service's CHECK enforces that). */
+  /** repeat_frequency; 'yearly' is appointments only (the database CHECK enforces that). */
   frequency: RepeatFrequency;
   /** repeat_interval: every N days / weeks / months / years; whole number >= 1. */
   interval: number;
-  /** repeat_weekdays: bitmask, bit 0 = Sunday (R18), 1..127; weekly only; null = anchor's weekday. */
+  /** repeat_weekdays: bitmask, bit 0 = Sunday, 1..127; weekly only; null = anchor's weekday. */
   weekdays?: number | null;
   /** repeat_ends_on: last possible date, inclusive; >= scheduleFrom. */
   endsOn?: string | null;
@@ -66,8 +64,8 @@ function isValidMask(value: unknown): value is number {
 }
 
 /**
- * Throws InvalidInputError unless the rule is valid for this anchor (criterion 15). Services call it
- * on every create / update / preview input before planning; the functions below call it too.
+ * Throws InvalidInputError unless the rule is valid for this anchor. Callers run it on every create /
+ * update / preview input before planning; the functions below call it too.
  */
 export function assertValidRule(rule: RepeatRule, scheduleFrom: string): void {
   assertDate(scheduleFrom, 'scheduleFrom');
@@ -118,7 +116,7 @@ export function assertValidRule(rule: RepeatRule, scheduleFrom: string): void {
 
 /**
  * The rule as it is stored: validated, and a weekly rule with no weekdays gets the anchor's weekday
- * bit (criterion 5). Services store this, so the column CHECK "weekly needs weekdays" always holds.
+ * bit, so the column CHECK "weekly needs weekdays" always holds.
  */
 export function normalizeRule(
   rule: RepeatRule,
@@ -177,7 +175,7 @@ function* candidateDays(rule: RepeatRule, anchor: string): Generator<number> {
     }
 
     case 'monthly':
-      // The anchor's day of month, every N months; a month without that day is skipped (R28).
+      // The anchor's day of month, every N months; a month without that day is skipped.
       for (let monthIndex = month - 1; ; monthIndex += step) {
         const y = year + Math.floor(monthIndex / 12);
         const m = (monthIndex % 12) + 1;
@@ -201,7 +199,7 @@ function* seriesDays(rule: RepeatRule, anchor: string): Generator<number> {
   let remaining = rule.occurrenceCount ?? Infinity;
   for (const d of candidateDays(rule, anchor)) {
     if (d > lastDay || remaining <= 0) return;
-    remaining--; // only real occurrences count toward occurrenceCount (criterion 7)
+    remaining--; // only real occurrences count toward occurrenceCount
     yield d;
   }
 }
@@ -209,7 +207,7 @@ function* seriesDays(rule: RepeatRule, anchor: string): Generator<number> {
 /**
  * Every date in [from, to] (both inclusive) on which the template occurs, anchored at scheduleFrom.
  * rule = null is a one-off: [scheduleFrom] if it falls in the range, else [].
- * Never returns a date before scheduleFrom (criterion 10).
+ * Never returns a date before scheduleFrom.
  */
 export function occurrencesInRange(
   rule: RepeatRule | null,
@@ -219,7 +217,7 @@ export function occurrencesInRange(
 ): string[] {
   assertDate(from, 'from');
   assertDate(to, 'to');
-  // == null: an omitted GraphQL field arrives as undefined and is a one-off too.
+  // == null: an omitted field arrives as undefined and is a one-off too.
   if (rule == null) {
     assertDate(scheduleFrom, 'scheduleFrom');
     return from <= scheduleFrom && scheduleFrom <= to ? [scheduleFrom] : [];
@@ -258,7 +256,7 @@ export function countOccurrencesBefore(
 }
 
 /**
- * The first occurrence on or after `date`, or null if the series has ended (criterion 11).
+ * The first occurrence on or after `date`, or null if the series has ended.
  * rule = null is a one-off: scheduleFrom if scheduleFrom >= date, else null.
  */
 export function nextOnOrAfter(
@@ -267,7 +265,7 @@ export function nextOnOrAfter(
   date: string,
 ): string | null {
   assertDate(date, 'date');
-  // == null: an omitted GraphQL field arrives as undefined and is a one-off too.
+  // == null: an omitted field arrives as undefined and is a one-off too.
   if (rule == null) {
     assertDate(scheduleFrom, 'scheduleFrom');
     return scheduleFrom >= date ? scheduleFrom : null;
@@ -282,8 +280,8 @@ export function nextOnOrAfter(
 }
 
 /**
- * GraphQL [Weekday!] (0 = Sunday .. 6 = Saturday) to the stored bitmask (R18). [] gives null
- * (= the anchor's weekday). Duplicates are allowed.
+ * Weekday numbers (0 = Sunday .. 6 = Saturday) to the stored bitmask. [] gives null (= the anchor's
+ * weekday). Duplicates are allowed.
  */
 export function weekdaysToMask(days: number[]): number | null {
   let mask = 0;

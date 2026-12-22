@@ -1,7 +1,6 @@
-// The prep note of a visit (alsli-lite-docs#45, R37): one rule for how a visit's own prep note is
-// cleaned and checked, so the app and the service store the same thing. Kept apart from
-// normalizeVisitSummary because its messages say "prep notes". Throws the shared plain
-// InvalidInputError, never a GraphQLError.
+// The prep note of a visit: one rule for how a visit's own prep note is cleaned and checked. Kept
+// apart from normalizeVisitSummary because its messages say "prep notes". Throws the plain
+// InvalidInputError.
 import { InvalidInputError } from '../date/errors';
 
 export const PREP_NOTES_MAX_LENGTH = 2000;

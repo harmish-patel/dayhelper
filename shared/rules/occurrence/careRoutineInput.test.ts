@@ -2,13 +2,13 @@ import { InvalidInputError } from '../date/errors';
 import { normalizeCareRoutineInput } from './careRoutineInput';
 
 describe('normalizeCareRoutineInput', () => {
-  it('criterion 1: trims the title', () => {
+  it('trims the title', () => {
     expect(
       normalizeCareRoutineInput({ title: '  Seated leg exercises  ' }).title,
     ).toBe('Seated leg exercises');
   });
 
-  it('criterion 2: refuses an empty, spaces-only or non-text title', () => {
+  it('refuses an empty, spaces-only or non-text title', () => {
     for (const title of ['', '   ', 5, null, undefined]) {
       expect(() => normalizeCareRoutineInput({ title })).toThrow(
         InvalidInputError,
@@ -16,7 +16,7 @@ describe('normalizeCareRoutineInput', () => {
     }
   });
 
-  it('criterion 3: blank instructions become null, text is trimmed, non-text is refused', () => {
+  it('blank instructions become null, text is trimmed, non-text is refused', () => {
     for (const instructions of [null, undefined, '', '   ']) {
       expect(
         normalizeCareRoutineInput({ title: 'A', instructions }).instructions,
@@ -34,7 +34,7 @@ describe('normalizeCareRoutineInput', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('criterion 4: normalising twice gives the same result and other fields are unchanged', () => {
+  it('normalising twice gives the same result and other fields are unchanged', () => {
     const input = {
       title: ' A ',
       instructions: ' b ',

@@ -1,8 +1,7 @@
-// Which start date ("schedule from") and total count an edited appointment series is saved with
-// (alsli-lite-docs#49, R37). Saving only a title or a time must not move the series' start or change the
-// card's "N occurrences", while a changed repeat restarts today (or tomorrow when today's visit is
-// already logged). Pure: no input is changed. Throws the shared plain InvalidInputError, never a
-// GraphQLError.
+// Which start date ("schedule from") and total count an edited appointment series is saved with.
+// Saving only a title or a time must not move the series' start or change the card's
+// "N occurrences", while a changed repeat restarts today (or tomorrow when today's visit is already
+// logged). Pure: no input is changed. Throws the plain InvalidInputError.
 import { addDays, isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError } from '../date/errors';
 import { RepeatRule, countOccurrencesBefore } from './recurrence';
@@ -84,8 +83,8 @@ export function editAppointmentSchedule(
 
   // Repeat unchanged, no date picked: the stored start stays. The sheet shows what remains, so the
   // total to store is that plus what the stored rule had already used up before the next visit.
-  // A shown count is kept whatever the stored end is (alsli-lite-docs#50): an edit may turn a
-  // "Never" or "On <date>" end into "After n".
+  // A shown count is kept whatever the stored end is: an edit may turn a "Never" or "On <date>" end
+  // into "After n".
   let occurrenceCount: number | null = null;
   if (shown !== null && storedRule !== null) {
     if (nextVisit !== null) {

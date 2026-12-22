@@ -13,7 +13,7 @@ function v(title: string, date: string, timeOfDay: string): OrderableVisit {
 const titles = (list: readonly OrderableVisit[]) => list.map((x) => x.title);
 
 describe('orderVisits', () => {
-  it('criterion 1: orders by date, earliest first', () => {
+  it('orders by date, earliest first', () => {
     const list = [
       v('Speech', '2026-12-04', '10:30'),
       v('Neurology', '2026-12-12', '14:00'),
@@ -26,7 +26,7 @@ describe('orderVisits', () => {
     ]);
   });
 
-  it('criterion 2: on one date, earliest time first', () => {
+  it('on one date, earliest time first', () => {
     const list = [
       v('Physical Therapy', '2026-12-04', '14:00'),
       v('Speech', '2026-12-04', '10:30'),
@@ -34,7 +34,7 @@ describe('orderVisits', () => {
     expect(titles(orderVisits(list))).toEqual(['Speech', 'Physical Therapy']);
   });
 
-  it('criterion 3: on one date and time, orders title A to Z ignoring case', () => {
+  it('on one date and time, orders title A to Z ignoring case', () => {
     const list = [
       v('b visit', '2026-12-04', '14:00'),
       v('C visit', '2026-12-04', '14:00'),
@@ -47,7 +47,7 @@ describe('orderVisits', () => {
     ]);
   });
 
-  it('criterion 4: titles equal apart from case: uppercase first by code unit', () => {
+  it('titles equal apart from case: uppercase first by code unit', () => {
     const list = [
       v('lab', '2026-12-04', '14:00'),
       v('Lab', '2026-12-04', '14:00'),
@@ -56,7 +56,7 @@ describe('orderVisits', () => {
     expect(titles(orderVisits([...list].reverse()))).toEqual(['Lab', 'lab']);
   });
 
-  it('criterion 5: equal visits keep input order and the input is not changed', () => {
+  it('equal visits keep input order and the input is not changed', () => {
     const x = { ...v('Lab', '2026-12-04', '14:00'), id: 'X' };
     const y = { ...v('Lab', '2026-12-04', '14:00'), id: 'Y' };
     const input = Object.freeze([x, y]);
@@ -68,7 +68,7 @@ describe('orderVisits', () => {
     expect(orderVisits([y, x]).map((r) => r.id)).toEqual(['Y', 'X']);
   });
 
-  it('criterion 5: 1000 equal visits keep input order', () => {
+  it('1000 equal visits keep input order', () => {
     const list = Array.from({ length: 1000 }, (_, i) => ({
       ...v('Lab', '2026-12-04', '14:00'),
       i,
@@ -76,7 +76,7 @@ describe('orderVisits', () => {
     expect(orderVisits(list).map((r) => r.i)).toEqual(list.map((r) => r.i));
   });
 
-  it('criterion 6: newest first: latest date, then latest time', () => {
+  it('newest first: latest date, then latest time', () => {
     const list = [
       v('Pulmonary', '2026-11-13', '13:30'),
       v('Lab Work', '2026-11-19', '08:30'),
@@ -91,7 +91,7 @@ describe('orderVisits', () => {
     ]);
   });
 
-  it('criterion 6: newest first: titles stay A to Z', () => {
+  it('newest first: titles stay A to Z', () => {
     const list = [
       v('b visit', '2026-11-27', '09:00'),
       v('A visit', '2026-11-27', '09:00'),
@@ -106,7 +106,7 @@ describe('orderVisits', () => {
     ]);
   });
 
-  it('criterion 6: newest first: equal visits keep input order', () => {
+  it('newest first: equal visits keep input order', () => {
     const x = { ...v('Lab', '2026-11-27', '09:00'), id: 'X' };
     const y = { ...v('Lab', '2026-11-27', '09:00'), id: 'Y' };
     expect(orderVisits([x, y], 'newest_first').map((r) => r.id)).toEqual([
@@ -120,7 +120,7 @@ describe('orderVisits', () => {
     expect(orderVisits([], 'newest_first')).toEqual([]);
   });
 
-  it('criterion 8: refuses a time that is not HH:MM and names it', () => {
+  it('refuses a time that is not HH:MM and names it', () => {
     for (const time of ['14:00:00', '2:00 PM']) {
       const list = [v('A', '2026-12-04', '10:00'), v('B', '2026-12-04', time)];
       expect(() => orderVisits(list)).toThrow(InvalidInputError);
@@ -128,14 +128,14 @@ describe('orderVisits', () => {
     }
   });
 
-  it('criterion 8: cuts a long time to 20 characters in the message', () => {
+  it('cuts a long time to 20 characters in the message', () => {
     const long = '9'.repeat(1000);
     const list = [v('A', '2026-12-04', long)];
     expect(() => orderVisits(list)).toThrow(`got "${'9'.repeat(20)}...".`);
     expect(() => orderVisits(list)).not.toThrow(long);
   });
 
-  it('criterion 8: refuses a time that is not text with a fixed message', () => {
+  it('refuses a time that is not text with a fixed message', () => {
     for (const time of [1400, null, undefined, {}, Symbol('t')]) {
       const list = [
         {
@@ -178,7 +178,7 @@ describe('orderCareRoutines', () => {
   const names = (list: readonly { title: string }[]) =>
     list.map((x) => x.title);
 
-  it('criterion 1: orders by time of day, earliest first', () => {
+  it('orders by time of day, earliest first', () => {
     const list = [
       r('Evening calf stretch', '18:00'),
       r('Physiotherapy home program', '10:30'),
@@ -193,7 +193,7 @@ describe('orderCareRoutines', () => {
     ]);
   });
 
-  it('criterion 2: at one time, orders title A to Z ignoring case', () => {
+  it('at one time, orders title A to Z ignoring case', () => {
     const list = [
       r('b routine', '09:00'),
       r('C routine', '09:00'),
@@ -206,13 +206,13 @@ describe('orderCareRoutines', () => {
     ]);
   });
 
-  it('criterion 3: titles equal apart from case: uppercase first by code unit', () => {
+  it('titles equal apart from case: uppercase first by code unit', () => {
     expect(
       names(orderCareRoutines([r('stretch', '09:00'), r('Stretch', '09:00')])),
     ).toEqual(['Stretch', 'stretch']);
   });
 
-  it('criterion 4: equal routines keep input order and the input is not changed', () => {
+  it('equal routines keep input order and the input is not changed', () => {
     const x = { ...r('Stretch', '09:00'), id: 'X' };
     const y = { ...r('Stretch', '09:00'), id: 'Y' };
     const list = [x, y];
@@ -223,7 +223,7 @@ describe('orderCareRoutines', () => {
     expect(out).not.toBe(list);
   });
 
-  it('criterion 5: follows the same comparator as orderVisits (time, then title, then input)', () => {
+  it('follows the same comparator as orderVisits (time, then title, then input)', () => {
     const base = [
       { title: 'b', timeOfDay: '10:00' },
       { title: 'A', timeOfDay: '10:00' },
@@ -239,7 +239,7 @@ describe('orderCareRoutines', () => {
     );
   });
 
-  it('criterion 6: refuses a time that is not HH:MM and names it', () => {
+  it('refuses a time that is not HH:MM and names it', () => {
     for (const time of ['09:00:00', '9:00 AM']) {
       expect(() => orderCareRoutines([r('A', time)])).toThrow(
         InvalidInputError,
@@ -250,7 +250,7 @@ describe('orderCareRoutines', () => {
     }
   });
 
-  it('criterion 6: cuts a long time to 20 characters in the message', () => {
+  it('cuts a long time to 20 characters in the message', () => {
     const long = '9'.repeat(1000);
     expect(() => orderCareRoutines([r('A', long)])).toThrow(
       `got "${'9'.repeat(20)}...".`,
@@ -258,7 +258,7 @@ describe('orderCareRoutines', () => {
     expect(() => orderCareRoutines([r('A', long)])).not.toThrow(long);
   });
 
-  it('criterion 6: refuses a time or title that is not text, and a non-object', () => {
+  it('refuses a time or title that is not text, and a non-object', () => {
     for (const time of [900, null, undefined, {}, Symbol('t')]) {
       const bad = { title: 'A', timeOfDay: time as unknown as string };
       expect(() => orderCareRoutines([bad])).toThrow(
@@ -290,7 +290,7 @@ describe('orderCareRoutines with dates', () => {
   });
   const r = (title: string, timeOfDay: string) => ({ title, timeOfDay });
 
-  it('criterion 7: orders by date, then time, then title ignoring case, then input order', () => {
+  it('orders by date, then time, then title ignoring case, then input order', () => {
     const list = [
       d('b', '2026-12-02', '08:00'),
       d('Zed', '2026-12-01', '10:00'),
@@ -314,7 +314,7 @@ describe('orderCareRoutines with dates', () => {
     expect(list).toEqual(copy);
   });
 
-  it('criterion 7: refuses a bad time or date, and a mix of dated and undated', () => {
+  it('refuses a bad time or date, and a mix of dated and undated', () => {
     expect(() => orderCareRoutines([d('A', '2026-12-01', '9:00')])).toThrow(
       InvalidInputError,
     );
@@ -329,7 +329,7 @@ describe('orderCareRoutines with dates', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('criterion 8: routines with no date keep the order #40 gave', () => {
+  it('routines with no date keep the order they were given', () => {
     const list = [r('b', '10:00'), r('a', '10:00'), r('c', '08:00')];
     expect(orderCareRoutines(list).map((x) => x.title)).toEqual([
       'c',

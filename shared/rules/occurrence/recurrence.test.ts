@@ -9,7 +9,7 @@ import {
   weekdaysToMask,
 } from './recurrence';
 
-// Weekday bits, bit 0 = Sunday (R18). 1 November 2026 is a Sunday.
+// Weekday bits, bit 0 = Sunday. 1 November 2026 is a Sunday.
 const SUN = 1;
 const MON = 2;
 const TUE = 4;
@@ -24,7 +24,7 @@ function expectRefused(fn: () => unknown, message: string): void {
 }
 
 describe('occurrencesInRange', () => {
-  it('criterion 1: weekly on Mondays from Mon 2 Nov, ending after 3 times, gives 2, 9 and 16 Nov', () => {
+  it('weekly on Mondays from Mon 2 Nov, ending after 3 times, gives 2, 9 and 16 Nov', () => {
     const rule: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
@@ -36,7 +36,7 @@ describe('occurrencesInRange', () => {
     ).toEqual(['2026-11-02', '2026-11-09', '2026-11-16']);
   });
 
-  it('criterion 2: daily every 2 days from 1 Nov, never ending, gives 1, 3, 5, 7 and 9 Nov', () => {
+  it('daily every 2 days from 1 Nov, never ending, gives 1, 3, 5, 7 and 9 Nov', () => {
     const rule: RepeatRule = { frequency: 'daily', interval: 2 };
     expect(
       occurrencesInRange(rule, '2026-11-01', '2026-11-01', '2026-11-10'),
@@ -49,7 +49,7 @@ describe('occurrencesInRange', () => {
     ]);
   });
 
-  it('criterion 3: weekly every 2 weeks on Tue and Thu from Tue 3 Nov gives 3, 5, 17 and 19 Nov', () => {
+  it('weekly every 2 weeks on Tue and Thu from Tue 3 Nov gives 3, 5, 17 and 19 Nov', () => {
     const rule: RepeatRule = {
       frequency: 'weekly',
       interval: 2,
@@ -61,7 +61,7 @@ describe('occurrencesInRange', () => {
     ).toEqual(['2026-11-03', '2026-11-05', '2026-11-17', '2026-11-19']);
   });
 
-  it('criterion 4: weekdays 42 (Mon, Wed, Fri) from Sun 1 Nov gives 2, 4 and 6 Nov', () => {
+  it('weekdays 42 (Mon, Wed, Fri) from Sun 1 Nov gives 2, 4 and 6 Nov', () => {
     const rule: RepeatRule = { frequency: 'weekly', interval: 1, weekdays: 42 };
     expect(42).toBe(MON | WED | FRI);
     expect(
@@ -69,7 +69,7 @@ describe('occurrencesInRange', () => {
     ).toEqual(['2026-11-02', '2026-11-04', '2026-11-06']);
   });
 
-  it("criterion 5: weekly with no weekdays from Wed 4 Nov uses the start date's weekday", () => {
+  it("weekly with no weekdays from Wed 4 Nov uses the start date's weekday", () => {
     const rule: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
@@ -81,14 +81,14 @@ describe('occurrencesInRange', () => {
     expect(normalizeRule(rule, '2026-11-04').weekdays).toBe(WED);
   });
 
-  it('criterion 6: monthly from Sat 31 Oct 2026 skips months without a 31st', () => {
+  it('monthly from Sat 31 Oct 2026 skips months without a 31st', () => {
     const rule: RepeatRule = { frequency: 'monthly', interval: 1 };
     expect(
       occurrencesInRange(rule, '2026-10-31', '2026-10-31', '2027-03-31'),
     ).toEqual(['2026-10-31', '2026-12-31', '2027-01-31', '2027-03-31']);
   });
 
-  it('criterion 7: monthly from 31 Oct 2026 ending after 3 times does not count a skipped month', () => {
+  it('monthly from 31 Oct 2026 ending after 3 times does not count a skipped month', () => {
     const rule: RepeatRule = {
       frequency: 'monthly',
       interval: 1,
@@ -99,14 +99,14 @@ describe('occurrencesInRange', () => {
     ).toEqual(['2026-10-31', '2026-12-31', '2027-01-31']);
   });
 
-  it('criterion 8: yearly from Sat 5 Dec 2026, never ending, gives 5 Dec 2026, 2027 and 2028', () => {
+  it('yearly from Sat 5 Dec 2026, never ending, gives 5 Dec 2026, 2027 and 2028', () => {
     const rule: RepeatRule = { frequency: 'yearly', interval: 1 };
     expect(
       occurrencesInRange(rule, '2026-12-05', '2026-12-01', '2028-12-31'),
     ).toEqual(['2026-12-05', '2027-12-05', '2028-12-05']);
   });
 
-  it('criterion 9: weekly on Fridays from Fri 6 Nov ending on 20 Nov includes the end date', () => {
+  it('weekly on Fridays from Fri 6 Nov ending on 20 Nov includes the end date', () => {
     const rule: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
@@ -118,7 +118,7 @@ describe('occurrencesInRange', () => {
     ).toEqual(['2026-11-06', '2026-11-13', '2026-11-20']);
   });
 
-  it('criterion 10: daily every 2 days from 2 Nov gives nothing before the start and counts from it', () => {
+  it('daily every 2 days from 2 Nov gives nothing before the start and counts from it', () => {
     const rule: RepeatRule = { frequency: 'daily', interval: 2 };
     expect(
       occurrencesInRange(rule, '2026-11-02', '2026-11-01', '2026-11-06'),
@@ -213,7 +213,7 @@ describe('occurrencesInRange', () => {
     );
   });
 
-  it('treats an undefined rule (an omitted GraphQL field) as a one-off', () => {
+  it('treats an undefined rule (an omitted field) as a one-off', () => {
     const omitted = undefined as unknown as RepeatRule | null;
     expect(
       occurrencesInRange(omitted, '2026-11-05', '2026-11-01', '2026-11-30'),
@@ -225,7 +225,7 @@ describe('occurrencesInRange', () => {
 });
 
 describe('nextOnOrAfter', () => {
-  it('criterion 11: the Friday rule of criterion 9 gives 13 Nov, then 13 Nov, then nothing', () => {
+  it('the Friday rule gives 13 Nov, then 13 Nov, then nothing', () => {
     const rule: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
@@ -259,7 +259,7 @@ describe('nextOnOrAfter', () => {
     expect(nextOnOrAfter(null, '2027-05-29', '2027-05-30')).toBeNull();
   });
 
-  it('treats an undefined rule (an omitted GraphQL field) as a one-off', () => {
+  it('treats an undefined rule (an omitted field) as a one-off', () => {
     const omitted = undefined as unknown as RepeatRule | null;
     expect(nextOnOrAfter(omitted, '2027-05-29', '2026-11-29')).toBe(
       '2027-05-29',
@@ -271,7 +271,7 @@ describe('nextOnOrAfter', () => {
 describe('assertValidRule', () => {
   const start = '2026-11-01';
 
-  it('criterion 15: refuses every 0 days, after 0 times, an end before the start, and both ends', () => {
+  it('refuses every 0 days, after 0 times, an end before the start, and both ends', () => {
     expectRefused(
       () => assertValidRule({ frequency: 'daily', interval: 0 }, start),
       'The repeat interval must be a whole number of at least 1.',

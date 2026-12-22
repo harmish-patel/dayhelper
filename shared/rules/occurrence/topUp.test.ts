@@ -27,7 +27,7 @@ function medication(
 }
 
 describe('planDoseTopUp', () => {
-  it('criterion 1: nothing to add when rows already reach the date', () => {
+  it('nothing to add when rows already reach the date', () => {
     const plan = planDoseTopUp({
       medication: medication(),
       through: '2026-11-28',
@@ -36,7 +36,7 @@ describe('planDoseTopUp', () => {
     expect(plan).toBeNull();
   });
 
-  it('criterion 1: one day gives one row per time, copying dosage and instructions', () => {
+  it('one day gives one row per time, copying dosage and instructions', () => {
     const plan = planDoseTopUp({
       medication: medication(),
       through: '2026-11-29',
@@ -62,7 +62,7 @@ describe('planDoseTopUp', () => {
     });
   });
 
-  it('criterion 1: a gap of weeks gives every missing day and time, sorted', () => {
+  it('a gap of weeks gives every missing day and time, sorted', () => {
     const plan = planDoseTopUp({
       medication: medication({ generatedThrough: '2026-11-10' }),
       through: '2026-12-01',
@@ -80,7 +80,7 @@ describe('planDoseTopUp', () => {
     expect(plan.generatedThrough).toBe('2026-12-01');
   });
 
-  it('criterion 1: null instructions stay null when undefined', () => {
+  it('null instructions stay null when undefined', () => {
     const plan = planDoseTopUp({
       medication: medication({ instructions: undefined }),
       through: '2026-11-29',
@@ -89,7 +89,7 @@ describe('planDoseTopUp', () => {
     expect(plan.rows[0]?.instructions).toBeNull();
   });
 
-  it('criterion 1: a medication that ended stops at its end date', () => {
+  it('a medication that ended stops at its end date', () => {
     const plan = planDoseTopUp({
       medication: medication({ endDate: '2026-12-01' }),
       through: '2027-03-01',
@@ -109,7 +109,7 @@ describe('planDoseTopUp', () => {
     ).toBeNull();
   });
 
-  it('criterion 1: a medication that starts later gets no row before its start', () => {
+  it('a medication that starts later gets no row before its start', () => {
     const plan = planDoseTopUp({
       medication: medication({
         startDate: '2026-12-05',
@@ -127,7 +127,7 @@ describe('planDoseTopUp', () => {
     expect(plan.generatedThrough).toBe('2026-12-06');
   });
 
-  it('criterion 1: a request beyond the read limit is cut at today + 730 days', () => {
+  it('a request beyond the read limit is cut at today + 730 days', () => {
     const limit = readLimit(TODAY);
     const plan = planDoseTopUp({
       medication: medication({ generatedThrough: addDays(limit, -2) }),
@@ -150,7 +150,7 @@ describe('planDoseTopUp', () => {
     ).toBeNull();
   });
 
-  it('criterion 3: slots in existing are not returned, but generatedThrough still advances', () => {
+  it('slots in existing are not returned, but generatedThrough still advances', () => {
     const plan = planDoseTopUp({
       medication: medication(),
       through: '2026-11-29',
@@ -161,7 +161,7 @@ describe('planDoseTopUp', () => {
     expect(plan.generatedThrough).toBe('2026-11-29');
   });
 
-  it('criterion 3: existing slots in Postgres form (HH:MM:SS) are matched too', () => {
+  it('existing slots in Postgres form (HH:MM:SS) are matched too', () => {
     const plan = planDoseTopUp({
       medication: medication(),
       through: '2026-11-29',
@@ -171,7 +171,7 @@ describe('planDoseTopUp', () => {
     expect(plan.rows.map((r) => r.timeOfDay)).toEqual(['20:00']);
   });
 
-  it('criterion 3: rows already past the limit give no plan, so nothing is stored', () => {
+  it('rows already past the limit give no plan, so nothing is stored', () => {
     // rows already past the limit (a save's horizon): nothing to do, nothing stored
     const far = addDays(readLimit(TODAY), 30);
     expect(
@@ -183,7 +183,7 @@ describe('planDoseTopUp', () => {
     ).toBeNull();
   });
 
-  it('criterion 4: a year-old medication, first call returns rows, second returns null', () => {
+  it('a year-old medication, first call returns rows, second returns null', () => {
     const m = medication({
       startDate: '2025-11-29',
       generatedThrough: '2025-11-28',
@@ -203,7 +203,7 @@ describe('planDoseTopUp', () => {
     ).toBeNull();
   });
 
-  it('criterion 1: matches rangeToGenerate + dosesInRange', () => {
+  it('matches rangeToGenerate + dosesInRange', () => {
     const m = medication({ generatedThrough: '2026-10-01' });
     const range = rangeToGenerate(
       m.generatedThrough,
@@ -265,7 +265,7 @@ describe('planCareRoutineTopUp', () => {
   };
 
   it.each(Object.entries(RULES))(
-    'criterion 2: %s equals occurrencesInRange',
+    '%s equals occurrencesInRange',
     (_name, rule) => {
       const plan = planCareRoutineTopUp({
         routine: { ...base, rule },
@@ -290,7 +290,7 @@ describe('planCareRoutineTopUp', () => {
     },
   );
 
-  it('criterion 2: stops at the end date', () => {
+  it('stops at the end date', () => {
     const plan = planCareRoutineTopUp({
       routine: { ...base, rule: RULES.daily, endDate: '2026-10-05' },
       through: '2027-01-01',
@@ -333,7 +333,7 @@ describe('planCareRoutineTopUp', () => {
     });
   });
 
-  it('criterion 3: existing dates are not returned', () => {
+  it('existing dates are not returned', () => {
     const plan = planCareRoutineTopUp({
       routine: { ...base, rule: RULES.daily },
       through: '2026-10-03',
@@ -343,7 +343,7 @@ describe('planCareRoutineTopUp', () => {
     expect(plan.rows.map((r) => r.date)).toEqual(['2026-10-01', '2026-10-03']);
   });
 
-  it('criterion 4: started a year ago, second call returns null', () => {
+  it('started a year ago, second call returns null', () => {
     const routine = {
       ...base,
       rule: RULES.daily,
@@ -394,7 +394,7 @@ describe('planAppointmentTopUp', () => {
     ['never', { frequency: 'monthly', interval: 3 }],
   ];
 
-  it.each(rules)('criterion 2: %s equals occurrencesInRange', (_n, rule) => {
+  it.each(rules)('%s equals occurrencesInRange', (_n, rule) => {
     const plan = planAppointmentTopUp({
       appointment: { ...base, rule },
       through: '2027-01-01',
@@ -408,7 +408,7 @@ describe('planAppointmentTopUp', () => {
     expect(plan.generatedThrough).toBe(end);
   });
 
-  it('criterion 2: a count-limited series stops after the count', () => {
+  it('a count-limited series stops after the count', () => {
     const plan = planAppointmentTopUp({
       appointment: {
         ...base,
@@ -438,7 +438,7 @@ describe('planAppointmentTopUp', () => {
     });
   });
 
-  it('criterion 3: existing visits are not returned', () => {
+  it('existing visits are not returned', () => {
     const plan = planAppointmentTopUp({
       appointment: { ...base, rule: { frequency: 'daily', interval: 1 } },
       through: '2026-01-17',
@@ -448,7 +448,7 @@ describe('planAppointmentTopUp', () => {
     expect(plan.rows.map((r) => r.date)).toEqual(['2026-01-15', '2026-01-17']);
   });
 
-  it('criterion 4: started a year ago, second call returns null', () => {
+  it('started a year ago, second call returns null', () => {
     const appointment = {
       ...base,
       rule: { frequency: 'weekly', interval: 1 } as RepeatRule,

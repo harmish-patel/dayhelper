@@ -22,7 +22,7 @@ import {
 } from './occurrencePlan';
 import { RepeatRule, occurrencesInRange } from './recurrence';
 
-// Sunday 29 November 2026 in every criterion. Fridays: 4, 11, 18 and 25 December.
+// Sunday 29 November 2026 in every test. Fridays: 4, 11, 18 and 25 December.
 const TODAY = '2026-11-29';
 const TOMORROW = '2026-11-30';
 const HORIZON = addDays(TODAY, 90); // 2027-02-27
@@ -122,7 +122,7 @@ function timesOn(plan: DoseEditPlan, date: string): string[] {
 const THREE_TIMES = ['08:00', '14:00', '20:00'];
 
 describe('planMedicationEdit', () => {
-  it('criterion 1: past days are never touched: an unticked dose on 28 November is neither deleted nor replaced', () => {
+  it('past days are never touched: an unticked dose on 28 November is neither deleted nor replaced', () => {
     const past = doseRows('2026-11-28', '2026-11-28', ['08:00']);
     const rows = [...past, ...doseRows(TODAY, HORIZON, ['08:00'])];
     const plan = planMed(medRegimen({ dosage: '20 mg' }), rows);
@@ -133,7 +133,7 @@ describe('planMedicationEdit', () => {
     expect(plan.delete.every((row) => row.date >= TODAY)).toBe(true);
   });
 
-  it('criterion 2: an edit that changes nothing about doses or times keeps every row with its id', () => {
+  it('an edit that changes nothing about doses or times keeps every row with its id', () => {
     const rows = doseRows(TODAY, HORIZON, ['08:00']);
     const plan = planMed(medRegimen(), rows);
 
@@ -148,7 +148,7 @@ describe('planMedicationEdit', () => {
     );
   });
 
-  it('criterion 3: a future dose at a new strength is replaced; a removed time is deleted with nothing added', () => {
+  it('a future dose at a new strength is replaced; a removed time is deleted with nothing added', () => {
     const rows = doseRows(TODAY, HORIZON, ['08:00']);
     const raised = planMed(medRegimen({ dosage: '20 mg' }), rows);
     expect(raised.delete).toContainEqual(
@@ -172,7 +172,7 @@ describe('planMedicationEdit', () => {
     expect(timesOn(dropped, TOMORROW)).toEqual(['20:00']);
   });
 
-  it('criterion 4: raised to 20 mg after 8 AM is taken: 8 AM stays at 10 mg, 2 PM and 8 PM are 20 mg', () => {
+  it('raised to 20 mg after 8 AM is taken: 8 AM stays at 10 mg, 2 PM and 8 PM are 20 mg', () => {
     const rows = tick(doseRows(TODAY, HORIZON, THREE_TIMES), TODAY, ['08:00']);
     const plan = planMed(
       medRegimen({ times: THREE_TIMES, dosage: '20 mg' }),
@@ -189,7 +189,7 @@ describe('planMedicationEdit', () => {
     ).toEqual(['dose-2026-11-29-14:00', 'dose-2026-11-29-20:00']);
   });
 
-  it('criterion 5: 8 AM moved to 9 AM after 8 AM is taken: today 8 AM, 2 PM, 8 PM; from tomorrow 9 AM, 2 PM, 8 PM', () => {
+  it('8 AM moved to 9 AM after 8 AM is taken: today 8 AM, 2 PM, 8 PM; from tomorrow 9 AM, 2 PM, 8 PM', () => {
     const rows = tick(doseRows(TODAY, HORIZON, THREE_TIMES), TODAY, ['08:00']);
     const plan = planMed(
       medRegimen({ times: ['09:00', '14:00', '20:00'] }),
@@ -207,7 +207,7 @@ describe('planMedicationEdit', () => {
     }
   });
 
-  it('criterion 6: once daily with 8 AM taken, changed to three times: 8 AM stays, 2 PM and 8 PM are added today', () => {
+  it('once daily with 8 AM taken, changed to three times: 8 AM stays, 2 PM and 8 PM are added today', () => {
     const rows = tick(doseRows(TODAY, HORIZON, ['08:00']), TODAY, ['08:00']);
     const plan = planMed(medRegimen({ times: THREE_TIMES }), rows);
 
@@ -223,7 +223,7 @@ describe('planMedicationEdit', () => {
     ).toEqual(['14:00', '20:00']);
   });
 
-  it('criterion 7: 8 AM and 2 PM taken, changed to 8 PM only: both stay, today 8 PM is deleted, then only 8 PM', () => {
+  it('8 AM and 2 PM taken, changed to 8 PM only: both stay, today 8 PM is deleted, then only 8 PM', () => {
     const rows = tick(doseRows(TODAY, HORIZON, THREE_TIMES), TODAY, [
       '08:00',
       '14:00',
@@ -242,7 +242,7 @@ describe('planMedicationEdit', () => {
     }
   });
 
-  it('criterion 8: with nothing taken today, today has exactly the new schedule', () => {
+  it('with nothing taken today, today has exactly the new schedule', () => {
     const rows = doseRows(TODAY, HORIZON, THREE_TIMES);
     for (const times of [
       ['09:00'],
@@ -258,7 +258,7 @@ describe('planMedicationEdit', () => {
     }
   });
 
-  it('criterion 15: a new medication starting 24 November backfills unticked rows from 24 November', () => {
+  it('a new medication starting 24 November backfills unticked rows from 24 November', () => {
     const plan = planMed(medRegimen({ startDate: '2026-11-24' }), [], null);
 
     expect(plan.startDate).toBe('2026-11-24');
@@ -278,7 +278,7 @@ describe('planMedicationEdit', () => {
     expect(plan.delete).toEqual([]);
   });
 
-  it('criterion 18: without history the start may move to 30 November (no backfill) or 20 November (backfill)', () => {
+  it('without history the start may move to 30 November (no backfill) or 20 November (backfill)', () => {
     const stored: StoredMedication = {
       startDate: '2026-12-01',
       generatedThrough: HORIZON,
@@ -309,7 +309,7 @@ describe('planMedicationEdit', () => {
     expect(earlier.keep).toEqual(rows);
   });
 
-  it('criterion 18: with history the start date cannot change', () => {
+  it('with history the start date cannot change', () => {
     const rows = doseRows(TODAY, HORIZON, ['08:00']);
     const message = 'The start date cannot change once there is history.';
     expectRefused(
@@ -325,7 +325,7 @@ describe('planMedicationEdit', () => {
     ).not.toThrow();
   });
 
-  it('criterion 20: a label-only medication edit keeps every row and adds or deletes nothing', () => {
+  it('a label-only medication edit keeps every row and adds or deletes nothing', () => {
     const rows = tick(doseRows(TODAY, HORIZON, THREE_TIMES), TODAY, ['08:00']);
     const plan = planMed(medRegimen({ times: THREE_TIMES }), rows);
     expect(plan.insert).toEqual([]);
@@ -400,11 +400,11 @@ describe('planMedicationEdit', () => {
   });
 });
 
-describe('the R12 cap on a re-save', () => {
-  it('R12: a re-save that changes nothing still caps today: a taken dose the schedule dropped counts first, so the unticked 8 AM is removed', () => {
+describe('the today cap on a re-save', () => {
+  it('a re-save that changes nothing still caps today: a taken dose the schedule dropped counts first, so the unticked 8 AM is removed', () => {
     // Today holds a ticked 07:00 the schedule has since dropped, plus 08:00, 12:00 and 20:00
     // unticked (reachable by un-ticking 07:00, saving, and ticking it again). The schedule is
-    // still 08:00, 12:00, 20:00 and the save changes nothing. R12: never more doses today than the
+    // still 08:00, 12:00, 20:00 and the save changes nothing. Never more doses today than the
     // schedule, taken doses count first, the rest are the latest times, so 08:00 is removed.
     const times = ['08:00', '12:00', '20:00'];
     const taken: ExistingDose = {
@@ -490,7 +490,7 @@ function planRoutine(
 }
 
 describe('planCareRoutineEdit', () => {
-  it('criterion 1 (day slot): sessions before today are never touched', () => {
+  it('day slot: sessions before today are never touched', () => {
     const rows = sessionRows(DAILY, '2026-11-01', '2026-11-27', HORIZON);
     const plan = planRoutine(routineRegimen({ timeOfDay: '18:00' }), rows);
     expect(
@@ -499,13 +499,13 @@ describe('planCareRoutineEdit', () => {
     expect(plan.insert.every((row) => row.date >= TODAY)).toBe(true);
   });
 
-  it('criterion 2 (day slot): an unchanged schedule keeps every session with its id', () => {
+  it('day slot: an unchanged schedule keeps every session with its id', () => {
     const rows = sessionRows(DAILY, '2026-11-01', TODAY, HORIZON);
     const plan = planRoutine(routineRegimen(), rows);
     expect(plan).toMatchObject({ keep: rows, delete: [], insert: [] });
   });
 
-  it('criterion 3 (day slot): a future session at a new duration is replaced', () => {
+  it('day slot: a future session at a new duration is replaced', () => {
     const rows = sessionRows(DAILY, '2026-11-01', TODAY, HORIZON);
     const plan = planRoutine(routineRegimen({ durationMinutes: 30 }), rows);
     expect(plan.delete).toContainEqual(
@@ -519,7 +519,7 @@ describe('planCareRoutineEdit', () => {
     });
   });
 
-  it('criterion 9: a done session today stays at 9 AM, none is added today, 6 PM from tomorrow; the same with a note', () => {
+  it('a done session today stays at 9 AM, none is added today, 6 PM from tomorrow; the same with a note', () => {
     const base = sessionRows(DAILY, '2026-11-01', TODAY, HORIZON);
     for (const logged of [{ done: true }, { done: false, note: 'Too tired' }]) {
       const rows = withToday(base, logged);
@@ -535,7 +535,7 @@ describe('planCareRoutineEdit', () => {
     }
   });
 
-  it('criterion 10: an unlogged session today is replaced at 6 PM; with no session today in the new schedule it is deleted', () => {
+  it('an unlogged session today is replaced at 6 PM; with no session today in the new schedule it is deleted', () => {
     const rows = sessionRows(DAILY, '2026-11-01', TODAY, HORIZON);
     const moved = planRoutine(routineRegimen({ timeOfDay: '18:00' }), rows);
     expect(moved.delete).toContainEqual(
@@ -562,7 +562,7 @@ describe('planCareRoutineEdit', () => {
     expect(skipped.insert[0]?.date).toBe(TOMORROW); // Monday 30 November
   });
 
-  it('criterion 18: with history a schedule restarted before today is refused; today or later is accepted', () => {
+  it('with history a schedule restarted before today is refused; today or later is accepted', () => {
     const rows = sessionRows(DAILY, '2026-11-01', TODAY, HORIZON);
     expectRefused(
       () => planRoutine(routineRegimen({ scheduleFrom: '2026-11-28' }), rows),
@@ -576,7 +576,7 @@ describe('planCareRoutineEdit', () => {
     }
   });
 
-  it('criterion 20: a label-only routine edit keeps every session and adds or deletes nothing', () => {
+  it('a label-only routine edit keeps every session and adds or deletes nothing', () => {
     const rows = withToday(sessionRows(DAILY, '2026-11-01', TODAY, HORIZON), {
       done: true,
     });
@@ -745,7 +745,7 @@ function planSeries(
 const FRIDAY_ROWS = visitRows(FRIDAYS, '2026-11-06', TODAY, HORIZON);
 
 describe('planAppointmentEdit', () => {
-  it('criterion 1 (visits): a past visit is never touched', () => {
+  it('visits: a past visit is never touched', () => {
     const past = visitRows(FRIDAYS, '2026-11-06', '2026-11-27', '2026-11-27');
     const plan = planSeries(seriesRegimen({ timeOfDay: '15:00' }), [
       ...past,
@@ -757,7 +757,7 @@ describe('planAppointmentEdit', () => {
     expect(plan.insert.every((row) => row.date >= TODAY)).toBe(true);
   });
 
-  it('criterion 11: a time change carries the prep note to the new visit on the same date', () => {
+  it('a time change carries the prep note to the new visit on the same date', () => {
     const rows = withNotes(FRIDAY_ROWS, { '2026-12-04': 'Bring band' });
     const plan = planSeries(seriesRegimen({ timeOfDay: '15:00' }), rows);
 
@@ -775,7 +775,7 @@ describe('planAppointmentEdit', () => {
     expect(plan.scheduleFrom).toBe('2026-11-06');
   });
 
-  it('criterion 12: moved from Fridays to Thursdays, the 4 December note moves to 3 December and is listed', () => {
+  it('moved from Fridays to Thursdays, the 4 December note moves to 3 December and is listed', () => {
     const rows = withNotes(FRIDAY_ROWS, { '2026-12-04': 'Bring band' });
     const plan = planSeries(seriesRegimen({ rule: THURSDAYS }), rows);
 
@@ -789,7 +789,7 @@ describe('planAppointmentEdit', () => {
     ]);
   });
 
-  it('criterion 13: notes "A" and "B" both move to the first new visit, joined oldest first', () => {
+  it('notes "A" and "B" both move to the first new visit, joined oldest first', () => {
     const rows = withNotes(FRIDAY_ROWS, {
       '2026-12-04': 'A',
       '2026-12-11': 'B',
@@ -807,7 +807,7 @@ describe('planAppointmentEdit', () => {
     ]);
   });
 
-  it('criterion 14: ending the series on 28 November deletes the 4 December visit and lists its note as deleted', () => {
+  it('ending the series on 28 November deletes the 4 December visit and lists its note as deleted', () => {
     const rows = withNotes(
       visitRows(FRIDAYS, '2026-11-06', TODAY, '2026-12-04'),
       {
@@ -832,7 +832,7 @@ describe('planAppointmentEdit', () => {
     expect(plan.rule).toMatchObject({ endsOn: '2026-11-28' });
   });
 
-  it('criterion 20: a label-only appointment edit keeps every visit and changes nothing', () => {
+  it('a label-only appointment edit keeps every visit and changes nothing', () => {
     const rows = withNotes(FRIDAY_ROWS, { '2026-12-04': 'Bring band' });
     const plan = planSeries(seriesRegimen(), rows);
     expect(plan).toMatchObject({
@@ -1291,7 +1291,7 @@ describe('input checks', () => {
 // ---------- history and ending ----------
 
 describe('hasHistory', () => {
-  it('criterion 17: only a template that started before today has history', () => {
+  it('only a template that started before today has history', () => {
     expect(hasHistory('2026-11-28', TODAY)).toBe(true);
     expect(hasHistory(TODAY, TODAY)).toBe(false);
     expect(hasHistory('2026-12-01', TODAY)).toBe(false);
@@ -1310,7 +1310,7 @@ describe('hasHistory', () => {
 });
 
 describe('stopAction', () => {
-  it('criterion 2: removes only when nothing has started and nothing is logged', () => {
+  it('removes only when nothing has started and nothing is logged', () => {
     for (const [start, logged, expected] of [
       ['2026-11-28', false, 'end'],
       ['2026-11-28', true, 'end'],
@@ -1323,7 +1323,7 @@ describe('stopAction', () => {
     }
   });
 
-  it('criterion 2: exactly one of Remove and End is allowed for every start and logged state', () => {
+  it('exactly one of Remove and End is allowed for every start and logged state', () => {
     for (const startDate of ['2026-11-28', TODAY, '2026-12-01']) {
       for (const logged of [false, true]) {
         const rows = logged
@@ -1348,7 +1348,7 @@ describe('stopAction', () => {
     }
   });
 
-  it('criterion 2: a medication starting today with a dose ticked today can be ended, keeping it', () => {
+  it('a medication starting today with a dose ticked today can be ended, keeping it', () => {
     const rows = tick(doseRows(TODAY, HORIZON, ['08:00', '20:00']), TODAY, [
       '08:00',
     ]);
@@ -1362,7 +1362,7 @@ describe('stopAction', () => {
     expect(plan.delete.every((row) => row.takenAt == null)).toBe(true);
   });
 
-  it('criterion 2: with the clock set back, End ends the day before the start and keeps the logged row', () => {
+  it('with the clock set back, End ends the day before the start and keeps the logged row', () => {
     const startDate = '2026-12-05';
     const rows = tick(doseRows(startDate, HORIZON, ['08:00']), startDate, [
       '08:00',
@@ -1376,7 +1376,7 @@ describe('stopAction', () => {
     expect(plan.keep.map((row) => row.id)).toEqual(['dose-2026-12-05-08:00']);
   });
 
-  it('criterion 2: a care routine with a session logged today (or after a set-back) can be ended', () => {
+  it('a care routine with a session logged today (or after a set-back) can be ended', () => {
     for (const startDate of [TODAY, '2026-12-05']) {
       const rows = sessionRows(DAILY, startDate, startDate, '2026-12-08').map(
         (row) => (row.date === startDate ? { ...row, done: true } : row),
@@ -1399,7 +1399,7 @@ describe('stopAction', () => {
 });
 
 describe('planMedicationEnd and planCareRoutineEnd', () => {
-  it("criterion 16: ending keeps today's taken dose, deletes the rest from today on, and leaves earlier rows alone", () => {
+  it("ending keeps today's taken dose, deletes the rest from today on, and leaves earlier rows alone", () => {
     const rows = tick(
       doseRows('2026-11-28', HORIZON, ['08:00', '20:00']),
       TODAY,
@@ -1420,7 +1420,7 @@ describe('planMedicationEnd and planCareRoutineEnd', () => {
     ).toBe(false);
   });
 
-  it('criterion 17: a template with no history is removed, not ended', () => {
+  it('a template with no history is removed, not ended', () => {
     const message = 'This has no history, so it is removed, not ended.';
     for (const startDate of [TODAY, '2026-12-01']) {
       expectRefused(

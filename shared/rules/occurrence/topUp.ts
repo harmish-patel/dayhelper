@@ -1,11 +1,9 @@
-// Top-up on read as one decision per kind of series (ARCHITECTURE.md §7.1, §8.4 S1; alsli-lite-docs#69).
-// Which rows a template is still missing through a date, and how far it is generated afterwards.
-// Pure like generation.ts: a service loads the template, calls a plan, inserts `rows` with
-// ON CONFLICT DO NOTHING and stores `generatedThrough`; the local app does the same on SQLite.
+// Top-up on read as one decision per kind of series: which rows a template is still missing through a
+// date, and how far it is generated afterwards. The data layer loads a template, calls a plan,
+// inserts `rows` with ON CONFLICT DO NOTHING and stores `generatedThrough`.
 //
-// `today` is the client's. A service validates it first with assertPlausibleToday (or passes
-// readToday()); the local app passes its own localToday() and never readToday (§8.1).
-// A time is "HH:MM" (Postgres "08:00:00" must be trimmed by the caller).
+// `today` is the phone's own localToday(), never readToday.
+// A time is "HH:MM".
 
 import {
   DateRange,
@@ -94,7 +92,7 @@ export function planDoseTopUp(args: DoseTopUpArgs): TopUpPlan<NewDose> | null {
 
 export interface CareRoutineTopUpArgs {
   routine: {
-    /** Sessions start at scheduleFrom; the routine's start date plays no part (as in the services). */
+    /** Sessions start at scheduleFrom; the routine's start date plays no part. */
     scheduleFrom: string;
     /** care_routines.end_date, inclusive; null = open. */
     endDate?: string | null;

@@ -27,7 +27,7 @@ const EXPECTED: [
 ];
 
 describe('QUICK_CHECK_IN_PRESETS', () => {
-  it('criterion 1: six presets with the exact labels, a feeling, energy 1-5, at most one symptom and a "Quick check-in: " note line', () => {
+  it('six presets with the exact labels, a feeling, energy 1-5, at most one symptom and a "Quick check-in: " note line', () => {
     expect(QUICK_CHECK_IN_PRESETS.map((p) => p.label)).toEqual(
       EXPECTED.map((e) => e[1]),
     );
@@ -46,7 +46,7 @@ describe('QUICK_CHECK_IN_PRESETS', () => {
 
 describe('applyQuickCheckIn', () => {
   it.each(EXPECTED)(
-    'criterion 2: with no entry, %s gives the preset values and the note line alone',
+    'with no entry, %s gives the preset values and the note line alone',
     (id, _label, feeling, energy, symptom) => {
       const preset = QUICK_CHECK_IN_PRESETS.find((p) => p.id === id)!;
       const result = applyQuickCheckIn(null, id);
@@ -57,7 +57,7 @@ describe('applyQuickCheckIn', () => {
     },
   );
 
-  it('criterion 3: adds the symptom without duplicates and the note line on a new line', () => {
+  it('adds the symptom without duplicates and the note line on a new line', () => {
     const entry = {
       feeling: 'GOOD',
       symptoms: ['Pain'],
@@ -75,14 +75,14 @@ describe('applyQuickCheckIn', () => {
     expect(again.symptoms).toEqual(['Fatigue']);
   });
 
-  it('criterion 3: a blank note counts as no note', () => {
+  it('a blank note counts as no note', () => {
     expect(
       applyQuickCheckIn({ feeling: 'GOOD', note: '  \n ' }, 'CRAMPS').note,
     ).toBe('Quick check-in: Muscle cramps or stiffness noticed.');
   });
 
   it.each(EXPECTED)(
-    'criterion 4: applying %s twice leaves note and symptoms unchanged',
+    'applying %s twice leaves note and symptoms unchanged',
     (id) => {
       const once = applyQuickCheckIn(
         { feeling: 'GOOD', note: 'Slept badly' },
@@ -94,7 +94,7 @@ describe('applyQuickCheckIn', () => {
     },
   );
 
-  it('criterion 5: topics are kept', () => {
+  it('topics are kept', () => {
     const entry = { feeling: 'GOOD', topics: ['Family', 'nutrition'] } as const;
     for (const preset of QUICK_CHECK_IN_PRESETS) {
       expect(applyQuickCheckIn(entry, preset.id).topics).toEqual([
@@ -116,7 +116,7 @@ describe('applyQuickCheckIn', () => {
     expect(entry).toEqual(snapshot);
   });
 
-  it('refuses an unknown preset id with the shared invalid-input error', () => {
+  it('refuses an unknown preset id with InvalidInputError', () => {
     const run = () => applyQuickCheckIn(null, 'NOPE' as QuickCheckInPresetId);
     expect(run).toThrow(InvalidInputError);
   });

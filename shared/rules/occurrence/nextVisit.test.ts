@@ -49,11 +49,11 @@ function expectRefused(fn: () => unknown): void {
 }
 
 describe('nextVisitDate', () => {
-  it('criterion 1: a weekly Friday series with 27 November attended has 4 December next', () => {
+  it('a weekly Friday series with 27 November attended has 4 December next', () => {
     expect(nextVisitDate(therapy(), TODAY)).toBe('2026-12-04');
   });
 
-  it('criterion 2: a daily series stays on today until today is logged', () => {
+  it('a daily series stays on today until today is logged', () => {
     const daily = (visits: DatedVisit[]) =>
       appt({ rule: DAILY, scheduleFrom: '2026-11-20', visits });
     expect(nextVisitDate(daily([visit(TODAY)]), TODAY)).toBe('2026-11-29');
@@ -71,7 +71,7 @@ describe('nextVisitDate', () => {
     expect(nextVisitDate(daily([prepOnly]), TODAY)).toBe('2026-11-29');
   });
 
-  it('criterion 3: a past one-off is not upcoming, a future one is', () => {
+  it('a past one-off is not upcoming, a future one is', () => {
     expect(
       nextVisitDate(appt({ scheduleFrom: '2026-11-28' }), TODAY),
     ).toBeNull();
@@ -80,7 +80,7 @@ describe('nextVisitDate', () => {
     );
   });
 
-  it('criterion 3: a one-off today is upcoming until logged', () => {
+  it('a one-off today is upcoming until logged', () => {
     expect(nextVisitDate(appt({ scheduleFrom: TODAY }), TODAY)).toBe(TODAY);
     const logged = appt({
       scheduleFrom: TODAY,
@@ -89,7 +89,7 @@ describe('nextVisitDate', () => {
     expect(nextVisitDate(logged, TODAY)).toBeNull();
   });
 
-  it('criterion 4: a series that ended on 27 November has no next visit', () => {
+  it('a series that ended on 27 November has no next visit', () => {
     const ended = appt({ rule: { ...FRIDAYS, endsOn: '2026-11-27' } });
     expect(nextVisitDate(ended, TODAY)).toBeNull();
   });
@@ -109,7 +109,7 @@ describe('nextVisitDate', () => {
 });
 
 describe('upcomingAppointments', () => {
-  it('criterion 5: one card per appointment, soonest first, past logged one-offs left out', () => {
+  it('one card per appointment, soonest first, past logged one-offs left out', () => {
     const nutrition = appt({
       title: 'Nutrition',
       scheduleFrom: TODAY,
@@ -147,7 +147,7 @@ describe('upcomingAppointments', () => {
     expect(result[2]?.appointment).toBe(list[2]);
   });
 
-  it('criterion 7 (#34): the order equals orderVisits of the next visits', () => {
+  it('the order equals orderVisits of the next visits', () => {
     const list = [
       appt({
         title: 'Neurology',
@@ -176,7 +176,7 @@ describe('upcomingAppointments', () => {
     ).toEqual(expected);
   });
 
-  it('keeps its own error messages for a bad title and a bad time (#34)', () => {
+  it('keeps its own error messages for a bad title and a bad time', () => {
     const badTitle = appt({ title: 5 as unknown as string });
     expect(() => upcomingAppointments([badTitle], TODAY)).toThrow(
       InvalidInputError,
@@ -195,7 +195,7 @@ describe('upcomingAppointments', () => {
     }
   });
 
-  it('criterion 6: the same date and time are ordered by title, A to Z', () => {
+  it('the same date and time are ordered by title, A to Z', () => {
     const b = appt({ title: 'B visit', scheduleFrom: '2026-12-04' });
     const a = appt({ title: 'A visit', scheduleFrom: '2026-12-04' });
     expect(
@@ -203,7 +203,7 @@ describe('upcomingAppointments', () => {
     ).toEqual(['A visit', 'B visit']);
   });
 
-  it('criterion 6: titles compare without regard to case, then by code unit, then keep input order', () => {
+  it('titles compare without regard to case, then by code unit, then keep input order', () => {
     const make = (title: string) => appt({ title, scheduleFrom: '2026-12-04' });
     const lower = make('apple');
     const upperB = make('Banana');
@@ -233,7 +233,7 @@ describe('upcomingAppointments', () => {
 });
 
 describe('visitsRemaining', () => {
-  it('criterion 7: ten Friday visits with 27 November attended leaves 6', () => {
+  it('ten Friday visits with 27 November attended leaves 6', () => {
     const series = appt({
       rule: { ...FRIDAYS, occurrenceCount: 10 },
       visits: [visit('2026-11-27', { outcome: 'attended' })],
@@ -241,7 +241,7 @@ describe('visitsRemaining', () => {
     expect(visitsRemaining(series, TODAY)).toBe(6);
   });
 
-  it('criterion 8: five visits every 2 days leaves 3, or 2 once today is attended', () => {
+  it('five visits every 2 days leaves 3, or 2 once today is attended', () => {
     const rule: RepeatRule = {
       frequency: 'daily',
       interval: 2,
@@ -255,7 +255,7 @@ describe('visitsRemaining', () => {
     ).toBe(2);
   });
 
-  it('criterion 8: a series whose last visit was 27 November has none left', () => {
+  it('a series whose last visit was 27 November has none left', () => {
     const rule: RepeatRule = {
       frequency: 'daily',
       interval: 2,
@@ -266,7 +266,7 @@ describe('visitsRemaining', () => {
     expect(visitsRemaining(ended, TODAY)).toBe(0);
   });
 
-  it('criterion 9: an open series, a series ending on a date and a one-off have no count', () => {
+  it('an open series, a series ending on a date and a one-off have no count', () => {
     expect(visitsRemaining(appt({ rule: FRIDAYS }), TODAY)).toBeNull();
     expect(
       visitsRemaining(

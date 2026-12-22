@@ -93,7 +93,7 @@ const sessionRows = [
 ];
 
 describe('repeat rule helpers', () => {
-  it('criterion 1: weekdays become the stored mask and the rule is returned', () => {
+  it('weekdays become the stored mask and the rule is returned', () => {
     expect(
       repeatRuleOf({ frequency: 'weekly', interval: 2, weekdays: [1, 3] }),
     ).toEqual({
@@ -107,7 +107,7 @@ describe('repeat rule helpers', () => {
     expect(repeatRuleOf(undefined)).toBeNull();
   });
 
-  it('criterion 1: seven weekdays are accepted, eight are refused with the service message', () => {
+  it('seven weekdays are accepted, eight are refused with the same message', () => {
     expect(
       repeatRuleOf({
         frequency: 'weekly',
@@ -162,7 +162,7 @@ describe('repeat rule helpers', () => {
 });
 
 describe('planAppointmentSave', () => {
-  it('criterion 1: a weekly add stores the weekday mask in the planned rule', () => {
+  it('a weekly add stores the weekday mask in the planned rule', () => {
     const { plan } = planAppointmentSave({
       input: visitInput,
       stored: null,
@@ -179,7 +179,7 @@ describe('planAppointmentSave', () => {
     expect(plan.insert.length).toBeGreaterThan(0);
   });
 
-  it('criterion 1: more than seven weekdays is refused', () => {
+  it('more than seven weekdays is refused', () => {
     const repeat = {
       frequency: 'weekly' as const,
       interval: 1,
@@ -195,7 +195,7 @@ describe('planAppointmentSave', () => {
     ).toThrow('A repeat rule can name at most seven weekdays.');
   });
 
-  it('criterion 2: a start over 365 days back is refused on an add, and a one-off is exempt', () => {
+  it('a start over 365 days back is refused on an add, and a one-off is exempt', () => {
     const scheduleFrom = '2025-11-01';
     expect(() =>
       planAppointmentSave({
@@ -214,7 +214,7 @@ describe('planAppointmentSave', () => {
     expect(oneOff.plan.rule).toBeNull();
   });
 
-  it('criterion 2: with history the start-date check runs on the stored start, not the form date', () => {
+  it('with history the start-date check runs on the stored start, not the form date', () => {
     // Started 2025-09-01 (over a year back), restarted from 2025-10-01. The form repeats the stored
     // restart date, which the planner accepts. A check on the form date would refuse it (it is over
     // a year back and is not the current start); a check on the stored start exempts it.
@@ -236,7 +236,7 @@ describe('planAppointmentSave', () => {
     ).not.toThrow();
   });
 
-  it('criterion 2: without history the start-date check runs on the form date', () => {
+  it('without history the start-date check runs on the form date', () => {
     // The stored start is in the future, so there is no history and the form's date is the start.
     const stored = {
       appointment: {
@@ -261,7 +261,7 @@ describe('planAppointmentSave', () => {
   // date the first check already looked at. It stays in the function as a guard, so no test is
   // named for it.
 
-  it('criterion 4: an edit deletes, inserts and moves prep notes as the edit planner does, for rows dated today or later', () => {
+  it('an edit deletes, inserts and moves prep notes as the edit planner does, for rows dated today or later', () => {
     const input = { ...visitInput, timeOfDay: '10:30' };
     const { plan } = planAppointmentSave({
       input,
@@ -292,7 +292,7 @@ describe('planAppointmentSave', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('criterion 5: the preview summary and the plan agree on the counts', () => {
+  it('the preview summary and the plan agree on the counts', () => {
     const { plan } = planAppointmentSave({
       input: { ...visitInput, timeOfDay: '10:30' },
       stored: { appointment: storedTemplate, rows: visitRows },
@@ -321,7 +321,7 @@ describe('planAppointmentSave', () => {
 });
 
 describe('planCareRoutineSave', () => {
-  it('criterion 3: a blank title is refused, before any date error', () => {
+  it('a blank title is refused, before any date error', () => {
     for (const title of ['', '   ', '\t']) {
       expect(() =>
         planCareRoutineSave({
@@ -334,7 +334,7 @@ describe('planCareRoutineSave', () => {
     }
   });
 
-  it('criterion 3: blank instructions become null and the title is trimmed', () => {
+  it('blank instructions become null and the title is trimmed', () => {
     const { template, plan } = planCareRoutineSave({
       input: { ...routineInput, title: ' Stretching ', instructions: '   ' },
       stored: null,
@@ -346,7 +346,7 @@ describe('planCareRoutineSave', () => {
     expect(plan.insert.every((s) => s.instructions === null)).toBe(true);
   });
 
-  it('criterion 3: a repeat with an end date or a count is refused', () => {
+  it('a repeat with an end date or a count is refused', () => {
     for (const extra of [{ endsOn: '2027-01-01' }, { occurrenceCount: 4 }]) {
       expect(() =>
         planCareRoutineSave({
@@ -364,7 +364,7 @@ describe('planCareRoutineSave', () => {
     }
   });
 
-  it('criterion 1: more than seven weekdays is refused with the service message', () => {
+  it('more than seven weekdays is refused with the same message', () => {
     expect(() =>
       planCareRoutineSave({
         input: {
@@ -382,7 +382,7 @@ describe('planCareRoutineSave', () => {
     ).toThrow('A repeat rule can name at most seven weekdays.');
   });
 
-  it('criterion 2: a start over 365 days back is refused', () => {
+  it('a start over 365 days back is refused', () => {
     expect(() =>
       planCareRoutineSave({
         input: { ...routineInput, scheduleFrom: '2025-11-01' },
@@ -393,7 +393,7 @@ describe('planCareRoutineSave', () => {
     ).toThrow('The start date can be at most one year before today.');
   });
 
-  it('criterion 2: with history the check runs on the stored start; without it, on the form date', () => {
+  it('with history the check runs on the stored start; without it, on the form date', () => {
     const history = {
       routine: {
         startDate: '2025-09-01',
@@ -440,7 +440,7 @@ describe('planCareRoutineSave', () => {
     ).toThrow('A care routine needs a repeat.');
   });
 
-  it('criterion 4: an edit plans the same rows as the edit planner, for rows dated today or later', () => {
+  it('an edit plans the same rows as the edit planner, for rows dated today or later', () => {
     const input = { ...routineInput, timeOfDay: '09:30' };
     const { plan, template } = planCareRoutineSave({
       input,
@@ -466,7 +466,7 @@ describe('planCareRoutineSave', () => {
     expect(plan.insert.length).toBeGreaterThan(0);
   });
 
-  it('criterion 5: the preview summary and the plan agree on the counts', () => {
+  it('the preview summary and the plan agree on the counts', () => {
     const { plan } = planCareRoutineSave({
       input: { ...routineInput, timeOfDay: '09:30' },
       stored: { routine: routineTemplate, rows: sessionRows },

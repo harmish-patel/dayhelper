@@ -1,6 +1,5 @@
-// What counts as logged, and which visits are upcoming or past (ARCHITECTURE.md §7.3, §7.10; R9,
-// R17, G14). One rule here so counts, chips and lists in every service agree, and the local-only
-// app later. Pure: copied unchanged into the local-only app (§7.4, R37).
+// What counts as logged, and which visits are upcoming or past. One rule here so counts, chips and
+// lists agree.
 import { InvalidInputError } from '../date/errors';
 import { assertDate } from './recurrence';
 
@@ -8,7 +7,7 @@ export type VisitOutcome = 'attended' | 'cancelled' | 'missed';
 
 const OUTCOMES: readonly string[] = ['attended', 'cancelled', 'missed'];
 
-/** A dose row. No day-note field on purpose: the medication day note never counts (G14). */
+/** A dose row. No day-note field on purpose: the medication day note never counts. */
 export interface LoggedDose {
   /** When the dose was ticked; null or missing means not ticked. */
   takenAt?: Date | string | null;
@@ -21,7 +20,7 @@ export interface LoggedSession {
   note?: string | null;
 }
 
-/** A visit row. No prep-notes field on purpose: prep notes never count (R9). */
+/** A visit row. No prep-notes field on purpose: prep notes never count. */
 export interface LoggedVisit {
   outcome?: VisitOutcome | null;
   visitSummary?: string | null;

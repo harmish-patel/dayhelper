@@ -1,7 +1,6 @@
 // The next visit of an appointment, the order of the upcoming list, and how many visits of a series
-// remain (ARCHITECTURE.md §7.3, §7.10, §7.11; R37). One rule here so the Appointments list, its
-// count, the edit sheet and Profile's "NEXT VISIT" agree in every service and the local-only app.
-// Pure: copied unchanged into the local-only app (§7.4).
+// remain. One rule here so the Appointments list, its count, the edit sheet and Profile's
+// "NEXT VISIT" agree.
 import { addDays } from '../date/calendar';
 import { InvalidInputError } from '../date/today';
 import { TIME_PATTERN } from './generation';

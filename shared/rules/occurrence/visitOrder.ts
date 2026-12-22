@@ -1,6 +1,5 @@
-// The one order of visits in a list (ARCHITECTURE.md §7.4; R37; alsli-lite-docs#34): the upcoming
-// list, a day, the week strip and the Past list all use it, in every service and the local-only app.
-// Pure, no dependencies: copied unchanged into the local-only app.
+// The one order of visits in a list: the upcoming list, a day, the week strip and the Past list all
+// use it. Pure, no dependencies.
 import { InvalidInputError } from '../date/errors';
 import { TIME_PATTERN } from './generation';
 import { assertDate } from './recurrence';
@@ -22,9 +21,9 @@ function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-// Time, then title A to Z: the part visits and care routines share (alsli-lite-docs#40). `sign` -1
-// reverses only the time (the Past list); titles stay A to Z. Not locale aware, so Node and Hermes
-// agree. Returning 0 keeps the input order, because Array.prototype.sort is stable (ES2019).
+// Time, then title A to Z: the part visits and care routines share. `sign` -1 reverses only the time
+// (the Past list); titles stay A to Z. Not locale aware, so Node and Hermes agree. Returning 0 keeps
+// the input order, because Array.prototype.sort is stable (ES2019).
 function compareTimeThenTitle(
   a: { title: string; timeOfDay: string },
   b: { title: string; timeOfDay: string },
@@ -60,7 +59,7 @@ function assertOrderable(visit: unknown): asserts visit is OrderableVisit {
     throw new InvalidInputError('A visit time must be text "HH:MM".');
   }
   if (!TIME_PATTERN.test(timeOfDay)) {
-    // Echo at most 20 characters, so a huge value cannot reach logs or the client in full.
+    // Echo at most 20 characters, so a huge value cannot reach logs or a message in full.
     const shown =
       timeOfDay.length > 20 ? `${timeOfDay.slice(0, 20)}...` : timeOfDay;
     throw new InvalidInputError(
@@ -124,12 +123,11 @@ function assertOrderableRoutine(
 }
 
 /**
- * The one order of care routines in a list (alsli-lite-docs#40, #42): a new array of the same
- * objects. Without dates: timeOfDay (earliest first), then title A to Z (case-insensitive, then by
- * code unit), then the input order. When the routines carry a `date` (a list over several days),
- * date (earliest first) comes before all of that. Either every routine has a date or none does:
- * a mix throws InvalidInputError. Earliest first only: there is no direction. The input is not
- * changed.
+ * The one order of care routines in a list: a new array of the same objects. Without dates:
+ * timeOfDay (earliest first), then title A to Z (case-insensitive, then by code unit), then the
+ * input order. When the routines carry a `date` (a list over several days), date (earliest first)
+ * comes before all of that. Either every routine has a date or none does: a mix throws
+ * InvalidInputError. Earliest first only: there is no direction. The input is not changed.
  */
 export function orderCareRoutines<T extends OrderableCareRoutine>(
   routines: readonly T[],

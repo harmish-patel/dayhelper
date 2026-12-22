@@ -1,7 +1,7 @@
-// alsli-lite-docs#109, R1: the phone's time zone or clock changes with data in place. Shared holds
-// only dates ("YYYY-MM-DD") and wall-clock times ("HH:MM") and gets the client's `today` as a string,
-// so a zone move or a clock set-back reaches these rules as a different `today`. Each scenario
-// asserts: what the person recorded is kept, no (date, time) slot is listed twice, nothing is lost.
+// The phone's time zone or clock changes with data in place. The rules hold only dates
+// ("YYYY-MM-DD") and wall-clock times ("HH:MM") and get the phone's `today` as a string, so a zone
+// move or a clock set-back reaches them as a different `today`. Each scenario asserts: what the
+// person recorded is kept, no (date, time) slot is listed twice, nothing is lost.
 
 import { addDays } from './calendar';
 import {
@@ -40,7 +40,7 @@ const medication = (generatedThrough: string, times = ['08:00', '20:00']) => ({
   generatedThrough,
 });
 
-describe('criterion 1: the time zone moves between two days of logs', () => {
+describe('the time zone moves between two days of logs', () => {
   // Chicago evening 2026-12-05 is already 2026-12-06 in Auckland: `today` jumps a day east.
   const stored = (through: string): DoseSlot[] =>
     dosesInRange(medication('2026-11-01'), '2026-11-01', through);
@@ -199,7 +199,7 @@ describe('criterion 1: the time zone moves between two days of logs', () => {
   });
 });
 
-describe('criterion 1: daylight saving on a dose time', () => {
+describe('daylight saving on a dose time', () => {
   // Doses are wall-clock times, so a dose day on a clock-change date looks like any other day.
   const dstDays = [
     '2026-03-08', // US spring forward: 02:00 -> 03:00
@@ -260,7 +260,7 @@ describe('criterion 1: daylight saving on a dose time', () => {
   });
 });
 
-describe('criterion 1: the clock is set back a day', () => {
+describe('the clock is set back a day', () => {
   it('top-up returns null when rows already cover the earlier today', () => {
     const plan = planDoseTopUp({
       medication: medication('2027-03-06'),
@@ -329,8 +329,8 @@ describe('criterion 1: the clock is set back a day', () => {
     expect(plan.delete.map((r) => r.id)).not.toContain('a');
   });
 
-  // The bug this story found: with the clock set back, a medication that started on the real today
-  // and has a ticked dose passed "starts today or later", so removing it wiped the recorded dose.
+  // With the clock set back, a medication that started on the real today and has a ticked dose
+  // passes "starts today or later": removing it must still not wipe the recorded dose.
   it('removal is refused when a dose was ticked, even if startDate is not before today', () => {
     const now = new Date('2026-12-05T12:00:00Z');
     const ticked = [{ takenAt: '2026-12-06T08:00:00Z' }];

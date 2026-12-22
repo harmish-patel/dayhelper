@@ -23,7 +23,7 @@ function expectRefused(fn: () => unknown, message: string): void {
 }
 
 describe('isDoseLogged', () => {
-  it('criterion 1: a dose with a ticked time is logged, one with none is not, a day note never counts', () => {
+  it('a dose with a ticked time is logged, one with none is not, a day note never counts', () => {
     expect(isDoseLogged({ takenAt: '2026-11-29T08:05:00.000Z' })).toBe(true);
     expect(
       isDoseLogged({ takenAt: new Date('2026-11-29T08:05:00.000Z') }),
@@ -36,13 +36,13 @@ describe('isDoseLogged', () => {
 });
 
 describe('isSessionLogged', () => {
-  it('criterion 2: done counts, with or without a note', () => {
+  it('done counts, with or without a note', () => {
     expect(isSessionLogged({ done: true })).toBe(true);
     expect(isSessionLogged({ done: true, note: '' })).toBe(true);
     expect(isSessionLogged({ done: true, note: 'Went well' })).toBe(true);
   });
 
-  it('criterion 2: not done counts only with a note, "Too tired" does, empty, spaces, null and missing do not', () => {
+  it('not done counts only with a note, "Too tired" does, empty, spaces, null and missing do not', () => {
     expect(isSessionLogged({ done: false, note: 'Too tired' })).toBe(true);
     expect(isSessionLogged({ done: false, note: '' })).toBe(false);
     expect(isSessionLogged({ done: false, note: '   ' })).toBe(false);
@@ -50,7 +50,7 @@ describe('isSessionLogged', () => {
     expect(isSessionLogged({ done: false })).toBe(false);
   });
 
-  it('criterion 2: done is tested by truthiness, so SQLite 1 and 0 work', () => {
+  it('done is tested by truthiness, so SQLite 1 and 0 work', () => {
     expect(isSessionLogged({ done: 1 as unknown as boolean })).toBe(true);
     expect(isSessionLogged({ done: 0 as unknown as boolean })).toBe(false);
     expect(
@@ -70,7 +70,7 @@ describe('non-string text fields', () => {
 });
 
 describe('isVisitLogged', () => {
-  it('criterion 3: attended, cancelled and missed count', () => {
+  it('attended, cancelled and missed count', () => {
     for (const outcome of [
       'attended',
       'cancelled',
@@ -80,14 +80,14 @@ describe('isVisitLogged', () => {
     }
   });
 
-  it('criterion 3: no outcome counts with the summary "Labs normal"', () => {
+  it('no outcome counts with the summary "Labs normal"', () => {
     expect(isVisitLogged({ outcome: null, visitSummary: 'Labs normal' })).toBe(
       true,
     );
     expect(isVisitLogged({ visitSummary: 'Labs normal' })).toBe(true);
   });
 
-  it('criterion 3: no outcome and an empty, spaces, null or missing summary does not, even with prep notes', () => {
+  it('no outcome and an empty, spaces, null or missing summary does not, even with prep notes', () => {
     expect(isVisitLogged({ outcome: null, visitSummary: '' })).toBe(false);
     expect(isVisitLogged({ outcome: null, visitSummary: '   ' })).toBe(false);
     expect(isVisitLogged({ outcome: null, visitSummary: null })).toBe(false);
@@ -109,7 +109,7 @@ describe('isVisitLogged', () => {
 });
 
 describe('isVisitUpcoming and isVisitPast', () => {
-  it('criterion 4: a visit on 30 November is upcoming, logged or not', () => {
+  it('a visit on 30 November is upcoming, logged or not', () => {
     expect(isVisitUpcoming(visit('2026-11-30'), TODAY)).toBe(true);
     expect(isVisitPast(visit('2026-11-30'), TODAY)).toBe(false);
     expect(
@@ -117,7 +117,7 @@ describe('isVisitUpcoming and isVisitPast', () => {
     ).toBe(true);
   });
 
-  it('criterion 4: a visit on 29 November with nothing logged is upcoming, a logged one is past', () => {
+  it('a visit on 29 November with nothing logged is upcoming, a logged one is past', () => {
     expect(isVisitUpcoming(visit(TODAY), TODAY)).toBe(true);
     expect(isVisitPast(visit(TODAY), TODAY)).toBe(false);
     expect(isVisitUpcoming(visit(TODAY, { outcome: 'missed' }), TODAY)).toBe(
@@ -128,7 +128,7 @@ describe('isVisitUpcoming and isVisitPast', () => {
     ).toBe(true);
   });
 
-  it('criterion 4: visits on 28 November are past, logged or not', () => {
+  it('visits on 28 November are past, logged or not', () => {
     expect(isVisitPast(visit('2026-11-28'), TODAY)).toBe(true);
     expect(
       isVisitPast(visit('2026-11-28', { outcome: 'attended' }), TODAY),
@@ -164,7 +164,7 @@ describe('isVisitUpcoming and isVisitPast', () => {
 });
 
 describe('visitNeedsOutcome', () => {
-  it('criterion 5: 28 November with nothing logged needs one, a logged one does not', () => {
+  it('28 November with nothing logged needs one, a logged one does not', () => {
     expect(visitNeedsOutcome(visit('2026-11-28'), TODAY)).toBe(true);
     expect(
       visitNeedsOutcome(visit('2026-11-28', { outcome: 'attended' }), TODAY),
@@ -177,7 +177,7 @@ describe('visitNeedsOutcome', () => {
     ).toBe(false);
   });
 
-  it('criterion 5: 29 November with nothing logged does not (still upcoming), nor does 30 November', () => {
+  it('29 November with nothing logged does not (still upcoming), nor does 30 November', () => {
     expect(visitNeedsOutcome(visit(TODAY), TODAY)).toBe(false);
     expect(visitNeedsOutcome(visit('2026-11-30'), TODAY)).toBe(false);
   });
@@ -204,7 +204,7 @@ describe('splitVisits', () => {
     { id: 6, date: '2026-12-02' },
   ];
 
-  it('criterion 4: splits into upcoming and past by the same rule', () => {
+  it('splits into upcoming and past by the same rule', () => {
     const { upcoming, past } = splitVisits(visits, TODAY);
     expect(upcoming.map((v) => v.id)).toEqual([2, 4, 6]);
     expect(past.map((v) => v.id)).toEqual([1, 3, 5]);

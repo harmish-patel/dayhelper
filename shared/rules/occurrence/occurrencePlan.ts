@@ -1,14 +1,11 @@
-// The edit planner: which occurrence rows a save keeps, deletes and inserts (ARCHITECTURE.md §7.1
-// "Ending and removing", §7.3 the edit rule, the slot rules, prep notes, start date and anchor;
-// §7.4; decisions R9, R11, R12, R14, R25, R31, R32, R37). The saves and the previews in every
-// service call these same functions, so what a sheet promises is what the save does (R13, R24).
+// The edit planner: which occurrence rows a save keeps, deletes and inserts. The saves and the
+// previews call these same functions, so what a sheet promises is what the save does.
 //
-// Pure and dependency-free on purpose, like recurrence.ts: copied unchanged into the local-only app
-// (§7.4, R37). No SQL, no locking: a service loads the template and its rows dated today or later,
-// calls one function, and writes `insert`, `delete` and the template fields the plan returns.
+// No SQL: the data layer loads the template and its rows dated today or later, calls one function,
+// and writes `insert`, `delete` and the template fields the plan returns.
 //
-// Conventions: a date is "YYYY-MM-DD", a time "HH:MM" (trim Postgres `time` first). Every returned
-// list is sorted by date, then time. Bad input throws InvalidInputError, never a TypeError.
+// Conventions: a date is "YYYY-MM-DD", a time "HH:MM". Every returned list is sorted by date, then
+// time. Bad input throws InvalidInputError, never a TypeError.
 
 import { addDays } from '../date/calendar';
 import { InvalidInputError } from '../date/today';
@@ -32,14 +29,14 @@ import {
   occurrencesInRange,
 } from './recurrence';
 
-// ---------- rows as the service loads them (camelCase, extra fields allowed) ----------
+// ---------- rows as the data layer loads them (camelCase, extra fields allowed) ----------
 
 /** A medication_doses row. */
 export interface ExistingDose {
   id: string;
   /** "YYYY-MM-DD" */
   date: string;
-  /** "HH:MM"; the slot (R12). */
+  /** "HH:MM"; the slot. */
   timeOfDay: string;
   /** Copied field. */
   dosage: string;
@@ -79,7 +76,7 @@ export interface ExistingVisit {
   /** Logged: an outcome or a non-blank summary (isVisitLogged). */
   outcome?: VisitOutcome | null;
   visitSummary?: string | null;
-  /** Never counts as logged (R9); moves with an edit (R25). */
+  /** Never counts as logged; moves with an edit. */
   prepNotes?: string | null;
 }
 
@@ -105,7 +102,7 @@ export interface NewVisit {
   providerName: string;
   location: string;
   modality: string;
-  /** Notes carried from deleted visits (R9, R25), else null. */
+  /** Notes carried from deleted visits, else null. */
   prepNotes: string | null;
 }
 
@@ -200,7 +197,7 @@ export type SessionEditPlan = ScheduleEditPlan<ExistingSession, NewSession>;
 export interface PrepNotesMove {
   /** The deleted visit's date. */
   fromDate: string;
-  /** The visit that receives them; null = deleted with the row (R25). */
+  /** The visit that receives them; null = deleted with the row. */
   toDate: string | null;
   /** The text that moves or is deleted. */
   notes: string;
@@ -217,7 +214,7 @@ export interface VisitEditPlan extends ScheduleEditPlan<
 }
 
 export interface PlanEditArgs<Stored, Regimen, Row> {
-  /** The client's today; the service has already called assertPlausibleToday. */
+  /** The phone's today; the caller has already called assertPlausibleToday. */
   today: string;
   /** null = add; undefined is refused (a forgotten load must not plan an add). */
   stored: Stored | null;
@@ -365,7 +362,7 @@ function assertDuration(value: unknown): void {
 
 // ---------- history and start ----------
 
-/** "Has history" (§7.1): startDate < today. true = Discontinue / End; false = Remove. */
+/** "Has history": startDate < today. true = Discontinue / End; false = Remove. */
 export function hasHistory(startDate: string, today: string): boolean {
   assertDate(startDate, 'startDate');
   assertDate(today, 'today');
@@ -373,11 +370,10 @@ export function hasHistory(startDate: string, today: string): boolean {
 }
 
 /**
- * Which way to stop a medication or care routine (§7.1, alsli-lite-docs#109): 'end' when it has
- * history (startDate < today) or any of its rows is logged, else 'remove'. Exactly one of Remove and
- * End is allowed, so stopping is never a dead end, at any clock. `hasLoggedRow` is true when any
- * row of the item, on any date, is logged (isDoseLogged / isSessionLogged). hasHistory itself still
- * pins the start date for edits.
+ * Which way to stop a medication or care routine: 'end' when it has history (startDate < today) or
+ * any of its rows is logged, else 'remove'. Exactly one of Remove and End is allowed, so stopping is
+ * never a dead end, at any clock. `hasLoggedRow` is true when any row of the item, on any date, is
+ * logged (isDoseLogged / isSessionLogged). hasHistory itself still pins the start date for edits.
  */
 export function stopAction(
   startDate: string,
@@ -388,8 +384,8 @@ export function stopAction(
 }
 
 /**
- * Without history, a logged row today stops the start moving past today (§7.1 "rows exist from
- * start_date"): otherwise has-history stays false tomorrow and Remove would delete that logged row.
+ * Without history, a logged row today stops the start moving past today (rows exist from
+ * start_date): otherwise has-history stays false tomorrow and Remove would delete that logged row.
  */
 function assertStartNotPastLoggedToday<Row extends SlotRow>(
   rows: Row[],
@@ -427,10 +423,10 @@ interface CorePlan<Row, New> {
 }
 
 /**
- * The edit rule (§7.3), day by day. Past days: rows never touched, candidates inserted only into a
- * free slot (the backfill, R14). Logged rows are always kept. Other days: an unlogged row identical
- * to its candidate is kept, other unlogged rows are deleted, candidates in a free slot are inserted.
- * With the time slot, today is capped (R12): taken doses count first and only the latest
+ * The edit rule, day by day. Past days: rows never touched, candidates inserted only into a free
+ * slot (the backfill). Logged rows are always kept. Other days: an unlogged row identical to its
+ * candidate is kept, other unlogged rows are deleted, candidates in a free slot are inserted.
+ * With the time slot, today is capped: taken doses count first and only the latest
  * max(0, |N| - |T|) new times not held by a taken dose are planned today.
  */
 function planEdit<Row extends SlotRow, New extends SlotRow>(
@@ -514,7 +510,7 @@ function same(a: unknown, b: unknown): boolean {
 
 // ---------- medications ----------
 
-/** The edit rule (§7.3) for a medication: the time is the slot, capped on today (R12). */
+/** The edit rule for a medication: the time is the slot, capped on today. */
 export function planMedicationEdit(
   args: PlanEditArgs<StoredMedication, MedicationRegimen, ExistingDose>,
 ): DoseEditPlan {
@@ -572,7 +568,7 @@ export function planMedicationEdit(
   return { today, startDate, generatedThrough, nextOccurrence, ...plan };
 }
 
-// ---------- routines and appointments (the day is the slot, R11) ----------
+// ---------- routines and appointments (the day is the slot) ----------
 
 interface ScheduleBasis {
   history: boolean;
@@ -633,7 +629,7 @@ function scheduleBasis<Row extends SlotRow>(
   };
 }
 
-/** The edit rule for a care routine: the day is the slot (R11). */
+/** The edit rule for a care routine: the day is the slot. */
 export function planCareRoutineEdit(
   args: PlanEditArgs<StoredSchedule, CareRoutineRegimen, ExistingSession>,
 ): SessionEditPlan {
@@ -691,7 +687,7 @@ export function planCareRoutineEdit(
   };
 }
 
-/** The edit rule for an appointment (one-off or series): the day is the slot (R11); prep notes move (R9, R25). */
+/** The edit rule for an appointment (one-off or series): the day is the slot; prep notes move. */
 export function planAppointmentEdit(
   args: PlanEditArgs<StoredSchedule, AppointmentRegimen, ExistingVisit>,
 ): VisitEditPlan {
@@ -756,11 +752,11 @@ export function planAppointmentEdit(
 }
 
 /**
- * R9, R25: a deleted visit's prep notes go to the new visit on the same date (carried in its
- * prepNotes, not listed as a move); else to the series' first unlogged visit from today on after
- * the save, new or kept, even when it is earlier than the deleted date; else they are deleted and
- * listed with toDate null. Notes on one visit are joined oldest first with a blank line, the
- * target's own notes in date order with them. Mutates plan.insert's prepNotes.
+ * A deleted visit's prep notes go to the new visit on the same date (carried in its prepNotes, not
+ * listed as a move); else to the series' first unlogged visit from today on after the save, new or
+ * kept, even when it is earlier than the deleted date; else they are deleted and listed with toDate
+ * null. Notes on one visit are joined oldest first with a blank line, the target's own notes in date
+ * order with them. Mutates plan.insert's prepNotes.
  */
 function movePrepNotes(
   today: string,
@@ -870,8 +866,8 @@ function planEnd<Row extends SlotRow>(
 }
 
 /**
- * Discontinue (§7.1, G22). Refuses a medication that stopAction says to remove (no history, nothing
- * logged). A logged row today keeps it endable even when it started today.
+ * Discontinue. Refuses a medication that stopAction says to remove (no history, nothing logged). A
+ * logged row today keeps it endable even when it started today.
  */
 export function planMedicationEnd(args: {
   today: string;
@@ -881,7 +877,7 @@ export function planMedicationEnd(args: {
   return planEnd(args, 'time', isDoseLogged);
 }
 
-/** End a care routine; same rule. Appointments end only through their repeat rule (§7.1). */
+/** End a care routine; same rule. Appointments end only through their repeat rule. */
 export function planCareRoutineEnd(args: {
   today: string;
   stored: StoredSchedule;

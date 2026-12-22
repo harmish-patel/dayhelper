@@ -1,6 +1,5 @@
-// The day note of a medication (alsli-lite-docs#39, R37): one rule for how a note is cleaned and
-// checked, so the app and the service store the same thing. Throws the shared plain
-// InvalidInputError, never a GraphQLError.
+// The day note of a medication: one rule for how a note is cleaned and checked. Throws the plain
+// InvalidInputError.
 import { InvalidInputError } from '../date/errors';
 
 export const MEDICATION_NOTE_MAX_LENGTH = 1000;

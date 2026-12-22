@@ -1,7 +1,6 @@
-// One pure function that plans a medication save: an add, an edit, and the edit's preview
-// (alsli-lite-docs#70, R37, R-L7, R-L8, R-L14). The connected service and the local data layer both
-// load the stored rows, call this, and write what it returns, so they make the same changes and the
-// sheet's preview line always equals the save.
+// One pure function that plans a medication save: an add, an edit, and the edit's preview. The data
+// layer loads the stored rows, calls this, and writes what it returns, so the sheet's preview line
+// always equals the save.
 
 import { assertStartDate } from '../date/limits';
 import { InvalidInputError, assertPlausibleToday } from '../date/today';
@@ -12,7 +11,7 @@ import {
   type StoredMedication,
 } from '../occurrence/occurrencePlan';
 
-/** The form input of a medication save, in camelCase; the same fields as the GraphQL MedicationInput. */
+/** The form input of a medication save, in camelCase. */
 export interface MedicationSaveInput {
   name: string;
   category: string;
@@ -79,9 +78,9 @@ function optionalText(value?: string | null): string | null {
  * Plans an add (`stored` null) or an edit. Trims the text, stores an empty optional text as null,
  * and throws InvalidInputError, in this order, for an implausible `today`, a blank name, a blank
  * schedule label, a start date more than 365 days before today (skipped when an edit leaves the
- * start unchanged), and then every refusal of the shared edit planner (times, blank dosage, a
- * changed start once there is history). Only stored rows dated today or later are considered.
- * `now` is only for tests.
+ * start unchanged), and then every refusal of the edit planner (times, blank dosage, a changed start
+ * once there is history). Only stored rows dated today or later are considered. `now` is only for
+ * tests.
  */
 export function planMedicationSave(args: {
   input: MedicationSaveInput;

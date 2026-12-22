@@ -28,7 +28,7 @@ const base = {
 };
 
 describe('editAppointmentSchedule', () => {
-  it('criterion 1: nothing changed keeps the start and restores the total count', () => {
+  it('nothing changed keeps the start and restores the total count', () => {
     expect(editAppointmentSchedule(base)).toEqual({
       scheduleFrom: '2026-11-06',
       occurrenceCount: 10,
@@ -39,7 +39,7 @@ describe('editAppointmentSchedule', () => {
     ).toBe('2026-11-06');
   });
 
-  it('criterion 1: a series that has ended keeps its stored total', () => {
+  it('a series that has ended keeps its stored total', () => {
     const out = editAppointmentSchedule({
       ...base,
       nextVisit: null,
@@ -52,7 +52,7 @@ describe('editAppointmentSchedule', () => {
     });
   });
 
-  it('criterion 2: a changed repeat with no date starts today and keeps the shown count', () => {
+  it('a changed repeat with no date starts today and keeps the shown count', () => {
     const out = editAppointmentSchedule({ ...base, repeatChanged: true });
     expect(out).toEqual({
       scheduleFrom: '2026-12-01',
@@ -61,7 +61,7 @@ describe('editAppointmentSchedule', () => {
     });
   });
 
-  it("criterion 3: a changed repeat starts tomorrow when today's visit is logged", () => {
+  it("a changed repeat starts tomorrow when today's visit is logged", () => {
     const out = editAppointmentSchedule({
       ...base,
       repeatChanged: true,
@@ -71,7 +71,7 @@ describe('editAppointmentSchedule', () => {
     expect(out.occurrenceCount).toBe(6);
   });
 
-  it('criterion 4: a picked date is the start, repeat changed or not', () => {
+  it('a picked date is the start, repeat changed or not', () => {
     for (const repeatChanged of [false, true]) {
       const out = editAppointmentSchedule({
         ...base,
@@ -86,7 +86,7 @@ describe('editAppointmentSchedule', () => {
     }
   });
 
-  it("criterion 5: a one-off starts on the form's date and has no count", () => {
+  it("a one-off starts on the form's date and has no count", () => {
     const oneOff = {
       ...base,
       storedRule: null,
@@ -103,7 +103,7 @@ describe('editAppointmentSchedule', () => {
     expect(editAppointmentSchedule(oneOff).scheduleFrom).toBe('2026-11-06');
   });
 
-  it('criterion 6: a rule that does not end after a count returns no count and the date end', () => {
+  it('a rule that does not end after a count returns no count and the date end', () => {
     const never: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
@@ -145,14 +145,14 @@ describe('editAppointmentSchedule', () => {
     });
   });
 
-  describe('alsli-lite-docs#50: a shown count is kept for any stored end', () => {
+  describe('a shown count is kept for any stored end', () => {
     const never: RepeatRule = {
       frequency: 'weekly',
       interval: 1,
       weekdays: 1 << 5,
     };
 
-    it('criterion 1: a rule that never ends gets the shown count plus what was used up', () => {
+    it('a rule that never ends gets the shown count plus what was used up', () => {
       expect(
         editAppointmentSchedule({
           ...base,
@@ -167,7 +167,7 @@ describe('editAppointmentSchedule', () => {
       });
     });
 
-    it('criterion 2: a rule that ends on a date gets the same count and the end passes through', () => {
+    it('a rule that ends on a date gets the same count and the end passes through', () => {
       const out = editAppointmentSchedule({
         ...base,
         storedRule: { ...never, endsOn: '2027-01-29' },
@@ -181,7 +181,7 @@ describe('editAppointmentSchedule', () => {
       });
     });
 
-    it('criterion 3: a rule that ends after a count is unchanged', () => {
+    it('a rule that ends after a count is unchanged', () => {
       expect(editAppointmentSchedule(base).occurrenceCount).toBe(10);
       expect(
         editAppointmentSchedule({ ...base, nextVisit: null, shownCount: 0 }),
@@ -192,7 +192,7 @@ describe('editAppointmentSchedule', () => {
       });
     });
 
-    it('criterion 4: an ended series does not ignore the shown count', () => {
+    it('an ended series does not ignore the shown count', () => {
       // Ended on 20 November 2026: Fridays 6, 13 and 20 November are used up.
       const ended = editAppointmentSchedule({
         ...base,
@@ -211,7 +211,7 @@ describe('editAppointmentSchedule', () => {
       expect(open.occurrenceCount).toBe(4);
     });
 
-    it('criterion 5: a shown count of null returns no count', () => {
+    it('a shown count of null returns no count', () => {
       expect(
         editAppointmentSchedule({
           ...base,
@@ -225,7 +225,7 @@ describe('editAppointmentSchedule', () => {
     });
   });
 
-  it('criterion 7: a title-only edit planned with the result changes nothing', () => {
+  it('a title-only edit planned with the result changes nothing', () => {
     const today = base.today;
     const stored: StoredSchedule = {
       startDate: '2026-11-06',
@@ -261,7 +261,7 @@ describe('editAppointmentSchedule', () => {
     expect(plan.rule?.occurrenceCount).toBe(10);
   });
 
-  it('criterion 8: dates that are not real and a bad shown count are refused', () => {
+  it('dates that are not real and a bad shown count are refused', () => {
     const refused = (extra: object) =>
       expect(() => editAppointmentSchedule({ ...base, ...extra })).toThrow(
         InvalidInputError,
@@ -277,7 +277,7 @@ describe('editAppointmentSchedule', () => {
     ).toBe('2026-11-06');
   });
 
-  it('criterion 9: the input is not changed and the same input gives the same result', () => {
+  it('the input is not changed and the same input gives the same result', () => {
     const input = { ...base, storedRule: { ...FRIDAYS_10 } };
     const copy = JSON.parse(JSON.stringify(input));
     const first = editAppointmentSchedule(input);

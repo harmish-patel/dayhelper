@@ -1,6 +1,5 @@
-// The one-tap check-in (alsli-lite-docs#61, R37): the six presets as data, and what a day's entry
-// becomes when one is tapped. Pure and dependency-free: copied unchanged into the local-only app
-// (§7.4), so it throws the shared plain InvalidInputError, never a GraphQLError.
+// The one-tap check-in: the six presets as data, and what a day's entry becomes when one is tapped.
+// Pure: it throws the plain InvalidInputError.
 
 import { InvalidInputError } from '../date/errors';
 import type { JournalEntryInput, JournalFeeling } from './reflection';

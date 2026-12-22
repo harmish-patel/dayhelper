@@ -1,7 +1,6 @@
-// The session note of a care routine (alsli-lite-docs#41, R37): one rule for how a note is cleaned
-// and checked, so the app and the service store the same thing. Kept apart from
-// normalizeMedicationNote so the two limits can differ later. Throws the shared plain
-// InvalidInputError, never a GraphQLError.
+// The session note of a care routine: one rule for how a note is cleaned and checked. Kept apart
+// from normalizeMedicationNote so the two limits can differ later. Throws the plain
+// InvalidInputError.
 import { InvalidInputError } from '../date/errors';
 
 export const SESSION_NOTE_MAX_LENGTH = 1000;

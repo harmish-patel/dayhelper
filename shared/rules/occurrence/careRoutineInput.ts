@@ -1,6 +1,5 @@
-// The text fields of a care routine being added or edited (alsli-lite-docs#42, R37): one rule for
-// how they are cleaned and checked, so the app and appointments-service store the same thing, in
-// the style of normalizeSessionNote. Throws the shared plain InvalidInputError.
+// The text fields of a care routine being added or edited: one rule for how they are cleaned and
+// checked, in the style of normalizeSessionNote. Throws the plain InvalidInputError.
 import { InvalidInputError } from '../date/errors';
 
 /** What the rule needs from the input. Other fields (time, repeat rule, dates) pass through. */
