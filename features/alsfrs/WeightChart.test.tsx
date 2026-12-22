@@ -1,16 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { MockedProvider } from '@apollo/client/testing/react';
 import { StyleSheet, type TextStyle } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import ProfileScreen from '../profile/ProfileScreen';
 import { toISODateString } from '../../shared/utils/date';
 import { buildWeightChart, weightBoxText } from './weightChart';
-
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The real chart ships untranspiled ES modules. This stand-in keeps the props the screen gives it
 // and draws one pressable per score point, so a test can tap a point as the chart would.
@@ -34,11 +29,6 @@ jest.mock('react-native-gifted-charts', () => {
     },
   };
 });
-
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 
 const PATIENT = {
   id: 'p1',
@@ -81,29 +71,15 @@ const WITH_WEIGHTS = [
 const WITHOUT_WEIGHTS = WITH_WEIGHTS.map((e) => ({ ...e, weightLbs: null }));
 
 function renderScreen(assessments: ReturnType<typeof entry>[]) {
-  const mocks = [
-    {
-      request: {
-        query: LOAD_PROFILE_QUERY,
-        variables: { today: toISODateString(new Date()) },
-      },
-      result: {
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      },
-    },
-  ];
+  fakeProfile({ patient: PATIENT, assessments });
   return render(
-    <MockedProvider mocks={mocks as never}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('weight line on the ALSFRS-R chart', () => {
   it('criterion 1: the chart gets a second, dashed line with its own right axis covering the weights', async () => {

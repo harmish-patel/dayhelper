@@ -5,24 +5,16 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
-import {
-  ALSFRS_VISITS_QUERY,
-  CREATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-} from './hooks/alsfrsOperations';
-import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { EARLIEST_PICKER_DATE, toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
+import { LocalDataError } from '../../localdb/errors';
 
 // The Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real,
 // the session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 // The native picker cannot run in Jest: this stand-in "picks" the day two days before today.
@@ -54,13 +46,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
 
 const TODAY = toISODateString(new Date());
 const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 
 const PATIENT = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Maya Ellison',
   avatarUrl: null,
@@ -78,7 +65,6 @@ const PATIENT = {
 const LATEST_DATE = addDays(TODAY, -26);
 function entry(date: string, bulbar: number) {
   return {
-    __typename: 'FunctionalAssessment',
     id: `fa-${date}`,
     visitLabel: 'Clinic',
     appointmentId: null,
@@ -100,13 +86,12 @@ function visit(
   outcome: 'ATTENDED' | 'CANCELLED' | 'MISSED' | null,
 ) {
   return {
-    __typename: 'AppointmentOccurrence',
     id,
     date,
     timeOfDay: '09:00',
     providerName: 'Dr. Rivera',
     outcome,
-    appointment: { __typename: 'Appointment', id: `a-${id}`, title },
+    appointment: { id: `a-${id}`, title },
   };
 }
 
@@ -141,67 +126,26 @@ async function renderScreen(
     todayVisits = TODAY_VISITS,
     pastVisits = PAST_VISITS,
   } = options;
-  const mocks = [
-    {
-      request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: { todayVisits, pastVisits },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: CREATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...(mutationResult === 'network'
-        ? { error: new Error('Network request failed') }
-        : {
-            result: (variables: Sent) => {
-              sent.push(variables);
-              if (mutationResult === 'duplicate') {
-                return {
-                  errors: [
-                    {
-                      message:
-                        'An assessment for this patient and date already exists',
-                      extensions: { code: 'DUPLICATE_ASSESSMENT' },
-                    },
-                  ],
-                };
-              }
-              return {
-                data: {
-                  createFunctionalAssessment: {
-                    __typename: 'FunctionalAssessment',
-                    id: 'new',
-                    total: 22,
-                    ...(variables.input as object),
-                  },
-                },
-              };
-            },
-          }),
-      maxUsageCount: FOREVER,
-    },
-  ];
+  const data = fakeProfile({
+    patient: PATIENT,
+    assessments,
+    todayVisits,
+    pastVisits,
+  });
+  data.create.mockImplementation(async (_db, input) => {
+    if (mutationResult === 'network') throw new Error('Unavailable');
+    sent.push({ input });
+    if (mutationResult === 'duplicate') {
+      throw new LocalDataError(
+        'DUPLICATE_ASSESSMENT',
+        'An assessment for this patient and date already exists',
+      );
+    }
+  });
   return await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -209,6 +153,8 @@ async function openSheet() {
   await fireEvent.press(await screen.findByText('Update after visit'));
   await screen.findByText('Update scores after a visit');
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
   it('criterion 1: the ALSFRS-R card has an "Update after visit" button', async () => {
