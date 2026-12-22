@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import Toast from 'react-native-toast-message';
-import { SESSION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/occurrence/sessionNote';
+import { SESSION_NOTE_MAX_LENGTH } from '../../shared/rules/occurrence/sessionNote';
 
 import JournalScreen from './JournalScreen';
 import { useCareRoutines } from '../careRoutines/hooks/useCareRoutines';

@@ -2,8 +2,8 @@
 import {
   assertNotAfter,
   assertPlausibleToday,
-} from '@alsli-lite/shared/dist/date/today';
-import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
+} from '../shared/rules/date/today';
+import { normalizeJournalEntryInput } from '../shared/rules/journal/reflection';
 
 import type { OverallFeeling, SaveJournalEntryInput } from '../shared/types';
 import { currentDate, localToday, nowIso } from './clock';
@@ -12,7 +12,7 @@ import { newId } from './ids';
 import type { LocalDb } from './sqlite';
 
 // The journal domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the screens
+// rules from shared/rules. Records carry the field names and enum spellings the screens
 // already use; SQLite stores the feeling in lowercase and the two lists as JSON text. `today` is
 // always the phone's own date (`localToday()`, never input). Every failure leaves as a
 // LocalDataError.

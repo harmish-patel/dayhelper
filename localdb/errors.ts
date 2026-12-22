@@ -1,4 +1,4 @@
-import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
+import { InvalidInputError } from '../shared/rules/date/errors';
 
 // What a data-layer call throws, with a code the hooks branch on (never the message text).
 // BAD_USER_INPUT carries a shared rule's message word for word, which a screen shows as it is

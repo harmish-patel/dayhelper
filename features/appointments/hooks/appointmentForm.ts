@@ -1,11 +1,11 @@
 // Deep paths on purpose: the package root also loads Node-only modules (jsonwebtoken) that Metro
 // cannot bundle for the phone.
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { editAppointmentSchedule } from '@alsli-lite/shared/dist/occurrence/editAppointmentSchedule';
+import { addDays } from '../../../shared/rules/date/calendar';
+import { editAppointmentSchedule } from '../../../shared/rules/occurrence/editAppointmentSchedule';
 import {
   weekdaysToMask,
   type RepeatRule as SharedRepeatRule,
-} from '@alsli-lite/shared/dist/occurrence/recurrence';
+} from '../../../shared/rules/occurrence/recurrence';
 
 import type {
   AppointmentInput,

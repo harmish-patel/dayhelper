@@ -1,8 +1,4 @@
-import {
-  addDays,
-  toDayNumber,
-  weekdayOf,
-} from '@alsli-lite/shared/dist/date/calendar';
+import { addDays, toDayNumber, weekdayOf } from '../shared/rules/date/calendar';
 
 import type { CareRoutineInput } from '../shared/types';
 import {

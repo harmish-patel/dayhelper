@@ -1,4 +1,4 @@
-import { assertPlausibleToday } from '@alsli-lite/shared/dist/date/today';
+import { assertPlausibleToday } from '../../../shared/rules/date/today';
 import { useRef } from 'react';
 
 import type { CareRoutineInput } from '../../../shared/types';

@@ -7,7 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../../shared/rules/date/calendar';
 
 import MedicationsScreen from './MedicationsScreen';
 import { toISODateString } from '../../shared/utils/date';

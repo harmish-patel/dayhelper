@@ -4,7 +4,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { assertPatientProfileDates } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { assertPatientProfileDates } from '../../shared/rules/profile/patientProfile';
 
 import LocalSetupScreen from './LocalSetupScreen';
 import { openDatabase } from '../../localdb/expoSqlite';

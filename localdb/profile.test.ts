@@ -1,5 +1,5 @@
-import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
-import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
+import { normalizePatientProfileInput } from '../shared/rules/profile/patientProfile';
+import { InvalidInputError } from '../shared/rules/date/errors';
 
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
@@ -7,7 +7,7 @@ import { photoFiles } from './expoFiles';
 import { createPatientProfile, getPatient } from './profile';
 import { LocalDataError, toLocalDataError } from './errors';
 import type { LocalDb } from './sqlite';
-import { assertPatientProfileDates } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { assertPatientProfileDates } from '../shared/rules/profile/patientProfile';
 import { toPatientProfileInput } from '../features/profile/hooks/patientProfileInput';
 import {
   resetLocalDataForTests,

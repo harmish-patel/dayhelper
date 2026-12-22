@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../../shared/rules/date/calendar';
 
 import TasksScreen from './TasksScreen';
 import { editLine } from './hooks/careRoutineLine';

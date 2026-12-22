@@ -1,6 +1,6 @@
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { READ_LIMIT_DAYS } from '@alsli-lite/shared/dist/date/limits';
-import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
+import { addDays } from '../shared/rules/date/calendar';
+import { READ_LIMIT_DAYS } from '../shared/rules/date/limits';
+import { normalizeJournalEntryInput } from '../shared/rules/journal/reflection';
 
 import type { MedicationInput } from '../shared/types';
 import {

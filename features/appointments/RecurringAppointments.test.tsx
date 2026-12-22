@@ -4,8 +4,8 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { addDays } from '../../shared/rules/date/calendar';
+import { earliestStartDate } from '../../shared/rules/date/limits';
 
 import AppointmentsScreen from './AppointmentsScreen';
 import {

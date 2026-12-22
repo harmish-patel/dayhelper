@@ -8,8 +8,8 @@ import {
   within,
 } from '@testing-library/react-native';
 import Toast from 'react-native-toast-message';
-import { JOURNAL_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/journal/reflection';
-import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
+import { JOURNAL_NOTE_MAX_LENGTH } from '../../shared/rules/journal/reflection';
+import { MEDICATION_NOTE_MAX_LENGTH } from '../../shared/rules/medication/dayNote';
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from './journalStore';

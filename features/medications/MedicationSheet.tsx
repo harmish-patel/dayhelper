@@ -13,11 +13,11 @@ import { NEXT_KEY } from '../../shared/ui/nextKey';
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
-import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { earliestStartDate } from '../../shared/rules/date/limits';
 import {
   hasHistory,
   stopAction,
-} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+} from '../../shared/rules/occurrence/occurrencePlan';
 
 import type { MedicationListData } from '../../shared/types';
 import {

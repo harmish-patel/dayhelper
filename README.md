@@ -10,8 +10,6 @@ The app is built with React Native and Expo, for iPhone first. What comes next i
 
 - A Mac with Xcode, an iOS Simulator and CocoaPods.
 - Node 22.
-- Network access for `npm install`. One package, `@alsli-lite/shared`, comes from a public registry
-  set in `.npmrc`; it needs no token.
 
 ## Install and run
 

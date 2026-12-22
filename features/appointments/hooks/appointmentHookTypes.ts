@@ -4,7 +4,7 @@ import type { VisitOutcome } from '../../../shared/types';
 export const VISIT_SAVE_ERROR = 'Could not save this visit. Try again.';
 
 // The longest visit summary the data layer takes. Mirrors VISIT_SUMMARY_MAX_LENGTH in
-// @alsli-lite/shared (the screens do not import it); the shared rule checks it anyway.
+// shared/rules (the screens do not import it); the rule there checks it anyway.
 export const VISIT_SUMMARY_MAX_LENGTH = 2000;
 
 export type LogVisitOutcomeArgs = {

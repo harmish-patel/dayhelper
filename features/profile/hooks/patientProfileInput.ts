@@ -1,5 +1,5 @@
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { normalizePatientProfileInput } from '../../../shared/rules/profile/patientProfile';
 import type { CarePartnerRelation } from '../../../shared/types';
 
 // A change to the profile photo: a new picture (the picker's resized JPEG), or

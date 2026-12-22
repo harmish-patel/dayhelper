@@ -8,8 +8,8 @@ import {
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text } from 'react-native';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { JOURNAL_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/journal/reflection';
+import { addDays } from '../../shared/rules/date/calendar';
+import { JOURNAL_NOTE_MAX_LENGTH } from '../../shared/rules/journal/reflection';
 
 import { getAppointmentsForDate } from '../../localdb/appointments';
 import { getCareRoutinesForDate } from '../../localdb/careRoutines';

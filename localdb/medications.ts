@@ -1,30 +1,30 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../shared/rules/date/calendar';
 import {
   assertNotAfter,
   assertPlausibleToday,
-} from '@alsli-lite/shared/dist/date/today';
-import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayNote';
+} from '../shared/rules/date/today';
+import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
 import {
   isActiveOn,
   medicationsOnDate,
   orderMedications,
-} from '@alsli-lite/shared/dist/medication/dayList';
+} from '../shared/rules/medication/dayList';
 import {
   assertMedicationLabels,
   planMedicationSave,
   type MedicationSaveInput,
   type MedicationSavePlan,
-} from '@alsli-lite/shared/dist/medication/planSave';
-import { assertRemovable } from '@alsli-lite/shared/dist/medication/removable';
-import { isDoseLogged } from '@alsli-lite/shared/dist/occurrence/logged';
-import { rangeToGenerate } from '@alsli-lite/shared/dist/occurrence/generation';
+} from '../shared/rules/medication/planSave';
+import { assertRemovable } from '../shared/rules/medication/removable';
+import { isDoseLogged } from '../shared/rules/occurrence/logged';
+import { rangeToGenerate } from '../shared/rules/occurrence/generation';
 import {
   planMedicationEnd,
   type ExistingDose,
-} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
-import { summarizeDosePlan } from '@alsli-lite/shared/dist/occurrence/planSummary';
-import { planDoseTopUp } from '@alsli-lite/shared/dist/occurrence/topUp';
+} from '../shared/rules/occurrence/occurrencePlan';
+import { summarizeDosePlan } from '../shared/rules/occurrence/planSummary';
+import { planDoseTopUp } from '../shared/rules/occurrence/topUp';
 
 import type {
   DoseChange,
@@ -37,7 +37,7 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The medications domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the screens
+// rules from shared/rules. Records carry the field names and enum spellings the screens
 // already use; SQLite stores the enums in lowercase. `today` is always the phone's own date
 // (`localToday()`, never input) and `now` for shared's plausibility check is `currentDate()`, so
 // a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.

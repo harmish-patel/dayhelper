@@ -1,29 +1,29 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { assertReadRange } from '@alsli-lite/shared/dist/date/limits';
+import { addDays } from '../shared/rules/date/calendar';
+import { assertReadRange } from '../shared/rules/date/limits';
 import {
   assertNotAfter,
   assertPlausibleToday,
-} from '@alsli-lite/shared/dist/date/today';
-import { isActiveOn } from '@alsli-lite/shared/dist/medication/dayList';
-import { assertCareRoutineRemovable } from '@alsli-lite/shared/dist/occurrence/careRoutineRemovable';
-import { isSessionLogged } from '@alsli-lite/shared/dist/occurrence/logged';
+} from '../shared/rules/date/today';
+import { isActiveOn } from '../shared/rules/medication/dayList';
+import { assertCareRoutineRemovable } from '../shared/rules/occurrence/careRoutineRemovable';
+import { isSessionLogged } from '../shared/rules/occurrence/logged';
 import {
   planCareRoutineEnd,
   type ExistingSession,
   type NewSession,
   type SessionEditPlan,
-} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+} from '../shared/rules/occurrence/occurrencePlan';
 import {
   planCareRoutineSave,
   routineRuleOf,
   type CareRoutineSaveInput,
-} from '@alsli-lite/shared/dist/occurrence/planSave';
-import { summarizeOccurrencePlan } from '@alsli-lite/shared/dist/occurrence/planSummary';
-import { maskToWeekdays } from '@alsli-lite/shared/dist/occurrence/recurrence';
-import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/sessionNote';
-import { planCareRoutineTopUp } from '@alsli-lite/shared/dist/occurrence/topUp';
-import { orderCareRoutines } from '@alsli-lite/shared/dist/occurrence/visitOrder';
+} from '../shared/rules/occurrence/planSave';
+import { summarizeOccurrencePlan } from '../shared/rules/occurrence/planSummary';
+import { maskToWeekdays } from '../shared/rules/occurrence/recurrence';
+import { normalizeSessionNote } from '../shared/rules/occurrence/sessionNote';
+import { planCareRoutineTopUp } from '../shared/rules/occurrence/topUp';
+import { orderCareRoutines } from '../shared/rules/occurrence/visitOrder';
 
 import type {
   CareRoutineCategory,
@@ -39,7 +39,7 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The care routines domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the
+// rules from shared/rules. Records carry the field names and enum spellings the
 // screens already use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
 // date (`localToday()`, or the caller's fixed one, which the hooks check as plausible) and `now` for shared's rules is `currentDate()`,
 // so a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.

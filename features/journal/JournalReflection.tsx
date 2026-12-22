@@ -12,8 +12,8 @@ import {
 import {
   applyQuickCheckIn,
   type QuickCheckInPresetId,
-} from '@alsli-lite/shared/dist/journal/quickCheckIn';
-import { parseTopics } from '@alsli-lite/shared/dist/journal/reflection';
+} from '../../shared/rules/journal/quickCheckIn';
+import { parseTopics } from '../../shared/rules/journal/reflection';
 import { parseDate } from '../../shared/utils/date';
 import {
   colors,

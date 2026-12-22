@@ -1,22 +1,22 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
-import { assertNotAfter } from '@alsli-lite/shared/dist/date/today';
-import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
-import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayNote';
-import { assertMedicationLabels } from '@alsli-lite/shared/dist/medication/planSave';
-import { normalizeCareRoutineInput } from '@alsli-lite/shared/dist/occurrence/careRoutineInput';
+import { InvalidInputError } from '../shared/rules/date/errors';
+import { assertNotAfter } from '../shared/rules/date/today';
+import { normalizeJournalEntryInput } from '../shared/rules/journal/reflection';
+import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
+import { assertMedicationLabels } from '../shared/rules/medication/planSave';
+import { normalizeCareRoutineInput } from '../shared/rules/occurrence/careRoutineInput';
 import {
   isSessionLogged,
   isVisitLogged,
-} from '@alsli-lite/shared/dist/occurrence/logged';
-import { normalizePrepNotes } from '@alsli-lite/shared/dist/occurrence/prepNotes';
-import { normalizeRule } from '@alsli-lite/shared/dist/occurrence/recurrence';
-import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/sessionNote';
-import { normalizeVisitSummary } from '@alsli-lite/shared/dist/occurrence/visitSummary';
+} from '../shared/rules/occurrence/logged';
+import { normalizePrepNotes } from '../shared/rules/occurrence/prepNotes';
+import { normalizeRule } from '../shared/rules/occurrence/recurrence';
+import { normalizeSessionNote } from '../shared/rules/occurrence/sessionNote';
+import { normalizeVisitSummary } from '../shared/rules/occurrence/visitSummary';
 import {
   assertPatientProfileDates,
   normalizePatientProfileInput,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
+} from '../shared/rules/profile/patientProfile';
 
 import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION } from './exportData';
 import type { ExportFile } from './exportData';

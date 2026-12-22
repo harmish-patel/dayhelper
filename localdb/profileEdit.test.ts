@@ -1,7 +1,7 @@
 import {
   PATIENT_PROFILE_PHONE_MAX_LENGTH,
   PATIENT_PROFILE_TEXT_MAX_LENGTH,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
+} from '../shared/rules/profile/patientProfile';
 
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
