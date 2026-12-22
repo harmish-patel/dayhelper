@@ -125,13 +125,13 @@ describe('the app is called DayHelper (issue #94)', () => {
     );
   });
 
-  it('criterion 3: the store build sits on the warm background with its own monochrome icon', () => {
+  it('criterion 3: the store build sits on the icon’s teal with its own monochrome icon', () => {
     const local = configFor('production') as unknown as {
       android: {
         adaptiveIcon: { backgroundColor: string; monochromeImage: string };
       };
     };
-    expect(local.android.adaptiveIcon.backgroundColor).toBe('#f4f1ec');
+    expect(local.android.adaptiveIcon.backgroundColor).toBe('#2d5a6b');
     expect(local.android.adaptiveIcon.monochromeImage).toBe(
       './assets/android-icon-monochrome.store.png',
     );
@@ -285,5 +285,24 @@ describe('the app is DayHelper (issue #3)', () => {
     expect(store.name).toBe('DayHelper');
     expect(store.ios.bundleIdentifier).toBe('com.harmishpatel.dayhelper');
     expect(store.android.package).toBe('com.harmishpatel.dayhelper');
+  });
+});
+
+describe('the store icon (issue #14)', () => {
+  it('criterion 6: the store icon is 1024 x 1024 with no transparency', () => {
+    const data = fs.readFileSync(
+      `${__dirname}/${configFor('production').icon}`,
+    );
+    expect(data.subarray(1, 4).toString()).toBe('PNG');
+    expect(data.readUInt32BE(16)).toBe(1024); // IHDR width
+    expect(data.readUInt32BE(20)).toBe(1024); // IHDR height
+    // Colour types 4 and 6 carry an alpha channel; a tRNS chunk adds transparency to the others.
+    expect([0, 2, 3]).toContain(data.readUInt8(25));
+    const chunks: string[] = [];
+    for (let at = 8; at < data.length; at += 12 + data.readUInt32BE(at)) {
+      chunks.push(data.toString('latin1', at + 4, at + 8));
+    }
+    expect(chunks).toContain('IEND');
+    expect(chunks).not.toContain('tRNS');
   });
 });
