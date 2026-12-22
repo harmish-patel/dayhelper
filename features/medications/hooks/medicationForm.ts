@@ -12,16 +12,6 @@ export type MedicationForm = {
   instructions: string;
 };
 
-// What older builds stored for an empty prescriber. Not shown either (it is not text the person
-// entered); new medicines store no prescriber.
-export const LEGACY_DEFAULT_PRESCRIBER = 'Care team';
-
-// The prescriber as the person entered it, or null.
-export function enteredPrescriber(prescriber?: string | null): string | null {
-  const text = prescriber?.trim() ?? '';
-  return text === '' || text === LEGACY_DEFAULT_PRESCRIBER ? null : text;
-}
-
 // The form as the API takes it, or null while the dose times cannot be read. An empty
 // schedule is sent as null. A repeated time is sent once.
 export function toMedicationInput(
@@ -57,7 +47,7 @@ export function formFromMedication(medication: {
     startDate: medication.startDate,
     times: medication.scheduleTimes.map(formatTimeOfDay).join(', '),
     refillDate: medication.refillDate ?? '',
-    prescriber: enteredPrescriber(medication.prescriber) ?? '',
+    prescriber: medication.prescriber ?? '',
     instructions: medication.instructions ?? '',
   };
 }
