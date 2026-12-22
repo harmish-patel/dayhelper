@@ -12,7 +12,7 @@ const SCHEMA_FILE = join(__dirname, '..', 'schema.sql');
 const FIXTURE_V1 = join(__dirname, 'fixtures', 'v1.sql');
 
 const TABLES = [
-  'patient',
+  'profile',
   'medications',
   'medication_schedule_times',
   'medication_doses',
@@ -91,6 +91,23 @@ describe('migration 1 (the whole local schema)', () => {
     ]);
   });
 
+  it('criterion 1: the starting schema has a profile table and no patient table, at version 1 with no upgrade step, as the saved snapshot says', async () => {
+    expect(MIGRATIONS.map((m) => m.version)).toEqual([1]);
+    const db = await openDatabase('profile-table.db');
+    await migrate(db);
+    expect(await readUserVersion(db)).toBe(1);
+
+    const tables = await db.all<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    const names = tables.map((table) => table.name);
+    expect(names).toContain('profile');
+    expect(names).not.toContain('patient');
+    const printed = await printSchema(db);
+    expect(printed).toBe(readFileSync(SCHEMA_FILE, 'utf8'));
+    expect(printed).not.toMatch(/patient/i);
+  });
+
   it('sets the connection pragmas the app depends on (foreign keys on, synchronous full; journal_mode DELETE cannot show in memory)', async () => {
     const db = await openDatabase('pragmas.db');
     await migrate(db);
@@ -157,7 +174,7 @@ describe('migration 1 (the whole local schema)', () => {
     ).rejects.toThrow();
     await expect(
       db.run(
-        "INSERT INTO patient (id, singleton, name, created_at, updated_at) VALUES ('x', 1, 'Two', 'a', 'a')",
+        "INSERT INTO profile (id, singleton, name, created_at, updated_at) VALUES ('x', 1, 'Two', 'a', 'a')",
       ),
     ).rejects.toThrow();
   });
@@ -169,7 +186,7 @@ describe('the runner', () => {
     version: 2,
     name: 'test_add_column',
     up: async (tx) => {
-      await tx.exec('ALTER TABLE patient ADD COLUMN test_extra TEXT');
+      await tx.exec('ALTER TABLE profile ADD COLUMN test_extra TEXT');
     },
   };
 
@@ -184,7 +201,7 @@ describe('the runner', () => {
     const db = await fileAtV1WithData('upgrade.db');
     const before = await counts(db);
     const { tables } = await dumpDatabase(db);
-    expect(tables.patient).toMatchObject([{ name: 'Sam Rivera' }]);
+    expect(tables.profile).toMatchObject([{ name: 'Sam Rivera' }]);
 
     expect(await migrate(db, [...MIGRATIONS, second])).toEqual({
       status: 'ready',
@@ -195,14 +212,14 @@ describe('the runner', () => {
     // Every value of every row, the added column aside.
     expect((await dumpDatabase(db)).tables).toEqual({
       ...tables,
-      patient: [{ ...tables.patient![0], test_extra: null }],
+      profile: [{ ...tables.profile![0], test_extra: null }],
     });
     expect(await db.all('PRAGMA foreign_key_check')).toEqual([]);
     // One consistent copy of the pre-update state, holding the old data at the old version.
     const snapshot = testDatabase('dayhelper.pre-v1.db');
     expect(snapshot?.pragma('user_version', { simple: true })).toBe(1);
     expect(
-      snapshot?.prepare('SELECT count(*) AS n FROM patient').get(),
+      snapshot?.prepare('SELECT count(*) AS n FROM profile').get(),
     ).toEqual({ n: 1 });
   });
 
@@ -213,7 +230,7 @@ describe('the runner', () => {
       version: 2,
       name: 'test_fails_half_way',
       up: async (tx) => {
-        await tx.exec('ALTER TABLE patient ADD COLUMN half_done TEXT');
+        await tx.exec('ALTER TABLE profile ADD COLUMN half_done TEXT');
         await tx.exec('DELETE FROM medications');
         throw new Error('boom');
       },
@@ -226,7 +243,7 @@ describe('the runner', () => {
     expect(await readUserVersion(db)).toBe(1);
     expect(await counts(db)).toEqual(before);
     const columns = await db.all<{ name: string }>(
-      'PRAGMA table_info(patient)',
+      'PRAGMA table_info(profile)',
     );
     expect(columns.map((c) => c.name)).not.toContain('half_done');
     // The connection is usable afterwards, foreign keys back on.

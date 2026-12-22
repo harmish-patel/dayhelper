@@ -33,7 +33,7 @@ export type ChooseResult =
 export type ConfirmResult = 'imported' | 'failed';
 
 const KINDS: Record<string, string> = {
-  patient: 'Profile',
+  profile: 'Profile',
   medications: 'Medications',
   medication_schedule_times: 'Medication times',
   medication_doses: 'Doses',

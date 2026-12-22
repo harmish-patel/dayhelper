@@ -48,7 +48,7 @@ async function renderSetup() {
 
 async function patientRows() {
   const db = await openDatabase(DATABASE_FILE);
-  return db.all<Record<string, unknown>>('SELECT * FROM patient');
+  return db.all<Record<string, unknown>>('SELECT * FROM profile');
 }
 
 async function totalRows() {

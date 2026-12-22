@@ -40,11 +40,11 @@ type PatientRow = {
 };
 
 // The tables a write of the patient changes (store.ts re-runs the readers of these).
-export const PATIENT_TABLES = ['patient'] as const;
+export const PATIENT_TABLES = ['profile'] as const;
 
 // The one patient, or null before the first launch's setup. The gate of the app is "a row exists".
 export async function getPatient(db: LocalDb): Promise<PatientRecord | null> {
-  const row = await db.get<PatientRow>('SELECT * FROM patient');
+  const row = await db.get<PatientRow>('SELECT * FROM profile');
   if (!row) return null;
   return {
     id: row.id,
@@ -78,7 +78,7 @@ const PROFILE_SET = `name = ?, date_of_birth = ?, physician_name = ?,
 
 // Replaces every profile field of the one patient.
 // The rules are shared's and run first, so a refusal (BAD_USER_INPUT, shared's own message) writes
-// nothing. No patient row is NOT_FOUND. The photo is not touched: see savePatientProfile.
+// nothing. No profile row is NOT_FOUND. The photo is not touched: see savePatientProfile.
 export async function updatePatientProfile(
   db: LocalDb,
   input: PatientProfileInput,
@@ -103,13 +103,13 @@ async function updateRow(
   photoFile: string | null | undefined,
 ): Promise<string | null> {
   const previous = await tx.get<{ photo_file: string | null }>(
-    'SELECT photo_file FROM patient',
+    'SELECT photo_file FROM profile',
   );
   if (!previous) {
     throw new LocalDataError('NOT_FOUND', 'No care profile on this phone.');
   }
   const photoSet = photoFile === undefined ? '' : ', photo_file = ?';
-  await tx.run(`UPDATE patient SET ${PROFILE_SET}${photoSet}, updated_at = ?`, [
+  await tx.run(`UPDATE profile SET ${PROFILE_SET}${photoSet}, updated_at = ?`, [
     ...profileParams(profile),
     ...(photoFile === undefined ? [] : [photoFile]),
     nowIso(),
@@ -167,7 +167,7 @@ export async function savePatientProfile(
   }
 }
 
-// First launch's "Create profile": the single `patient` row and nothing else (no sample data). The
+// First launch's "Create profile": the single `profile` row and nothing else (no sample data). The
 // rules are shared's: the name trimmed and required, the care partner relation only with a care
 // partner name, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
 // written then. `photoUri` is the picked, resized JPEG: it is stored first, and deleted again if
@@ -188,14 +188,14 @@ export async function createPatientProfile(
     const now = nowIso();
     try {
       await db.transaction(async (tx) => {
-        if (await tx.get('SELECT 1 AS present FROM patient')) {
+        if (await tx.get('SELECT 1 AS present FROM profile')) {
           throw new LocalDataError(
             'BAD_USER_INPUT',
             'A care profile already exists on this phone.',
           );
         }
         await tx.run(
-          `INSERT INTO patient (
+          `INSERT INTO profile (
              id, name, photo_file, date_of_birth,
              physician_name, care_center_name, physician_phone,
              care_partner_name, care_partner_relation, created_at, updated_at

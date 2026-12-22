@@ -193,7 +193,7 @@ describe('App', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = await openDatabase(DATABASE_FILE);
     await db.exec(
-      "CREATE TABLE patient (note TEXT); INSERT INTO patient VALUES ('x');",
+      "CREATE TABLE profile (note TEXT); INSERT INTO profile VALUES ('x');",
     );
 
     await render(<App />);
@@ -233,7 +233,7 @@ describe('App', () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       const kept = await withPhoto();
       const db = await openDatabase(DATABASE_FILE);
-      await db.exec('DROP TABLE patient');
+      await db.exec('DROP TABLE profile');
 
       await render(<App />);
       await screen.findByText('Something went wrong. Please try again.');

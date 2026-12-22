@@ -121,7 +121,7 @@ describe('a restored backup', () => {
       );
       expect(after).toEqual(before);
       expect(
-        (await db.get<{ n: number }>('SELECT count(*) AS n FROM patient'))?.n,
+        (await db.get<{ n: number }>('SELECT count(*) AS n FROM profile'))?.n,
       ).toBe(1);
       if (version < MIGRATIONS.length) {
         const snapshot = testDatabase(`dayhelper.pre-v${version}.db`);
@@ -143,7 +143,7 @@ describe('a restored backup', () => {
     expect(await launch()).toBe('ready');
     const db = (await openDatabase(DATABASE_FILE))!;
     const patient = await db.get<{ name: string; photo_file: string }>(
-      'SELECT name, photo_file FROM patient',
+      'SELECT name, photo_file FROM profile',
     );
     expect(patient).toEqual({
       name: 'Sam Rivera',

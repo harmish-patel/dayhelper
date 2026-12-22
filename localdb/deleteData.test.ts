@@ -111,7 +111,7 @@ async function oldPhone(): Promise<LocalDb> {
   await migrate(db);
   await devSeedDummy(db);
   putProfileFile('photo-aaaa.jpg');
-  await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+  await db.run("UPDATE profile SET photo_file = 'photo-aaaa.jpg'");
   await db.snapshot(SNAPSHOT);
   for (const name of [FAILED_DB, IMPORT_TEMP, PRE_IMPORT_FILE]) {
     await (await openDatabase(name)).exec('CREATE TABLE old (x)');
@@ -151,14 +151,14 @@ async function noOldFilesLeft() {
   expect(pendingRecordText()).toBeUndefined();
 }
 
-describe('export, delete everything, import (issue #12)', () => {
-  it('criterion 4: after exporting the demo data and deleting everything, importing the file brings back every record, the profile and its photo', async () => {
+describe('export, delete everything, import (issues #12 and #36)', () => {
+  it('criterion 3: after exporting the demo data and deleting everything, importing the file brings back every record, the profile and its photo (also criterion 4 of #12)', async () => {
     resetLocalDataForTests();
     let live = await openDatabase(DATABASE_FILE);
     await migrate(live);
     await devSeedDummy(live);
     putProfileFile('photo-aaaa.jpg');
-    await live.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+    await live.run("UPDATE profile SET photo_file = 'photo-aaaa.jpg'");
     const photo = await exportFiles.readBase64('profile/photo-aaaa.jpg');
     const before = (await dumpDatabase(live)).tables;
     const profile = await getPatient(live);
@@ -202,7 +202,7 @@ describe('export, delete everything, import (issue #12)', () => {
     const after = (await dumpDatabase(live)).tables;
     expect(after).toEqual({
       ...before,
-      patient: [{ ...before.patient![0], photo_file: photoFile }],
+      profile: [{ ...before.profile![0], photo_file: photoFile }],
     });
   });
 });
@@ -389,7 +389,7 @@ describe('Delete all my data: files (issue #87)', () => {
     await migrate(fresh);
     await createPatientProfile(fresh, photoFiles, { name: 'New Person' });
     putProfileFile('photo-new.jpg');
-    await fresh.run("UPDATE patient SET photo_file = 'photo-new.jpg'");
+    await fresh.run("UPDATE profile SET photo_file = 'photo-new.jpg'");
     await (
       await openDatabase('dayhelper.failed-v1-200.db')
     ).exec('CREATE TABLE a (x)');

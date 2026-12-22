@@ -34,7 +34,7 @@ jest.mock('expo-sharing', () => ({
 async function makeFailingFile() {
   const db = await openDatabase(DATABASE_FILE);
   await db.exec(
-    "CREATE TABLE patient (note TEXT); INSERT INTO patient VALUES ('my records');",
+    "CREATE TABLE profile (note TEXT); INSERT INTO profile VALUES ('my records');",
   );
 }
 
@@ -127,7 +127,7 @@ describe('the data problem screens (issue #74)', () => {
     await renderProblem();
     await screen.findByText("DayHelper couldn't finish updating your data.");
     const db = await openDatabase(DATABASE_FILE);
-    await db.exec('DROP TABLE patient');
+    await db.exec('DROP TABLE profile');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
@@ -164,7 +164,7 @@ describe('the data problem screens (issue #74)', () => {
     // The old file is set aside with its records, and a new empty file is open (first launch).
     await waitFor(() => expect(asideNames()).toHaveLength(1));
     expect(
-      testDatabase(asideNames()[0])?.prepare('SELECT note FROM patient').all(),
+      testDatabase(asideNames()[0])?.prepare('SELECT note FROM profile').all(),
     ).toEqual([{ note: 'my records' }]);
     await waitFor(() =>
       expect(
@@ -173,7 +173,7 @@ describe('the data problem screens (issue #74)', () => {
     );
     expect(
       testDatabase(DATABASE_FILE)
-        ?.prepare('SELECT count(*) AS n FROM patient')
+        ?.prepare('SELECT count(*) AS n FROM profile')
         .get(),
     ).toEqual({ n: 0 });
   });
@@ -195,7 +195,7 @@ describe('the data problem screens (issue #74)', () => {
 
     expect(asideNames()).toEqual([]);
     expect(
-      testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM patient').all(),
+      testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM profile').all(),
     ).toEqual([{ note: 'my records' }]);
   });
 
@@ -218,7 +218,7 @@ describe('the data problem screens (issue #74)', () => {
     ).toBeOnTheScreen();
     expect(asideNames()).toEqual([]);
     expect(
-      testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM patient').all(),
+      testDatabase(DATABASE_FILE)?.prepare('SELECT note FROM profile').all(),
     ).toEqual([{ note: 'my records' }]);
     move.mockRestore();
   });
@@ -247,7 +247,7 @@ describe('the data problem screens (issue #74)', () => {
     expect(JSON.parse(mockWritten[0])).toMatchObject({
       format: 'dayhelper-export',
       schemaVersion: 0,
-      tables: { patient: [{ note: 'my records' }] },
+      tables: { profile: [{ note: 'my records' }] },
       photo: null,
     });
   });

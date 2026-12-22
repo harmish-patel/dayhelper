@@ -4,7 +4,7 @@ import type { Migration } from './index';
 // them. Until the first release it may be replaced; after it, this file is never edited and a
 // change is a new migration. The printed result is `localdb/schema.sql`.
 const SCHEMA_V1 = `
-CREATE TABLE patient (
+CREATE TABLE profile (
   id                    TEXT PRIMARY KEY,
   singleton             INTEGER NOT NULL DEFAULT 1 UNIQUE CHECK (singleton = 1),
   name                  TEXT NOT NULL CHECK (trim(name) <> ''),

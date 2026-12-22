@@ -2,7 +2,7 @@
 -- under every CHECK and foreign key. Never edited. The next migration's test loads it into a
 -- version-1 file, migrates, and checks that nothing was lost. export-v1.dayhelper.json is the
 -- app's own export of this data.
-INSERT INTO patient (id, name, photo_file, date_of_birth, physician_name, care_center_name,
+INSERT INTO profile (id, name, photo_file, date_of_birth, physician_name, care_center_name,
   physician_phone, care_partner_name, care_partner_relation,
   created_at, updated_at)
 VALUES ('11111111-1111-4111-8111-111111111111', 'Sam Rivera', 'photo-aaaa.jpg', '1988-03-14',
