@@ -1,134 +1,126 @@
-// Draws the "ALS Ally" app's artwork: the header's heart mark and the "ALS Ally"
-// wordmark in Libre Baskerville, #2D5A6B on the app's #F4F1EC. Run from the repo root on a Mac:
+// Draws DayHelper's artwork from scripts/icon.svg, a sunrise over an open journal. Run from the
+// repo root on a Mac:
 //
-//   swift scripts/make-icons.swift [--no-wordmark-launcher]
+//   swift scripts/make-icons.swift
 //
-// It needs nothing beyond macOS (CoreGraphics, CoreText) and the Libre Baskerville file the app
-// already ships. The PNGs it writes are committed, so this script only runs when the art changes.
-// It is not part of the app: Metro never sees it.
+// It needs nothing beyond macOS, which draws the SVG itself. The PNGs it writes are committed, so
+// this script only runs when the art changes. It is not part of the app: Metro never sees it.
 //
-//   assets/icon.png                      1024, opaque       launcher (legacy) and store icon source
-//   assets/play-icon.png                 512x512, opaque    Google Play listing icon
-//   assets/android-icon-foreground.png   adaptive foreground, mark inside the 66 dp safe zone
-//   assets/android-icon-monochrome.store.png   themed icon: the same shape, one colour
-//   assets/splash-icon.store.png               splash, transparent
-//   assets/splash-icon.png                     dev and preview splash: the heart alone, transparent
-//
-// With --no-wordmark-launcher the adaptive foreground and the monochrome icon carry the heart only
-// (bigger); the full icon, the Play icon and the splash keep the wordmark.
-import CoreGraphics
-import CoreText
-import Foundation
-import ImageIO
-import UniformTypeIdentifiers
+//   assets/icon.png                      1024, opaque       iOS and store icon: the SVG as it is
+//   assets/icon.dev.png, .preview.png    1024, opaque       the same with a DEV or PRE badge
+//   assets/play-icon.png                 512, opaque        Google Play listing icon
+//   assets/favicon.png                   48, round corners
+//   assets/android-icon-foreground*.png  adaptive foreground, inside the 66 dp safe zone
+//   assets/android-icon-monochrome*.png  themed icon: the same shape, one colour
+//   assets/splash-icon*.png              splash, transparent
+//   assets/logo.png, @2x, @3x            the mark in the header and on About, transparent
+import AppKit
 
-let primary = CGColor(red: 0x2D / 255, green: 0x5A / 255, blue: 0x6B / 255, alpha: 1)
-let background = CGColor(red: 0xF4 / 255, green: 0xF1 / 255, blue: 0xEC / 255, alpha: 1)
-let black = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
-let fontPath =
-  "node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf"
-let wordmarkFree = CommandLine.arguments.contains("--no-wordmark-launcher")
+let primary = "#2D5A6B"
+let cream = "#F4F1EC"
+let devBadge = (text: "DEV", colour: "#F08C00")
+let previewBadge = (text: "PRE", colour: "#7C4DFF")
 
-// Ionicons "heart-outline" (the header's icon), 512 x 512 units, y down.
-func heartPath() -> CGPath {
-  let p = CGMutablePath()
-  p.move(to: CGPoint(x: 352.92, y: 80))
-  p.addCurve(to: CGPoint(x: 256, y: 144), control1: CGPoint(x: 288, y: 80), control2: CGPoint(x: 256, y: 144))
-  p.addCurve(to: CGPoint(x: 159.08, y: 80), control1: CGPoint(x: 256, y: 144), control2: CGPoint(x: 224, y: 80))
-  p.addCurve(to: CGPoint(x: 64, y: 176.81), control1: CGPoint(x: 106.32, y: 80), control2: CGPoint(x: 64.54, y: 124.14))
-  p.addCurve(to: CGPoint(x: 247, y: 429.23), control1: CGPoint(x: 62.9, y: 286.14), control2: CGPoint(x: 150.73, y: 363.89))
-  p.addQuadCurve(to: CGPoint(x: 265, y: 429.23), control: CGPoint(x: 256, y: 434.8))
-  p.addCurve(to: CGPoint(x: 448, y: 176.81), control1: CGPoint(x: 361.26, y: 363.89), control2: CGPoint(x: 449.09, y: 286.14))
-  p.addCurve(to: CGPoint(x: 352.92, y: 80), control1: CGPoint(x: 447.46, y: 124.14), control2: CGPoint(x: 405.68, y: 80))
-  p.closeSubpath()
-  return p
+// The SVG is one background <rect> followed by the mark in cream. All its units are 1024 square.
+let source = try! String(contentsOfFile: "scripts/icon.svg", encoding: .utf8)
+let rect = source.range(of: "<rect [^>]*/>", options: .regularExpression)!
+let markOnly = source.replacingCharacters(in: rect, with: "")
+// The middle of the mark's bounding box, and the box's longer side.
+let markCentre = CGPoint(x: 512, y: 548)
+let markSide: CGFloat = 608
+
+func colour(_ hex: String) -> NSColor {
+  let v = Int(hex.dropFirst(), radix: 16)!
+  return NSColor(
+    srgbRed: CGFloat(v >> 16) / 255, green: CGFloat(v >> 8 & 0xFF) / 255,
+    blue: CGFloat(v & 0xFF) / 255, alpha: 1)
 }
 
-func wordmarkLine() -> CTLine {
-  let url = URL(fileURLWithPath: fontPath)
-  guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
-    let descriptor = descriptors.first
-  else { fatalError("cannot read \(fontPath); run from the repo root after npm install") }
-  let font = CTFontCreateWithFontDescriptor(descriptor, 200, nil)
-  let attributes: [NSAttributedString.Key: Any] = [
-    NSAttributedString.Key(kCTFontAttributeName as String): font,
-    NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
-    NSAttributedString.Key(kCTKernAttributeName as String): 6,
-  ]
-  return CTLineCreateWithAttributedString(NSAttributedString(string: "ALS Ally", attributes: attributes))
+func svg(_ text: String) -> NSImage { NSImage(data: Data(text.utf8))! }
+
+// `centreY` and `scale` are in the SVG's units, y down; the mark is centred across.
+func drawMark(_ hex: String, centreY: CGFloat, scale: CGFloat) {
+  svg(markOnly.replacingOccurrences(of: cream, with: hex)).draw(
+    in: CGRect(
+      x: 512 - markCentre.x * scale, y: (1024 - centreY) - (1024 - markCentre.y) * scale,
+      width: 1024 * scale, height: 1024 * scale))
 }
 
-// Draws the mark centred on (size/2, size/2). `scale` 1 is the full-icon size: the heart 440
-// wide, the wordmark below it (or the heart alone, bigger, with `wordmark` false).
-func drawMark(_ ctx: CGContext, size: CGFloat, scale: CGFloat, wordmark: Bool, color: CGColor) {
-  ctx.saveGState()
-  ctx.translateBy(x: size / 2, y: size / 2)
-  ctx.scaleBy(x: scale * size / 1024, y: scale * size / 1024)
-  ctx.setStrokeColor(color)
-  ctx.setFillColor(color)
-  ctx.setLineWidth(34)
-  ctx.setLineCap(.round)
-  ctx.setLineJoin(.round)
-
-  // Work in a y-up space centred on the content: the heart's drawn y-down, so flip when placing.
-  let heartScale: CGFloat = wordmark ? 1.12 : 1.9
-  let line = wordmarkLine()
-  let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-  let heartW = 384 * heartScale
-  let heartH = 356 * heartScale
-  let gap: CGFloat = 54
-  let total = wordmark ? heartH + gap + bounds.height : heartH
-  let top = total / 2  // y-up coordinate of the content's top edge
-
-  // Heart: path box x 64...448, y 80...436 (y down) mapped under `top`.
-  ctx.saveGState()
-  ctx.translateBy(x: -(64 + 192) * heartScale, y: top + 80 * heartScale)
-  ctx.scaleBy(x: heartScale, y: -heartScale)
-  ctx.addPath(heartPath())
-  ctx.strokePath()
-  ctx.restoreGState()
-
-  if wordmark {
-    let baseline = top - heartH - gap - bounds.height - bounds.minY
-    ctx.textPosition = CGPoint(x: -bounds.width / 2 - bounds.minX, y: baseline)
-    ctx.saveGState()
-    CTLineDraw(line, ctx)
-    ctx.restoreGState()
-  }
-  ctx.restoreGState()
+// The pill under the mark that tells a dev or preview build from the store build.
+func drawBadge(_ badge: (text: String, colour: String)) {
+  colour(badge.colour).setFill()
+  NSBezierPath(
+    roundedRect: CGRect(x: 352, y: 1024 - 806, width: 320, height: 116), xRadius: 58, yRadius: 58
+  ).fill()
+  let text = NSAttributedString(
+    string: badge.text,
+    attributes: [
+      .font: NSFont(name: "Helvetica-Bold", size: 76)!, .foregroundColor: NSColor.white, .kern: 3,
+    ])
+  let font = NSFont(name: "Helvetica-Bold", size: 76)!
+  // `draw(at:)` takes the bottom of the line; the capitals are centred on the pill.
+  text.draw(
+    at: CGPoint(
+      x: 512 - (text.size().width - 3) / 2, y: 1024 - 748 - font.capHeight / 2 + font.descender))
 }
 
-func render(_ file: String, size: Int, fill: CGColor?, scale: CGFloat, wordmark: Bool, color: CGColor) {
+// Runs `draw` on a canvas of `size` pixels measured in the SVG's 1024 units.
+func render(_ file: String, size: Int, opaque: Bool = false, draw: () -> Void) {
   let space = CGColorSpace(name: CGColorSpace.sRGB)!
-  let info = (fill == nil ? CGImageAlphaInfo.premultipliedLast : CGImageAlphaInfo.noneSkipLast).rawValue
+  let info = (opaque ? CGImageAlphaInfo.noneSkipLast : CGImageAlphaInfo.premultipliedLast).rawValue
   let ctx = CGContext(
-    data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info)!
-  ctx.setShouldAntialias(true)
-  ctx.setAllowsFontSmoothing(false)
-  if let fill = fill {
-    ctx.setFillColor(fill)
-    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
-  }
-  drawMark(ctx, size: CGFloat(size), scale: scale, wordmark: wordmark, color: color)
+    data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+    bitmapInfo: info)!
+  ctx.scaleBy(x: CGFloat(size) / 1024, y: CGFloat(size) / 1024)
+  NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+  draw()
   let url = URL(fileURLWithPath: file) as CFURL
-  let dest = CGImageDestinationCreateWithURL(url, UTType.png.identifier as CFString, 1, nil)!
+  let dest = CGImageDestinationCreateWithURL(url, "public.png" as CFString, 1, nil)!
   CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
   guard CGImageDestinationFinalize(dest) else { fatalError("cannot write \(file)") }
   print("wrote \(file)")
 }
 
-// Adaptive icons are 108 dp with only the central 66 dp guaranteed visible (a circle at worst), so
-// the mark is scaled to fit inside it. The heart-only mark is bigger because it has no wordmark.
-let adaptiveScale: CGFloat = wordmarkFree ? 0.7 : 0.68
+let whole = CGRect(x: 0, y: 0, width: 1024, height: 1024)
 
-render("assets/icon.png", size: 1024, fill: background, scale: 0.88, wordmark: true, color: primary)
-render("assets/play-icon.png", size: 512, fill: background, scale: 0.88, wordmark: true, color: primary)
-render(
-  "assets/android-icon-foreground.png", size: 1024, fill: nil, scale: adaptiveScale,
-  wordmark: !wordmarkFree, color: primary)
-render(
-  "assets/android-icon-monochrome.store.png", size: 1024, fill: nil, scale: adaptiveScale,
-  wordmark: !wordmarkFree, color: black)
-render("assets/splash-icon.store.png", size: 1024, fill: nil, scale: 0.9, wordmark: true, color: primary)
-// The dev and preview splash: the heart alone, no wordmark.
-render("assets/splash-icon.png", size: 1024, fill: nil, scale: 0.9, wordmark: false, color: primary)
+render("assets/icon.png", size: 1024, opaque: true) { svg(source).draw(in: whole) }
+render("assets/play-icon.png", size: 512, opaque: true) { svg(source).draw(in: whole) }
+render("assets/favicon.png", size: 48) {
+  NSBezierPath(roundedRect: whole, xRadius: 213, yRadius: 213).addClip()
+  svg(source).draw(in: whole)
+}
+
+// With a badge the mark is smaller and higher, to leave the badge clear of the journal.
+func drawBadged(_ badge: (text: String, colour: String)) {
+  drawMark(cream, centreY: 430, scale: 0.757)
+  drawBadge(badge)
+}
+for (name, badge) in [("dev", devBadge), ("preview", previewBadge)] {
+  render("assets/icon.\(name).png", size: 1024, opaque: true) {
+    colour(primary).setFill()
+    whole.fill()
+    drawBadged(badge)
+  }
+  // Android draws the background colour itself (app.config.js).
+  render("assets/android-icon-foreground.\(name).png", size: 1024) { drawBadged(badge) }
+}
+
+// Adaptive icons are 108 dp with only the central 66 dp guaranteed visible (a circle at worst), so
+// the mark is scaled to fit inside it.
+let adaptive: CGFloat = 0.76
+render("assets/android-icon-foreground.png", size: 1024) {
+  drawMark(cream, centreY: 512, scale: adaptive)
+}
+for file in ["android-icon-monochrome.png", "android-icon-monochrome.store.png"] {
+  render("assets/\(file)", size: 1024) { drawMark("#000000", centreY: 512, scale: adaptive) }
+}
+
+// The splash and the in-app logo sit on the app's cream background, so the mark is in the primary.
+for file in ["splash-icon.png", "splash-icon.store.png"] {
+  render("assets/\(file)", size: 1024) { drawMark(primary, centreY: 512, scale: 1.2) }
+}
+for (suffix, size) in [("", 64), ("@2x", 128), ("@3x", 192)] {
+  render("assets/logo\(suffix).png", size: size) {
+    drawMark(primary, centreY: 512, scale: 1024 / markSide)
+  }
+}

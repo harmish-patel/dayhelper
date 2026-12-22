@@ -136,6 +136,8 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
 
     expect(screen.getByText('DayHelper')).toBeOnTheScreen();
+    // The header's mark is not on the Profile screen alone, so this is About's (issue #14).
+    expect(screen.getByTestId('brand-mark')).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
     expect(screen.getByText(SUPPORT_EMAIL)).toBeOnTheScreen();
     expect(screen.getByText('Support page')).toBeOnTheScreen();

@@ -29,6 +29,11 @@ describe('AppHeader', () => {
     expect(screen.getByText('DayHelper').props.maxFontSizeMultiplier).toBe(1.5);
   });
 
+  it('criterion 3: shows the mark beside the name', async () => {
+    await renderHeader();
+    expect(screen.getByTestId('brand-mark')).toBeOnTheScreen();
+  });
+
   it('shows the brand and the initials, with no sign-out icon', async () => {
     await renderHeader();
     expect(screen.getByText('DayHelper')).toBeOnTheScreen();

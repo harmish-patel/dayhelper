@@ -46,7 +46,6 @@ const VARIANTS = {
     icon: './assets/icon.dev.png',
     androidForeground: './assets/android-icon-foreground.dev.png',
     androidMonochrome: './assets/android-icon-monochrome.png',
-    androidBackground: '#2d5a6b',
     splash: './assets/splash-icon.png',
   },
   preview: {
@@ -55,7 +54,6 @@ const VARIANTS = {
     icon: './assets/icon.preview.png',
     androidForeground: './assets/android-icon-foreground.preview.png',
     androidMonochrome: './assets/android-icon-monochrome.png',
-    androidBackground: '#2d5a6b',
     splash: './assets/splash-icon.png',
   },
   production: {
@@ -64,8 +62,6 @@ const VARIANTS = {
     icon: './assets/icon.png',
     androidForeground: './assets/android-icon-foreground.png',
     androidMonochrome: './assets/android-icon-monochrome.store.png',
-    // The mark is the primary colour on the app's warm background.
-    androidBackground: '#f4f1ec',
     splash: './assets/splash-icon.store.png',
   },
 };
@@ -81,7 +77,6 @@ const {
   icon,
   androidForeground,
   androidMonochrome,
-  androidBackground,
   splash,
 } = VARIANTS[variant];
 
@@ -169,7 +164,8 @@ module.exports = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: androidBackground,
+      // The icon's own background: the mark on it is cream (scripts/icon.svg).
+      backgroundColor: '#2d5a6b',
       foregroundImage: androidForeground,
       monochromeImage: androidMonochrome,
     },
