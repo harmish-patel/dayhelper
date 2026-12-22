@@ -22,7 +22,6 @@ const DOSE = {
   id: 'dose-1',
   date: '2026-11-27',
   timeOfDay: '07:00',
-  dosage: '5 mg',
 };
 
 function wrapper({ children }: { children: ReactNode }) {

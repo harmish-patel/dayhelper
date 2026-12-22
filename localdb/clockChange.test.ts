@@ -64,8 +64,6 @@ async function emptyDb(): Promise<LocalDb> {
 function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
   return {
     name: 'Riluzole',
-    category: 'SYMPTOM_MANAGEMENT',
-    dosage: '50 mg',
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,

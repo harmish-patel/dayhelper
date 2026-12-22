@@ -10,12 +10,6 @@ import MedicationsScreen from './MedicationsScreen';
 import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
 import * as medicationData from '../../localdb/medications';
 
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
-
 // The edit-medication sheet through the Medications tab: the screen and the sheet are
 // real; navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
@@ -29,7 +23,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 
 type Input = {
   name: string;
-  dosage: string;
+  instructions: string | null;
   scheduleTimes: string[];
   startDate: string;
 };
@@ -37,8 +31,6 @@ type Input = {
 const BACLOFEN = {
   id: 'm3',
   name: 'Baclofen',
-  category: 'SYMPTOM_MANAGEMENT',
-  dosage: '10 mg',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
@@ -50,16 +42,15 @@ const BACLOFEN = {
 let saved: { id: string; input: Input }[];
 let previews: { id: string | null; input: Input }[];
 
-// The data layer's dry run, as far as these tests need: a different dose replaces all three of
+// The data layer's dry run, as far as these tests need: different instructions replace all three of
 // today's doses; anything else changes no doses.
 function plan(input: Input) {
-  const replaced = input.dosage !== BACLOFEN.dosage;
+  const replaced = input.instructions !== BACLOFEN.instructions;
   return {
     firstChangedDate: null,
     backfillFrom: null,
     today: input.scheduleTimes.map((timeOfDay) => ({
       timeOfDay,
-      dosage: input.dosage,
       taken: false,
       change: replaced ? 'REPLACED' : 'UNCHANGED',
     })),
@@ -101,7 +92,7 @@ async function openSheet() {
   await screen.findByText('Save changes');
 }
 
-const doseField = () => screen.getByDisplayValue('10 mg');
+const instructionsField = () => screen.getByDisplayValue('For spasticity.');
 const timesField = () => screen.getByDisplayValue('7:00 AM, 1:00 PM, 7:00 PM');
 const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
 const isDisabled = (el: unknown) =>
@@ -109,7 +100,7 @@ const isDisabled = (el: unknown) =>
     .accessibilityState?.disabled === true;
 
 const NO_CHANGE_YET =
-  'No change to doses or times yet. Past days in your Journal keep the doses that applied then.';
+  'No change to doses or times yet. Past days in your Journal stay as they were.';
 
 beforeEach(() => {
   saved = [];
@@ -127,13 +118,6 @@ describe('edit medication (issue #7)', () => {
     expect(screen.getByText('MEDICATION')).toBeOnTheScreen();
     expect(screen.getByText('Edit medication')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Baclofen')).toBeOnTheScreen();
-    expect(doseField()).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', {
-        name: 'Symptom management',
-        selected: true,
-      }),
-    ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Three times daily')).toBeOnTheScreen();
     expect(timesField()).toBeOnTheScreen();
     expect(screen.getByText('Dec 22, 2026')).toBeOnTheScreen();
@@ -154,14 +138,14 @@ describe('edit medication (issue #7)', () => {
     expect(previews).toHaveLength(0);
   });
 
-  it('criterion 3: a changed dose is asked of the server by id, and saved with it', async () => {
+  it('criterion 3: a change is asked of the data layer by id, and saved with it', async () => {
     await renderScreen();
     await openSheet();
-    await fireEvent.changeText(doseField(), '20 mg');
+    await fireEvent.changeText(instructionsField(), 'With food');
 
     expect(
       await screen.findByText(
-        'Takes effect today: 7:00 AM, 1:00 PM and 7:00 PM today change to 20 mg.',
+        'Takes effect today: 7:00 AM, 1:00 PM and 7:00 PM today change.',
       ),
     ).toBeOnTheScreen();
     expect(previews.at(-1)?.id).toBe('m3');
@@ -171,19 +155,22 @@ describe('edit medication (issue #7)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].id).toBe('m3');
     expect(saved[0].input).toMatchObject({
-      dosage: '20 mg',
+      instructions: 'With food',
       scheduleTimes: ['07:00', '13:00', '19:00'],
       startDate: '2026-01-05',
     });
   });
 
-  it('criterion 10: changing the dose back shows the "no change yet" line again', async () => {
+  it('criterion 10: changing the instructions back shows the "no change yet" line again', async () => {
     await renderScreen();
     await openSheet();
-    await fireEvent.changeText(doseField(), '20 mg');
+    await fireEvent.changeText(instructionsField(), 'With food');
     await screen.findByText(/Takes effect today/);
 
-    await fireEvent.changeText(screen.getByDisplayValue('20 mg'), '10 mg');
+    await fireEvent.changeText(
+      screen.getByDisplayValue('With food'),
+      'For spasticity.',
+    );
 
     expect(screen.getByTestId('start-line')).toHaveTextContent(NO_CHANGE_YET);
   });
@@ -191,17 +178,17 @@ describe('edit medication (issue #7)', () => {
   it('criterion 11: Cancel closes the sheet, saves nothing, and Edit opens the old values', async () => {
     await renderScreen();
     await openSheet();
-    await fireEvent.changeText(doseField(), '20 mg');
+    await fireEvent.changeText(instructionsField(), 'With food');
 
     await fireEvent.press(screen.getByText('Cancel'));
     await waitFor(() =>
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
     );
     expect(saved).toHaveLength(0);
-    expect(screen.getByText('10 mg · Three times daily')).toBeOnTheScreen();
+    expect(screen.getByText('Three times daily')).toBeOnTheScreen();
 
     await openSheet();
-    expect(doseField()).toBeOnTheScreen();
+    expect(instructionsField()).toBeOnTheScreen();
     expect(screen.getByTestId('start-line')).toHaveTextContent(NO_CHANGE_YET);
   });
 
@@ -243,7 +230,7 @@ describe('edit medication (issue #7)', () => {
     );
     await screen.findByText('Baclofen');
     await openSheet();
-    await fireEvent.changeText(doseField(), '20 mg');
+    await fireEvent.changeText(instructionsField(), 'With food');
 
     expect(
       await screen.findByText('Could not check when this change takes effect.'),
@@ -254,7 +241,7 @@ describe('edit medication (issue #7)', () => {
     expect(
       await screen.findByText('Could not save these changes. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('20 mg')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('With food')).toBeOnTheScreen();
   });
 });
 

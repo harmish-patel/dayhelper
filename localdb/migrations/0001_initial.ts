@@ -25,10 +25,7 @@ CREATE TABLE patient (
 CREATE TABLE medications (
   id                TEXT PRIMARY KEY,
   name              TEXT NOT NULL CHECK (trim(name, ' ' || char(9) || char(10)) <> ''),
-  dosage            TEXT NOT NULL,
   frequency_label   TEXT NOT NULL CHECK (trim(frequency_label, ' ' || char(9) || char(10)) <> ''),
-  category          TEXT NOT NULL CHECK (category IN
-                      ('disease_modifying', 'symptom_management', 'sleep', 'other')),
   instructions      TEXT,
   refill_date       TEXT CHECK (refill_date IS date(refill_date)),
   prescriber        TEXT,
@@ -52,7 +49,6 @@ CREATE TABLE medication_doses (
   medication_id TEXT NOT NULL REFERENCES medications(id) ON DELETE CASCADE,
   date          TEXT NOT NULL CHECK (date IS date(date)),
   time_of_day   TEXT NOT NULL CHECK (time_of_day GLOB '[0-2][0-9]:[0-5][0-9]' AND time_of_day <= '23:59'),
-  dosage        TEXT NOT NULL,
   instructions  TEXT,
   taken_at      TEXT,
   created_at    TEXT NOT NULL,

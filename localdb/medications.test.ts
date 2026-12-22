@@ -44,8 +44,6 @@ async function seededDb(): Promise<LocalDb> {
 function input(overrides: Partial<MedicationInput> = {}): MedicationInput {
   return {
     name: 'Gabapentin',
-    category: 'SYMPTOM_MANAGEMENT',
-    dosage: '300 mg',
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
@@ -68,7 +66,6 @@ async function dosesOf(db: LocalDb, medicationId: string, where = '1 = 1') {
     id: string;
     date: string;
     time_of_day: string;
-    dosage: string;
     taken_at: string | null;
   }>(
     `SELECT * FROM medication_doses WHERE medication_id = ? AND ${where} ORDER BY date, time_of_day`,
@@ -182,21 +179,6 @@ describe('reading the day (the dev seed)', () => {
     expect((await getMedications(db, TODAY)).map((m) => m.name)).toContain(
       'Later',
     );
-  });
-
-  it('criterion 3: a day before the past dose change returns the strength and instructions as they were that day', async () => {
-    const db = await seededDb();
-    const baclofen = (date: string) =>
-      getMedicationsForDate(db, date).then((day) =>
-        day.find((d) => d.medication.name === 'Baclofen')!,
-      );
-
-    const before = await baclofen(addDays(TODAY, -20));
-    expect(before.doses.map((d) => d.dosage)).toEqual(['5 mg', '5 mg', '5 mg']);
-    const now = await baclofen(TODAY);
-    expect(now.doses.map((d) => d.dosage)).toEqual(['10 mg', '10 mg', '10 mg']);
-    // The medication itself shows the current regimen on both days.
-    expect(before.medication.dosage).toBe('10 mg');
   });
 
   it('criterion 11: a day with no rows gets them (top-up), once, in the same read', async () => {
@@ -353,7 +335,6 @@ describe('adding a medication', () => {
     const saved = await createMedication(db, form);
     expect(saved).toMatchObject({
       name: 'Gabapentin',
-      category: 'SYMPTOM_MANAGEMENT',
       scheduleTimes: ['08:00', '20:00'],
       startDate: addDays(TODAY, -2),
       prescriber: 'Dr. Osei-Bonsu',
@@ -407,8 +388,6 @@ describe('editing a medication (the dev seed)', () => {
 
     const form = input({
       name: 'Baclofen',
-      category: 'SYMPTOM_MANAGEMENT',
-      dosage: '10 mg',
       frequencyLabel: 'Three times daily',
       instructions: 'For spasticity. Do not stop suddenly.',
       scheduleTimes: ['07:00', '14:00', '21:00'],

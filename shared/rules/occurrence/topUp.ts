@@ -49,7 +49,6 @@ export interface DoseTopUpArgs {
     endDate?: string | null;
     /** "HH:MM", at least one, distinct. */
     times: string[];
-    dosage: string;
     instructions?: string | null;
     generatedThrough: string;
   };
@@ -59,7 +58,7 @@ export interface DoseTopUpArgs {
   existing?: DoseSlot[];
 }
 
-/** The dose rows a medication is missing through `through`, copying its current dosage and instructions. */
+/** The dose rows a medication is missing through `through`, copying its current instructions. */
 export function planDoseTopUp(args: DoseTopUpArgs): TopUpPlan<NewDose> | null {
   const { medication, through, today, existing } = args;
   const core = topUpRange(
@@ -86,7 +85,7 @@ export function planDoseTopUp(args: DoseTopUpArgs): TopUpPlan<NewDose> | null {
     core.range.to,
   )
     .filter((slot) => !taken.has(`${slot.date} ${slot.timeOfDay}`))
-    .map((slot) => ({ ...slot, dosage: medication.dosage, instructions }));
+    .map((slot) => ({ ...slot, instructions }));
   return { rows, ...core };
 }
 

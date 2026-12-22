@@ -15,12 +15,6 @@ import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
 import * as medicationData from '../../localdb/medications';
 import * as profileData from '../../localdb/profile';
 
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
-
 // The add-medication flow through the Medications tab: the screen and the sheet are
 // real; navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
@@ -55,11 +49,9 @@ const localDate = (iso: string) => {
 
 type Input = {
   name: string;
-  category: string;
   prescriber: string | null;
   refillDate: string | null;
   frequencyLabel: string;
-  dosage: string;
   instructions: string | null;
   scheduleTimes: string[];
   startDate: string;
@@ -68,8 +60,6 @@ type Input = {
 const BACLOFEN = {
   id: 'm3',
   name: 'Baclofen',
-  category: 'SYMPTOM_MANAGEMENT',
-  dosage: '10 mg',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
@@ -108,7 +98,6 @@ function fakeData() {
           ? [
               {
                 timeOfDay: input.scheduleTimes[0],
-                dosage: input.dosage,
                 taken: false,
                 change: 'ADDED',
               },
@@ -230,19 +219,6 @@ describe('add medication (issue #6)', () => {
     // The tab's button and the sheet's title.
     expect(screen.getAllByText('Add medication')).toHaveLength(2);
     expect(nameField().props.value).toBe('');
-    expect(screen.getByPlaceholderText('e.g. 20 mg')).toBeOnTheScreen();
-    for (const label of ['Disease-modifying', 'Symptom management', 'Sleep']) {
-      expect(screen.getByText(label)).toBeOnTheScreen();
-    }
-    expect(
-      screen.getByRole('button', {
-        name: 'Symptom management',
-        selected: true,
-      }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Sleep', selected: false }),
-    ).toBeOnTheScreen();
     // The schedule starts empty: "Once daily" is not text the person typed.
     expect(screen.queryByDisplayValue('Once daily')).toBeNull();
     expect(screen.getByText('STARTS')).toBeOnTheScreen();
@@ -292,10 +268,6 @@ describe('add medication (issue #6)', () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(nameField(), 'QA Today');
-    await fireEvent.changeText(
-      screen.getByPlaceholderText('e.g. 20 mg'),
-      '20 mg',
-    );
 
     expect(
       await screen.findByText(
@@ -308,14 +280,11 @@ describe('add medication (issue #6)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
       name: 'QA Today',
-      dosage: '20 mg',
       frequencyLabel: 'Once daily',
       scheduleTimes: ['08:00'],
       startDate: TODAY,
-      category: 'SYMPTOM_MANAGEMENT',
     });
     expect(await screen.findByText('QA Today')).toBeOnTheScreen();
-    expect(screen.getByText('20 mg')).toBeOnTheScreen();
     await waitFor(() =>
       expect(screen.queryByText('Save medication')).toBeNull(),
     );
@@ -430,7 +399,7 @@ describe('add medication (issue #6)', () => {
     expect(screen.queryByText(/To be scheduled/)).toBeNull();
   });
 
-  it('criterion 9: an empty dose and prescriber are stored as placeholders and never shown', async () => {
+  it('criterion 9: an empty schedule and prescriber never show text the person did not enter', async () => {
     await renderScreen();
     await openSheet();
     await screen.findByDisplayValue('Dr. Amara Osei-Bonsu');
@@ -443,7 +412,6 @@ describe('add medication (issue #6)', () => {
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
-      dosage: 'As directed',
       prescriber: null,
     });
     expect(await screen.findByText('QA Defaults')).toBeOnTheScreen();
@@ -465,8 +433,8 @@ describe('add medication (issue #6)', () => {
       await openSheet();
       await fireEvent.changeText(nameField(), 'Never saved');
       await fireEvent.changeText(
-        screen.getByPlaceholderText('e.g. 20 mg'),
-        '5 mg',
+        screen.getByPlaceholderText('Optional'),
+        'Weekly',
       );
       await close();
       await waitFor(() =>
@@ -478,7 +446,7 @@ describe('add medication (issue #6)', () => {
     expect(screen.queryByText('Never saved')).toBeNull();
     await openSheet();
     expect(nameField().props.value).toBe('');
-    expect(screen.getByPlaceholderText('e.g. 20 mg').props.value).toBe('');
+    expect(screen.getByPlaceholderText('Optional').props.value).toBe('');
   });
 
   it('criterion 11: offline, the line says the check failed and a failed save keeps the sheet open', async () => {
@@ -489,8 +457,8 @@ describe('add medication (issue #6)', () => {
 
     failWrites = true;
     await fireEvent.changeText(
-      screen.getByPlaceholderText('e.g. 20 mg'),
-      '1 mg',
+      screen.getByPlaceholderText('Optional'),
+      'Weekly',
     );
     expect(
       await screen.findByText('Could not check when this change takes effect.'),

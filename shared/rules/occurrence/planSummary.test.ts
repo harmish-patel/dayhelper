@@ -31,7 +31,6 @@ function medRegimen(extra: Partial<MedicationRegimen> = {}): MedicationRegimen {
   return {
     startDate: '2026-11-01',
     times: THREE_TIMES,
-    dosage: '10 mg',
     ...extra,
   };
 }
@@ -44,7 +43,6 @@ function doseRows(times: string[], taken: string[] = []): ExistingDose[] {
   ).map((slot) => ({
     id: `dose-${slot.date}-${slot.timeOfDay}`,
     ...slot,
-    dosage: '10 mg',
     instructions: null,
     takenAt:
       slot.date === TODAY && taken.includes(slot.timeOfDay)
@@ -161,13 +159,13 @@ describe('summarizeDosePlan', () => {
     expect(summary.backfillFrom).toBe('2026-11-24');
     expect(summary.firstChangedDate).toBe('2026-11-24');
     expect(summary.today).toEqual([
-      { timeOfDay: '08:00', dosage: '10 mg', taken: false, change: 'added' },
+      { timeOfDay: '08:00', taken: false, change: 'added' },
     ]);
   });
 
-  it('raised to 20 mg: changes from today, 8 AM kept-logged, 2 PM and 8 PM replaced', () => {
+  it('new instructions: changes from today, 8 AM kept-logged, 2 PM and 8 PM replaced', () => {
     const plan = planMed(
-      medRegimen({ dosage: '20 mg' }),
+      medRegimen({ instructions: 'With food' }),
       doseRows(THREE_TIMES, ['08:00']),
     );
     const summary = summarizeDosePlan(plan);
@@ -176,12 +174,11 @@ describe('summarizeDosePlan', () => {
     expect(summary.today).toEqual([
       {
         timeOfDay: '08:00',
-        dosage: '10 mg',
         taken: true,
         change: 'kept_logged',
       },
-      { timeOfDay: '14:00', dosage: '20 mg', taken: false, change: 'replaced' },
-      { timeOfDay: '20:00', dosage: '20 mg', taken: false, change: 'replaced' },
+      { timeOfDay: '14:00', taken: false, change: 'replaced' },
+      { timeOfDay: '20:00', taken: false, change: 'replaced' },
     ]);
     expect(summary.nextOccurrence).toBe(TOMORROW);
     expect(summary.backfillFrom).toBeNull();
@@ -198,19 +195,16 @@ describe('summarizeDosePlan', () => {
     expect(summary.today).toEqual([
       {
         timeOfDay: '08:00',
-        dosage: '10 mg',
         taken: true,
         change: 'kept_logged',
       },
       {
         timeOfDay: '14:00',
-        dosage: '10 mg',
         taken: false,
         change: 'unchanged',
       },
       {
         timeOfDay: '20:00',
-        dosage: '10 mg',
         taken: false,
         change: 'unchanged',
       },
@@ -230,25 +224,23 @@ describe('summarizeDosePlan', () => {
     ]);
   });
 
-  it('lists a dose deleted today with nothing in its slot as removed, at its old dosage', () => {
+  it('lists a dose deleted today with nothing in its slot as removed', () => {
     const plan = planMed(
-      medRegimen({ times: ['20:00'], dosage: '20 mg' }),
+      medRegimen({ times: ['20:00'], instructions: 'With food' }),
       doseRows(THREE_TIMES, ['08:00', '14:00']),
     );
     expect(summarizeDosePlan(plan).today).toEqual([
       {
         timeOfDay: '08:00',
-        dosage: '10 mg',
         taken: true,
         change: 'kept_logged',
       },
       {
         timeOfDay: '14:00',
-        dosage: '10 mg',
         taken: true,
         change: 'kept_logged',
       },
-      { timeOfDay: '20:00', dosage: '10 mg', taken: false, change: 'removed' },
+      { timeOfDay: '20:00', taken: false, change: 'removed' },
     ]);
   });
 

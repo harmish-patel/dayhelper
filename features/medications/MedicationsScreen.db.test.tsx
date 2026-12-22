@@ -54,8 +54,6 @@ const TODAY = '2026-12-05';
 function form(overrides: Partial<MedicationInput> = {}): MedicationInput {
   return {
     name: 'Gabapentin',
-    category: 'SYMPTOM_MANAGEMENT',
-    dosage: '300 mg',
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
@@ -175,17 +173,17 @@ describe('Local medication hooks', () => {
     await act(async () => {
       const a = result.current.update.updateMedication(
         saved.id,
-        form({ dosage: '600 mg' }),
+        form({ instructions: 'With food' }),
       );
       const b = result.current.update.updateMedication(
         saved.id,
-        form({ dosage: '900 mg' }),
+        form({ instructions: 'With water' }),
       );
       await Promise.all([a, b]);
       expect(b).toBe(a);
     });
     await waitFor(() =>
-      expect(result.current.list.medications[0].dosage).toBe('600 mg'),
+      expect(result.current.list.medications[0].instructions).toBe('With food'),
     );
   });
 
@@ -310,8 +308,8 @@ describe('Local medication hooks', () => {
 
     await waitFor(() => expect(result.current.preview).toBeDefined());
     expect(result.current.preview?.today).toEqual([
-      { timeOfDay: '08:00', dosage: '300 mg', taken: false, change: 'ADDED' },
-      { timeOfDay: '20:00', dosage: '300 mg', taken: false, change: 'ADDED' },
+      { timeOfDay: '08:00', taken: false, change: 'ADDED' },
+      { timeOfDay: '20:00', taken: false, change: 'ADDED' },
     ]);
     expect(result.current.pending).toBe(false);
   });

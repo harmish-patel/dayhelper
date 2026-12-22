@@ -36,7 +36,6 @@ import JournalReflection, {
 } from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
 import QuickCheckInCard from './QuickCheckInCard';
-import { SHOW_MEDICATION_DOSE } from '../../shared/featureFlags';
 import DoseChip, {
   DOSE_CHIP_COLUMN_GAP,
   DOSE_CHIP_ROW_GAP,
@@ -55,17 +54,6 @@ function addDays(base: Date, offset: number): Date {
   const result = new Date(base);
   result.setDate(result.getDate() + offset);
   return result;
-}
-
-// The dose that applied on the day, from that day's stored rows (a past day shows the dose it had
-// then, not the medication's current one). Usually every row of a day carries the same dosage,
-// shown beside the name; on the day of a dose change the rows differ, and then each time shows its
-// own dose (null here). A medication is listed only when it has at least one row.
-// While SHOW_MEDICATION_DOSE is off no dose is shown: '' (the same on every row) and no label has one.
-function dosageOnDay(doses: readonly { dosage: string }[]): string | null {
-  if (!SHOW_MEDICATION_DOSE) return '';
-  const first = doses[0]?.dosage ?? '';
-  return doses.every((dose) => dose.dosage === first) ? first : null;
 }
 
 export default function JournalScreen() {
@@ -451,11 +439,6 @@ export default function JournalScreen() {
                         <Text style={styles.medName}>
                           {item.medication.name}
                         </Text>
-                        {SHOW_MEDICATION_DOSE ? (
-                          <Text style={styles.medDosage}>
-                            {dosageOnDay(item.doses) ?? ''}
-                          </Text>
-                        ) : null}
                         {!isFuture && (
                           <Touchable
                             style={styles.noteButton}
@@ -489,13 +472,9 @@ export default function JournalScreen() {
                         {item.doses.map((dose) => (
                           <DoseChip
                             key={dose.id}
-                            label={
-                              dosageOnDay(item.doses) === null
-                                ? `${formatTimeOfDay(dose.timeOfDay)} · ${dose.dosage}`
-                                : formatTimeOfDay(dose.timeOfDay)
-                            }
+                            label={formatTimeOfDay(dose.timeOfDay)}
                             state={doseState(dose.taken)}
-                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)}${dosageOnDay(item.doses) === null ? ` ${dose.dosage}` : ''} dose ${dose.taken ? 'not taken' : 'taken'}`}
+                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
                             onPress={() =>
                               setDoseTaken({ dose, taken: !dose.taken })
                             }
@@ -728,7 +707,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   medName: { fontSize: 14, fontWeight: '700' },
-  medDosage: { fontSize: 14, color: colors.mutedForeground },
   noteButton: {
     marginLeft: 'auto',
     flexDirection: 'row',

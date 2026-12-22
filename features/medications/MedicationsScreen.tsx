@@ -4,10 +4,6 @@ import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationListData } from '../../shared/types';
-import {
-  SHOW_MEDICATION_CATEGORY,
-  SHOW_MEDICATION_DOSE,
-} from '../../shared/featureFlags';
 import { enteredPrescriber, enteredSchedule } from './hooks/medicationForm';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
@@ -34,14 +30,6 @@ import MedicalNotice from '../../shared/components/MedicalNotice';
 
 type Medication = MedicationListData['medications'][number];
 
-// The category colours of the design (make-v2 MedicationsView).
-const CATEGORY_COLORS: Record<Medication['category'], string> = {
-  DISEASE_MODIFYING: '#2D5A6B',
-  SYMPTOM_MANAGEMENT: '#4A9B8A',
-  SLEEP: '#7EB8A8',
-  OTHER: colors.mutedForeground,
-};
-
 function MedicationCard({
   medication,
   today,
@@ -51,18 +39,8 @@ function MedicationCard({
   today: string;
   onEdit: () => void;
 }) {
-  // A category this app version does not know falls back to the OTHER colour.
-  const color = SHOW_MEDICATION_CATEGORY
-    ? (CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER)
-    : colors.primary;
-  // Only what the person entered: the dose and category are hidden by build flags, and a schedule
-  // or prescriber that is a stored placeholder is not text they wrote.
-  const subtitle = [
-    SHOW_MEDICATION_DOSE ? medication.dosage : null,
-    enteredSchedule(medication.frequencyLabel),
-  ]
-    .filter((part) => part !== null && part !== '')
-    .join(' · ');
+  // Only what the person entered: a schedule that is a stored placeholder is not text they wrote.
+  const subtitle = enteredSchedule(medication.frequencyLabel);
   const prescriber = enteredPrescriber(medication.prescriber);
   // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
   // a word such as "infusion" is not broken by a column the icon narrowed.
@@ -71,12 +49,12 @@ function MedicationCard({
   return (
     <View style={styles.card}>
       <View style={[styles.cardHeader, largeText && styles.cardHeaderStacked]}>
-        <View style={[styles.pillIcon, { backgroundColor: `${color}18` }]}>
+        <View style={styles.pillIcon}>
           <MaterialCommunityIcons
             testID="medication-pill-icon"
             name="pill"
             size={18}
-            color={color}
+            color={colors.primary}
           />
         </View>
         <View
@@ -432,6 +410,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: `${colors.primary}18`,
   },
   cardTitleBlock: { flex: 1 },
   cardHeaderStacked: { flexDirection: 'column' },

@@ -115,8 +115,6 @@ describe('Medical notice and About (issue #141)', () => {
 
     await createMedication(db, {
       name: 'Gabapentin',
-      category: 'SYMPTOM_MANAGEMENT',
-      dosage: '300 mg',
       frequencyLabel: 'Once daily',
       scheduleTimes: ['08:00'],
       startDate: localToday(),

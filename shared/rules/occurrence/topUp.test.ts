@@ -19,7 +19,6 @@ function medication(
     startDate: '2026-11-01',
     endDate: null,
     times: TIMES,
-    dosage: '10 mg',
     instructions: 'with food',
     generatedThrough: '2026-11-28',
     ...over,
@@ -36,7 +35,7 @@ describe('planDoseTopUp', () => {
     expect(plan).toBeNull();
   });
 
-  it('one day gives one row per time, copying dosage and instructions', () => {
+  it('one day gives one row per time, copying the instructions', () => {
     const plan = planDoseTopUp({
       medication: medication(),
       through: '2026-11-29',
@@ -47,13 +46,11 @@ describe('planDoseTopUp', () => {
         {
           date: '2026-11-29',
           timeOfDay: '08:00',
-          dosage: '10 mg',
           instructions: 'with food',
         },
         {
           date: '2026-11-29',
           timeOfDay: '20:00',
-          dosage: '10 mg',
           instructions: 'with food',
         },
       ],

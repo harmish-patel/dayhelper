@@ -69,7 +69,7 @@ describe('loadDevSeed', () => {
     expect(await count(db, 'patient')).toBe(1);
   });
 
-  it('criterion 5: four medications, past taken and missed doses, one past dose change made by the edit rule', async () => {
+  it('criterion 5: four medications, past taken and missed doses', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
@@ -82,33 +82,6 @@ describe('loadDevSeed', () => {
       'Melatonin',
       'Riluzole',
     ]);
-    const baclofen = (await db.get<{ id: string; dosage: string }>(
-      "SELECT id, dosage FROM medications WHERE name = 'Baclofen'",
-    ))!;
-    expect(baclofen.dosage).toBe('10 mg');
-    const changeDay = addDays(TODAY, -14);
-    expect(
-      await count(
-        db,
-        'medication_doses',
-        `medication_id = '${baclofen.id}' AND date < '${changeDay}' AND dosage <> '5 mg'`,
-      ),
-    ).toBe(0);
-    expect(
-      await count(
-        db,
-        'medication_doses',
-        `medication_id = '${baclofen.id}' AND date >= '${changeDay}' AND dosage <> '10 mg'`,
-      ),
-    ).toBe(0);
-    expect(
-      await count(
-        db,
-        'medication_doses',
-        `medication_id = '${baclofen.id}' AND date < '${changeDay}'`,
-      ),
-    ).toBeGreaterThan(0);
-
     // Past doses: taken except the five missed; nothing ticked from today on.
     expect(
       await count(

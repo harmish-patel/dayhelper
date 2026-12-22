@@ -94,8 +94,6 @@ const BACLOFEN = {
   __typename: 'Medication',
   id: 'm3',
   name: 'Baclofen',
-  category: 'SYMPTOM_MANAGEMENT',
-  dosage: '10 mg',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',

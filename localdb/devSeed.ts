@@ -137,25 +137,19 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
 
 type DemoMedication = {
   name: string;
-  category: string;
   prescriber: string;
   frequencyLabel: string;
-  dosage: string;
   instructions: string | null;
   scheduleTimes: string[];
   startOffset: number;
   refillOffset: number;
-  // The one past dose change: rows before `untilOffset` were made at this dosage.
-  earlierDose?: { dosage: string; untilOffset: number };
 };
 
 export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
     name: 'Riluzole',
-    category: 'disease_modifying',
     prescriber: 'Dr. Ashby',
     frequencyLabel: 'Twice daily',
-    dosage: '50 mg',
     instructions: null,
     scheduleTimes: ['08:00', '20:00'],
     startOffset: -548,
@@ -163,10 +157,8 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   },
   {
     name: 'Edaravone',
-    category: 'disease_modifying',
     prescriber: 'Dr. Ashby',
     frequencyLabel: 'IV infusion, 10-day cycles',
-    dosage: '60 mg/day',
     instructions: null,
     scheduleTimes: ['09:00'],
     startOffset: -182,
@@ -174,22 +166,17 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   },
   {
     name: 'Baclofen',
-    category: 'symptom_management',
     prescriber: 'Dr. Ashby',
     frequencyLabel: 'Three times daily',
-    dosage: '10 mg',
     instructions: null,
     scheduleTimes: ['07:00', '13:00', '19:00'],
     startOffset: -90,
     refillOffset: 24,
-    earlierDose: { dosage: '5 mg', untilOffset: -14 },
   },
   {
     name: 'Melatonin',
-    category: 'sleep',
     prescriber: 'OTC',
     frequencyLabel: 'At bedtime',
-    dosage: '5 mg',
     instructions: null,
     scheduleTimes: ['21:30'],
     startOffset: -30,
@@ -231,11 +218,9 @@ async function seedMedication(
   const startDay = addDays(today, demo.startOffset);
   const base: MedicationSaveInput = {
     name: demo.name,
-    category: demo.category,
     prescriber: demo.prescriber,
     refillDate: addDays(today, demo.refillOffset),
     frequencyLabel: demo.frequencyLabel,
-    dosage: demo.earlierDose?.dosage ?? demo.dosage,
     instructions: demo.instructions,
     scheduleTimes: demo.scheduleTimes,
     startDate: startDay,
@@ -248,8 +233,8 @@ async function seedMedication(
     today: startDay,
     now: noonOf(startDay),
   });
-  let template = added.template;
-  let startDate = added.plan.startDate;
+  const template = added.template;
+  const startDate = added.plan.startDate;
   let generatedThrough = added.plan.generatedThrough;
   let rows: ExistingDose[] = added.plan.insert.map((dose) => ({
     id: newId(),
@@ -257,33 +242,7 @@ async function seedMedication(
     takenAt: null,
   }));
 
-  // 2. The past dose change, saved on its day: the edit rule keeps the rows before it as they were.
-  if (demo.earlierDose) {
-    const changeDay = addDays(today, demo.earlierDose.untilOffset);
-    const edited = planMedicationSave({
-      input: { ...base, dosage: demo.dosage },
-      stored: {
-        medication: { startDate, generatedThrough },
-        rows: rows.filter((row) => row.date >= changeDay),
-      },
-      today: changeDay,
-      now: noonOf(changeDay),
-    });
-    const removed = new Set(edited.plan.delete.map((row) => row.id));
-    rows = [
-      ...rows.filter((row) => !removed.has(row.id)),
-      ...edited.plan.insert.map((dose) => ({
-        id: newId(),
-        ...dose,
-        takenAt: null,
-      })),
-    ];
-    template = edited.template;
-    startDate = edited.plan.startDate;
-    generatedThrough = edited.plan.generatedThrough;
-  }
-
-  // 3. Brought to the real today, the way a read tops up.
+  // 2. Brought to the real today, the way a read tops up.
   const horizon = generationHorizon(
     today,
     nextDoseDate(
@@ -296,7 +255,6 @@ async function seedMedication(
       startDate,
       endDate: null,
       times: template.scheduleTimes,
-      dosage: template.dosage,
       instructions: template.instructions,
       generatedThrough,
     },
@@ -312,7 +270,7 @@ async function seedMedication(
     generatedThrough = topUp.generatedThrough;
   }
 
-  // 4. The logs: every dose before today is taken, except the missed ones. Nothing from today on.
+  // 3. The logs: every dose before today is taken, except the missed ones. Nothing from today on.
   const missed = new Set(
     MISSED_DOSES.filter(([name]) => name === demo.name).map(
       ([, offset, time]) => `${addDays(today, offset)} ${time}`,
@@ -326,9 +284,7 @@ async function seedMedication(
     [
       'id',
       'name',
-      'dosage',
       'frequency_label',
-      'category',
       'instructions',
       'refill_date',
       'prescriber',
@@ -342,9 +298,7 @@ async function seedMedication(
       [
         medicationId,
         template.name,
-        template.dosage,
         template.frequencyLabel,
-        template.category,
         template.instructions,
         template.refillDate,
         template.prescriber,
@@ -370,7 +324,6 @@ async function seedMedication(
       'medication_id',
       'date',
       'time_of_day',
-      'dosage',
       'instructions',
       'taken_at',
       'created_at',
@@ -381,7 +334,6 @@ async function seedMedication(
       medicationId,
       row.date,
       row.timeOfDay,
-      row.dosage,
       row.instructions ?? null,
       row.date < today && !missed.has(`${row.date} ${row.timeOfDay}`)
         ? localInstant(row.date, row.timeOfDay)

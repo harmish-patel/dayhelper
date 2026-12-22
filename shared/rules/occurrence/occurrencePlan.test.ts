@@ -49,7 +49,6 @@ function medRegimen(extra: Partial<MedicationRegimen> = {}): MedicationRegimen {
   return {
     startDate: '2026-11-01',
     times: ['08:00'],
-    dosage: '10 mg',
     ...extra,
   };
 }
@@ -59,14 +58,13 @@ function doseRows(
   from: string,
   to: string,
   times: string[],
-  dosage = '10 mg',
+  instructions: string | null = null,
 ): ExistingDose[] {
   return dosesInRange({ startDate: from, endDate: to, times }, from, to).map(
     (slot) => ({
       id: `dose-${slot.date}-${slot.timeOfDay}`,
       ...slot,
-      dosage,
-      instructions: null,
+      instructions,
       takenAt: null,
     }),
   );
@@ -96,20 +94,20 @@ function planMed(
 function dosesOn(
   plan: DoseEditPlan,
   date: string,
-): { time: string; dosage: string; taken: boolean }[] {
+): { time: string; instructions: string | null; taken: boolean }[] {
   return [
     ...plan.keep
       .filter((row) => row.date === date)
       .map((row) => ({
         time: row.timeOfDay,
-        dosage: row.dosage,
+        instructions: row.instructions ?? null,
         taken: row.takenAt != null,
       })),
     ...plan.insert
       .filter((row) => row.date === date)
       .map((row) => ({
         time: row.timeOfDay,
-        dosage: row.dosage,
+        instructions: row.instructions ?? null,
         taken: false,
       })),
   ].sort((a, b) => (a.time < b.time ? -1 : 1));
@@ -125,7 +123,7 @@ describe('planMedicationEdit', () => {
   it('past days are never touched: an unticked dose on 28 November is neither deleted nor replaced', () => {
     const past = doseRows('2026-11-28', '2026-11-28', ['08:00']);
     const rows = [...past, ...doseRows(TODAY, HORIZON, ['08:00'])];
-    const plan = planMed(medRegimen({ dosage: '20 mg' }), rows);
+    const plan = planMed(medRegimen({ instructions: 'With food' }), rows);
 
     expect(plan.delete).not.toContainEqual(past[0]);
     expect(plan.keep).not.toContainEqual(past[0]);
@@ -148,17 +146,16 @@ describe('planMedicationEdit', () => {
     );
   });
 
-  it('a future dose at a new strength is replaced; a removed time is deleted with nothing added', () => {
+  it('a future dose with new instructions is replaced; a removed time is deleted with nothing added', () => {
     const rows = doseRows(TODAY, HORIZON, ['08:00']);
-    const raised = planMed(medRegimen({ dosage: '20 mg' }), rows);
+    const raised = planMed(medRegimen({ instructions: 'With food' }), rows);
     expect(raised.delete).toContainEqual(
       expect.objectContaining({ id: 'dose-2026-11-30-08:00' }),
     );
     expect(raised.insert).toContainEqual({
       date: TOMORROW,
       timeOfDay: '08:00',
-      dosage: '20 mg',
-      instructions: null,
+      instructions: 'With food',
     });
 
     const twice = doseRows(TODAY, HORIZON, ['08:00', '20:00']);
@@ -172,17 +169,17 @@ describe('planMedicationEdit', () => {
     expect(timesOn(dropped, TOMORROW)).toEqual(['20:00']);
   });
 
-  it('raised to 20 mg after 8 AM is taken: 8 AM stays at 10 mg, 2 PM and 8 PM are 20 mg', () => {
+  it('new instructions after 8 AM is taken: 8 AM stays as it was, 2 PM and 8 PM get them', () => {
     const rows = tick(doseRows(TODAY, HORIZON, THREE_TIMES), TODAY, ['08:00']);
     const plan = planMed(
-      medRegimen({ times: THREE_TIMES, dosage: '20 mg' }),
+      medRegimen({ times: THREE_TIMES, instructions: 'With food' }),
       rows,
     );
 
     expect(dosesOn(plan, TODAY)).toEqual([
-      { time: '08:00', dosage: '10 mg', taken: true },
-      { time: '14:00', dosage: '20 mg', taken: false },
-      { time: '20:00', dosage: '20 mg', taken: false },
+      { time: '08:00', instructions: null, taken: true },
+      { time: '14:00', instructions: 'With food', taken: false },
+      { time: '20:00', instructions: 'With food', taken: false },
     ]);
     expect(
       plan.delete.filter((row) => row.date === TODAY).map((row) => row.id),
@@ -197,9 +194,9 @@ describe('planMedicationEdit', () => {
     );
 
     expect(dosesOn(plan, TODAY)).toEqual([
-      { time: '08:00', dosage: '10 mg', taken: true },
-      { time: '14:00', dosage: '10 mg', taken: false },
-      { time: '20:00', dosage: '10 mg', taken: false },
+      { time: '08:00', instructions: null, taken: true },
+      { time: '14:00', instructions: null, taken: false },
+      { time: '20:00', instructions: null, taken: false },
     ]);
     expect(plan.keep.filter((row) => row.date === TODAY)).toHaveLength(3);
     for (const date of datesFrom(TOMORROW, HORIZON)) {
@@ -212,9 +209,9 @@ describe('planMedicationEdit', () => {
     const plan = planMed(medRegimen({ times: THREE_TIMES }), rows);
 
     expect(dosesOn(plan, TODAY)).toEqual([
-      { time: '08:00', dosage: '10 mg', taken: true },
-      { time: '14:00', dosage: '10 mg', taken: false },
-      { time: '20:00', dosage: '10 mg', taken: false },
+      { time: '08:00', instructions: null, taken: true },
+      { time: '14:00', instructions: null, taken: false },
+      { time: '20:00', instructions: null, taken: false },
     ]);
     expect(
       plan.insert
@@ -231,8 +228,8 @@ describe('planMedicationEdit', () => {
     const plan = planMed(medRegimen({ times: ['20:00'] }), rows);
 
     expect(dosesOn(plan, TODAY)).toEqual([
-      { time: '08:00', dosage: '10 mg', taken: true },
-      { time: '14:00', dosage: '10 mg', taken: true },
+      { time: '08:00', instructions: null, taken: true },
+      { time: '14:00', instructions: null, taken: true },
     ]);
     expect(plan.delete).toContainEqual(
       expect.objectContaining({ id: 'dose-2026-11-29-20:00' }),
@@ -250,11 +247,16 @@ describe('planMedicationEdit', () => {
       ['14:00'],
       THREE_TIMES,
     ]) {
-      const plan = planMed(medRegimen({ times, dosage: '5 mg' }), rows);
-      expect(timesOn(plan, TODAY)).toEqual([...times].sort());
-      expect(dosesOn(plan, TODAY).every((dose) => dose.dosage === '5 mg')).toBe(
-        true,
+      const plan = planMed(
+        medRegimen({ times, instructions: 'With water' }),
+        rows,
       );
+      expect(timesOn(plan, TODAY)).toEqual([...times].sort());
+      expect(
+        dosesOn(plan, TODAY).every(
+          (dose) => dose.instructions === 'With water',
+        ),
+      ).toBe(true);
     }
   });
 
@@ -271,7 +273,7 @@ describe('planMedicationEdit', () => {
     );
     expect(
       plan.insert.every(
-        (row) => row.timeOfDay === '08:00' && row.dosage === '10 mg',
+        (row) => row.timeOfDay === '08:00' && row.instructions === null,
       ),
     ).toBe(true);
     expect(plan.keep).toEqual([]);
@@ -291,7 +293,6 @@ describe('planMedicationEdit', () => {
       {
         date: TOMORROW,
         timeOfDay: '08:00',
-        dosage: '10 mg',
         instructions: null,
       },
     ]);
@@ -349,7 +350,7 @@ describe('planMedicationEdit', () => {
       generatedThrough: '2027-04-01',
     };
     const plan = planMed(
-      medRegimen({ dosage: '20 mg' }),
+      medRegimen({ instructions: 'With food' }),
       doseRows(TODAY, '2027-04-01', ['08:00']),
       stored,
     );
@@ -411,7 +412,6 @@ describe('the today cap on a re-save', () => {
       id: 'dose-2026-11-29-07:00',
       date: TODAY,
       timeOfDay: '07:00',
-      dosage: '10 mg',
       instructions: null,
       takenAt: `${TODAY}T07:05:00.000Z`,
     };
@@ -419,9 +419,9 @@ describe('the today cap on a re-save', () => {
     const plan = planMed(medRegimen({ times }), rows);
 
     expect(dosesOn(plan, TODAY)).toEqual([
-      { time: '07:00', dosage: '10 mg', taken: true },
-      { time: '12:00', dosage: '10 mg', taken: false },
-      { time: '20:00', dosage: '10 mg', taken: false },
+      { time: '07:00', instructions: null, taken: true },
+      { time: '12:00', instructions: null, taken: false },
+      { time: '20:00', instructions: null, taken: false },
     ]);
     expect(plan.delete.map((row) => row.id)).toEqual(['dose-2026-11-29-08:00']);
     expect(plan.insert).toEqual([]);
@@ -1192,19 +1192,6 @@ describe('input checks', () => {
     expect(() =>
       planSeries(seriesRegimen({ rule: null }), FRIDAY_ROWS),
     ).not.toThrow();
-  });
-
-  it('refuses a missing or blank dosage', () => {
-    const message = 'dosage must not be blank.';
-    expectRefused(
-      () => planMed(medRegimen({ dosage: undefined as unknown as string }), []),
-      message,
-    );
-    expectRefused(() => planMed(medRegimen({ dosage: '  ' }), []), message);
-    expectRefused(
-      () => planMed(medRegimen({ dosage: 10 as unknown as string }), []),
-      message,
-    );
   });
 
   it('refuses instructions that are not text or null (medication and care routine)', () => {

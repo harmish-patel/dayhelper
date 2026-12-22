@@ -78,8 +78,6 @@ const RILUZOLE = {
   __typename: 'Medication',
   id: 'm1',
   name: 'Riluzole',
-  category: 'DISEASE_MODIFYING',
-  dosage: '50 mg',
   frequencyLabel: 'Twice daily',
   scheduleTimes: ['08:00', '20:00'],
   startDate: '2026-01-05',

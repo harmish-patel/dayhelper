@@ -12,11 +12,9 @@ const today = '2026-12-05';
 
 const input: MedicationSaveInput = {
   name: 'Riluzole',
-  category: 'prescription',
   prescriber: 'Dr. Lee',
   refillDate: null,
   frequencyLabel: 'Twice daily',
-  dosage: '50 mg',
   instructions: 'With food',
   scheduleTimes: ['08:00', '20:00'],
   startDate: today,
@@ -38,7 +36,6 @@ function dose(
     id,
     date,
     timeOfDay,
-    dosage: '50 mg',
     instructions: 'With food',
     takenAt,
   };
@@ -59,7 +56,6 @@ describe('planMedicationSave', () => {
         ...input,
         name: '  Riluzole ',
         frequencyLabel: ' Twice daily\t',
-        dosage: ' 50 mg ',
         prescriber: '   ',
         instructions: '',
       },
@@ -69,7 +65,6 @@ describe('planMedicationSave', () => {
     });
     expect(template.name).toBe('Riluzole');
     expect(template.frequencyLabel).toBe('Twice daily');
-    expect(template.dosage).toBe('50 mg');
     expect(template.prescriber).toBeNull();
     expect(template.instructions).toBeNull();
   });
@@ -110,11 +105,11 @@ describe('planMedicationSave', () => {
   it('refuses a missing text field as InvalidInputError and checks today first', () => {
     const bad = {
       ...input,
-      dosage: undefined,
+      frequencyLabel: undefined,
     } as unknown as MedicationSaveInput;
     expect(() =>
       planMedicationSave({ input: bad, stored: null, today, now }),
-    ).toThrow(new InvalidInputError('The dosage must be text.'));
+    ).toThrow(new InvalidInputError('The frequencyLabel must be text.'));
     expect(() =>
       planMedicationSave({
         input: bad,
@@ -221,7 +216,6 @@ describe('planMedicationSave', () => {
         regimen: {
           startDate: edited.startDate,
           times: edited.scheduleTimes,
-          dosage: '50 mg',
           instructions: 'With food',
         },
         rows: rows.filter((row) => row.date >= today),
