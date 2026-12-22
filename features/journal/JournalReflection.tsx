@@ -44,11 +44,11 @@ const FEELINGS: { value: Feeling; label: string }[] = [
 
 const SYMPTOM_OPTIONS = [
   'Fatigue',
-  'Hand weakness',
-  'Cramping',
-  'Dysphagia',
-  'Breathlessness',
+  'Headache',
   'Pain',
+  'Poor sleep',
+  'Stress',
+  'Nausea',
 ];
 
 const DEFAULT_ENERGY = 3;
@@ -261,15 +261,7 @@ function Form({
   if (presetRequest && presetRequest !== takenRequest) {
     setTakenRequest(presetRequest);
     const merged = applyQuickCheckIn(
-      {
-        // Required by the shared function and thrown away: only symptoms, note and energy are
-        // copied back, so a preset never rates the day.
-        feeling: feeling ?? 'GOOD',
-        note,
-        energy,
-        symptoms,
-        topics: parseTopics(topicsLine),
-      },
+      { note, energy, symptoms },
       presetRequest.id,
     );
     setSymptoms([...(merged.symptoms ?? [])]);
@@ -423,9 +415,9 @@ function Form({
                       active && styles.chipTextActive,
                     ]}
                   >
-                    {/* A plain space: when "+ Breathlessness" is wider than the chip, the + stays on the
-                        first line and the word moves whole to the next (a no-break space made iOS break
-                        the word itself). */}
+                    {/* A plain space: when "+ " and the name are wider than the chip, the + stays on
+                        the first line and the word moves whole to the next (a no-break space made
+                        iOS break the word itself). */}
                     {`${active ? '✓' : '+'} ${symptom}`}
                   </Text>
                 </Touchable>
@@ -461,7 +453,7 @@ function Form({
           </Text>
           <TextInput
             style={styles.topicsInput}
-            placeholder={largeText ? undefined : 'Family, nutrition, breathing'}
+            placeholder={largeText ? undefined : 'Family, work, sleep'}
             placeholderTextColor={colors.mutedForeground}
             value={topicsLine}
             onChangeText={(v) => setTopicsLine(oneLine(v))}
@@ -584,8 +576,8 @@ const styles = StyleSheet.create({
   // At large text each chip has its own row at the full content width (a word is never broken
   // by a narrow container): the row
   // reaches through the card's 16 padding and 1 border, so a chip may be as wide as the screen's content
-  // width. The label stops growing at LABEL_MAX_SCALE, so "Breathlessness" (about 353 pt at the full
-  // 3.57x, one letter too wide on an iPhone 17) is about 316 pt: whole on both phone sizes.
+  // width. The label also stops growing at LABEL_MAX_SCALE, so a long word stays whole on both
+  // phone sizes.
   chipRowLarge: {
     flexDirection: 'column',
     alignItems: 'flex-start',

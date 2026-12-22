@@ -130,7 +130,7 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
     setScale(3);
     await renderReflection();
     const chip = screen.getByRole('button', {
-      name: '+ Breathlessness',
+      name: '+ Headache',
     });
     expect(StyleSheet.flatten(chip.props.style).maxWidth).toBe('100%');
     expect(StyleSheet.flatten(chip.parent!.props.style).flexDirection).toBe(
@@ -141,7 +141,7 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
   it('criterion 1: at the normal text size the symptom chips share wrapping rows', async () => {
     setScale(1);
     await renderReflection();
-    const chip = screen.getByRole('button', { name: '+ Breathlessness' });
+    const chip = screen.getByRole('button', { name: '+ Headache' });
     expect(StyleSheet.flatten(chip.parent!.props.style).flexDirection).toBe(
       'row',
     );
@@ -163,11 +163,11 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
     ).toBe(true);
   });
 
-  it('review 5: a symptom chip keeps the plain label "+ Breathlessness" at large text', async () => {
+  it('review 5: a symptom chip keeps the plain label "+ Headache" at large text', async () => {
     setScale(3);
     await renderReflection();
-    const chip = screen.getByRole('button', { name: '+ Breathlessness' });
-    expect(chip.props.accessibilityLabel).toBe('+ Breathlessness');
+    const chip = screen.getByRole('button', { name: '+ Headache' });
+    expect(chip.props.accessibilityLabel).toBe('+ Headache');
   });
 
   it('review 6: at the largest text the reflection field may grow past 160 so more than two lines show', async () => {

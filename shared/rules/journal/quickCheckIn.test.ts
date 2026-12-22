@@ -5,114 +5,71 @@ import {
   type QuickCheckInPresetId,
 } from './quickCheckIn';
 
-const EXPECTED: [
-  QuickCheckInPresetId,
-  string,
-  string,
-  number,
-  string | null,
-][] = [
-  ['GOOD_ENERGY', 'Good energy today', 'GOOD', 4, null],
-  ['FATIGUE', 'Fatigue higher than usual', 'MODERATE', 2, 'Fatigue'],
-  ['BREATHING', 'Breathing felt harder', 'DIFFICULT', 2, 'Breathlessness'],
-  [
-    'SWALLOWING_SPEECH',
-    'Swallowing / speech difficulty',
-    'MODERATE',
-    3,
-    'Dysphagia',
-  ],
-  ['CRAMPS', 'Muscle cramps / stiffness', 'MODERATE', 2, 'Cramping'],
-  ['HAND_WEAKNESS', 'Hand weakness noticed', 'MODERATE', 3, 'Hand weakness'],
+const EXPECTED: [QuickCheckInPresetId, string, number, string | null][] = [
+  ['GOOD_ENERGY', 'Good energy today', 4, null],
+  ['TIRED', 'Tired today', 2, 'Fatigue'],
+  ['SLEPT_BADLY', 'Slept badly', 2, 'Poor sleep'],
+  ['STRESSED', 'Stressed today', 3, 'Stress'],
+  ['HEADACHE', 'Headache', 3, 'Headache'],
+  ['PAIN', 'Pain or soreness', 3, 'Pain'],
 ];
 
 describe('QUICK_CHECK_IN_PRESETS', () => {
-  it('six presets with the exact labels, a feeling, energy 1-5, at most one symptom and a "Quick check-in: " note line', () => {
-    expect(QUICK_CHECK_IN_PRESETS.map((p) => p.label)).toEqual(
-      EXPECTED.map((e) => e[1]),
+  it('criterion 1: exactly these six check-ins, each with its line, energy level and symptom, and no feeling', () => {
+    expect(QUICK_CHECK_IN_PRESETS).toEqual(
+      EXPECTED.map(([id, label, energy, symptom]) => ({
+        id,
+        label,
+        energy,
+        symptom,
+        noteLine: `Quick check-in: ${label}.`,
+      })),
     );
-    for (const preset of QUICK_CHECK_IN_PRESETS) {
-      expect(['GOOD', 'MODERATE', 'DIFFICULT']).toContain(preset.feeling);
-      expect(Number.isInteger(preset.energy)).toBe(true);
-      expect(preset.energy).toBeGreaterThanOrEqual(1);
-      expect(preset.energy).toBeLessThanOrEqual(5);
-      expect(
-        preset.symptom === null || typeof preset.symptom === 'string',
-      ).toBe(true);
-      expect(preset.noteLine.startsWith('Quick check-in: ')).toBe(true);
-    }
   });
 });
 
 describe('applyQuickCheckIn', () => {
   it.each(EXPECTED)(
-    'with no entry, %s gives the preset values and the note line alone',
-    (id, _label, feeling, energy, symptom) => {
-      const preset = QUICK_CHECK_IN_PRESETS.find((p) => p.id === id)!;
-      const result = applyQuickCheckIn(null, id);
-      expect(result.feeling).toBe(feeling);
-      expect(result.energy).toBe(energy);
-      expect(result.symptoms).toEqual(symptom === null ? [] : [symptom]);
-      expect(result.note).toBe(preset.noteLine);
+    'criterion 1: with no entry, %s gives the line, energy and symptom, and no feeling',
+    (id, label, energy, symptom) => {
+      expect(applyQuickCheckIn(null, id)).toEqual({
+        energy,
+        symptoms: symptom === null ? [] : [symptom],
+        note: `Quick check-in: ${label}.`,
+      });
     },
   );
 
   it('adds the symptom without duplicates and the note line on a new line', () => {
-    const entry = {
-      feeling: 'GOOD',
-      symptoms: ['Pain'],
-      note: 'Slept badly',
-    } as const;
-    const result = applyQuickCheckIn(entry, 'FATIGUE');
+    const result = applyQuickCheckIn(
+      { symptoms: ['Pain'], note: 'A long day' },
+      'TIRED',
+    );
     expect(result.symptoms).toEqual(['Pain', 'Fatigue']);
-    expect(result.note).toBe(
-      'Slept badly\nQuick check-in: Fatigue higher than usual.',
-    );
-    const again = applyQuickCheckIn(
-      { feeling: 'GOOD', symptoms: ['Fatigue'] },
-      'FATIGUE',
-    );
-    expect(again.symptoms).toEqual(['Fatigue']);
+    expect(result.note).toBe('A long day\nQuick check-in: Tired today.');
+    expect(
+      applyQuickCheckIn({ symptoms: ['Fatigue'] }, 'TIRED').symptoms,
+    ).toEqual(['Fatigue']);
   });
 
   it('a blank note counts as no note', () => {
-    expect(
-      applyQuickCheckIn({ feeling: 'GOOD', note: '  \n ' }, 'CRAMPS').note,
-    ).toBe('Quick check-in: Muscle cramps or stiffness noticed.');
+    expect(applyQuickCheckIn({ note: '  \n ' }, 'HEADACHE').note).toBe(
+      'Quick check-in: Headache.',
+    );
   });
 
   it.each(EXPECTED)(
-    'applying %s twice leaves note and symptoms unchanged',
+    'criterion 6: applying %s twice leaves note, symptoms and energy unchanged',
     (id) => {
-      const once = applyQuickCheckIn(
-        { feeling: 'GOOD', note: 'Slept badly' },
-        id,
-      );
-      const twice = applyQuickCheckIn(once, id);
-      expect(twice.note).toBe(once.note);
-      expect(twice.symptoms).toEqual(once.symptoms);
+      const once = applyQuickCheckIn({ note: 'A long day' }, id);
+      expect(applyQuickCheckIn(once, id)).toEqual(once);
     },
   );
 
-  it('topics are kept', () => {
-    const entry = { feeling: 'GOOD', topics: ['Family', 'nutrition'] } as const;
-    for (const preset of QUICK_CHECK_IN_PRESETS) {
-      expect(applyQuickCheckIn(entry, preset.id).topics).toEqual([
-        'Family',
-        'nutrition',
-      ]);
-    }
-  });
-
   it('does not change the entry passed in', () => {
-    const entry = {
-      feeling: 'GOOD',
-      symptoms: ['Pain'],
-      topics: ['A'],
-      note: 'x',
-    } as const;
+    const entry = { symptoms: ['Pain'], note: 'x' };
     const snapshot = JSON.parse(JSON.stringify(entry));
-    applyQuickCheckIn(entry, 'BREATHING');
+    applyQuickCheckIn(entry, 'STRESSED');
     expect(entry).toEqual(snapshot);
   });
 
