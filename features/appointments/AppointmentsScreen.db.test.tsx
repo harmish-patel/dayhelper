@@ -353,10 +353,10 @@ describe('Local Appointments tab (the dev seed)', () => {
   it('criterion 7: editing the series time says it, saves, and keeps the logged past visits', async () => {
     const db = await seededDb();
     await renderScreen();
-    // Upcoming is soonest first: the Nutrition visit today, then the Friday Physical Therapy.
+    // Upcoming is soonest first: the Nutrition visit today, then the Friday Yoga Class.
     await fireEvent.press((await screen.findAllByText('Edit'))[1]!);
     await screen.findByText('Save changes');
-    expect(titleField().props.value).toBe('Physical Therapy');
+    expect(titleField().props.value).toBe('Yoga Class');
 
     await pickTime(15);
     await waitFor(() => expect(line()).toHaveTextContent(/3:00 PM/));
@@ -366,7 +366,7 @@ describe('Local Appointments tab (the dev seed)', () => {
     );
 
     const pt = (await db.get<{ id: string; time_of_day: string }>(
-      "SELECT id, time_of_day FROM appointments WHERE title = 'Physical Therapy'",
+      "SELECT id, time_of_day FROM appointments WHERE title = 'Yoga Class'",
     ))!;
     expect(pt.time_of_day).toBe('15:00');
     const past = await db.all<{ time_of_day: string; outcome: string | null }>(

@@ -149,13 +149,13 @@ describe('the words on the medication screens', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderTab();
     await fireEvent.press(
-      await screen.findByRole('button', { name: 'Edit Riluzole' }),
+      await screen.findByRole('button', { name: 'Edit Fish Oil' }),
     );
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Stop taking' }),
     );
 
-    expect(alert.mock.calls[0]![0]).toBe('Stop taking Riluzole?');
+    expect(alert.mock.calls[0]![0]).toBe('Stop taking Fish Oil?');
     const buttons = alert.mock.calls[0]![2] as { text: string }[];
     expect(buttons.map((b) => b.text)).toContain('Stop taking');
     expect(screen.queryByText(/Discontinue/)).toBeNull();

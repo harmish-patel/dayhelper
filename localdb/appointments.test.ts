@@ -633,20 +633,20 @@ describe('prep notes', () => {
 });
 
 describe('editing a series (the dev seed)', () => {
-  // The seed's weekly Physical Therapy: Fridays at 14:00 from five weeks back; logged past visits;
+  // The seed's weekly Yoga Class: Fridays at 14:00 from five weeks back; logged past visits;
   // prep notes on the next two Fridays.
   async function physicalTherapy(db: LocalDb) {
-    const id = await idOfTitle(db, 'Physical Therapy');
+    const id = await idOfTitle(db, 'Yoga Class');
     const row = (await db.get<{
       schedule_from: string;
       repeat_ends_on: string;
     }>('SELECT * FROM appointments WHERE id = ?', [id]))!;
     const form = input({
-      title: 'Physical Therapy',
+      title: 'Yoga Class',
       notes: 'Home exercise program review.',
       scheduleFrom: row.schedule_from,
       timeOfDay: '14:00',
-      providerName: 'Sarah Kim, PT, DPT',
+      providerName: 'Tansy Brightwater',
       location: 'Telehealth',
       modality: 'TELEHEALTH',
       repeat: {
@@ -860,9 +860,9 @@ describe('failure and refusal', () => {
     ).toBe('INTERNAL');
     expect(await everything(db)).toEqual(before);
 
-    const id = await idOfTitle(db, 'Physical Therapy');
+    const id = await idOfTitle(db, 'Yoga Class');
     const form = input({
-      title: 'Physical Therapy',
+      title: 'Yoga Class',
       scheduleFrom: (await db.get<{ schedule_from: string }>(
         'SELECT schedule_from FROM appointments WHERE id = ?',
         [id],

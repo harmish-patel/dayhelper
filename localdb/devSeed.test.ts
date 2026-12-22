@@ -51,25 +51,25 @@ function failingOn(db: LocalDb, nth: number): LocalDb {
 afterAll(restoreLocalClock);
 
 describe('loadDevSeed', () => {
-  it('criterion 1: an empty app gets Margaret Chen with her details, physician, care center and care partner', async () => {
+  it('an empty app gets the demo person with her details, physician, care center and care partner', async () => {
     const db = await freshDb();
 
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'loaded' });
 
     expect(await db.get('SELECT * FROM patient')).toMatchObject({
-      name: 'Margaret Chen',
+      name: 'Juniper Fernsby',
       date_of_birth: '1958-03-14',
       physician_name: 'Dr. Marlow Ashby',
       care_center_name: 'Quillmoor Health Center',
-      physician_phone: '+1 (555) 010-0142',
-      care_partner_name: 'James Chen',
+      physician_phone: '+1 (555) 555-0142',
+      care_partner_name: 'Rowan Fernsby',
       care_partner_relation: 'SPOUSE_PARTNER',
       photo_file: null,
     });
     expect(await count(db, 'patient')).toBe(1);
   });
 
-  it('criterion 5: four medications, past taken and missed doses', async () => {
+  it('four medications, past taken and missed doses', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
@@ -77,10 +77,10 @@ describe('loadDevSeed', () => {
       'SELECT name FROM medications ORDER BY name',
     );
     expect(names.map((m) => m.name)).toEqual([
-      'Baclofen',
-      'Edaravone',
+      'Calcium',
+      'Fish Oil',
       'Melatonin',
-      'Riluzole',
+      'Vitamin D3',
     ]);
     // Past doses: taken except the five missed; nothing ticked from today on.
     expect(
@@ -118,12 +118,12 @@ describe('loadDevSeed', () => {
     }
   });
 
-  it('criterion 5: the weekly physical-therapy series has logged past visits and prep notes; other visits exist', async () => {
+  it('the weekly class has logged past visits and prep notes; other visits exist', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
     const pt = (await db.get<{ id: string; repeat_weekdays: number }>(
-      "SELECT id, repeat_weekdays FROM appointments WHERE title = 'Physical Therapy'",
+      "SELECT id, repeat_weekdays FROM appointments WHERE title = 'Yoga Class'",
     ))!;
     expect(pt.repeat_weekdays).toBe(1 << 5);
     const visits = await db.all<{
@@ -151,7 +151,7 @@ describe('loadDevSeed', () => {
     ).toBe(0);
   });
 
-  it('criterion 5: four routines with done and skipped past sessions, nothing logged from today', async () => {
+  it('four routines with done and skipped past sessions, nothing logged from today', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
@@ -179,7 +179,7 @@ describe('loadDevSeed', () => {
     ).toBe(0);
   });
 
-  it('criterion 5: a few past reflections, none after today', async () => {
+  it('a few past reflections, none after today', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
@@ -248,7 +248,7 @@ describe('loadDevSeed', () => {
     expect(await db.get('PRAGMA quick_check')).toEqual({ quick_check: 'ok' });
   });
 
-  it('criterion 3: a patient row already there refuses the seed and changes nothing', async () => {
+  it('a patient row already there refuses the seed and changes nothing', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'David Morales' });
     const before = await dumpDatabase(db);
@@ -258,7 +258,7 @@ describe('loadDevSeed', () => {
     expect(await dumpDatabase(db)).toEqual(before);
   });
 
-  it('criterion 3: running it twice loads once and the second run changes nothing', async () => {
+  it('running it twice loads once and the second run changes nothing', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
     const after = await dumpDatabase(db);
@@ -269,7 +269,7 @@ describe('loadDevSeed', () => {
   });
 
   it.each([1, 2, 12, 60])(
-    'criterion 6: a failure at statement %i writes nothing',
+    'a failure at statement %i writes nothing',
     async (nth) => {
       const db = await freshDb();
 
@@ -283,7 +283,7 @@ describe('loadDevSeed', () => {
     },
   );
 
-  it('criterion 6: a failure at the very last statement writes nothing', async () => {
+  it('a failure at the very last statement writes nothing', async () => {
     const counter = await freshDb();
     let total = 0;
     await loadDevSeed(
@@ -351,7 +351,7 @@ describe('loadDevSeed', () => {
     expect(await count(db, 'patient')).toBe(0);
   });
 
-  it('criterion 1: the demo seed contains no real institution, doctor name, phone number or drug instruction', async () => {
+  it('the demo seed contains no real institution, doctor name, phone number or drug instruction', async () => {
     const db = await freshDb();
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'loaded' });
 

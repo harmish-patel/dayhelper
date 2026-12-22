@@ -122,7 +122,7 @@ describe("DayHelper's own files only (issue #3)", () => {
       }),
     );
 
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     const db = await openDatabase(DATABASE_FILE);
     expect(await db.get('SELECT count(*) AS n FROM medications')).toEqual({
       n: 4,
@@ -226,7 +226,7 @@ describe('Import from a file (issue #85)', () => {
       }),
     );
 
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     await waitFor(() =>
       expect(screen.queryByText('Someone Else')).not.toBeOnTheScreen(),
     );
@@ -280,7 +280,7 @@ describe('Import from a file (issue #85)', () => {
     });
 
     expect(await result).toBe('imported');
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     expect(await databases.listDatabases()).toEqual([DATABASE_FILE]);
   });
 
@@ -490,7 +490,7 @@ describe('Import from a file (issue #85)', () => {
     const cancel = screen.queryByRole('button', { name: 'Cancel' });
     if (cancel) await fireEvent.press(cancel);
 
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     expect(alert).not.toHaveBeenCalledWith(
       'Could not replace your data',
       expect.anything(),
@@ -507,7 +507,7 @@ describe('Import from a file (issue #85)', () => {
       }),
     );
 
-    await screen.findByText('Margaret Chen');
+    await screen.findByText('Juniper Fernsby');
     await waitFor(() =>
       expect(screen.queryByText('Replace your data?')).not.toBeOnTheScreen(),
     );
@@ -528,7 +528,7 @@ describe('Import from a file (issue #85)', () => {
       }),
     );
 
-    await screen.findByText('Margaret Chen');
+    await screen.findByText('Juniper Fernsby');
     expect(show).toHaveBeenCalledWith(
       expect.objectContaining({ text1: 'Replacing your data' }),
     );

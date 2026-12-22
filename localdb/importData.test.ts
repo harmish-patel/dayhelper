@@ -148,12 +148,12 @@ describe('no condition or diagnosis in an export (issue #9)', () => {
     await swapImport(result, swapDeps({ oldPhotoFile: null }));
 
     expect(await getPatient(await livePhone())).toMatchObject({
-      name: 'Margaret Chen',
+      name: 'Juniper Fernsby',
       dateOfBirth: '1958-03-14',
       physicianName: 'Dr. Marlow Ashby',
       careCenterName: 'Quillmoor Health Center',
-      physicianPhone: '+1 (555) 010-0142',
-      carePartnerName: 'James Chen',
+      physicianPhone: '+1 (555) 555-0142',
+      carePartnerName: 'Rowan Fernsby',
       carePartnerRelation: 'SPOUSE_PARTNER',
     });
   });
@@ -181,12 +181,12 @@ describe('no dose amount or medicine category in an export (issue #11)', () => {
     resetLocalDataForTests();
     const db = await livePhone();
     await devSeedDummy(db);
-    // One of Baclofen's three times ticked today, and Riluzole stopped with one time ticked.
+    // One of Calcium's three times ticked today, and Fish Oil stopped with one time ticked.
     const day = await getMedicationsForDate(db, TODAY);
     const of = (name: string) => day.find((d) => d.medication.name === name)!;
-    await setDoseTaken(db, of('Baclofen').doses[0]!.id, true);
-    await setDoseTaken(db, of('Riluzole').doses[0]!.id, true);
-    await endMedication(db, of('Riluzole').medication.id);
+    await setDoseTaken(db, of('Calcium').doses[0]!.id, true);
+    await setDoseTaken(db, of('Fish Oil').doses[0]!.id, true);
+    await endMedication(db, of('Fish Oil').medication.id);
     const source = await medicationState(db);
     expect(source.today.flatMap((d) => d.doses).map((d) => d.taken)).toEqual(
       expect.arrayContaining([true, false]),
@@ -215,10 +215,10 @@ describe('no dose amount or medicine category in an export (issue #11)', () => {
     const restored = await medicationState(await livePhone());
     expect(restored).toEqual(source);
     expect(
-      restored.listed.find((m) => m.name === 'Riluzole')!.endDate,
+      restored.listed.find((m) => m.name === 'Fish Oil')!.endDate,
     ).not.toBeNull();
     expect(
-      restored.listed.find((m) => m.name === 'Baclofen')!.scheduleTimes,
+      restored.listed.find((m) => m.name === 'Calcium')!.scheduleTimes,
     ).toEqual(['07:00', '13:00', '19:00']);
   });
 });
@@ -769,7 +769,7 @@ describe('import (issue #85)', () => {
       const live = await livePhone();
       expect(
         (await live.get<{ name: string }>('SELECT name FROM patient'))?.name,
-      ).toBe('Margaret Chen');
+      ).toBe('Juniper Fernsby');
       expect(await dbNames()).toContain(PRE_IMPORT_FILE);
       await cleanupAfterImport(databases);
 

@@ -64,7 +64,7 @@ async function seedProfile(withEntries: boolean) {
   const db = await openDatabase(DATABASE_FILE);
   await migrate(db);
   if (withEntries) await loadDevSeed(db, localToday());
-  else await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+  else await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
   return db;
 }
 

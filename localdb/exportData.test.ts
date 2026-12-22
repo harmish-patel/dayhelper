@@ -75,7 +75,7 @@ describe('the export (issue #84)', () => {
     for (const table of ALL_TABLES) {
       expect(file.tables[table]!.length).toBeGreaterThan(0);
     }
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
     expect(JSON.parse(serializeExport(file))).toEqual(file);
   });
 
@@ -85,7 +85,7 @@ describe('the export (issue #84)', () => {
     await createPatientProfile(
       db,
       photoFiles,
-      { name: 'Margaret Chen' },
+      { name: 'Juniper Fernsby' },
       'cache://picked.jpg',
     );
     const row = (await db.get<{ photo_file: string }>(
@@ -103,7 +103,7 @@ describe('the export (issue #84)', () => {
 
   it('criterion 4: a profile only exports every table, the others empty, and no photo', async () => {
     const db = await freshDb();
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
 
     const file = await buildExport(db, exportFiles, META);
 
@@ -117,7 +117,7 @@ describe('the export (issue #84)', () => {
 
   it('criterion 5: the cache file exists while the share sheet is open and is gone after it was sent, closed or failed', async () => {
     const db = await freshDb();
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const read = <T>(fn: (d: LocalDb) => Promise<T>) => fn(db);
     let seen: string[] = [];
     const name = `file:///cache/dayhelper-${TODAY}.json`;
@@ -165,7 +165,7 @@ describe('the export (issue #84)', () => {
 
   it('criterion 3: the file handed to the share sheet is named dayhelper-<today>.json and holds the export text', async () => {
     const db = await freshDb();
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     let shared: { name: string; text?: string } | null = null;
 
     await shareExport(
@@ -182,7 +182,7 @@ describe('the export (issue #84)', () => {
 
   it('MR point 1: the share sheet does not hold the store queue, so reads and writes go on while it is open', async () => {
     const db = await freshDb();
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const store = createStore(db);
     let close: () => void = () => {};
     let open: () => void = () => {};
@@ -201,7 +201,7 @@ describe('the export (issue #84)', () => {
     await opened;
 
     const row = await store.read((d) => d.get('SELECT name FROM patient'));
-    expect(row).toEqual({ name: 'Margaret Chen' });
+    expect(row).toEqual({ name: 'Juniper Fernsby' });
     close();
     expect(await running).toBe('shared');
   });
@@ -265,7 +265,7 @@ describe('the export (issue #84)', () => {
 
   it('the export reads in a deferred transaction: it works where BEGIN IMMEDIATE (a write lock) would fail', async () => {
     const db = await freshDb('readonly.db');
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const readOnly: LocalDb = {
       ...db,
       transaction: async () => {
@@ -276,12 +276,12 @@ describe('the export (issue #84)', () => {
 
     const file = await buildExport(readOnly, exportFiles, META);
 
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
   });
 
   it('one table that cannot be read is listed as unreadable and the others still export', async () => {
     const db = await freshDb('damaged.db');
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const damaged: LocalDb = {
       ...db,
       readTransaction: (fn) => db.readTransaction(() => fn(damaged)),
@@ -297,7 +297,7 @@ describe('the export (issue #84)', () => {
 
     expect(file.unreadableTables).toEqual(['journal_entries']);
     expect(file.tables.journal_entries).toBeUndefined();
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Margaret Chen' });
+    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
     expect(JSON.parse(serializeExport(file)).unreadableTables).toEqual([
       'journal_entries',
     ]);
@@ -313,7 +313,7 @@ describe('the export (issue #84)', () => {
 
   it('the share chooser gets the heading the caller passed, apart from the file name', async () => {
     const db = await freshDb('title.db');
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     let seen: { name: string; title: string } | null = null;
 
     await shareExport((fn) => fn(db), {
@@ -332,7 +332,7 @@ describe('the export (issue #84)', () => {
 
   it('a cache write that throws leaves no file and the error reaches the caller', async () => {
     const db = await freshDb('diskfull.db');
-    await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
     const writeCache = jest
       .spyOn(exportFiles, 'writeCache')
       .mockRejectedValueOnce(new Error('disk full'));
@@ -423,7 +423,7 @@ describe("the export carries DayHelper's name (issue #3)", () => {
 
   it('criterion 5: a new profile exports with no "ALS" anywhere in the file', async () => {
     const { text } = await exported((db) =>
-      createPatientProfile(db, photoFiles, { name: 'Margaret Chen' }),
+      createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' }),
     );
 
     expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);

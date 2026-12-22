@@ -83,7 +83,7 @@ const press = async (title: string, text: string) => {
 async function setUpAndOpenSheet() {
   const db = await openDatabase(DATABASE_FILE);
   await migrate(db);
-  await createPatientProfile(db, photoFiles, { name: 'Margaret Chen' });
+  await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
   putProfileFile('photo-aaaa.jpg');
   await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
   await db.snapshot('dayhelper.pre-v1.db');
@@ -182,7 +182,7 @@ describe('Delete all my data (issue #87)', () => {
 
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
     expect(await listDatabases()).toContain('dayhelper.pre-v1.db');
-    expect(screen.getByText('Margaret Chen')).toBeOnTheScreen();
+    expect(screen.getByText('Juniper Fernsby')).toBeOnTheScreen();
   });
 
   it('criterion 3: "Cancel" on the first confirmation leaves all data as it was', async () => {
@@ -209,7 +209,7 @@ describe('Delete all my data (issue #87)', () => {
     expect(
       await screen.findByText('Create your care profile'),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
     expect(profileFileNames()).toEqual([]);
     expect(await listDatabases()).toEqual([DATABASE_FILE]);
 
@@ -218,7 +218,7 @@ describe('Delete all my data (issue #87)', () => {
       handlers.forEach((handler) => handler({ url: 'dayhelper://dev/seed' })),
     );
     expect(
-      (await screen.findAllByText('Margaret Chen')).length,
+      (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
   });
 
@@ -238,7 +238,7 @@ describe('Delete all my data (issue #87)', () => {
     expect(
       await screen.findByText('Create your care profile'),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });
 
   it('a delete that cannot start tells the person nothing was changed, and the data is still there', async () => {
@@ -259,7 +259,7 @@ describe('Delete all my data (issue #87)', () => {
       title: 'Could not delete your data',
       message: 'Nothing on this phone was changed.',
     });
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
   });
 });

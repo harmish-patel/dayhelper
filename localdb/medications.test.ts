@@ -136,17 +136,17 @@ describe('reading the day (the dev seed)', () => {
 
     const listed = await getMedications(db, TODAY);
     expect(listed.map((m) => m.name)).toEqual([
-      'Riluzole',
-      'Edaravone',
-      'Baclofen',
+      'Fish Oil',
+      'Vitamin D3',
+      'Calcium',
       'Melatonin',
     ]);
 
     const day = await getMedicationsForDate(db, TODAY);
     expect(day.map((d) => d.medication.name)).toEqual([
-      'Riluzole',
-      'Edaravone',
-      'Baclofen',
+      'Fish Oil',
+      'Vitamin D3',
+      'Calcium',
       'Melatonin',
     ]);
     expect(day.map((d) => d.doses.map((dose) => dose.timeOfDay))).toEqual([
@@ -221,7 +221,7 @@ describe('ticking a dose', () => {
   it('criterion 4: today ticked reads taken, ticked again off reads not taken, and a reopened database agrees', async () => {
     const db = await seededDb();
     const [baclofen] = (await getMedicationsForDate(db, TODAY)).filter(
-      (d) => d.medication.name === 'Baclofen',
+      (d) => d.medication.name === 'Calcium',
     );
     const dose = baclofen.doses[0];
     expect(dose.taken).toBe(false);
@@ -232,7 +232,7 @@ describe('ticking a dose', () => {
     });
     const reopened = await openDatabase('medications.db');
     const readBack = (await getMedicationsForDate(reopened, TODAY))
-      .find((d) => d.medication.name === 'Baclofen')!
+      .find((d) => d.medication.name === 'Calcium')!
       .doses.find((d) => d.id === dose.id)!;
     expect(readBack.taken).toBe(true);
     expect(readBack.takenAt).toBe(new Date(2026, 11, 5, 12).toISOString());
@@ -243,7 +243,7 @@ describe('ticking a dose', () => {
     });
     expect(
       (await getMedicationsForDate(await openDatabase('medications.db'), TODAY))
-        .find((d) => d.medication.name === 'Baclofen')!
+        .find((d) => d.medication.name === 'Calcium')!
         .doses.find((d) => d.id === dose.id)!.taken,
     ).toBe(false);
   });
@@ -252,7 +252,7 @@ describe('ticking a dose', () => {
     const db = await seededDb();
     const pastDay = addDays(TODAY, -2);
     const missed = (await getMedicationsForDate(db, pastDay))
-      .find((d) => d.medication.name === 'Baclofen')!
+      .find((d) => d.medication.name === 'Calcium')!
       .doses.find((d) => d.timeOfDay === '13:00')!;
     expect(missed.taken).toBe(false);
 
@@ -417,7 +417,7 @@ describe('a past day after the instructions change', () => {
 describe('editing a medication (the dev seed)', () => {
   it('criterion 7: the preview states the change; after Save the past and taken doses stay, unticked future doses follow the new times and today never has more than the schedule', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     // One dose of today is already taken.
     const todayDose = (await dosesOf(db, id, `date = '${TODAY}'`)).find(
       (d) => d.time_of_day === '07:00',
@@ -426,7 +426,7 @@ describe('editing a medication (the dev seed)', () => {
     const pastBefore = await dosesOf(db, id, `date < '${TODAY}'`);
 
     const form = input({
-      name: 'Baclofen',
+      name: 'Calcium',
       frequencyLabel: 'Three times daily',
       instructions: 'For spasticity. Do not stop suddenly.',
       scheduleTimes: ['07:00', '14:00', '21:00'],
@@ -467,7 +467,7 @@ describe('editing a medication (the dev seed)', () => {
 
   it('criterion 7: the start date cannot change once there is history', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     const stored = (await getMedications(db, TODAY)).find((m) => m.id === id)!;
     const before = await everything(db);
 
@@ -476,7 +476,7 @@ describe('editing a medication (the dev seed)', () => {
         db,
         id,
         input({
-          name: 'Baclofen',
+          name: 'Calcium',
           scheduleTimes: stored.scheduleTimes,
           startDate: addDays(stored.startDate, 1),
         }),
@@ -510,7 +510,7 @@ describe('editing a medication (the dev seed)', () => {
 
   it('criterion 11: a write that fails part way rolls back whole (R-L33)', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     const stored = (await getMedications(db, TODAY)).find((m) => m.id === id)!;
     const before = await everything(db);
 
@@ -519,7 +519,7 @@ describe('editing a medication (the dev seed)', () => {
         failingOn(db, /INSERT INTO medication_doses/),
         id,
         input({
-          name: 'Baclofen',
+          name: 'Calcium',
           scheduleTimes: ['06:00', '12:00'],
           startDate: stored.startDate,
         }),
@@ -537,7 +537,7 @@ describe('editing a medication (the dev seed)', () => {
 describe('a save whose read-back fails', () => {
   it('criterion 9: stores nothing, so a retry cannot store the medication twice', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     const stored = (await getMedications(db, TODAY)).find((m) => m.id === id)!;
     const before = await everything(db);
 
@@ -551,7 +551,7 @@ describe('a save whose read-back fails', () => {
         failingReadBack(db),
         id,
         input({
-          name: 'Baclofen',
+          name: 'Calcium',
           scheduleTimes: ['06:00', '12:00'],
           startDate: stored.startDate,
         }),
@@ -570,7 +570,7 @@ describe('a save whose read-back fails', () => {
 describe('stopping and removing', () => {
   it('criterion 8: stopping keeps the past days, a dose ticked today, drops the rest from today on, and is not listed tomorrow', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     const tickedToday = (await dosesOf(db, id, `date = '${TODAY}'`))[0];
     await setDoseTaken(db, tickedToday.id, true);
     const pastBefore = await dosesOf(db, id, `date < '${TODAY}'`);
@@ -584,12 +584,12 @@ describe('stopping and removing', () => {
     ).toEqual([tickedToday.id]);
     const names = async (date: string) =>
       (await getMedicationsForDate(db, date)).map((d) => d.medication.name);
-    expect(await names(addDays(TODAY, -3))).toContain('Baclofen');
-    expect(await names(TODAY)).toContain('Baclofen');
-    expect(await names(TOMORROW)).not.toContain('Baclofen');
+    expect(await names(addDays(TODAY, -3))).toContain('Calcium');
+    expect(await names(TODAY)).toContain('Calcium');
+    expect(await names(TOMORROW)).not.toContain('Calcium');
     expect(
       (await getMedications(db, TOMORROW)).map((m) => m.name),
-    ).not.toContain('Baclofen');
+    ).not.toContain('Calcium');
   });
 
   it('criterion 8: one with no past days is removed with its doses; one with history is refused with the connected message', async () => {
@@ -619,7 +619,7 @@ describe('stopping and removing', () => {
 
     const before = await everything(db);
     const refused = await refusal(
-      deleteMedication(db, await idOf(db, 'Baclofen')),
+      deleteMedication(db, await idOf(db, 'Calcium')),
     );
     expect(refused.code).toBe('BAD_USER_INPUT');
     expect(refused.message).toBe(
@@ -651,7 +651,7 @@ describe('stopping and removing', () => {
 describe('the day note', () => {
   it('criterion 11: a note writes only the note row (R-L16), a blank one clears it, and a later day is refused', async () => {
     const db = await seededDb();
-    const id = await idOf(db, 'Baclofen');
+    const id = await idOf(db, 'Calcium');
     const before = await everything(db);
 
     expect(await setMedicationNote(db, id, TODAY, '  slept well  ')).toEqual({
