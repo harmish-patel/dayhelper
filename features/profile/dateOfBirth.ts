@@ -59,10 +59,7 @@ export function readDob(
   const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   if (!isRealCalendarDate(iso)) return { value: null, error: NOT_A_REAL_DATE };
   try {
-    assertPatientProfileDates(
-      { dateOfBirth: iso, diagnosisYearMonth: null },
-      today,
-    );
+    assertPatientProfileDates({ dateOfBirth: iso }, today);
   } catch (caught) {
     if (caught instanceof InvalidInputError) {
       return { value: null, error: caught.message };

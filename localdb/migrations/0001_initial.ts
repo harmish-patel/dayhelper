@@ -11,21 +11,15 @@ CREATE TABLE patient (
   name                  TEXT NOT NULL CHECK (trim(name) <> ''),
   photo_file            TEXT,
   date_of_birth         TEXT CHECK (date_of_birth IS date(date_of_birth)),
-  condition             TEXT NOT NULL DEFAULT '',
   physician_name        TEXT,
   care_center_name      TEXT,
   physician_phone       TEXT,
-  diagnosis_year_month  TEXT CHECK (diagnosis_year_month IS NULL OR (
-                          diagnosis_year_month GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]'
-                          AND substr(diagnosis_year_month, 6, 2) BETWEEN '01' AND '12')),
-  under_evaluation      INTEGER NOT NULL DEFAULT 0 CHECK (under_evaluation IN (0, 1)),
   care_partner_name     TEXT,
   care_partner_relation TEXT CHECK (care_partner_relation IS NULL OR care_partner_relation IN
                           ('SPOUSE_PARTNER', 'FAMILY_MEMBER', 'CARE_PROFESSIONAL', 'FRIEND_ADVOCATE')),
   created_at            TEXT NOT NULL,
   updated_at            TEXT NOT NULL,
-  CHECK (care_partner_relation IS NULL OR care_partner_name IS NOT NULL),
-  CHECK (NOT under_evaluation OR diagnosis_year_month IS NULL)
+  CHECK (care_partner_relation IS NULL OR care_partner_name IS NOT NULL)
 ) STRICT;
 
 CREATE TABLE medications (

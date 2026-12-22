@@ -8,7 +8,6 @@ import { assertPatientProfileDates } from '../../shared/rules/profile/patientPro
 
 import LocalSetupScreen from './LocalSetupScreen';
 import { openDatabase } from '../../localdb/expoSqlite';
-import { setNowForTests } from '../../localdb/clock';
 import { DATABASE_FILE } from '../../localdb/sqlite';
 import {
   LocalDbHarness,
@@ -85,10 +84,6 @@ describe('local setup screen (issue #74)', () => {
       'With or for someone',
       'FULL NAME *',
       'DATE OF BIRTH (optional)',
-      'DIAGNOSIS DATE (optional)',
-      'Under diagnostic evaluation',
-      'Month',
-      'Year',
       'Create profile',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
@@ -209,93 +204,10 @@ describe('local setup screen (issue #74)', () => {
     });
   });
 
-  it('criterion 6: "Under diagnostic evaluation" disables Month and Year; unticking and choosing keeps the choice', async () => {
-    await renderSetup();
-
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    expect(screen.getByLabelText('Diagnosis month')).toBeDisabled();
-    expect(screen.getByLabelText('Diagnosis year')).toBeDisabled();
-
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    expect(screen.getByLabelText('Diagnosis month')).toBeEnabled();
-    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
-    await fireEvent.press(screen.getByText('June'));
-    await fireEvent.press(screen.getByLabelText('Diagnosis year'));
-    await fireEvent.press(screen.getByText('2024'));
-
-    expect(screen.getByLabelText('Diagnosis month')).toHaveTextContent('June');
-    expect(screen.getByLabelText('Diagnosis year')).toHaveTextContent('2024');
-
-    // And it is what gets stored.
-    await fireEvent.changeText(field('Full name'), 'David');
-    await create();
-    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
-    expect((await patientRows())[0]).toMatchObject({
-      diagnosis_year_month: '2024-06',
-      under_evaluation: 0,
-    });
-  });
-
-  it('criterion 6: ticking "Under diagnostic evaluation" stores no month', async () => {
-    await renderSetup();
-    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
-    await fireEvent.press(screen.getByText('June'));
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    await fireEvent.changeText(field('Full name'), 'David');
-
-    await create();
-
-    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
-    expect((await patientRows())[0]).toMatchObject({
-      diagnosis_year_month: null,
-      under_evaluation: 1,
-    });
-  });
-
-  it('criterion 6: the Year choice stops at the current year and the Month choice at the current month', async () => {
-    setNowForTests(() => new Date(2026, 5, 15, 12));
-    await renderSetup();
-    const thisYear = 2026;
-
-    await fireEvent.press(screen.getByLabelText('Diagnosis year'));
-    expect(screen.getByText(String(thisYear))).toBeOnTheScreen();
-    expect(screen.queryByText(String(thisYear + 1))).toBeNull();
-    await fireEvent.press(screen.getByText(String(thisYear)));
-
-    // 15 June 2026: June is open, July is not.
-    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
-    expect(screen.getByRole('button', { name: 'June' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'July' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'December' })).toBeDisabled();
-
-    // Choosing a late month and then this year again keeps it within the limit.
-    await fireEvent.press(screen.getByRole('button', { name: 'June' }));
-    await fireEvent.press(screen.getByLabelText('Diagnosis year'));
-    await fireEvent.press(screen.getByText(String(thisYear - 1)));
-    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
-    expect(screen.getByRole('button', { name: 'December' })).toBeEnabled();
-    await fireEvent.press(screen.getByRole('button', { name: 'December' }));
-    await fireEvent.press(screen.getByLabelText('Diagnosis year'));
-    await fireEvent.press(screen.getByText(String(thisYear)));
-    expect(screen.getByLabelText('Diagnosis month')).toHaveTextContent('June');
-  });
-
-  it('criterion 6: with no year chosen, a month after this month cannot be picked', async () => {
-    setNowForTests(() => new Date(2026, 5, 15, 12));
-    await renderSetup();
-
-    await fireEvent.press(screen.getByLabelText('Diagnosis month'));
-    expect(screen.getByRole('button', { name: 'June' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'July' })).toBeDisabled();
-  });
-
   it('criterion 7: a date of birth after today stays on the screen with the shared message and creates nothing', async () => {
     let expected = '';
     try {
-      assertPatientProfileDates(
-        { dateOfBirth: '2026-12-06', diagnosisYearMonth: null },
-        '2026-12-05',
-      );
+      assertPatientProfileDates({ dateOfBirth: '2026-12-06' }, '2026-12-05');
     } catch (error) {
       expected = (error as Error).message;
     }
@@ -416,5 +328,36 @@ describe('local setup screen (issue #74)', () => {
 
     await waitFor(async () => expect(await patientRows()).toHaveLength(1));
     expect((await patientRows())[0]).toMatchObject({ date_of_birth: null });
+  });
+});
+
+describe('setup asks nothing about an illness (issue #9)', () => {
+  const REMOVED = /condition|diagnos|evaluation/i;
+  const expectNoneOfIt = () => {
+    expect(screen.queryByText(REMOVED)).toBeNull();
+    expect(screen.queryByLabelText(REMOVED)).toBeNull();
+    expect(screen.queryByPlaceholderText(REMOVED)).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  };
+
+  it('criterion 1: no condition, diagnosis date or evaluation is asked, and filling the remaining fields completes setup', async () => {
+    await renderSetup();
+    expectNoneOfIt();
+    await fireEvent.press(screen.getByLabelText('With or for someone'));
+    expectNoneOfIt();
+
+    await fireEvent.changeText(field('Full name'), 'David Morales');
+    await fireEvent.changeText(field('Your name'), 'Elena Morales');
+    await fireEvent.press(screen.getByLabelText('Open date of birth calendar'));
+    await fireEvent.press(await screen.findByText('Pick date'));
+    await create();
+
+    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
+    expect((await patientRows())[0]).toMatchObject({
+      name: 'David Morales',
+      date_of_birth: '1958-03-14',
+      care_partner_name: 'Elena Morales',
+      care_partner_relation: 'SPOUSE_PARTNER',
+    });
   });
 });

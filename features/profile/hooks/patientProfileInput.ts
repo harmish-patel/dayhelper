@@ -12,9 +12,6 @@ export type PhotoChange = { kind: 'replace'; uri: string } | { kind: 'remove' };
 export type PatientProfileForm = {
   name: string;
   dateOfBirth: string | null;
-  diagnosisYear: string | null;
-  diagnosisMonth: string | null;
-  underEvaluation: boolean;
   physicianName: string;
   careCenterName: string;
   physicianPhone: string;
@@ -25,18 +22,12 @@ export type PatientProfileForm = {
 };
 
 // The form as the data layer takes it, cleaned by the shared normalizer (the data layer runs the same
-// one). A ticked "under evaluation" sends no month; a year without a month is no diagnosis.
+// one).
 // Throws when the form cannot be sent.
 export function toPatientProfileInput(form: PatientProfileForm) {
-  const month =
-    !form.underEvaluation && form.diagnosisYear && form.diagnosisMonth
-      ? `${form.diagnosisYear}-${form.diagnosisMonth}`
-      : null;
   return normalizePatientProfileInput({
     name: form.name,
     dateOfBirth: form.dateOfBirth,
-    diagnosisYearMonth: month,
-    underEvaluation: form.underEvaluation,
     physicianName: form.physicianName,
     careCenterName: form.careCenterName,
     physicianPhone: form.physicianPhone,

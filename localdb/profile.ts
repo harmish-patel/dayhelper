@@ -18,15 +18,11 @@ export type PatientRecord = {
   id: string;
   name: string;
   dateOfBirth: string | null;
-  diagnosisYearMonth: string | null;
-  underEvaluation: boolean;
   physicianName: string | null;
   careCenterName: string | null;
   physicianPhone: string | null;
   carePartnerName: string | null;
   carePartnerRelation: CarePartnerRelation | null;
-  // Always empty today (the app records no condition); read from the column.
-  condition: string;
   // The photo's file name in the profile folder (photoFiles.ts), or null.
   photoFile: string | null;
 };
@@ -35,14 +31,11 @@ type PatientRow = {
   id: string;
   name: string;
   date_of_birth: string | null;
-  diagnosis_year_month: string | null;
-  under_evaluation: number;
   physician_name: string | null;
   care_center_name: string | null;
   physician_phone: string | null;
   care_partner_name: string | null;
   care_partner_relation: CarePartnerRelation | null;
-  condition: string;
   photo_file: string | null;
 };
 
@@ -57,26 +50,21 @@ export async function getPatient(db: LocalDb): Promise<PatientRecord | null> {
     id: row.id,
     name: row.name,
     dateOfBirth: row.date_of_birth,
-    diagnosisYearMonth: row.diagnosis_year_month,
-    underEvaluation: row.under_evaluation === 1,
     physicianName: row.physician_name,
     careCenterName: row.care_center_name,
     physicianPhone: row.physician_phone,
     carePartnerName: row.care_partner_name,
     carePartnerRelation: row.care_partner_relation,
-    condition: row.condition,
     photoFile: row.photo_file,
   };
 }
 
 // The profile columns an edit writes, in the order of PROFILE_SQL's placeholders. Never
-// `photo_file` and never `condition` (R-L27: the avatar and the condition are kept on edit).
+// `photo_file` (R-L27: the avatar is kept on edit).
 function profileParams(profile: NormalizedPatientProfile): SqlParam[] {
   return [
     profile.name,
     profile.dateOfBirth,
-    profile.diagnosisYearMonth,
-    profile.underEvaluation ? 1 : 0,
     profile.physicianName,
     profile.careCenterName,
     profile.physicianPhone,
@@ -85,9 +73,8 @@ function profileParams(profile: NormalizedPatientProfile): SqlParam[] {
   ];
 }
 
-const PROFILE_SET = `name = ?, date_of_birth = ?, diagnosis_year_month = ?,
-  under_evaluation = ?, physician_name = ?, care_center_name = ?, physician_phone = ?,
-  care_partner_name = ?, care_partner_relation = ?`;
+const PROFILE_SET = `name = ?, date_of_birth = ?, physician_name = ?,
+  care_center_name = ?, physician_phone = ?, care_partner_name = ?, care_partner_relation = ?`;
 
 // Replaces every profile field of the one patient.
 // The rules are shared's and run first, so a refusal (BAD_USER_INPUT, shared's own message) writes
@@ -141,8 +128,7 @@ async function readPatient(db: LocalDb): Promise<PatientRecord> {
 // The rules run first (a refused profile stores no file); the new file is stored;
 // one transaction updates the row (the photo column too when `photo` is given: `replace` names the
 // new file, `remove` sets NULL, absent keeps it); only after the commit is the old file deleted.
-// If the transaction fails, the new file is deleted and the old one stays. `condition` is never
-// written.
+// If the transaction fails, the new file is deleted and the old one stays.
 export async function savePatientProfile(
   db: LocalDb,
   files: PhotoFiles,
@@ -183,7 +169,7 @@ export async function savePatientProfile(
 
 // First launch's "Create profile": the single `patient` row and nothing else (no sample data). The
 // rules are shared's: the name trimmed and required, the care partner relation only with a care
-// partner name, the diagnosis month only when not under evaluation, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
+// partner name, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
 // written then. `photoUri` is the picked, resized JPEG: it is stored first, and deleted again if
 // the insert fails.
 export async function createPatientProfile(
@@ -210,17 +196,15 @@ export async function createPatientProfile(
         }
         await tx.run(
           `INSERT INTO patient (
-             id, name, photo_file, date_of_birth, diagnosis_year_month, under_evaluation,
+             id, name, photo_file, date_of_birth,
              physician_name, care_center_name, physician_phone,
              care_partner_name, care_partner_relation, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             profile.name,
             photoFile,
             profile.dateOfBirth,
-            profile.diagnosisYearMonth,
-            profile.underEvaluation ? 1 : 0,
             profile.physicianName,
             profile.careCenterName,
             profile.physicianPhone,

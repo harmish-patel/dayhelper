@@ -46,9 +46,6 @@ const SEED: Patient = {
   name: 'Margaret Chen',
   avatarUrl: null,
   dateOfBirth: '1958-03-14',
-  condition: 'ALS',
-  diagnosisYearMonth: '2025-05',
-  underEvaluation: false,
   physicianName: 'Dr. Amara Osei-Bonsu',
   careCenterName: 'Stanford Medical Center',
   physicianPhone: '+1 (650) 723-4000',
@@ -82,7 +79,7 @@ async function renderScreen(
 
 async function openSheet() {
   await fireEvent.press(await screen.findByText('Edit profile'));
-  await screen.findByText('Edit patient & care team details');
+  await screen.findByText('Edit profile and care team');
 }
 
 async function save() {
@@ -102,10 +99,8 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     for (const text of [
       'FULL NAME *',
       'DATE OF BIRTH',
-      'DIAGNOSIS TIMELINE',
-      'Under diagnostic evaluation',
       'CARE TEAM',
-      'Lead neurologist / clinician',
+      'Doctor or clinician',
       'Clinic / center',
       'Clinic phone',
       'PRIMARY CAREGIVER / CARE PARTNER (optional)',
@@ -122,9 +117,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(field('Date of birth month').props.value).toBe('03');
     expect(field('Date of birth day').props.value).toBe('14');
     expect(field('Date of birth year').props.value).toBe('1958');
-    expect(screen.getByText('May')).toBeOnTheScreen();
-    expect(screen.getByText('2025')).toBeOnTheScreen();
-    expect(field('Lead neurologist / clinician').props.value).toBe(
+    expect(field('Doctor or clinician').props.value).toBe(
       'Dr. Amara Osei-Bonsu',
     );
     expect(field('Clinic / center').props.value).toBe(
@@ -155,9 +148,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       await screen.findByText('The date of birth cannot be in the future.'),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Edit patient & care team details'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Edit profile and care team')).toBeOnTheScreen();
     expect(sent).toHaveLength(0);
   });
 
@@ -171,60 +162,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled();
   });
 
-  it('criterion 4: changing the diagnosis to June 2025 and saving changes the chip', async () => {
-    const sent: Sent[] = [];
-    await renderScreen({ sent });
-    expect(
-      await screen.findByText('ALS · Diagnosed May 2025'),
-    ).toBeOnTheScreen();
-    await openSheet();
-
-    await fireEvent.press(field('Diagnosis month'));
-    await fireEvent.press(screen.getByText('June'));
-    await save();
-
-    expect(
-      await screen.findByText('ALS · Diagnosed Jun 2025'),
-    ).toBeOnTheScreen();
-    expect(sent[0].input).toMatchObject({
-      diagnosisYearMonth: '2025-06',
-      underEvaluation: false,
-    });
-  });
-
-  it('criterion 5: ticking "Under diagnostic evaluation" disables the pickers and changes the chip; unticking and choosing May 2025 restores it', async () => {
-    const sent: Sent[] = [];
-    await renderScreen({ sent });
-    await openSheet();
-
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    expect(field('Diagnosis month')).toBeDisabled();
-    expect(field('Diagnosis year')).toBeDisabled();
-    await save();
-
-    expect(
-      await screen.findByText('ALS · Diagnostic evaluation'),
-    ).toBeOnTheScreen();
-    expect(sent[0].input).toMatchObject({
-      diagnosisYearMonth: null,
-      underEvaluation: true,
-    });
-
-    await openSheet();
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    expect(field('Diagnosis month')).toBeEnabled();
-    await fireEvent.press(field('Diagnosis month'));
-    await fireEvent.press(screen.getByText('May'));
-    await fireEvent.press(field('Diagnosis year'));
-    await fireEvent.press(screen.getByText('2025'));
-    await save();
-
-    expect(
-      await screen.findByText('ALS · Diagnosed May 2025'),
-    ).toBeOnTheScreen();
-  });
-
-  it('criterion 6: clearing the date of birth shows "Primary patient care profile"; setting it back shows the birth line', async () => {
+  it('criterion 6: clearing the date of birth shows "Care profile"; setting it back shows the birth line', async () => {
     const sent: Sent[] = [];
     await renderScreen({ sent });
     expect(
@@ -235,9 +173,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     await fireEvent.press(screen.getByLabelText('Clear date of birth'));
     await save();
 
-    expect(
-      await screen.findByText('Primary patient care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Care profile')).toBeOnTheScreen();
     expect(screen.queryByText(/^Born /)).not.toBeOnTheScreen();
     expect(sent[0].input).toMatchObject({ dateOfBirth: null });
 
@@ -304,23 +240,21 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     });
   });
 
-  it('criterion 8: the neurologist shows on the card and the care team card; clearing both shows "Not added yet" and the "Add care team" card, which opens the sheet', async () => {
+  it('criterion 8: the doctor shows on the card and the care team card; clearing both shows "Not added yet" and the "Add care team" card, which opens the sheet', async () => {
     await renderScreen();
     await openSheet();
-    await fireEvent.changeText(field('Lead neurologist / clinician'), 'Dr. QA');
+    await fireEvent.changeText(field('Doctor or clinician'), 'Dr. QA');
     await save();
 
     await waitFor(() => expect(screen.getAllByText('Dr. QA')).toHaveLength(2));
 
     await openSheet();
-    await fireEvent.changeText(field('Lead neurologist / clinician'), '');
+    await fireEvent.changeText(field('Doctor or clinician'), '');
     await fireEvent.changeText(field('Clinic / center'), '');
     await save();
 
     expect(await screen.findAllByText('Not added yet')).toHaveLength(2);
-    expect(
-      screen.getByText('Add your clinic or neurologist'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Add your clinic or doctor')).toBeOnTheScreen();
     expect(
       screen.getByText(
         "Keep your clinic's phone number and your clinician's name one tap away",
@@ -329,7 +263,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
 
     await fireEvent.press(screen.getByText('Add care team'));
     expect(
-      await screen.findByText('Edit patient & care team details'),
+      await screen.findByText('Edit profile and care team'),
     ).toBeOnTheScreen();
   });
 
@@ -397,7 +331,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
 
     await fireEvent.press(await screen.findByText('Add clinic phone'));
     expect(
-      await screen.findByText('Edit patient & care team details'),
+      await screen.findByText('Edit profile and care team'),
     ).toBeOnTheScreen();
     expect(screen.queryByText('+1 (650) 723-4000')).not.toBeOnTheScreen();
     open.mockRestore();

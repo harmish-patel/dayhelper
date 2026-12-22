@@ -23,7 +23,7 @@ import {
 } from './importData';
 import { migrate, readUserVersion } from './migrate';
 import { LATEST_VERSION, MIGRATIONS, type Migration } from './migrations';
-import { createPatientProfile } from './profile';
+import { createPatientProfile, getPatient } from './profile';
 import { saveJournalEntry } from './journal';
 import { DATABASE_FILE, type LocalDb } from './sqlite';
 import {
@@ -128,6 +128,30 @@ function edit(
 }
 
 afterAll(restoreLocalClock);
+
+describe('no condition or diagnosis in an export (issue #9)', () => {
+  const REMOVED = /condition|diagnos|evaluation/i;
+
+  it('criterion 4: the demo export names no condition or diagnosis, and importing it into an empty app restores the profile', async () => {
+    const source = await seededExport();
+    expect(source.text).not.toMatch(REMOVED);
+
+    resetLocalDataForTests();
+    expect(await getPatient(await livePhone())).toBeNull();
+    const result = await prepared(source.text);
+    await swapImport(result, swapDeps({ oldPhotoFile: null }));
+
+    expect(await getPatient(await livePhone())).toMatchObject({
+      name: 'Margaret Chen',
+      dateOfBirth: '1958-03-14',
+      physicianName: 'Dr. Marlow Ashby',
+      careCenterName: 'Quillmoor Health Center',
+      physicianPhone: '+1 (555) 010-0142',
+      carePartnerName: 'James Chen',
+      carePartnerRelation: 'SPOUSE_PARTNER',
+    });
+  });
+});
 
 describe('no score or body measure in an export (issue #6)', () => {
   const REMOVED =

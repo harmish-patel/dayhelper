@@ -34,8 +34,6 @@ async function freshDb(): Promise<LocalDb> {
 const FULL = {
   name: '  Margaret Chen ',
   dateOfBirth: '1958-03-14',
-  diagnosisYearMonth: '2025-05',
-  underEvaluation: false,
   physicianName: ' Dr. Osei ',
   careCenterName: 'Stanford Medical Center',
   physicianPhone: '+1 650 723 4000',
@@ -46,7 +44,7 @@ const FULL = {
 afterAll(restoreLocalClock);
 
 describe('criterion 9: updatePatientProfile follows the connected service rules (R-L27)', () => {
-  it('replaces every field, trimmed, and keeps the photo and the condition', async () => {
+  it('replaces every field, trimmed, and keeps the photo', async () => {
     const db = await freshDb();
     putCachedFile('cache://a.jpg');
     await createPatientProfile(
@@ -63,24 +61,21 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
       id: before?.id,
       name: 'Margaret Chen',
       dateOfBirth: '1958-03-14',
-      diagnosisYearMonth: '2025-05',
       physicianName: 'Dr. Osei',
       careCenterName: 'Stanford Medical Center',
       carePartnerName: 'James',
       carePartnerRelation: 'SPOUSE_PARTNER',
-      condition: '',
       photoFile: before?.photoFile,
     });
     expect(before?.photoFile).toMatch(/^photo-.*\.jpg$/);
   });
 
-  it('refuses a blank name, a future date of birth and a future month, writing nothing', async () => {
+  it('refuses a blank name, a future date of birth, writing nothing', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'Ann' });
     for (const bad of [
       { name: '   ' },
       { name: 'Ann', dateOfBirth: '2026-12-06' },
-      { name: 'Ann', diagnosisYearMonth: '2027-01' },
     ]) {
       await expect(updatePatientProfile(db, bad)).rejects.toMatchObject({
         code: 'BAD_USER_INPUT',
@@ -89,17 +84,14 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
     expect((await getPatient(db))?.name).toBe('Ann');
   });
 
-  it('under evaluation stores no month; a relation without a care partner name is dropped', async () => {
+  it('a relation without a care partner name is dropped', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'Ann' });
     const updated = await updatePatientProfile(db, {
       name: 'Ann',
-      underEvaluation: true,
       carePartnerName: '  ',
       carePartnerRelation: 'FAMILY_MEMBER',
     });
-    expect(updated.underEvaluation).toBe(true);
-    expect(updated.diagnosisYearMonth).toBeNull();
     expect(updated.carePartnerName).toBeNull();
     expect(updated.carePartnerRelation).toBeNull();
   });
