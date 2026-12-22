@@ -139,7 +139,6 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
 
 type DemoMedication = {
   name: string;
-  prescriber: string;
   frequencyLabel: string;
   instructions: string | null;
   scheduleTimes: string[];
@@ -150,7 +149,6 @@ type DemoMedication = {
 export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
     name: 'Fish Oil',
-    prescriber: 'OTC',
     frequencyLabel: 'Twice daily',
     instructions: null,
     scheduleTimes: ['08:00', '20:00'],
@@ -159,7 +157,6 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   },
   {
     name: 'Vitamin D3',
-    prescriber: 'OTC',
     frequencyLabel: 'Once daily',
     instructions: null,
     scheduleTimes: ['09:00'],
@@ -168,7 +165,6 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   },
   {
     name: 'Calcium',
-    prescriber: 'OTC',
     frequencyLabel: 'Three times daily',
     instructions: null,
     scheduleTimes: ['07:00', '13:00', '19:00'],
@@ -177,7 +173,6 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
   },
   {
     name: 'Melatonin',
-    prescriber: 'OTC',
     frequencyLabel: 'At bedtime',
     instructions: null,
     scheduleTimes: ['21:30'],
@@ -220,7 +215,8 @@ async function seedMedication(
   const startDay = addDays(today, demo.startOffset);
   const base: MedicationSaveInput = {
     name: demo.name,
-    prescriber: demo.prescriber,
+    // Over-the-counter items: nobody prescribed them.
+    prescriber: null,
     refillDate: addDays(today, demo.refillOffset),
     frequencyLabel: demo.frequencyLabel,
     instructions: demo.instructions,
@@ -372,9 +368,9 @@ const ONE_OFFS: DemoVisit[] = [
     input: {
       title: 'Nutrition Check-in',
       timeOfDay: '11:30',
-      modality: 'telehealth',
+      modality: 'in_person',
       providerName: 'Maple Thornberry, RD',
-      location: 'Telehealth — Quillmoor Video Visit',
+      location: 'Quillmoor Health, Room 12',
       notes: 'Talk through dinner ideas and snacks for busy days.',
     },
   },
@@ -414,12 +410,12 @@ const ONE_OFFS: DemoVisit[] = [
   {
     offset: -10,
     input: {
-      title: 'Lab Work — Routine Blood Panel',
+      title: 'Yearly Hearing Check',
       timeOfDay: '08:30',
       modality: 'in_person',
-      providerName: 'Quillmoor Lab Services',
-      location: 'Quillmoor Medical Center, Lab B',
-      notes: 'Fasting required. Routine check.',
+      providerName: 'Sorrel Finch',
+      location: 'Finch Hearing Studio, Juniper Lane',
+      notes: 'A quick yearly visit.',
     },
   },
   {
@@ -435,10 +431,15 @@ const ONE_OFFS: DemoVisit[] = [
   },
 ];
 
-const LAB_SUMMARY =
-  'All results within normal limits; repeat the panel in 3 months.';
-const YOGA_SUMMARY = 'Tried the new stretches and signed up for next month.';
-const YOGA_PREP = 'Roll out the mat beforehand.';
+const HEARING_SUMMARY =
+  'A friendly visit and all was well. Booked the same time next year.';
+// Summaries for the latest past classes, the latest first.
+const YOGA_SUMMARIES = [
+  'Tried the new stretches and signed up for next month.',
+  'Lovely slow session. Stayed for tea afterwards.',
+  'Held the tree pose a little longer than last time.',
+];
+const YOGA_PREP = 'Bring the mat and a water bottle.';
 const FRIDAY = 5;
 
 function fridayOnOrBefore(date: string): string {
@@ -585,10 +586,10 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
       { ...input, scheduleFrom: date, repeat: null },
       (visits) => {
         if (offset !== -10) return;
-        // The one logged past one-off: the lab visit, attended.
+        // The one logged past one-off: the hearing check, attended.
         for (const visit of visits) {
           visit.outcome = 'attended';
-          visit.summary = normalizeVisitSummary(LAB_SUMMARY);
+          visit.summary = normalizeVisitSummary(HEARING_SUMMARY);
         }
       },
     );
@@ -601,10 +602,10 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
     {
       title: 'Yoga Class',
       timeOfDay: '14:00',
-      modality: 'telehealth',
+      modality: 'in_person',
       providerName: 'Tansy Brightwater',
-      location: 'Brightwater Yoga, online',
-      notes: 'A gentle class from the living room.',
+      location: 'Brightwater Yoga Studio, Clover Street',
+      notes: 'A gentle class at the studio.',
       scheduleFrom: addDays(today, -35),
       repeat: {
         frequency: 'weekly',
@@ -614,11 +615,15 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
       },
     },
     (visits) => {
-      // The past Fridays are attended (the latest with a summary); the next two have prep notes.
+      // The past Fridays are attended (the latest three with a summary); the next two have prep
+      // notes.
       const past = visits.filter((visit) => visit.date < today);
       for (const visit of past) visit.outcome = 'attended';
-      const latest = past[past.length - 1];
-      if (latest) latest.summary = normalizeVisitSummary(YOGA_SUMMARY);
+      const latestFirst = [...past].reverse();
+      YOGA_SUMMARIES.forEach((text, index) => {
+        const visit = latestFirst[index];
+        if (visit) visit.summary = normalizeVisitSummary(text);
+      });
       const upcoming = visits.filter((visit) => visit.date >= today);
       for (const visit of upcoming.slice(0, 2)) {
         visit.prepNotes = normalizePrepNotes(YOGA_PREP);
@@ -854,7 +859,7 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
       offset: -16,
       entry: {
         feeling: 'GOOD',
-        note: null,
+        note: 'Coffee on the porch and an early night.',
         energy: 4,
         symptoms: [],
         topics: [],

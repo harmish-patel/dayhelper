@@ -271,9 +271,9 @@ describe('the Journal day view', () => {
     expect(view.journalEntry?.overallFeeling).toBe('MODERATE');
     expect(view.medications.length).toBeGreaterThan(0);
     expect(view.careRoutines.length).toBeGreaterThan(0);
-    const labDay = await getJournalDayView(db, day(-10));
-    expect(labDay.appointments.map((v) => v.appointment.title)).toContain(
-      'Lab Work — Routine Blood Panel',
+    const hearingDay = await getJournalDayView(db, day(-10));
+    expect(hearingDay.appointments.map((v) => v.appointment.title)).toContain(
+      'Yearly Hearing Check',
     );
   });
 });

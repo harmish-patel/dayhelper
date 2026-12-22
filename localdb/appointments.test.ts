@@ -647,8 +647,8 @@ describe('editing a series (the dev seed)', () => {
       scheduleFrom: row.schedule_from,
       timeOfDay: '14:00',
       providerName: 'Tansy Brightwater',
-      location: 'Telehealth',
-      modality: 'TELEHEALTH',
+      location: 'Brightwater Yoga Studio, Clover Street',
+      modality: 'IN_PERSON',
       repeat: {
         frequency: 'WEEKLY',
         interval: 1,
