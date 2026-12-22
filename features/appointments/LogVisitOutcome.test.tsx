@@ -401,6 +401,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       await screen.findByText('Could not save this visit. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save visit summary')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
   });
 

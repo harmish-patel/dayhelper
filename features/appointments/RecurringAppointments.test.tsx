@@ -587,6 +587,7 @@ describe('add a recurring appointment (issue #20)', () => {
       await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save appointment')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('QA offline')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
   });
@@ -882,6 +883,7 @@ describe('edit a recurring appointment (issue #20)', () => {
       await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
   });
 });

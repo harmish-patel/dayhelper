@@ -163,6 +163,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       await screen.findByText('The date of birth cannot be in the future.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save profile')).toBeOnTheScreen();
     expect(sent).toHaveLength(0);
   });
 
