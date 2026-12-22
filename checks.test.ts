@@ -1,5 +1,8 @@
-// The checks on GitHub (issue #8) run only when started by hand.
+// How the checks run (issue #8): on GitHub only when started by hand, and on the Mac before
+// every push, which also refuses a push to main.
+import { spawnSync } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 const WORKFLOWS = path.join(__dirname, '.github/workflows');
@@ -76,5 +79,64 @@ describe('GitHub workflows (issue #8)', () => {
         found: forbidden.filter((pattern) => pattern.test(text)).map(String),
       }).toEqual({ name, found: [] });
     }
+  });
+});
+
+describe('the pre-push hook (issue #8)', () => {
+  // A stand-in for npm, so the hook runs here without running the real checks.
+  let bin: string;
+  beforeAll(() => {
+    bin = fs.mkdtempSync(path.join(os.tmpdir(), 'pre-push-'));
+    fs.writeFileSync(
+      path.join(bin, 'npm'),
+      '#!/bin/sh\necho "npm $*"\n[ "$*" != "$FAIL" ]\n',
+      { mode: 0o755 },
+    );
+  });
+  afterAll(() => fs.rmSync(bin, { recursive: true, force: true }));
+
+  // `refs` is what git writes to the hook: one line for each ref being pushed.
+  function prePush(refs: string[], failingCommand = '') {
+    return spawnSync('sh', [path.join(__dirname, '.githooks/pre-push')], {
+      input: refs.map((ref) => `${ref}\n`).join(''),
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        FAIL: failingCommand,
+      },
+    });
+  }
+
+  const branch = 'refs/heads/8-story aaa refs/heads/8-story bbb';
+
+  it.each([
+    ['main itself', ['refs/heads/main aaa refs/heads/main bbb']],
+    [
+      'another branch onto main',
+      ['refs/heads/8-story aaa refs/heads/main bbb'],
+    ],
+    ['deleting main', ['(delete) 000 refs/heads/main bbb']],
+    ['main among other branches', [branch, 'HEAD aaa refs/heads/main bbb']],
+  ])('criterion 5: refuses %s before any check', (_, refs) => {
+    const result = prePush(refs);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('direct pushes to main are not allowed');
+    expect(result.stdout).toBe('');
+  });
+
+  it('criterion 6: lets a branch through when the checks pass', () => {
+    const result = prePush([
+      branch,
+      'refs/heads/main aaa refs/heads/main-copy bbb',
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('npm test');
+  });
+
+  it('criterion 6: refuses a branch with a failing test', () => {
+    const result = prePush([branch], 'test -- --silent');
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).not.toContain('all checks passed');
   });
 });
