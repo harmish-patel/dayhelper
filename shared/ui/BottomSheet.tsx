@@ -127,6 +127,8 @@ export default function BottomSheet({
   // At large text: where the message is in the form, to scroll to it.
   const errorTop = useRef<number | null>(null);
   const lastContentHeight = useRef(0);
+  // At large text: the focused field was typed in while the message was in the form.
+  const typedUnderError = useRef(false);
   // A note that grows by a line: the library reads the caret's position from the selection event,
   // which arrives before the field has grown, so the new line ended up under the keyboard.
   // When the form gets taller, ask the library to measure the field again and bring the
@@ -134,13 +136,31 @@ export default function BottomSheet({
   const onBodyContentSizeChange = (_width: number, contentHeight: number) => {
     const grew = contentHeight > lastContentHeight.current;
     lastContentHeight.current = contentHeight;
-    // At large text the message is part of the form. Its arrival must not scroll back to the field,
-    // and once it is gone the field is measured again: typing with the message on screen otherwise
-    // scrolled past the field, to a place worked out with the message still there.
+    // At large text the message is part of the form. Its arrival must not scroll back to the field.
+    // When typing removes it, the field is measured again: the library had scrolled past it, to a
+    // place worked out with the message still there. Removed by a tap (a chip, a date, Save again),
+    // the form stays where it is, also when the tap made it taller.
     const messageGone = !error && errorTop.current !== null;
-    if (messageGone) errorTop.current = null;
-    if ((grew && !(largeText && error)) || messageGone)
+    const typed = typedUnderError.current;
+    if (messageGone) {
+      errorTop.current = null;
+      typedUnderError.current = false;
+    }
+    if (messageGone ? typed : grew && !(largeText && error))
       bodyRef.current?.assureFocusedInputVisible();
+  };
+
+  // A field's change event bubbles to the body: this is typing. A picker's does too, so only the
+  // focused field's counts. (Spread, as the scroller's types leave onChange out.)
+  const typingProps = {
+    onChange: (e: { target: unknown }) => {
+      if (
+        largeText &&
+        error &&
+        e.target === TextInput.State.currentlyFocusedInput()
+      )
+        typedUnderError.current = true;
+    },
   };
 
   const headerRef = useRef<View>(null);
@@ -154,27 +174,29 @@ export default function BottomSheet({
       bodyRef.current?.assureFocusedInputVisible();
       return;
     }
-    headerRef.current.measureInWindow((_hx, headerTop, _hw, headerBottom) => {
-      field.measureInWindow((_x, top, _width, fieldHeight) => {
-        const bodyTop = headerTop + headerBottom;
-        const visibleBottom =
-          height - keyboard.height - (footerInBody ? 0 : footerHeight);
-        const labelTop = top - FIELD_LABEL * fontScale;
-        const below = top + fieldHeight + REVEAL_GAP - visibleBottom;
-        // Too tall to show whole (a long note): the library keeps its caret in view.
-        if (below + bodyTop > labelTop) {
-          bodyRef.current?.assureFocusedInputVisible();
-          return;
-        }
-        const move = labelTop < bodyTop ? labelTop - bodyTop : below;
-        if (labelTop < bodyTop || below > REVEAL_GAP) {
-          bodyRef.current?.scrollTo({
-            y: Math.max(0, scrollOffset.current + move),
-            animated: !reduceMotion,
-          });
-        }
-      });
-    });
+    headerRef.current.measureInWindow(
+      (_hx, headerTop, _hw, headerHeightNow) => {
+        field.measureInWindow((_x, top, _width, fieldHeight) => {
+          const bodyTop = headerTop + headerHeightNow;
+          const visibleBottom =
+            height - keyboard.height - (footerInBody ? 0 : footerHeight);
+          const labelTop = top - FIELD_LABEL * fontScale;
+          const below = top + fieldHeight + REVEAL_GAP - visibleBottom;
+          // Too tall to show whole (a long note): the library keeps its caret in view.
+          if (below + bodyTop > labelTop) {
+            bodyRef.current?.assureFocusedInputVisible();
+            return;
+          }
+          const move = labelTop < bodyTop ? labelTop - bodyTop : below;
+          if (labelTop < bodyTop || below > REVEAL_GAP) {
+            bodyRef.current?.scrollTo({
+              y: Math.max(0, scrollOffset.current + move),
+              animated: !reduceMotion,
+            });
+          }
+        });
+      },
+    );
   };
 
   const scrollToError = () => {
@@ -192,12 +214,14 @@ export default function BottomSheet({
   useEffect(() => {
     showAgainRef.current = showAgain;
   });
+  // Spoken with the sheet's name: below large text the message takes the title's place.
+  const spokenError = error ? `${title}. ${error.message}` : undefined;
+  useEffect(() => {
+    if (spokenError) AccessibilityInfo.announceForAccessibility(spokenError);
+  }, [error, spokenError]);
   const wasShowing = useRef(false);
   useEffect(() => {
-    if (error) {
-      AccessibilityInfo.announceForAccessibility(error.message);
-      if (wasShowing.current) showAgainRef.current();
-    }
+    if (error && wasShowing.current) showAgainRef.current();
     wasShowing.current = !!error;
   }, [error]);
 
@@ -260,6 +284,7 @@ export default function BottomSheet({
             key="error"
             style={[styles.error, styles.errorInHeader]}
             accessibilityRole="alert"
+            accessibilityLabel={spokenError}
             onLayout={revealFocusedField}
           >
             {error.message}
@@ -356,6 +381,7 @@ export default function BottomSheet({
                 scrollOffset.current = e.nativeEvent.contentOffset.y;
               }}
               scrollEventThrottle={16}
+              {...typingProps}
               onContentSizeChange={onBodyContentSizeChange}
               style={styles.body}
               testID="sheet-body"
