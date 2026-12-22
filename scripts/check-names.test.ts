@@ -45,8 +45,13 @@ function write(file: string, content: string | Buffer) {
   fs.writeFileSync(full, content);
 }
 
+// Jest gives each test file its own copy of `process.env`, so it is handed over: otherwise a
+// variable set in a test never reaches the check.
 function run(script: string, ...args: string[]) {
-  const result = spawnSync('node', [script, ...args], { encoding: 'utf8' });
+  const result = spawnSync('node', [script, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env },
+  });
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
@@ -234,7 +239,7 @@ const APP = 'Payload/DayHelper.app';
 describe('npm run check:ipa', () => {
   const clean = {
     [`${APP}/Info.plist`]: binaryPlist(['CFBundleName', 'DayHelper']),
-    [`${APP}/main.jsbundle`]: packed(Buffer.from('goalsListALSfalse')),
+    [`${APP}/main.jsbundle`]: packed(Buffer.from('goalsalsoALSfalse')),
     [`${APP}/app.config`]: '{"name":"DayHelper"}',
   };
 
@@ -284,6 +289,32 @@ describe('npm run check:ipa', () => {
       });
       expect(status).toBe(1);
       expect(output).toContain(`${APP}/${file}`);
+    },
+  );
+
+  // Packed with no gaps, so the letter before a term ends an unrelated string.
+  it.each(
+    ['main.jsbundle', 'DayHelper'].flatMap((file) =>
+      [
+        'als-ally',
+        'als_ally',
+        'als ally',
+        'alsAlly',
+        'ALS Ally',
+        'ALSLI',
+        'ALSFRS',
+      ].map((term) => [term, file]),
+    ),
+  )(
+    'criterion 5: fails on "%s" right after another string in %s',
+    (term, file) => {
+      const before = term.startsWith('ALS') ? 'TITLE' : 'title';
+      const { status, output } = checkIpa({
+        ...clean,
+        [`${APP}/${file}`]: packed(Buffer.from(`${before}${term}value`)),
+      });
+      expect(status).toBe(1);
+      expect(output).toContain(`${APP}/${file}: "`);
     },
   );
 

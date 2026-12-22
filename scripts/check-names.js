@@ -26,7 +26,8 @@ const LONG = /alsli|als[ _-]*ally|alsfrs|amyotrophic/gi;
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|icns|ico)$/i;
 
 // True when the "als" only ends an ordinary word and another word starts after it, as in
-// `goalsList` or "goals ally". Without this, such text would read as one of the terms.
+// `goalsList` or "goals ally". Without this, such text would read as one of the terms. Only for
+// text a person wrote: in packed strings the letter before usually ends an unrelated string.
 function crossesWords(text, index, match) {
   const before = text[index - 1] ?? '';
   const start = match.slice(0, 3);
@@ -41,13 +42,16 @@ function crossesWords(text, index, match) {
 const inModalSlide = (text, index) =>
   text.slice(Math.max(index - 3, 0), index + 7).toLowerCase() === 'modalslide';
 
-// The terms found in one string. `packed` is for the bundle and binaries: it leaves out the
-// three letters alone, and the one false hit above.
+// The terms found in one string. `packed` is for the bundle and binaries: there the longer
+// terms count wherever they are, except the one false hit above, and the three letters alone
+// are left out.
 function termsIn(text, { packed = false } = {}) {
   const found = [];
   for (const match of text.matchAll(LONG)) {
-    if (packed && inModalSlide(text, match.index)) continue;
-    if (!crossesWords(text, match.index, match[0])) found.push(match[0]);
+    const ignored = packed
+      ? inModalSlide(text, match.index)
+      : crossesWords(text, match.index, match[0]);
+    if (!ignored) found.push(match[0]);
   }
   if (!packed) found.push(...(text.match(WORD) ?? []));
   return [...new Set(found)];
