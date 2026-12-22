@@ -39,7 +39,7 @@ function triggers(text: string): string[] {
 }
 
 describe('GitHub workflows (issue #8)', () => {
-  it('criterion 1: a manual run does each of the four checks once', () => {
+  it('criterion 1: a manual run does each of the five checks once', () => {
     const commands = workflows.flatMap(({ text }) =>
       [...text.matchAll(/\brun:\s*(.+)$/gm)].map((match) => match[1].trim()),
     );
