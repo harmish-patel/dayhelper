@@ -375,7 +375,7 @@ export default function PatientProfileSheet({
         </View>
       )}
 
-      <Text style={[styles.label, styles.divider]}>ALS CARE TEAM</Text>
+      <Text style={[styles.label, styles.divider]}>CARE TEAM</Text>
       <Text style={styles.fieldLabel}>Lead neurologist / clinician</Text>
       <TextInput
         style={styles.input}
@@ -387,7 +387,7 @@ export default function PatientProfileSheet({
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Lead neurologist / clinician"
       />
-      <Text style={styles.fieldLabel}>ALS clinic / center</Text>
+      <Text style={styles.fieldLabel}>Clinic / center</Text>
       <TextInput
         style={styles.input}
         value={form.careCenterName}
@@ -396,7 +396,7 @@ export default function PatientProfileSheet({
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         placeholder={hint('Clinic name')}
         placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="ALS clinic / center"
+        accessibilityLabel="Clinic / center"
       />
       <Text style={styles.fieldLabel}>Clinic phone</Text>
       <TextInput

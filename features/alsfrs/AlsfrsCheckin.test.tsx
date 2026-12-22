@@ -211,11 +211,9 @@ async function openSheet() {
 }
 
 describe('Profile tab, ALSFRS-R after a visit (issue #22)', () => {
-  it('criterion 1: the ALS Functional Rating Scale card has an "Update after visit" button', async () => {
+  it('criterion 1: the ALSFRS-R card has an "Update after visit" button', async () => {
     await renderScreen();
-    expect(
-      await screen.findByText('ALS Functional Rating Scale'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('ALSFRS-R')).toBeOnTheScreen();
     expect(screen.getByText('Update after visit')).toBeOnTheScreen();
   });
 

@@ -66,7 +66,7 @@ export default function AboutSheet({
       eyebrow="PROFILE"
       title="About"
     >
-      <Text style={styles.name}>ALS Ally</Text>
+      <Text style={styles.name}>DayHelper</Text>
       <Text style={styles.body}>{INTENDED_PURPOSE_SHORT}</Text>
       <Text style={styles.body}>Version {version}</Text>
       <MedicalNotice />

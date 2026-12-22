@@ -17,7 +17,7 @@ import { reportError } from '../../../shared/utils/reportError';
 
 export const CANT_IMPORT_TITLE = "This file can't be imported";
 export const NEWER_FILE_TITLE =
-  'This file was made by a newer version of ALS Ally. Update the app first.';
+  'This file was made by a newer version of DayHelper. Update the app first.';
 
 export type ChooseResult =
   // The picker was closed with no file.
@@ -82,7 +82,7 @@ function refusedResult(refusal: ImportRefusal): ChooseResult {
     return {
       status: 'refused',
       title: CANT_IMPORT_TITLE,
-      detail: `This file is too big (over ${MAX_IMPORT_BYTES / (1024 * 1024)} MB). Export again from ALS Ally and try that file.`,
+      detail: `This file is too big (over ${MAX_IMPORT_BYTES / (1024 * 1024)} MB). Export again from DayHelper and try that file.`,
     };
   }
   if (refusal.kind === 'too-large' && refusal.what === 'photo') {

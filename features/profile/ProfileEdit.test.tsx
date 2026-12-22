@@ -147,9 +147,9 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       'DATE OF BIRTH',
       'DIAGNOSIS TIMELINE',
       'Under diagnostic evaluation',
-      'ALS CARE TEAM',
+      'CARE TEAM',
       'Lead neurologist / clinician',
-      'ALS clinic / center',
+      'Clinic / center',
       'Clinic phone',
       'PRIMARY CAREGIVER / CARE PARTNER (optional)',
       'Spouse / Partner',
@@ -170,9 +170,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(field('Lead neurologist / clinician').props.value).toBe(
       'Dr. Amara Osei-Bonsu',
     );
-    expect(field('ALS clinic / center').props.value).toBe(
-      'Stanford ALS Center',
-    );
+    expect(field('Clinic / center').props.value).toBe('Stanford ALS Center');
     expect(field('Clinic phone').props.value).toBe('+1 (650) 723-4000');
     expect(field('Care partner name').props.value).toBe('James Chen');
     expect(
@@ -364,12 +362,12 @@ describe('Profile tab, edit the profile (issue #21)', () => {
 
     await openSheet();
     await fireEvent.changeText(field('Lead neurologist / clinician'), '');
-    await fireEvent.changeText(field('ALS clinic / center'), '');
+    await fireEvent.changeText(field('Clinic / center'), '');
     await save();
 
     expect(await screen.findAllByText('Not added yet')).toHaveLength(2);
     expect(
-      screen.getByText('Add your ALS clinic or neurologist'),
+      screen.getByText('Add your clinic or neurologist'),
     ).toBeOnTheScreen();
     expect(
       screen.getByText(

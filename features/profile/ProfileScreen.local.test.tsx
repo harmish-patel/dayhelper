@@ -128,7 +128,7 @@ describe('Local Profile tab', () => {
     );
     expect(screen.getByText('None scheduled')).toBeOnTheScreen();
     expect(screen.getByText('Primary patient care profile')).toBeOnTheScreen();
-    expect(screen.getByText('ALS')).toBeOnTheScreen();
+    expect(screen.queryByText(/\bALS\b/)).toBeNull();
     expect(screen.queryByText(/undefined|null/)).toBeNull();
     expect(screen.queryByText(/^Born /)).toBeNull();
   });
@@ -161,7 +161,7 @@ describe('Local Profile tab', () => {
       field('Lead neurologist / clinician'),
       'Dr. Osei',
     );
-    await fireEvent.changeText(field('ALS clinic / center'), 'Stanford');
+    await fireEvent.changeText(field('Clinic / center'), 'Stanford');
     await fireEvent.changeText(field('Clinic phone'), '+1 650 723 4000');
     await fireEvent.changeText(field('Care partner name'), 'James');
     await fireEvent.press(
@@ -172,7 +172,7 @@ describe('Local Profile tab', () => {
     const expectCard = async () => {
       expect(await screen.findByText('Maggie Chen')).toBeOnTheScreen();
       expect(screen.getByText(/^Born March 14, 1958/)).toBeOnTheScreen();
-      expect(screen.getByText('ALS · Diagnosed Jun 2025')).toBeOnTheScreen();
+      expect(screen.getByText('Diagnosed Jun 2025')).toBeOnTheScreen();
       expect(screen.getAllByText('Dr. Osei').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Stanford').length).toBeGreaterThan(0);
       expect(screen.getByText('+1 650 723 4000')).toBeOnTheScreen();
@@ -239,9 +239,7 @@ describe('Local Profile tab', () => {
         diagnosisYearMonth: null,
       }),
     );
-    expect(
-      await screen.findByText('ALS · Diagnostic evaluation'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Diagnostic evaluation')).toBeOnTheScreen();
   });
 
   it('criterion 4: clearing the care partner name removes the relation too', async () => {
@@ -351,7 +349,7 @@ describe('Local Profile tab, ALSFRS-R empty state (issue #77)', () => {
     await renderScreen();
 
     expect(await screen.findByText('No scores recorded yet')).toBeOnTheScreen();
-    expect(screen.getByText('ALS Functional Rating Scale')).toBeOnTheScreen();
+    expect(screen.getByText('ALSFRS-R')).toBeOnTheScreen();
     expect(screen.getByText('Add first check-in')).toBeOnTheScreen();
     expect(screen.queryByText('Update after visit')).toBeNull();
     expect(screen.queryByText(/current score:/)).toBeNull();

@@ -97,7 +97,7 @@ describe('the data problem screens (issue #74)', () => {
     await renderProblem();
 
     expect(
-      await screen.findByText("ALS Ally couldn't finish updating your data."),
+      await screen.findByText("DayHelper couldn't finish updating your data."),
     ).toBeOnTheScreen();
     for (const label of [
       'Try again',
@@ -113,19 +113,19 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: Try again runs the update again, and shows the problem again while it still fails', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
 
     expect(
-      await screen.findByText("ALS Ally couldn't finish updating your data."),
+      await screen.findByText("DayHelper couldn't finish updating your data."),
     ).toBeOnTheScreen();
   });
 
   it('criterion 9: Try again gets through once the cause is gone', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
     const db = await openDatabase(DATABASE_FILE);
     await db.exec('DROP TABLE patient');
 
@@ -133,7 +133,7 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText("ALS Ally couldn't finish updating your data."),
+        screen.queryByText("DayHelper couldn't finish updating your data."),
       ).toBeNull(),
     );
   });
@@ -141,7 +141,7 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: "Start over" never runs by itself and asks twice; the file is moved aside, never deleted', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
     // Showing the screen did nothing to the file.
     expect(alertSpy).not.toHaveBeenCalled();
     expect(testDatabase(DATABASE_FILE)).toBeDefined();
@@ -168,7 +168,7 @@ describe('the data problem screens (issue #74)', () => {
     ).toEqual([{ note: 'my records' }]);
     await waitFor(() =>
       expect(
-        screen.queryByText("ALS Ally couldn't finish updating your data."),
+        screen.queryByText("DayHelper couldn't finish updating your data."),
       ).toBeNull(),
     );
     expect(
@@ -181,7 +181,7 @@ describe('the data problem screens (issue #74)', () => {
   it('criterion 9: cancelling at any step leaves the file where it was', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Cancel');
@@ -205,7 +205,7 @@ describe('the data problem screens (issue #74)', () => {
       .mockRejectedValueOnce(new Error('disk full'));
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog("Don't save a copy");
@@ -214,7 +214,7 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() => expect(lastAlert()[0]).toBe("Couldn't start over"));
     expect(
-      await screen.findByText("ALS Ally couldn't finish updating your data."),
+      await screen.findByText("DayHelper couldn't finish updating your data."),
     ).toBeOnTheScreen();
     expect(asideNames()).toEqual([]);
     expect(
@@ -225,19 +225,19 @@ describe('the data problem screens (issue #74)', () => {
 
   it('criterion 9: a second Start over never replaces the copy the first one set aside', async () => {
     await makeFailingFile();
-    await moveDatabaseAside(DATABASE_FILE, 'alsli-lite.failed-v0-1.db');
+    await moveDatabaseAside(DATABASE_FILE, 'dayhelper.failed-v0-1.db');
     await makeFailingFile();
     await expect(
-      moveDatabaseAside(DATABASE_FILE, 'alsli-lite.failed-v0-1.db'),
+      moveDatabaseAside(DATABASE_FILE, 'dayhelper.failed-v0-1.db'),
     ).rejects.toThrow('already exists');
-    expect(testDatabase('alsli-lite.failed-v0-1.db')).toBeDefined();
+    expect(testDatabase('dayhelper.failed-v0-1.db')).toBeDefined();
     expect(testDatabase(DATABASE_FILE)).toBeDefined();
   });
 
   it('criterion 9: choosing "Save a copy" in Start over saves the copy first and only then asks to start over', async () => {
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Save a copy');
@@ -245,7 +245,7 @@ describe('the data problem screens (issue #74)', () => {
     await waitFor(() => expect(lastAlert()[0]).toBe('Start over?'));
     expect(Sharing.shareAsync).toHaveBeenCalledTimes(1);
     expect(JSON.parse(mockWritten[0])).toMatchObject({
-      format: 'alsli-lite-export',
+      format: 'dayhelper-export',
       schemaVersion: 0,
       tables: { patient: [{ note: 'my records' }] },
       photo: null,
@@ -256,7 +256,7 @@ describe('the data problem screens (issue #74)', () => {
     (Sharing.isAvailableAsync as jest.Mock).mockResolvedValue(false);
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
     await pressDialog('Save a copy');
@@ -271,7 +271,7 @@ describe('the data problem screens (issue #74)', () => {
     });
     await makeFailingFile();
     await renderProblem();
-    await screen.findByText("ALS Ally couldn't finish updating your data.");
+    await screen.findByText("DayHelper couldn't finish updating your data.");
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Save a copy of my data' }),
@@ -300,7 +300,7 @@ describe('the data problem screens (issue #74)', () => {
 
       expect(
         await screen.findByText(
-          'This data was saved by a newer version of ALS Ally.',
+          'This data was saved by a newer version of DayHelper.',
         ),
       ).toBeOnTheScreen();
       expect(
@@ -317,7 +317,7 @@ describe('the data problem screens (issue #74)', () => {
       expect(testDatabase(DATABASE_FILE)?.serialize().equals(before!)).toBe(
         true,
       );
-      expect(testDatabase('alsli-lite.pre-v7.db')).toBeUndefined();
+      expect(testDatabase('dayhelper.pre-v7.db')).toBeUndefined();
     } finally {
       Platform.OS = original;
     }
@@ -358,7 +358,7 @@ describe('the data problem screens (issue #74)', () => {
     await makeNewerFile();
     await renderProblem();
     await screen.findByText(
-      'This data was saved by a newer version of ALS Ally.',
+      'This data was saved by a newer version of DayHelper.',
     );
 
     await fireEvent.press(
@@ -367,9 +367,51 @@ describe('the data problem screens (issue #74)', () => {
 
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalled());
     expect(JSON.parse(mockWritten[0])).toMatchObject({
-      format: 'alsli-lite-export',
+      format: 'dayhelper-export',
       schemaVersion: 7,
       tables: { later: [{ x: 'from v7' }] },
     });
+  });
+});
+
+describe('the data problem screen is DayHelper (issue #3)', () => {
+  // Every text on the screen and in its dialogs.
+  const shown = () =>
+    JSON.stringify([
+      screen.toJSON(),
+      alertSpy.mock.calls.map((c) => c.slice(0, 2)),
+    ]);
+
+  it('criterion 4: a file that cannot be updated names DayHelper on the screen, in the dialogs and in the report, never ALS', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'dismissedAction' });
+    await makeFailingFile();
+    await renderProblem();
+    await screen.findByText("DayHelper couldn't finish updating your data.");
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Send a problem report' }),
+    );
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await fireEvent.press(screen.getByRole('button', { name: 'Start over' }));
+    await pressDialog("Don't save a copy");
+    await pressDialog('Continue');
+
+    const text = shown() + JSON.stringify(share.mock.calls);
+    expect(text).toContain('removes everything on this phone from DayHelper');
+    expect(text).toContain('DayHelper will open empty');
+    expect(text).toContain('DayHelper problem report');
+    expect(text).not.toMatch(/\bALS\b|ALSLI/i);
+  });
+
+  it('criterion 4: the newer-data screen names DayHelper, never ALS', async () => {
+    await makeNewerFile();
+    await renderProblem();
+    await screen.findByText(
+      'This data was saved by a newer version of DayHelper.',
+    );
+
+    expect(shown()).not.toMatch(/\bALS\b|ALSLI/i);
   });
 });
