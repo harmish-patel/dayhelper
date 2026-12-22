@@ -120,8 +120,8 @@ describe('upcomingAppointments', () => {
       scheduleFrom: '2026-12-04',
       timeOfDay: '10:30',
     });
-    const neurology = appt({
-      title: 'Neurology',
+    const dental = appt({
+      title: 'Dental',
       scheduleFrom: '2026-12-12',
       timeOfDay: '14:00',
     });
@@ -130,7 +130,7 @@ describe('upcomingAppointments', () => {
       scheduleFrom: '2026-11-19',
       visits: [visit('2026-11-19', { outcome: 'attended' })],
     });
-    const list = [neurology, labs, therapy(), speech, nutrition];
+    const list = [dental, labs, therapy(), speech, nutrition];
 
     const result = upcomingAppointments(list, TODAY);
 
@@ -140,7 +140,7 @@ describe('upcomingAppointments', () => {
       ['Nutrition', '2026-11-29', '11:30'],
       ['Speech', '2026-12-04', '10:30'],
       ['Physical Therapy', '2026-12-04', '14:00'],
-      ['Neurology', '2026-12-12', '14:00'],
+      ['Dental', '2026-12-12', '14:00'],
     ]);
     expect(result).toHaveLength(4);
     expect(result[0]?.appointment).toBe(nutrition);
@@ -150,7 +150,7 @@ describe('upcomingAppointments', () => {
   it('the order equals orderVisits of the next visits', () => {
     const list = [
       appt({
-        title: 'Neurology',
+        title: 'Dental',
         scheduleFrom: '2026-12-12',
         timeOfDay: '14:00',
       }),
@@ -169,7 +169,7 @@ describe('upcomingAppointments', () => {
         ? []
         : [{ title: a.title, date, timeOfDay: a.timeOfDay }];
     });
-    const expected = ['Nutrition', 'Speech', 'Physical Therapy', 'Neurology'];
+    const expected = ['Nutrition', 'Speech', 'Physical Therapy', 'Dental'];
     expect(orderVisits(keys).map((k) => k.title)).toEqual(expected);
     expect(
       upcomingAppointments(list, TODAY).map((r) => r.appointment.title),

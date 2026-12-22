@@ -3,7 +3,7 @@ import { editLine, LABELS_ONLY } from './medicationEditLine';
 
 const TODAY = '2026-11-29';
 const ORIGINAL: MedicationInput = {
-  name: 'Baclofen',
+  name: 'Calcium',
   prescriber: 'Care team',
   refillDate: null,
   frequencyLabel: 'Three times daily',
@@ -134,7 +134,7 @@ describe('editLine', () => {
   });
 
   it('criterion 8: labels only change no doses or times', () => {
-    const input = { ...ORIGINAL, name: 'Baclofen (Lioresal)' };
+    const input = { ...ORIGINAL, name: 'Calcium (Citracal)' };
     const line = editLine(
       input,
       ORIGINAL,

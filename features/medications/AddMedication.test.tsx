@@ -57,9 +57,9 @@ type Input = {
   startDate: string;
 };
 
-const BACLOFEN = {
+const CALCIUM = {
   id: 'm3',
-  name: 'Baclofen',
+  name: 'Calcium',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
@@ -126,7 +126,7 @@ async function renderScreen() {
       <MedicationsScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Baclofen');
+  await screen.findByText('Calcium');
 }
 
 async function openSheet() {
@@ -155,7 +155,7 @@ async function pickStart(date: Date) {
 }
 
 beforeEach(() => {
-  medications = [BACLOFEN];
+  medications = [CALCIUM];
   saved = [];
   previews = [];
   failWrites = false;

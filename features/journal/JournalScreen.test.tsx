@@ -75,39 +75,39 @@ function doseRow(
   };
 }
 
-// Riluzole 8:00 AM / 8:00 PM and Baclofen 7:00 AM / 1:00 PM / 7:00 PM: five doses.
+// Fish Oil 8:00 AM / 8:00 PM and Calcium 7:00 AM / 1:00 PM / 7:00 PM: five doses.
 function dayView(
   date: string,
-  riluzole: Taken,
-  baclofen: Taken,
-  notes: { riluzole?: string | null; baclofen?: string | null } = {},
+  fishOil: Taken,
+  calcium: Taken,
+  notes: { fishOil?: string | null; calcium?: string | null } = {},
 ) {
   return {
     journalEntry: null as unknown,
     medications: [
       {
-        id: `m-ril:${date}`,
+        id: `m-fish:${date}`,
         medication: {
-          id: 'm-ril',
-          name: 'Riluzole',
+          id: 'm-fish',
+          name: 'Fish Oil',
         },
-        note: notes.riluzole ?? null,
+        note: notes.fishOil ?? null,
         doses: [
-          doseRow('ril-am', date, '08:00', riluzole[0]),
-          doseRow('ril-pm', date, '20:00', riluzole[1]),
+          doseRow('fish-am', date, '08:00', fishOil[0]),
+          doseRow('fish-pm', date, '20:00', fishOil[1]),
         ],
       },
       {
-        id: `m-bac:${date}`,
+        id: `m-cal:${date}`,
         medication: {
-          id: 'm-bac',
-          name: 'Baclofen',
+          id: 'm-cal',
+          name: 'Calcium',
         },
-        note: notes.baclofen ?? null,
+        note: notes.calcium ?? null,
         doses: [
-          doseRow('bac-am', date, '07:00', baclofen[0]),
-          doseRow('bac-noon', date, '13:00', baclofen[1]),
-          doseRow('bac-pm', date, '19:00', baclofen[2]),
+          doseRow('cal-am', date, '07:00', calcium[0]),
+          doseRow('cal-noon', date, '13:00', calcium[1]),
+          doseRow('cal-pm', date, '19:00', calcium[2]),
         ],
       },
     ],
@@ -121,11 +121,11 @@ type Fixture = { date: string; day: () => ReturnType<typeof dayView> };
 
 function dayMock(
   date: string,
-  riluzole: Taken,
-  baclofen: Taken,
-  notes?: { riluzole?: string | null; baclofen?: string | null },
+  fishOil: Taken,
+  calcium: Taken,
+  notes?: { fishOil?: string | null; calcium?: string | null },
 ): Fixture & { held: ReturnType<typeof dayView> } {
-  const held = dayView(date, riluzole, baclofen, notes);
+  const held = dayView(date, fishOil, calcium, notes);
   return { date, held, day: () => held };
 }
 
@@ -188,10 +188,10 @@ describe('JournalScreen medications card', () => {
 
     expect(screen.getAllByTestId('dose-chip-taken')).toHaveLength(2);
     expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(3);
-    expect(iconName(doseChip('Riluzole', '8:00 AM', true))).toBe(
+    expect(iconName(doseChip('Fish Oil', '8:00 AM', true))).toBe(
       'checkmark-circle-outline',
     );
-    expect(iconName(doseChip('Riluzole', '8:00 PM', false))).toBe(
+    expect(iconName(doseChip('Fish Oil', '8:00 PM', false))).toBe(
       'ellipse-outline',
     );
     expect(
@@ -210,10 +210,10 @@ describe('JournalScreen medications card', () => {
     ]);
     await screen.findByText('2/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '1:00 PM', false));
+    fireEvent.press(doseChip('Calcium', '1:00 PM', false));
 
     expect(await screen.findByText('3/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '1:00 PM', true))).toBe(
+    expect(iconName(doseChip('Calcium', '1:00 PM', true))).toBe(
       'checkmark-circle-outline',
     );
     expect(
@@ -224,7 +224,7 @@ describe('JournalScreen medications card', () => {
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-noon', TODAY),
+        doseId('cal-noon', TODAY),
         true,
       ),
     );
@@ -236,16 +236,16 @@ describe('JournalScreen medications card', () => {
     ]);
     await screen.findByText('3/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '1:00 PM', true));
+    fireEvent.press(doseChip('Calcium', '1:00 PM', true));
 
     expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
+    expect(iconName(doseChip('Calcium', '1:00 PM', false))).toBe(
       'ellipse-outline',
     );
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-noon', TODAY),
+        doseId('cal-noon', TODAY),
         false,
       ),
     );
@@ -264,7 +264,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByText(/missed/i)).toBeNull();
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
     expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(3);
-    expect(iconName(doseChip('Baclofen', '7:00 AM', false))).toBe(
+    expect(iconName(doseChip('Calcium', '7:00 AM', false))).toBe(
       'ellipse-outline',
     );
   });
@@ -278,14 +278,14 @@ describe('JournalScreen medications card', () => {
     fireEvent.press(screen.getByText('27'));
     await screen.findByText('4/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '7:00 AM', false));
+    fireEvent.press(doseChip('Calcium', '7:00 AM', false));
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
     expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-am', YESTERDAY),
+        doseId('cal-am', YESTERDAY),
         true,
       ),
     );
@@ -325,7 +325,7 @@ describe('JournalScreen medications card', () => {
     data.setDoseTaken.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('2/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '1:00 PM', false));
+    fireEvent.press(doseChip('Calcium', '1:00 PM', false));
 
     await waitFor(() =>
       expect(Toast.show).toHaveBeenCalledWith({
@@ -334,7 +334,7 @@ describe('JournalScreen medications card', () => {
       }),
     );
     expect(screen.getByText('2/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
+    expect(iconName(doseChip('Calcium', '1:00 PM', false))).toBe(
       'ellipse-outline',
     );
   });
@@ -363,30 +363,30 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     ]);
     await screen.findByText('2/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '1:00 PM', false));
+    fireEvent.press(doseChip('Calcium', '1:00 PM', false));
 
     expect(await screen.findByText('3/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '1:00 PM', true))).toBe(
+    expect(iconName(doseChip('Calcium', '1:00 PM', true))).toBe(
       'checkmark-circle-outline',
     );
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-noon', TODAY),
+        doseId('cal-noon', TODAY),
         true,
       ),
     );
 
-    fireEvent.press(doseChip('Baclofen', '1:00 PM', true));
+    fireEvent.press(doseChip('Calcium', '1:00 PM', true));
 
     expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '1:00 PM', false))).toBe(
+    expect(iconName(doseChip('Calcium', '1:00 PM', false))).toBe(
       'ellipse-outline',
     );
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-noon', TODAY),
+        doseId('cal-noon', TODAY),
         false,
       ),
     );
@@ -403,13 +403,13 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     await goBackThreeWeeks();
     await screen.findByText('4/5 taken');
 
-    fireEvent.press(doseChip('Baclofen', '7:00 AM', false));
+    fireEvent.press(doseChip('Calcium', '7:00 AM', false));
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('bac-am', THREE_WEEKS_AGO),
+        doseId('cal-am', THREE_WEEKS_AGO),
         true,
       ),
     );
@@ -422,7 +422,7 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
       await screen.findByText('Saturday, November 7, 2026'),
     ).toBeOnTheScreen();
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
-    expect(iconName(doseChip('Baclofen', '7:00 AM', true))).toBe(
+    expect(iconName(doseChip('Calcium', '7:00 AM', true))).toBe(
       'checkmark-circle-outline',
     );
   });
@@ -1039,30 +1039,30 @@ describe('JournalScreen medication day note (issue #9)', () => {
   const NONE3: Taken = [false, false, false];
 
   async function openToday(notes?: {
-    riluzole?: string | null;
-    baclofen?: string | null;
+    fishOil?: string | null;
+    calcium?: string | null;
   }) {
     const data = await renderScreen([dayMock(TODAY, NONE, NONE3, notes)]);
     await screen.findByText('0/5 taken');
     return data;
   }
 
-  function riluzoleButton(name: 'Add note' | 'Edit note') {
-    return screen.getByLabelText(`${name.split(' ')[0]} note for Riluzole`);
+  function fishOilButton(name: 'Add note' | 'Edit note') {
+    return screen.getByLabelText(`${name.split(' ')[0]} note for Fish Oil`);
   }
 
   it('criterion 1: every medication on today has an "Add note" button with a pencil icon', async () => {
     await openToday();
     expect(screen.getAllByText('Add note')).toHaveLength(2);
-    expect(screen.getByLabelText('Add note for Riluzole')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Add note for Baclofen')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Add note for Fish Oil')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Add note for Calcium')).toBeOnTheScreen();
     expect(
-      within(screen.getByLabelText('Add note for Riluzole')).getByText(
+      within(screen.getByLabelText('Add note for Fish Oil')).getByText(
         'Add note',
       ),
     ).toBeOnTheScreen();
     expect(
-      within(screen.getByLabelText('Add note for Riluzole')).getByTestId(
+      within(screen.getByLabelText('Add note for Fish Oil')).getByTestId(
         'note-button-icon',
       ).props.name,
     ).toBe('pencil-outline');
@@ -1070,7 +1070,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
 
   it('criterion 2: "Add note" opens the editor with its label, placeholder, Cancel and Save note', async () => {
     await openToday();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
 
     expect(screen.getByText('DOSE NOTE')).toBeOnTheScreen();
     expect(
@@ -1085,7 +1085,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
 
   it('the note input is limited to the shared cap', async () => {
     await openToday();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     expect(screen.getByLabelText('Dose note').props.maxLength).toBe(
       MEDICATION_NOTE_MAX_LENGTH,
     );
@@ -1093,24 +1093,24 @@ describe('JournalScreen medication day note (issue #9)', () => {
 
   it('criterion 3: saving sends the note with the day and today, closes the editor, shows the note and "Edit note"', async () => {
     const data = await openToday();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
-      'm-ril',
+      'm-fish',
       TODAY,
       NOTE,
     );
     expect(screen.queryByText('DOSE NOTE')).toBeNull();
-    expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Edit note for Fish Oil')).toBeOnTheScreen();
   });
 
   it('criterion 3: the Journal scroll view lets a tap on "Save note" through while the keyboard is open', async () => {
     await openToday();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
 
     // A real keyboard cannot be opened in a unit test. With the default ('never') the first tap only
     // dismisses the keyboard, so this prop is what the device behaviour depends on.
@@ -1131,9 +1131,9 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 
   it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {
-    const data = await openToday({ riluzole: NOTE });
+    const data = await openToday({ fishOil: NOTE });
     expect(screen.getByText(NOTE)).toBeOnTheScreen();
-    await press(riluzoleButton('Edit note'));
+    await press(fishOilButton('Edit note'));
 
     expect(screen.getByDisplayValue(NOTE)).toBeOnTheScreen();
     expect(screen.getByText('Clear note')).toBeOnTheScreen();
@@ -1148,44 +1148,44 @@ describe('JournalScreen medication day note (issue #9)', () => {
     expect(screen.queryByText(NOTE)).toBeNull();
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
-      'm-ril',
+      'm-fish',
       TODAY,
       'Held the evening dose',
     );
   });
 
   it('criterion 6: "Clear note" removes the note and the button reads "Add note" again', async () => {
-    const data = await openToday({ riluzole: NOTE });
-    await press(riluzoleButton('Edit note'));
+    const data = await openToday({ fishOil: NOTE });
+    await press(fishOilButton('Edit note'));
     await press(screen.getByText('Clear note'));
 
     await waitFor(() => expect(screen.queryByText('DOSE NOTE')).toBeNull());
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
-      'm-ril',
+      'm-fish',
       TODAY,
       '',
     );
     expect(screen.queryByText(NOTE)).toBeNull();
     expect(screen.queryByDisplayValue(NOTE)).toBeNull();
-    expect(screen.getByLabelText('Add note for Riluzole')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Add note for Fish Oil')).toBeOnTheScreen();
   });
 
   it('criterion 7: "Cancel" closes the editor and the card shows what it showed before', async () => {
-    await openToday({ riluzole: NOTE });
-    await press(riluzoleButton('Edit note'));
+    await openToday({ fishOil: NOTE });
+    await press(fishOilButton('Edit note'));
     await type(screen.getByLabelText('Dose note'), 'Something else');
     await press(screen.getByText('Cancel'));
 
     expect(screen.queryByText('DOSE NOTE')).toBeNull();
     expect(screen.getByText(NOTE)).toBeOnTheScreen();
     expect(screen.queryByText('Something else')).toBeNull();
-    expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Edit note for Fish Oil')).toBeOnTheScreen();
   });
 
   it('criterion 7: "Cancel" on an empty note leaves "Add note" and no note text', async () => {
     await openToday();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), 'Typed');
     await press(screen.getByText('Cancel'));
 
@@ -1196,7 +1196,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 9: saving a note does not change the "<taken>/<total> taken" count', async () => {
     await openToday();
     expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
@@ -1213,13 +1213,13 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await screen.findByText('0/5 taken');
     await press(screen.getByText('27'));
     await screen.findByText('0/5 taken');
-    await press(screen.getByLabelText('Add note for Baclofen'));
+    await press(screen.getByLabelText('Add note for Calcium'));
     await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
-      'm-bac',
+      'm-cal',
       YESTERDAY,
       NOTE,
     );
@@ -1248,7 +1248,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 12: when the save fails the editor stays open with the text and a message says so', async () => {
     const data = await openToday();
     data.setMedicationNote.mockRejectedValue(new Error('Unavailable'));
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
@@ -1264,7 +1264,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     data.setMedicationNote.mockRejectedValue(
       new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
     );
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
@@ -1284,7 +1284,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       dayMock(YESTERDAY, NONE, NONE3),
     ]);
     await screen.findByText('0/5 taken');
-    await press(riluzoleButton('Add note'));
+    await press(fishOilButton('Add note'));
     await type(screen.getByLabelText('Dose note'), 'Draft');
 
     await press(screen.getByText('27'));
@@ -1352,7 +1352,7 @@ describe('JournalScreen after midnight (story #28)', () => {
 
     expect(await screen.findByText('0/5 taken')).toBeOnTheScreen();
     expect(screen.getAllByTestId('dose-chip-pending')).toHaveLength(5);
-    expect(iconName(doseChip('Riluzole', '8:00 AM', false))).toBe(
+    expect(iconName(doseChip('Fish Oil', '8:00 AM', false))).toBe(
       'ellipse-outline',
     );
     expect(screen.queryByText('Future')).toBeNull();
@@ -1376,13 +1376,13 @@ describe('JournalScreen after midnight (story #28)', () => {
     const data = await openThenPassMidnight(NEW_DAY);
     await screen.findByText('0/5 taken');
 
-    fireEvent.press(doseChip('Riluzole', '8:00 AM', false));
+    fireEvent.press(doseChip('Fish Oil', '8:00 AM', false));
 
     expect(await screen.findByText('1/5 taken')).toBeOnTheScreen();
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
-        doseId('ril-am', TOMORROW),
+        doseId('fish-am', TOMORROW),
         true,
       ),
     );

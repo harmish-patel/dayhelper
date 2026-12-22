@@ -16,13 +16,13 @@ describe('orderVisits', () => {
   it('orders by date, earliest first', () => {
     const list = [
       v('Speech', '2026-12-04', '10:30'),
-      v('Neurology', '2026-12-12', '14:00'),
+      v('Dental', '2026-12-12', '14:00'),
       v('Nutrition', '2026-11-29', '11:30'),
     ];
     expect(titles(orderVisits(list))).toEqual([
       'Nutrition',
       'Speech',
-      'Neurology',
+      'Dental',
     ]);
   });
 

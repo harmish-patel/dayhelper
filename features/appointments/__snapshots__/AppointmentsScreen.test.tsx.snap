@@ -45,7 +45,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
               "repeat": null,
               "scheduleFrom": "2026-12-03",
               "startDate": "2026-12-03",
-              "title": "Neurology follow-up",
+              "title": "Dental follow-up",
               "visitsRemaining": null,
             },
             "date": "2026-12-03",
@@ -511,7 +511,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                       }
                     }
                   >
-                    Neurology follow-up
+                    Dental follow-up
                   </Text>
                 </View>
                 <Text

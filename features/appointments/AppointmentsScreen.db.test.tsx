@@ -157,7 +157,7 @@ describe('Local Appointments tab', () => {
     await renderScreen();
     await openAdd();
 
-    await fireEvent.changeText(titleField(), 'Neurology follow-up');
+    await fireEvent.changeText(titleField(), 'Dental follow-up');
     await fireEvent.changeText(
       screen.getByPlaceholderText('Provider or care team'),
       'Dr. Rivera',
@@ -173,7 +173,7 @@ describe('Local Appointments tab', () => {
     expect(JSON.stringify(preview)).toContain('Dec 8');
     await pressSave();
 
-    expect(await screen.findByText('Neurology follow-up')).toBeOnTheScreen();
+    expect(await screen.findByText('Dental follow-up')).toBeOnTheScreen();
     await waitFor(() =>
       expect(screen.queryByText('New appointment')).not.toBeOnTheScreen(),
     );
@@ -232,7 +232,7 @@ describe('Local Appointments tab', () => {
       'Clinic or address',
       'Preparation notes or questions...',
     ];
-    await fireEvent.changeText(titleField(), '  Neuro check  ');
+    await fireEvent.changeText(titleField(), '  Dental check  ');
     for (let i = 0; i < placeholders.length - 1; i++) {
       const from = screen.getByPlaceholderText(placeholders[i]!);
       expect(from.props.returnKeyType).toBe('next');
@@ -246,7 +246,7 @@ describe('Local Appointments tab', () => {
       ).toBe(placeholders[i + 1]);
     }
     // Presentation only: nothing is trimmed or checked on the way, and the sheet stays open.
-    expect(titleField().props.value).toBe('  Neuro check  ');
+    expect(titleField().props.value).toBe('  Dental check  ');
     expect(screen.getByText('Save appointment')).toBeOnTheScreen();
     // Notes is multi-line: its return key adds a new line, it does not move on.
     expect(
@@ -384,7 +384,7 @@ describe('Local appointment hooks', () => {
     const db = await openDb();
     await createPatientProfile(db, photoFiles, { name: 'Alex Rivera' });
     await createAppointment(db, {
-      title: 'Neurology follow-up',
+      title: 'Dental follow-up',
       notes: null,
       scheduleFrom: day(4),
       timeOfDay: '10:00',
@@ -401,7 +401,7 @@ describe('Local appointment hooks', () => {
     );
     expect(result.current.data?.upcomingAppointments[0]).toMatchObject({
       date: day(4),
-      appointment: { title: 'Neurology follow-up' },
+      appointment: { title: 'Dental follow-up' },
     });
   });
 
