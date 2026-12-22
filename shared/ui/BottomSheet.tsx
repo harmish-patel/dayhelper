@@ -17,7 +17,6 @@ import { colors, fonts, labelText, radii } from './theme';
 import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
-  useRemeasureAboveNumberPad,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
 import type { FormError } from './useFormError';
@@ -118,7 +117,6 @@ export default function BottomSheet({
     (footer && !footerInBody ? footerHeight : 0);
 
   const bodyRef = useRef<KeyboardAwareScrollViewRef>(null);
-  useRemeasureAboveNumberPad(bodyRef);
   const lastContentHeight = useRef(0);
   // A note that grows by a line: the library reads the caret's position from the selection event,
   // which arrives before the field has grown, so the new line ended up under the keyboard.

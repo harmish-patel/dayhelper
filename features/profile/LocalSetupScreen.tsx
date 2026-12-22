@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -35,8 +35,6 @@ import {
 } from '../../shared/ui';
 import {
   KeyboardAwareScrollView,
-  useRemeasureAboveNumberPad,
-  type KeyboardAwareScrollViewRef,
   keyboardScrollProps,
 } from '../../shared/ui/keyboardScroll';
 import MedicalNotice from '../../shared/components/MedicalNotice';
@@ -71,8 +69,6 @@ export default function LocalSetupScreen() {
   const [dobSubmitted, setDobSubmitted] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [nameHint, setNameHint] = useState(false);
-  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
-  useRemeasureAboveNumberPad(scrollRef);
   const [error, setError] = useState<string | null>(null);
 
   function set<K extends keyof CreatePatientForm>(
@@ -111,7 +107,6 @@ export default function LocalSetupScreen() {
 
   return (
     <KeyboardAwareScrollView
-      ref={scrollRef}
       style={styles.screen}
       contentContainerStyle={[
         styles.content,

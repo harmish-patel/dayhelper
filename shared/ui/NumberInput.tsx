@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type TextInputProps,
 } from 'react-native';
 
@@ -21,6 +22,12 @@ export default function NumberInput({
 }: TextInputProps & { ref?: React.Ref<TextInput> }) {
   const id = useId();
   const ios = Platform.OS === 'ios';
+  // The bar's height must be a whole number. The keyboard library compares the keyboard's height
+  // (the bar included) with !==, and gets it in single precision when the keyboard moves and in
+  // double when it has stopped: with a fraction such as 1/3 (a hairline border) the two differ, so
+  // at the next digit it took the keyboard for resized and scrolled the field back behind the pad.
+  const { fontScale } = useWindowDimensions();
+  const barHeight = Math.max(MIN_BAR_HEIGHT, Math.ceil(DONE_LINE * fontScale));
   return (
     <>
       <TextInput
@@ -30,7 +37,10 @@ export default function NumberInput({
       />
       {ios ? (
         <InputAccessoryView nativeID={id}>
-          <View style={styles.bar}>
+          <View
+            style={[styles.bar, { height: barHeight }]}
+            testID="number-done-bar"
+          >
             <Pressable
               onPress={() => Keyboard.dismiss()}
               accessibilityRole="button"
@@ -45,6 +55,10 @@ export default function NumberInput({
     </>
   );
 }
+
+const MIN_BAR_HEIGHT = 44;
+// "Done" and its border, at text scale 1.
+const DONE_LINE = 21;
 
 const styles = StyleSheet.create({
   bar: {

@@ -1,9 +1,4 @@
-import { useEffect, type RefObject } from 'react';
 import { Platform, type ScrollViewProps } from 'react-native';
-import {
-  KeyboardEvents,
-  type KeyboardAwareScrollViewRef,
-} from 'react-native-keyboard-controller';
 
 // Keyboard avoidance: ONE mechanism on both platforms, react-native-keyboard-controller.
 //
@@ -31,10 +26,8 @@ import {
 //     scrolled to; which of the two is decided from the layout, never by the keyboard showing.
 //   - A failed save's message goes to BottomSheet's `error`, which shows it above the body: at the
 //     end of the form it was behind the footer and the keyboard.
-//   - The number and phone pads carry a "Done" bar (NumberInput). The library's frame by frame
-//     heights leave that bar out, so its scroll stops short and the field can end up behind the bar:
-//     useRemeasureAboveNumberPad has it measure once more. Every KeyboardAwareScrollView with a
-//     NumberInput in it uses that hook.
+//   - The number and phone pads carry a "Done" bar (NumberInput). Its height is part of the keyboard's
+//     height, so it must be a whole number of points: see NumberInput.
 //   - On iOS only a drag down onto the keyboard closes it; on Android any drag does.
 //   - Never use a `KeyboardAvoidingView` (RN's or the library's), `automaticallyAdjustKeyboardInsets`,
 //     or `windowSoftInputMode` tricks, and never nest one mechanism inside the other.
@@ -58,18 +51,3 @@ export const keyboardScrollProps: Pick<
   keyboardDismissMode: Platform.OS === 'ios' ? 'interactive' : 'on-drag',
   bottomOffset: 24,
 };
-
-// Once a number or phone pad is up, asks the library to bring the focused field above it again, this
-// time counting the "Done" bar. Other keyboards are left alone: they get their one scroll.
-export function useRemeasureAboveNumberPad(
-  scrollRef: RefObject<KeyboardAwareScrollViewRef | null>,
-) {
-  useEffect(() => {
-    const shown = KeyboardEvents.addListener('keyboardDidShow', (event) => {
-      if (event.type === 'number-pad' || event.type === 'phone-pad') {
-        scrollRef.current?.assureFocusedInputVisible();
-      }
-    });
-    return () => shown.remove();
-  }, [scrollRef]);
-}

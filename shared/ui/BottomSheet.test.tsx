@@ -213,29 +213,6 @@ describe('BottomSheet', () => {
       }
     });
 
-    it.each([
-      ['number-pad', 1],
-      ['phone-pad', 1],
-      ['default', 0],
-    ])(
-      'criterion 6: once the %s is up the field is measured again %i time(s), to clear the "Done" bar',
-      async (type, times) => {
-        const assure = jest.fn();
-        const proto = ScrollView.prototype as unknown as Record<
-          string,
-          unknown
-        >;
-        proto.assureFocusedInputVisible = assure;
-        try {
-          await renderSheet(true);
-          await emit('keyboardDidShow', 346, type);
-          expect(assure).toHaveBeenCalledTimes(times);
-        } finally {
-          delete proto.assureFocusedInputVisible;
-        }
-      },
-    );
-
     it('criterion 5: a failed save with the keyboard open shows its message above the form, and says it, each time', async () => {
       const announce = jest.spyOn(
         AccessibilityInfo,
