@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { addDays } from '../../shared/rules/date/calendar';
 import { earliestStartDate } from '../../shared/rules/date/limits';
@@ -585,7 +586,7 @@ describe('add a recurring appointment (issue #20)', () => {
     expect(
       await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('New appointment')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('QA offline')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
   });
@@ -606,6 +607,25 @@ describe('add a recurring appointment (issue #20)', () => {
 
     expect(await screen.findByText(refusal)).toBeOnTheScreen();
     expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+    await renderScreen();
+    await openAdd();
+    await fireEvent.changeText(titleField(), 'QA offline');
+    failWrites = true;
+    await pressSave();
+    const header = () => within(screen.getByTestId('sheet-header'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save this appointment. Try again.',
+    );
+    expect(header().getByRole('alert')).toBeOnTheScreen();
+    expect(header().queryByText('New appointment')).not.toBeOnTheScreen();
+    expect(titleField().props.value).toBe('QA offline');
+
+    await fireEvent.changeText(titleField(), 'QA online');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(header().getByText('New appointment')).toBeOnTheScreen();
   });
 });
 
@@ -861,7 +881,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     expect(
       await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
   });
 });

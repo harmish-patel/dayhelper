@@ -3,6 +3,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 
 import { toISODateString } from '../../shared/utils/date';
@@ -399,7 +400,33 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(
       await screen.findByText('Could not save this visit. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Update visit summary')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
+  });
+
+  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+    await renderScreen(
+      phone({
+        upcoming: [QA_OUTCOME],
+        stored: { outcome: null, visitSummary: null },
+        calls: [],
+        fail: true,
+      }),
+    );
+    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    const field = () => screen.getByLabelText('Visit summary');
+    await fireEvent.changeText(field(), 'Swallow study booked');
+    await fireEvent.press(screen.getByText('Save visit summary'));
+    const header = () => within(screen.getByTestId('sheet-header'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save this visit. Try again.',
+    );
+    expect(header().getByRole('alert')).toBeOnTheScreen();
+    expect(header().queryByText('Update visit summary')).not.toBeOnTheScreen();
+    expect(field().props.value).toBe('Swallow study booked');
+
+    await fireEvent.changeText(field(), 'Swallow study booked for May');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(header().getByText('Update visit summary')).toBeOnTheScreen();
   });
 });

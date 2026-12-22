@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -34,8 +35,10 @@ type Props = {
   children: ReactNode;
   // Pinned below the body, e.g. Cancel and Save buttons.
   footer?: ReactNode;
-  // Why the last save failed (useFormError). Shown under the header, outside the scroller, so the
-  // keyboard and the footer never cover it, and read out by screen readers.
+  // Why the last save failed (useFormError), read out by screen readers. It takes the title's place
+  // in the header, outside the scroller, so the keyboard and the footer never cover it and the form
+  // keeps its room. At large text, where it can be taller than the room above the keyboard, it is at
+  // the top of the form instead and is scrolled to.
   error?: FormError;
   // Called once the closing animation has finished and the sheet is gone from the screen.
   onDismissed?: () => void;
@@ -51,6 +54,10 @@ const KEYBOARD_HEIGHT = { homeIndicator: 346, homeButton: 260 };
 // The gap under the field, and the field with its label at text scale 1.
 const FIELD_GAP = 24;
 const FIELD_WITH_LABEL = 68;
+// A field's label with its margin at text scale 1, and the space left under a field brought back
+// into view after a failed save.
+const FIELD_LABEL = 22;
+const REVEAL_GAP = 4;
 
 // iOS, large text: when content appears above the part of the sheet in view, the sheet scrolls by the
 // same amount, so what the person is looking at (and typing in) stays where it is. The edit sheets
@@ -117,6 +124,8 @@ export default function BottomSheet({
     (footer && !footerInBody ? footerHeight : 0);
 
   const bodyRef = useRef<KeyboardAwareScrollViewRef>(null);
+  // At large text: where the message is in the form, to scroll to it.
+  const errorTop = useRef<number | null>(null);
   const lastContentHeight = useRef(0);
   // A note that grows by a line: the library reads the caret's position from the selection event,
   // which arrives before the field has grown, so the new line ended up under the keyboard.
@@ -125,11 +134,71 @@ export default function BottomSheet({
   const onBodyContentSizeChange = (_width: number, contentHeight: number) => {
     const grew = contentHeight > lastContentHeight.current;
     lastContentHeight.current = contentHeight;
-    if (grew) bodyRef.current?.assureFocusedInputVisible();
+    // At large text the message is part of the form. Its arrival must not scroll back to the field,
+    // and once it is gone the field is measured again: typing with the message on screen otherwise
+    // scrolled past the field, to a place worked out with the message still there.
+    const messageGone = !error && errorTop.current !== null;
+    if (messageGone) errorTop.current = null;
+    if ((grew && !(largeText && error)) || messageGone)
+      bodyRef.current?.assureFocusedInputVisible();
   };
 
+  const headerRef = useRef<View>(null);
+  const scrollOffset = useRef(0);
+  // After a failed save, not at large text: the whole focused field comes into view, with its label.
+  // The library keeps only the caret above the keyboard, which leaves the rest of a tall field (Notes,
+  // Instructions) behind the footer.
+  const revealFocusedField = () => {
+    const field = TextInput.State.currentlyFocusedInput();
+    if (!field || !headerRef.current || keyboard.height === 0) {
+      bodyRef.current?.assureFocusedInputVisible();
+      return;
+    }
+    headerRef.current.measureInWindow((_hx, headerTop, _hw, headerBottom) => {
+      field.measureInWindow((_x, top, _width, fieldHeight) => {
+        const bodyTop = headerTop + headerBottom;
+        const visibleBottom =
+          height - keyboard.height - (footerInBody ? 0 : footerHeight);
+        const labelTop = top - FIELD_LABEL * fontScale;
+        const below = top + fieldHeight + REVEAL_GAP - visibleBottom;
+        // Too tall to show whole (a long note): the library keeps its caret in view.
+        if (below + bodyTop > labelTop) {
+          bodyRef.current?.assureFocusedInputVisible();
+          return;
+        }
+        const move = labelTop < bodyTop ? labelTop - bodyTop : below;
+        if (labelTop < bodyTop || below > REVEAL_GAP) {
+          bodyRef.current?.scrollTo({
+            y: Math.max(0, scrollOffset.current + move),
+            animated: !reduceMotion,
+          });
+        }
+      });
+    });
+  };
+
+  const scrollToError = () => {
+    if (errorTop.current === null) return;
+    bodyRef.current?.scrollTo({
+      y: Math.max(0, errorTop.current - REVEAL_GAP),
+      animated: !reduceMotion,
+    });
+  };
+
+  // A save that fails again while the message is still on screen lays nothing out, so no onLayout
+  // comes: show it from here.
+  const showAgain = largeText ? scrollToError : revealFocusedField;
+  const showAgainRef = useRef(showAgain);
   useEffect(() => {
-    if (error) AccessibilityInfo.announceForAccessibility(error.message);
+    showAgainRef.current = showAgain;
+  });
+  const wasShowing = useRef(false);
+  useEffect(() => {
+    if (error) {
+      AccessibilityInfo.announceForAccessibility(error.message);
+      if (wasShowing.current) showAgainRef.current();
+    }
+    wasShowing.current = !!error;
   }, [error]);
 
   const onDismissedRef = useRef(onDismissed);
@@ -168,17 +237,44 @@ export default function BottomSheet({
       <Ionicons name="close" size={24} color={colors.mutedForeground} />
     </Pressable>
   );
+  const errorInHeader = !largeText && !!error;
   const headerView = (
     <View
+      ref={headerRef}
       testID="sheet-header"
-      onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
-      style={[styles.header, largeText && styles.headerInBody]}
+      // The title's height only: the message must not move the footer between pinned and in the body.
+      onLayout={(e) => {
+        if (!errorInHeader) setHeaderHeight(e.nativeEvent.layout.height);
+      }}
+      style={[
+        styles.header,
+        largeText && styles.headerInBody,
+        // At least as tall as with the title, so the form under it does not move.
+        errorInHeader && { minHeight: headerHeight },
+      ]}
     >
       <View style={styles.headerText}>
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
-        <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
-          {title}
-        </Text>
+        {errorInHeader ? (
+          // Its own key: taking over a title line's view, it would get no onLayout.
+          <Text
+            key="error"
+            style={[styles.error, styles.errorInHeader]}
+            accessibilityRole="alert"
+            onLayout={revealFocusedField}
+          >
+            {error.message}
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.eyebrow}>{eyebrow}</Text>
+            <Text
+              maxFontSizeMultiplier={HEADING_MAX_SCALE}
+              style={styles.title}
+            >
+              {title}
+            </Text>
+          </>
+        )}
       </View>
       {!largeText && closeButton}
     </View>
@@ -254,19 +350,12 @@ export default function BottomSheet({
             ) : (
               headerView
             )}
-            {error ? (
-              // It takes its height from the body, which can leave the focused field under the
-              // footer: once it is laid out, bring the field back into view.
-              <Text
-                style={styles.error}
-                accessibilityRole="alert"
-                onLayout={() => bodyRef.current?.assureFocusedInputVisible()}
-              >
-                {error.message}
-              </Text>
-            ) : null}
             <KeyboardAwareScrollView
               ref={bodyRef}
+              onScroll={(e) => {
+                scrollOffset.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
               onContentSizeChange={onBodyContentSizeChange}
               style={styles.body}
               testID="sheet-body"
@@ -283,6 +372,18 @@ export default function BottomSheet({
               bottomOffset={bottomOffset}
             >
               {largeText && headerView}
+              {largeText && error ? (
+                <Text
+                  style={[styles.error, styles.errorInBody]}
+                  accessibilityRole="alert"
+                  onLayout={(e) => {
+                    errorTop.current = e.nativeEvent.layout.y;
+                    scrollToError();
+                  }}
+                >
+                  {error.message}
+                </Text>
+              ) : null}
               {children}
               {footerInBody && footerView}
             </KeyboardAwareScrollView>
@@ -394,9 +495,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.destructive,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
   },
+  errorInHeader: { paddingRight: 12 },
+  errorInBody: { marginBottom: 20 },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },
   // When the header and footer scroll inside bodyContent: these undo its padding around them,
