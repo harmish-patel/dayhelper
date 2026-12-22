@@ -36,13 +36,20 @@ function crossesWords(text, index, match) {
   return sameWord && /^[ _\-A-Z]/.test(match.slice(3));
 }
 
-// The terms found in one string. `word: false` leaves out the three letters alone.
-function termsIn(text, { word = true } = {}) {
+// True when this "alsli" is the middle of "modalslide": react-native-screens' option names
+// `transparentModal` and `slide_from_right`, packed together in the built app.
+const inModalSlide = (text, index) =>
+  text.slice(Math.max(index - 3, 0), index + 7).toLowerCase() === 'modalslide';
+
+// The terms found in one string. `packed` is for the bundle and binaries: it leaves out the
+// three letters alone, and the one false hit above.
+function termsIn(text, { packed = false } = {}) {
   const found = [];
   for (const match of text.matchAll(LONG)) {
+    if (packed && inModalSlide(text, match.index)) continue;
     if (!crossesWords(text, match.index, match[0])) found.push(match[0]);
   }
-  if (word) found.push(...(text.match(WORD) ?? []));
+  if (!packed) found.push(...(text.match(WORD) ?? []));
   return [...new Set(found)];
 }
 
@@ -161,7 +168,7 @@ function builtFileProblems(file, data) {
     data.toString('utf16le'),
     data.subarray(1).toString('utf16le'),
   ];
-  const terms = readings.flatMap((value) => termsIn(value, { word: false }));
+  const terms = readings.flatMap((value) => termsIn(value, { packed: true }));
   return [...new Set(terms)].map((term) => `${file}: "${term}"`);
 }
 

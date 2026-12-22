@@ -287,6 +287,29 @@ describe('npm run check:ipa', () => {
     },
   );
 
+  it.each(['main.jsbundle', 'DayHelper'])(
+    'criterion 5: "Modalslide" alone in %s passes',
+    (file) => {
+      const { status, output } = checkIpa({
+        ...clean,
+        [`${APP}/${file}`]: packed(Buffer.from('transparentModalslide_from')),
+      });
+      expect({ status, output }).toMatchObject({ status: 0 });
+    },
+  );
+
+  it.each(['main.jsbundle', 'DayHelper'])(
+    'criterion 5: "alslilite" beside "Modalslide" in %s still fails',
+    (file) => {
+      const { status, output } = checkIpa({
+        ...clean,
+        [`${APP}/${file}`]: packed(Buffer.from('Modalslide alslilite')),
+      });
+      expect(status).toBe(1);
+      expect(output).toContain(`${APP}/${file}: "alsli"`);
+    },
+  );
+
   it('criterion 5: does not pass a zip that holds no app', () => {
     const { status, output } = checkIpa({ 'notes.txt': 'DayHelper' });
     expect(status).not.toBe(0);
