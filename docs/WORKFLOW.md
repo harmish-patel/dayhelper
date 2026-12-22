@@ -84,7 +84,7 @@ A story is merged when all of these hold:
 
 If the branch changes after QA passed, the Reviewer checks the new commits. QA runs again if they change anything a user can see or do.
 
-After the merge, tests run on `main`. If `main` fails, fixing it comes before the next story.
+After the merge, nothing runs on its own. The owner starts the checks on GitHub by hand on the latest `main`, usually in the morning: the "Run workflow" button, or `gh workflow run checks.yml --ref main`. If `main` fails, fixing it comes before the next story.
 
 ### Limits
 
@@ -118,7 +118,7 @@ Everyone posts through the owner's GitHub account, so every comment starts with 
 
 - **Branches:** `<issue>-<short-slug>`, from an up-to-date `main`.
 - **Commits:** a summary in the imperative, and a body that says why. No attribution lines for Claude, in commits or pull requests.
-- **Merging:** `gh pr merge <n> --merge`, so the story's commits stay in the history. Never push to `main`.
+- **Merging:** `gh pr merge <n> --merge`, so the story's commits stay in the history. Never push to `main`; the pre-push hook refuses it.
 - **Issue numbers:** `#123` in commits before 2026-12-22 is a GitLab number from the original project, not an issue here.
 - **Public one day:** this repo is meant to be shown. Keep secrets, account details and store-review strategy out of issues, commits and docs.
 
