@@ -319,6 +319,82 @@ describe('BottomSheet', () => {
       }
     });
 
+    describe('a sheet too short for a lifted footer', () => {
+      const window = Dimensions.get('window');
+      afterEach(() => act(async () => Dimensions.set({ window })));
+
+      const layout = (id: string, height: number) =>
+        act(async () =>
+          fireEvent(screen.getByTestId(id), 'layout', {
+            nativeEvent: { layout: { x: 0, y: 0, width: 375, height } },
+          }),
+        );
+
+      // Header and footer as tall as three buttons on two rows make them at each text size.
+      it.each([
+        ['a 667 pt phone at the normal size', 667, 0, 1, 90, 128, false],
+        [
+          'a 667 pt phone just below the large-text switch',
+          667,
+          0,
+          1.35,
+          110,
+          150,
+          true,
+        ],
+        [
+          'an 874 pt phone just below the large-text switch',
+          874,
+          34,
+          1.35,
+          110,
+          150,
+          false,
+        ],
+        ['a 568 pt phone at the normal size', 568, 0, 1, 90, 128, true],
+      ])(
+        'criterion 5: on %s the footer is placed for the room there is',
+        async (_name, height, bottom, fontScale, header, footer, inBody) => {
+          Dimensions.set({ window: { ...window, height, fontScale } });
+          await render(
+            <SafeAreaProvider
+              initialMetrics={{
+                ...METRICS,
+                insets: { ...METRICS.insets, top: 20, bottom },
+              }}
+            >
+              <BottomSheet
+                visible
+                onClose={jest.fn()}
+                eyebrow="MEDICATION"
+                title="Edit medication"
+                footer={<SheetButton label="Cancel" onPress={jest.fn()} />}
+              >
+                <Text>Body</Text>
+              </BottomSheet>
+            </SafeAreaProvider>,
+          );
+          await layout('sheet-header', header);
+          await layout('sheet-footer', footer);
+          const inForm = () =>
+            within(screen.getByTestId('sheet-body')).queryByTestId(
+              'sheet-footer',
+            ) !== null;
+          expect(inForm()).toBe(inBody);
+
+          // The keyboard moves nothing that the layout did not: the button stays the same one.
+          const button = screen.getByRole('button', { name: 'Cancel' });
+          await emit('keyboardWillShow', 260);
+          expect(screen.getByRole('button', { name: 'Cancel' })).toBe(button);
+          expect(inForm()).toBe(inBody);
+          expect(lift()).toBe(inBody ? 0 : 260 - bottom);
+          expect(screen.getByTestId('sheet-body').props.bottomOffset).toBe(
+            keyboardScrollProps.bottomOffset + (inBody ? 0 : footer),
+          );
+        },
+      );
+    });
+
     it('a new sheet opens with its footer pinned after one was closed with the keyboard up', async () => {
       const sheet = (visible: boolean) => (
         <SafeAreaProvider initialMetrics={METRICS}>

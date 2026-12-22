@@ -26,8 +26,9 @@ import {
 //     it, slides up onto the keyboard (a transform: the body does not move or resize), and the body
 //     keeps the footer's height free under the focused field (bottomOffset). Do not move the footer
 //     into the body for the keyboard: that remounted its buttons, which dropped a press in progress,
-//     and grew the content, which scrolled a second time. At the largest text sizes the footer is
-//     always at the end of the body and is scrolled to.
+//     and grew the content, which scrolled a second time. At the largest text sizes, and where the
+//     sheet is too short for a lifted footer, the footer is always at the end of the body and is
+//     scrolled to; which of the two is decided from the layout, never by the keyboard showing.
 //   - A failed save's message goes to BottomSheet's `error`, which shows it above the body: at the
 //     end of the form it was behind the footer and the keyboard.
 //   - The number and phone pads carry a "Done" bar (NumberInput). The library's frame by frame
