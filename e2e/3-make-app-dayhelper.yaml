@@ -20,5 +20,5 @@ appId: ${APP_ID}
     element: 'About.*'
     timeout: 60000
 - tapOn: 'About.*'
-- assertVisible: 'A personal record to share with your care team.'
+- assertVisible: 'A personal record of your days and your health.'
 - assertVisible: 'DayHelper'

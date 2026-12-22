@@ -31,7 +31,6 @@ import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import YourDataRow from './YourDataRow';
 import AboutRow from './AboutRow';
-import MedicalNotice from '../../shared/components/MedicalNotice';
 import PatientProfileSheet from './PatientProfileSheet';
 import { RELATION_LABELS } from './relations';
 

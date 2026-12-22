@@ -122,7 +122,10 @@ export default function LocalSetupScreen() {
         Just a few basics to get started — everything else can wait until you
         need it.
       </Text>
-      <Text style={styles.lead}>Nothing you enter is sent anywhere.</Text>
+      <Text style={styles.lead}>
+        What you enter stays on your phone, unless you export it or your phone
+        backs it up.
+      </Text>
       <MedicalNotice />
 
       <Text style={[styles.label, styles.sectionTop]}>

@@ -74,8 +74,7 @@ export default function PhotoSection({
         <View style={styles.text}>
           <Text style={styles.title}>Profile photo</Text>
           <Text style={styles.hint}>
-            Shown in the header and on your profile. Nothing you enter is sent
-            anywhere.
+            Shown in the header and on your profile.
           </Text>
         </View>
       </View>
