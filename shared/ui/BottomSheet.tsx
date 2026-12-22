@@ -16,9 +16,10 @@ import { colors, fonts, labelText, radii } from './theme';
 import {
   KeyboardAwareScrollView,
   keyboardScrollProps,
-  useKeyboardState,
+  useRemeasureAboveNumberPad,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
+import useKeyboardUnderSheet from './useKeyboardUnderSheet';
 import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
 import useReducedMotion from './useReducedMotion';
 
@@ -63,10 +64,6 @@ export default function BottomSheet({
   // At the largest text sizes the header and footer would fill the whole screen and leave no room for
   // the form, so they scroll with the body instead (the footer buttons stay reachable at its end).
   const largeText = useLargeText();
-  // The keyboard covers the sheet's lower part, so while it is open the footer goes to the end of the
-  // body too, where it can be scrolled to. It takes the same room there, so the form does not move.
-  const keyboardOpen = useKeyboardState((state) => state.isVisible);
-  const footerInBody = largeText || keyboardOpen;
   const { height } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
   // Stays true while the closing animation runs, so the sheet slides out instead of vanishing.
@@ -75,7 +72,22 @@ export default function BottomSheet({
   // effect below runs the slide-in.
   if (visible && !mounted) setMounted(true);
 
+  // The keyboard covers the sheet's lower part, so the pinned footer slides up onto it, where Save can
+  // be reached. It stays the same view in the same place in the tree: moving it into the body would
+  // remount its buttons (a press in progress is lost) and grow the content (a second scroll).
+  const keyboard = useKeyboardUnderSheet(mounted);
+  const footerLift = largeText
+    ? 0
+    : Math.max(0, keyboard.height - insets.bottom);
+  // The room the body keeps under the focused field for the footer that covers it. It depends on the
+  // footer's height only, not on the keyboard: a change while a field has focus scrolls a second time.
+  const [footerHeight, setFooterHeight] = useState(0);
+  const bottomOffset =
+    keyboardScrollProps.bottomOffset +
+    (footer && !largeText ? footerHeight : 0);
+
   const bodyRef = useRef<KeyboardAwareScrollViewRef>(null);
+  useRemeasureAboveNumberPad(bodyRef);
   const lastContentHeight = useRef(0);
   // A note that grows by a line: the library reads the caret's position from the selection event,
   // which arrives before the field has grown, so the new line ended up under the keyboard.
@@ -136,10 +148,12 @@ export default function BottomSheet({
   );
   const footerView = footer ? (
     <View
+      {...keyboard.touchProps}
+      onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
       style={[
         styles.footer,
-        largeText && styles.footerStacked,
-        footerInBody && styles.footerInBody,
+        largeText && [styles.footerStacked, styles.footerInBody],
+        { transform: [{ translateY: -footerLift }] },
       ]}
       testID="sheet-footer"
     >
@@ -168,8 +182,8 @@ export default function BottomSheet({
           />
         </Animated.View>
         {/* One keyboard mover: the sheet itself never moves or shrinks for the keyboard,
-            which covers its lower part while it is open. Only the body's
-            KeyboardAwareScrollView reacts: it adds the keyboard's height as room below the form and
+            which covers its lower part while it is open (only the footer slides up onto it). Only the
+            body's KeyboardAwareScrollView reacts: it adds the keyboard's height as room below the form and
             scrolls the focused field (and the caret of a growing note) just above the keyboard. A second
             mover (a KeyboardAvoidingView lift, or shrinking the sheet by the keyboard's height) moves the
             field after the library has measured it, so it scrolls too far on focus and back on the next
@@ -214,13 +228,13 @@ export default function BottomSheet({
                 keyboardScrollProps.keyboardShouldPersistTaps
               }
               keyboardDismissMode={keyboardScrollProps.keyboardDismissMode}
-              bottomOffset={keyboardScrollProps.bottomOffset}
+              bottomOffset={bottomOffset}
             >
               {largeText && headerView}
               {children}
-              {footerInBody && footerView}
+              {largeText && footerView}
             </KeyboardAwareScrollView>
-            {!footerInBody && footerView}
+            {!largeText && footerView}
           </Animated.View>
         </View>
       </View>
@@ -326,7 +340,7 @@ const styles = StyleSheet.create({
   },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },
-  // When the header and footer scroll inside bodyContent: these undo its padding around them,
+  // At large text the header and footer scroll inside bodyContent: these undo its padding around them,
   // so they look as they do when pinned, and keep the 20 pt gap to the form.
   headerInBody: { marginHorizontal: -20, marginTop: -20, marginBottom: 20 },
   footerInBody: { marginHorizontal: -20, marginBottom: -20, marginTop: 20 },
@@ -341,6 +355,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
+    // It lies over the body while it is up on the keyboard.
+    backgroundColor: colors.card,
   },
   // At large text every button takes the full width, one under the other, so no label shares a row.
   // No wrap: a wrapping column put "Save changes" in a second, 19 px wide column at the right edge.

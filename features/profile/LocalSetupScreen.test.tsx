@@ -3,7 +3,9 @@ import {
   render,
   screen,
   waitFor,
+  act,
 } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import { assertPatientProfileDates } from '../../shared/rules/profile/patientProfile';
 
 import LocalSetupScreen from './LocalSetupScreen';
@@ -72,6 +74,26 @@ beforeEach(() => {
   mockPicked.date = new Date(1958, 2, 14, 12);
 });
 afterAll(restoreLocalClock);
+
+it('criterion 6 (issue #49): once the number pad is up the date of birth is measured again, to clear the "Done" bar', async () => {
+  const addListener = jest.requireMock('react-native-keyboard-controller')
+    .KeyboardEvents.addListener;
+  const assure = jest.fn();
+  const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+  proto.assureFocusedInputVisible = assure;
+  try {
+    await renderSetup();
+    const shown = addListener.mock.calls.filter(
+      ([name]: [string]) => name === 'keyboardDidShow',
+    );
+    await act(async () =>
+      shown.at(-1)![1]({ height: 346, type: 'number-pad' }),
+    );
+    expect(assure).toHaveBeenCalledTimes(1);
+  } finally {
+    delete proto.assureFocusedInputVisible;
+  }
+});
 
 describe('local setup screen (issue #74)', () => {
   it('criterion 1: shows the title, the promise, the two choices, the fields and the button', async () => {

@@ -34,6 +34,29 @@ async function renderSheet(visible: boolean, onClose = jest.fn()) {
   return onClose;
 }
 
+// The library's keyboard events, sent by hand.
+const listeners = new Map<
+  string,
+  Set<(e: { height: number; type: string }) => void>
+>();
+function fakeKeyboard() {
+  listeners.clear();
+  jest
+    .requireMock('react-native-keyboard-controller')
+    .KeyboardEvents.addListener.mockImplementation(
+      (
+        name: string,
+        listener: (e: { height: number; type: string }) => void,
+      ) => {
+        const set = listeners.get(name) ?? new Set();
+        listeners.set(name, set.add(listener));
+        return { remove: () => set.delete(listener) };
+      },
+    );
+}
+const emit = (name: string, height: number, type = 'default') =>
+  act(async () => listeners.get(name)?.forEach((l) => l({ height, type })));
+
 describe('BottomSheet', () => {
   it('criterion 4 (#100): the footer wraps its buttons, so a third one is never pushed off a narrow screen', async () => {
     await renderSheet(true);
@@ -88,26 +111,154 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).not.toBeOnTheScreen();
   });
 
+  describe('the footer and the keyboard (issue #49)', () => {
+    beforeEach(() => fakeKeyboard());
+
+    const layoutFooter = (height: number) =>
+      act(async () =>
+        fireEvent(screen.getByTestId('sheet-footer'), 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
+        }),
+      );
+    const touch = (type: 'touchStart' | 'touchEnd' | 'touchCancel') =>
+      act(async () => fireEvent(screen.getByTestId('sheet-footer'), type));
+    const lift = () => {
+      const { transform } = StyleSheet.flatten(
+        screen.getByTestId('sheet-footer').props.style,
+      );
+      return -(transform as { translateY: number }[])[0]!.translateY || 0;
+    };
+
+    it('criterion 5: the footer slides up onto the keyboard, where Save can be reached, and back', async () => {
+      await renderSheet(true);
+      expect(lift()).toBe(0);
+      await emit('keyboardWillShow', 300);
+      expect(lift()).toBe(300);
+      // Scrolling must not close the keyboard.
+      expect(screen.getByTestId('sheet-body').props.keyboardDismissMode).toBe(
+        'interactive',
+      );
+      await emit('keyboardWillHide', 0);
+      expect(lift()).toBe(0);
+    });
+
+    it("criterion 5: the body keeps the footer's height free under the focused field, which the footer covers", async () => {
+      await renderSheet(true);
+      await layoutFooter(70);
+      expect(screen.getByTestId('sheet-body').props.bottomOffset).toBe(
+        keyboardScrollProps.bottomOffset + 70,
+      );
+    });
+
+    it.each([
+      ['opening', 'keyboardWillShow', 0, 300],
+      ['closing', 'keyboardWillHide', 300, 0],
+    ] as const)(
+      'criterion 5: a press that starts before the keyboard state flips (%s) still calls its handler',
+      async (_name, event, before, after) => {
+        const onClose = jest.fn();
+        await renderSheet(true, onClose);
+        if (before) await emit('keyboardWillShow', before);
+        const button = screen.getByRole('button', { name: 'Cancel' });
+
+        await touch('touchStart');
+        await emit(event, after);
+        // The same button, not a new one, and still under the finger.
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBe(button);
+        expect(lift()).toBe(before);
+        await fireEvent.press(button);
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        await touch('touchEnd');
+        expect(lift()).toBe(after);
+      },
+    );
+
+    it('a cancelled touch lets the footer move again', async () => {
+      await renderSheet(true);
+      await touch('touchStart');
+      await emit('keyboardWillShow', 300);
+      await touch('touchCancel');
+      expect(lift()).toBe(300);
+    });
+
+    it('criterion 5: the keyboard opening asks for no extra scroll', async () => {
+      // The jest stand-in for the library's scroller is a plain ScrollView: give it the method the
+      // real one has.
+      const assure = jest.fn();
+      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+      proto.assureFocusedInputVisible = assure;
+      try {
+        await renderSheet(true);
+        await layoutFooter(70);
+        const body = () => screen.getByTestId('sheet-body');
+        const offset = body().props.bottomOffset;
+        await emit('keyboardWillShow', 300);
+        // Nothing is added to the content (which would read as the form growing), and the offset,
+        // whose change makes the library scroll again, stays.
+        expect(
+          within(body()).queryByTestId('sheet-footer'),
+        ).not.toBeOnTheScreen();
+        expect(body().props.bottomOffset).toBe(offset);
+        expect(assure).not.toHaveBeenCalled();
+      } finally {
+        delete proto.assureFocusedInputVisible;
+      }
+    });
+
+    it.each([
+      ['number-pad', 1],
+      ['phone-pad', 1],
+      ['default', 0],
+    ])(
+      'criterion 6: once the %s is up the field is measured again %i time(s), to clear the "Done" bar',
+      async (type, times) => {
+        const assure = jest.fn();
+        const proto = ScrollView.prototype as unknown as Record<
+          string,
+          unknown
+        >;
+        proto.assureFocusedInputVisible = assure;
+        try {
+          await renderSheet(true);
+          await emit('keyboardDidShow', 346, type);
+          expect(assure).toHaveBeenCalledTimes(times);
+        } finally {
+          delete proto.assureFocusedInputVisible;
+        }
+      },
+    );
+
+    it('a new sheet opens with its footer pinned after one was closed with the keyboard up', async () => {
+      const sheet = (visible: boolean) => (
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <BottomSheet
+            visible={visible}
+            onClose={jest.fn()}
+            eyebrow="CARE CALENDAR"
+            title="New appointment"
+            footer={<SheetButton label="Cancel" onPress={jest.fn()} />}
+          >
+            <Text>Body</Text>
+          </BottomSheet>
+        </SafeAreaProvider>
+      );
+      const { rerender } = await render(sheet(true));
+      await emit('keyboardWillShow', 300);
+
+      // No hide event comes.
+      await act(async () => rerender(sheet(false)));
+      await waitFor(() =>
+        expect(screen.queryByText('Body')).not.toBeOnTheScreen(),
+      );
+      await act(async () => rerender(sheet(true)));
+
+      expect(lift()).toBe(0);
+    });
+  });
+
   describe('#137: one keyboard mover (the body scroller), so typing does not bounce', () => {
-    const keyboardOpen = { isVisible: true, height: 300 };
-    let useKeyboardState: jest.Mock;
-    beforeEach(() => {
-      useKeyboardState = jest.requireMock(
-        'react-native-keyboard-controller',
-      ).useKeyboardState;
-      useKeyboardState.mockImplementation(
-        (selector?: (s: unknown) => unknown) =>
-          selector ? selector(keyboardOpen) : keyboardOpen,
-      );
-    });
-    afterEach(() => {
-      useKeyboardState.mockImplementation(
-        (selector?: (s: unknown) => unknown) => {
-          const closed = { isVisible: false, height: 0 };
-          return selector ? selector(closed) : closed;
-        },
-      );
-    });
+    beforeEach(() => fakeKeyboard());
 
     it('the sheet keeps its size and bottom inset while the keyboard is open (no lift, no shrink)', async () => {
       await render(
@@ -127,35 +278,13 @@ describe('BottomSheet', () => {
           </BottomSheet>
         </SafeAreaProvider>,
       );
+      await emit('keyboardWillShow', 300);
       const style = StyleSheet.flatten(screen.getByTestId('sheet').props.style);
       // 92% of the window; it was once cut to height - 300 (keyboard) - 24 (top inset).
       const { height } = Dimensions.get('window');
       expect(style.maxHeight).toBeCloseTo(Math.min(height * 0.92, height - 24));
       expect(style.maxHeight).toBeGreaterThan(height - 300 - 24);
       expect(style.paddingBottom).toBe(16);
-    });
-
-    it("the body keeps the focused field just above the keyboard, whatever the footer's height", async () => {
-      await renderSheet(true);
-      const body = () => screen.getByTestId('sheet-body');
-      // The footer scrolls after the form, so its height must not push the field higher.
-      await act(async () =>
-        fireEvent(screen.getByTestId('sheet-footer'), 'layout', {
-          nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 70 } },
-        }),
-      );
-      expect(body().props.bottomOffset).toBe(keyboardScrollProps.bottomOffset);
-    });
-
-    it('criterion 5: while the keyboard is open the footer is at the end of the scrolling body, where Save can be reached', async () => {
-      await renderSheet(true);
-      const body = within(screen.getByTestId('sheet-body'));
-      expect(body.getByTestId('sheet-footer')).toBeOnTheScreen();
-      expect(screen.getAllByTestId('sheet-footer')).toHaveLength(1);
-      // Scrolling must not close the keyboard.
-      expect(screen.getByTestId('sheet-body').props.keyboardDismissMode).toBe(
-        'interactive',
-      );
     });
 
     it('a note that grows by a line makes the body measure the field again, so the caret line is not left under the keyboard', async () => {
