@@ -20,7 +20,7 @@ jest.mock('react-native-toast-message', () => ({
   default: { show: jest.fn() },
 }));
 
-// Saturday 2026-11-28. Only Date is faked; timers stay real so Apollo's mock link keeps working.
+// Saturday 2026-11-28. Only Date is faked; timers stay real.
 const TODAY = '2026-11-28';
 const YESTERDAY = '2026-11-27';
 const FUTURE = '2026-12-02';

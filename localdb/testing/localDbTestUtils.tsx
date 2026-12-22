@@ -61,7 +61,7 @@ export function fake<M extends object>(
   module: M,
   name: keyof M & string,
   implementation: (...args: any[]) => unknown,
-) {
+): jest.SpyInstance<any, any[]> {
   return jest
     .spyOn(module as any, name as never)
     .mockImplementation(implementation as never);

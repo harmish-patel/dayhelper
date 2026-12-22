@@ -61,7 +61,7 @@ beforeEach(() => jest.clearAllMocks());
 
 type Taken = boolean[];
 
-// Each dose row's id is "<slot>:<date>", as unique per day as the server's row ids.
+// Each dose row's id is "<slot>:<date>", as unique per day as the real row ids.
 function doseId(slot: string, date: string) {
   return `${slot}:${date}`;
 }
@@ -121,8 +121,8 @@ function dayView(
         ],
       },
     ],
-    appointments: [],
-    careRoutines: [],
+    appointments: [] as unknown[],
+    careRoutines: [] as unknown[],
   };
 }
 
