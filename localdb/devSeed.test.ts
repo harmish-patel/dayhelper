@@ -1,3 +1,4 @@
+import { OLD_MEDICAL_EXAMPLES } from '../scripts/check-names';
 import { addDays } from '../shared/rules/date/calendar';
 import { normalizeJournalEntryInput } from '../shared/rules/journal/reflection';
 import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
@@ -458,9 +459,8 @@ describe('demo data about everyday life (issue #13)', () => {
       })),
     );
     const text = JSON.stringify((await dumpDatabase(db)).tables);
-    expect(text).not.toMatch(
-      /neurolog|sclerosis|diagnos|disease|symptom log|infusion|riluzole|edaravone|baclofen/i,
-    );
+    expect(text).not.toMatch(/sclerosis|diagnos|disease|symptom log|infusion/i);
+    expect(text).not.toMatch(OLD_MEDICAL_EXAMPLES);
   });
 
   it('criterion 3: each of the seven days before today has an entry or a record in the Journal', async () => {

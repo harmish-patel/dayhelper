@@ -43,7 +43,7 @@ async function seededDb(): Promise<LocalDb> {
 
 function input(overrides: Partial<AppointmentInput> = {}): AppointmentInput {
   return {
-    title: 'Neurology follow-up',
+    title: 'Dental follow-up',
     notes: null,
     scheduleFrom: day(3),
     timeOfDay: '10:00',
@@ -173,7 +173,7 @@ describe('adding appointments', () => {
 
     const saved = await createAppointment(db, form);
     expect(saved).toMatchObject({
-      title: 'Neurology follow-up',
+      title: 'Dental follow-up',
       notes: 'Bring the log',
       scheduleFrom: day(3),
       startDate: day(3),
@@ -191,7 +191,7 @@ describe('adding appointments', () => {
         prepNotes: null,
         appointment: expect.objectContaining({
           id: saved.id,
-          title: 'Neurology follow-up',
+          title: 'Dental follow-up',
           visitsRemaining: null,
           repeat: null,
         }),

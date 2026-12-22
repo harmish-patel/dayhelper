@@ -136,12 +136,12 @@ const PT = visit('v2', NEXT_FRIDAY, {
   startDate: '2026-01-02',
   repeat: repeatOf('WEEKLY', {}, ['FRIDAY']),
 });
-const NEUROLOGY = visit(
+const DENTAL = visit(
   'v1',
   addDays(TODAY, 10),
   {
     id: 'a1',
-    title: 'Neurology Clinic',
+    title: 'Dental Clinic',
     scheduleFrom: addDays(TODAY, 10),
     startDate: addDays(TODAY, 10),
     repeat: null,
@@ -302,7 +302,7 @@ const endsRadio = (label: string) =>
   screen.getByRole('radio', { name: `Ends ${label}` });
 
 beforeEach(() => {
-  upcomingList = [PT, NEUROLOGY];
+  upcomingList = [PT, DENTAL];
   pastList = [];
   saved = [];
   previews = [];
@@ -787,8 +787,8 @@ describe('edit a recurring appointment (issue #20)', () => {
     await renderScreen();
     await openEdit(1);
     await fireEvent.changeText(
-      screen.getByDisplayValue('Neurology Clinic'),
-      'Neurology — Renamed',
+      screen.getByDisplayValue('Dental Clinic'),
+      'Dental — Renamed',
     );
 
     await waitFor(() =>
@@ -801,7 +801,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].id).toBe('a1');
     expect(saved[0].input).toMatchObject({
-      title: 'Neurology — Renamed',
+      title: 'Dental — Renamed',
       scheduleFrom: addDays(TODAY, 10),
       repeat: null,
     });
@@ -849,8 +849,8 @@ describe('edit a recurring appointment (issue #20)', () => {
     await openEdit(1);
     failWrites = true;
     await fireEvent.changeText(
-      screen.getByDisplayValue('Neurology Clinic'),
-      'Neurology — Offline',
+      screen.getByDisplayValue('Dental Clinic'),
+      'Dental — Offline',
     );
 
     expect(

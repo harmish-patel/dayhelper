@@ -50,7 +50,7 @@ describe('reportError', () => {
 
   it('criterion 5: a production build logs the context and error kind, never the message or stack', () => {
     (appVariant as jest.Mock).mockReturnValue('production');
-    const error = new RangeError('UNIQUE failed: medications.name = Riluzole');
+    const error = new RangeError('UNIQUE failed: medications.name = Fish Oil');
     reportError(error, 'save a medication');
 
     expect(spy).toHaveBeenCalledTimes(1);
@@ -58,9 +58,9 @@ describe('reportError', () => {
       '[DayHelper] save a medication: RangeError',
     );
     const logged = JSON.stringify(spy.mock.calls);
-    expect(logged).not.toContain('Riluzole');
+    expect(logged).not.toContain('Fish Oil');
 
-    reportError('Riluzole 50mg', 'ctx');
+    reportError('Fish Oil 50mg', 'ctx');
     expect(JSON.stringify(spy.mock.calls)).not.toContain('50mg');
   });
 });

@@ -106,6 +106,28 @@ describe('npm run check:names', () => {
     },
   );
 
+  // Issue #44.
+  it.each(
+    ['riluzole', 'rilutek', 'edaravone', 'radicava'].flatMap((name) => [
+      name,
+      name.toUpperCase(),
+      name[0].toUpperCase() + name.slice(1),
+      [...name].map((c, i) => (i % 2 ? c.toUpperCase() : c)).join(''),
+    ]),
+  )(
+    'criterion 2: the drug name "%s" in a tracked file fails and names the file',
+    (name) => {
+      const { status, output } = checkRepo({
+        'features/medications/list.test.ts': `first line\nname: '${name}',\n`,
+      });
+
+      expect(status).toBe(1);
+      expect(output).toContain(
+        `features/medications/list.test.ts:2: "${name}"`,
+      );
+    },
+  );
+
   it('criterion 3: ordinary words that contain the letters pass', () => {
     const text = [
       'also false goals signals journals ALSO FALSE GOALS SIGNALS',

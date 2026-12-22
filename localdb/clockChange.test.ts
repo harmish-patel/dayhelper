@@ -63,7 +63,7 @@ async function emptyDb(): Promise<LocalDb> {
 
 function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
   return {
-    name: 'Riluzole',
+    name: 'Fish Oil',
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
@@ -91,7 +91,7 @@ function appointment(
   overrides: Partial<AppointmentInput> = {},
 ): AppointmentInput {
   return {
-    title: 'Neurology follow-up',
+    title: 'Dental follow-up',
     notes: null,
     scheduleFrom: TODAY,
     timeOfDay: '10:00',

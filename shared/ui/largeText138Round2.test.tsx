@@ -90,10 +90,10 @@ function style(node: { props: Record<string, unknown> }) {
   >;
 }
 
-const BACLOFEN = {
+const CALCIUM = {
   __typename: 'Medication',
   id: 'm3',
-  name: 'Baclofen',
+  name: 'Calcium',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
@@ -105,7 +105,7 @@ const BACLOFEN = {
 async function renderEditMedication() {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <MedicationSheet visible onClose={jest.fn()} medication={BACLOFEN} />
+      <MedicationSheet visible onClose={jest.fn()} medication={CALCIUM} />
     </SafeAreaProvider>,
   );
 }

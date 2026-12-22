@@ -190,7 +190,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
   it('criterion 8: a past visit with no summary has no follow-up line', async () => {
     await renderPast(
       appointmentsData([
-        pastVisit('p2', 'Pulmonary Baseline & BiPAP Fitting', {
+        pastVisit('p2', 'Eye Exam & Glasses Fitting', {
           outcome: 'ATTENDED',
           visitSummary: null,
         }),
@@ -198,7 +198,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
     );
 
     expect(
-      await screen.findByText('Pulmonary Baseline & BiPAP Fitting'),
+      await screen.findByText('Eye Exam & Glasses Fitting'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(FOLLOW_UP)).not.toBeOnTheScreen();
   });
