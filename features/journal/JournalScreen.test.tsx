@@ -1127,7 +1127,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     const props = screen.getByTestId('journal-scroll').props;
     expect(props.bottomOffset).toBe(24);
     expect(props.automaticallyAdjustKeyboardInsets).toBeUndefined();
-    expect(props.keyboardDismissMode).toBe('on-drag');
+    expect(props.keyboardDismissMode).toBe('interactive');
   });
 
   it('criterion 5: "Edit note" opens the editor filled in with "Clear note"; saving new text shows it', async () => {

@@ -20,6 +20,7 @@ import {
   radii,
   useLargeText,
 } from '../../shared/ui';
+import CategoryIcon from '../../shared/components/CategoryIcon';
 import { formatTimeOfDay } from '../../shared/utils/date';
 
 export type CareSession = CareSessionRow & { done: boolean };
@@ -194,6 +195,9 @@ export default function CareTasksCard({
                   />
                 )}
               </View>
+              {/* Inside the circle's tap area, so it takes no width from the title and no height
+                  from the row. */}
+              <CategoryIcon category={session.routine.category} size={14} />
             </Touchable>
           );
           const rowText = (
@@ -323,8 +327,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  // The 44 dp tap area; the 20 dp circle is drawn inside it.
-  circleHit: { width: 44, alignItems: 'center' },
+  // The 44 dp tap area; the 20 dp circle and the category icon are drawn inside it.
+  circleHit: { width: 44, alignItems: 'center', gap: 4 },
   circle: {
     width: 20,
     height: 20,

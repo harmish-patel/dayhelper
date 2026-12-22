@@ -3,7 +3,6 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -32,6 +31,7 @@ import {
   labelText,
   radii,
   useDatePickerDisplay,
+  NumberInput,
 } from '../../shared/ui';
 
 type Props = {
@@ -112,11 +112,10 @@ export default function DateOfBirthField({
           <Text style={styles.boxLabel} numberOfLines={1}>
             MONTH
           </Text>
-          <TextInput
+          <NumberInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.month}
             onChangeText={(t) => type('month', t)}
-            keyboardType="number-pad"
             maxLength={2}
             placeholder="MM"
             placeholderTextColor={colors.mutedForeground}
@@ -127,11 +126,10 @@ export default function DateOfBirthField({
           <Text style={styles.boxLabel} numberOfLines={1}>
             DAY
           </Text>
-          <TextInput
+          <NumberInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.day}
             onChangeText={(t) => type('day', t)}
-            keyboardType="number-pad"
             maxLength={2}
             placeholder="DD"
             placeholderTextColor={colors.mutedForeground}
@@ -142,11 +140,10 @@ export default function DateOfBirthField({
           <Text style={styles.boxLabel} numberOfLines={1}>
             YEAR
           </Text>
-          <TextInput
+          <NumberInput
             style={[styles.input, shownError && styles.invalid]}
             value={parts.year}
             onChangeText={(t) => type('year', t)}
-            keyboardType="number-pad"
             maxLength={4}
             placeholder="YYYY"
             placeholderTextColor={colors.mutedForeground}

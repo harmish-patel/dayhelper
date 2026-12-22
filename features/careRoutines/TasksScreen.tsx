@@ -10,6 +10,7 @@ import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
+import CategoryIcon from '../../shared/components/CategoryIcon';
 import ErrorView from '../../shared/components/ErrorView';
 import LoadingView from '../../shared/components/LoadingView';
 import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
@@ -122,9 +123,7 @@ export default function TasksScreen() {
         <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
           Care routines
         </Text>
-        <Text style={styles.subtitle}>
-          Manage your exercises and recurring schedules
-        </Text>
+        <Text style={styles.subtitle}>Your everyday tasks and routines.</Text>
         <PrimaryAddButton label="Add routine" onPress={() => openSheet()} />
 
         <View style={[styles.banner, largeText && styles.stacked]}>
@@ -184,11 +183,7 @@ export default function TasksScreen() {
               style={[styles.card, largeText && styles.stacked]}
             >
               <View style={styles.cardIcon}>
-                <Ionicons
-                  name="barbell-outline"
-                  size={16}
-                  color={colors.primary}
-                />
+                <CategoryIcon category={routine.category} size={16} />
               </View>
               <View style={largeText ? undefined : styles.flex}>
                 <View style={styles.chipRow}>

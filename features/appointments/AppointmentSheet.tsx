@@ -48,6 +48,7 @@ import {
   toTimeOfDay,
 } from '../../shared/utils/date';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -61,6 +62,7 @@ import {
   usePlaceholder,
   useWrapInput,
   oneLine,
+  NumberInput,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -116,7 +118,7 @@ export default function AppointmentSheet({
   // The date the user chose in an edit; null until they do.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   const edit = appointment
     ? { stored: appointment, todayLogged, pickedDate }
@@ -260,6 +262,7 @@ export default function AppointmentSheet({
       onClose={handleClose}
       eyebrow="CARE CALENDAR"
       title={editing ? 'Edit appointment' : 'New appointment'}
+      error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -464,11 +467,10 @@ export default function AppointmentSheet({
           <>
             <View style={styles.everyRow}>
               <Text style={styles.everyText}>Repeat every</Text>
-              <TextInput
+              <NumberInput
                 style={styles.intervalInput}
                 value={form.interval}
                 onChangeText={(text) => update({ interval: digitsOnly(text) })}
-                keyboardType="number-pad"
                 accessibilityLabel="Repeat every"
               />
               <Text style={styles.everyText}>{unit}</Text>
@@ -554,7 +556,7 @@ export default function AppointmentSheet({
                     ) : null}
                     {option.value === 'COUNT' ? (
                       <View style={styles.countField}>
-                        <TextInput
+                        <NumberInput
                           style={[
                             styles.intervalInput,
                             !selected && styles.dimmed,
@@ -566,7 +568,6 @@ export default function AppointmentSheet({
                               endType: 'COUNT',
                             })
                           }
-                          keyboardType="number-pad"
                           accessibilityLabel="Number of occurrences"
                         />
                         <Text style={styles.everyText}>occurrences</Text>
@@ -590,8 +591,6 @@ export default function AppointmentSheet({
         placeholder={hint('Preparation notes or questions...')}
         placeholderTextColor={colors.mutedForeground}
       />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </BottomSheet>
   );
 }
@@ -763,5 +762,4 @@ const styles = StyleSheet.create({
     maxHeight: 160,
     textAlignVertical: 'top',
   },
-  error: { color: colors.destructive, marginTop: 8 },
 });

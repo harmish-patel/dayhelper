@@ -161,7 +161,14 @@ export default function LocalSetupScreen() {
             placeholderTextColor={colors.mutedForeground}
             accessibilityLabel="Your name"
           />
-          <Text style={[styles.label, styles.fieldGap]}>RELATIONSHIP</Text>
+          {/* One long word: at the largest text it shrinks to fit rather than break in two. */}
+          <Text
+            style={[styles.label, styles.fieldGap]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            RELATIONSHIP
+          </Text>
           <View style={styles.chips}>
             {RELATIONS.map((relation) => {
               const selected = form.carePartnerRelation === relation;
@@ -216,7 +223,8 @@ export default function LocalSetupScreen() {
           }}
           {...wrap}
           maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-          placeholder={hint('e.g. David Morales')}
+          // Shown at every text size: the field wraps at large text, so the example is not cut off.
+          placeholder="e.g. David Morales"
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel="Full name"
         />
