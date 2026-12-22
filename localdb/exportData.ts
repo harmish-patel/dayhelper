@@ -84,7 +84,7 @@ export async function buildExport(
     }
 
     let photo: ExportPhoto | null = null;
-    const patient = tables.patient?.[0];
+    const patient = tables.profile?.[0];
     const photoFile = patient?.photo_file;
     if (typeof photoFile === 'string' && photoFile !== '') {
       const base64 = await files.readBase64(`profile/${photoFile}`);

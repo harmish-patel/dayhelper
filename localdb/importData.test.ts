@@ -61,7 +61,7 @@ async function seededExport() {
   const db = await livePhone();
   await devSeedDummy(db);
   putProfileFile('photo-aaaa.jpg');
-  await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+  await db.run("UPDATE profile SET photo_file = 'photo-aaaa.jpg'");
   const file = await buildExport(
     db,
     { readBase64: async () => 'cGhvdG8=' },
@@ -86,7 +86,7 @@ async function otherPhone() {
     notes: 'old note',
   });
   putProfileFile('photo-old.jpg');
-  await db.run("UPDATE patient SET photo_file = 'photo-old.jpg'");
+  await db.run("UPDATE profile SET photo_file = 'photo-old.jpg'");
   return db;
 }
 
@@ -119,7 +119,7 @@ const dbNames = () => databases.listDatabases();
 // The live data without the photo's name (which changes on import) and timestamps kept.
 function withoutPhoto(dump: Exported['dump']) {
   const copy = JSON.parse(JSON.stringify(dump));
-  copy.tables.patient[0].photo_file = '<photo>';
+  copy.tables.profile[0].photo_file = '<photo>';
   return copy;
 }
 
@@ -255,7 +255,7 @@ describe('no score or body measure in an export (issue #6)', () => {
       'medication_doses',
       'medication_schedule_times',
       'medications',
-      'patient',
+      'profile',
     ]);
   });
 
@@ -323,7 +323,7 @@ describe('import (issue #85)', () => {
     expect(withoutPhoto(after)).toEqual(withoutPhoto(source.dump));
     expect(JSON.stringify(after)).not.toContain('Someone Else');
     expect(JSON.stringify(after)).not.toContain('old note');
-    const photo = after.tables.patient[0].photo_file as string;
+    const photo = after.tables.profile[0].photo_file as string;
     expect(photo).toMatch(/^photo-.*\.jpg$/);
     expect(photo).not.toBe('photo-aaaa.jpg');
     // The old photo is gone when the import ends, not at the next launch.
@@ -347,7 +347,7 @@ describe('import (issue #85)', () => {
     );
     const a = JSON.parse(source.text);
     const b = JSON.parse(JSON.stringify(again));
-    a.tables.patient[0].photo_file = b.tables.patient[0].photo_file = '<photo>';
+    a.tables.profile[0].photo_file = b.tables.profile[0].photo_file = '<photo>';
     a.photo.fileName = b.photo.fileName = '<photo>';
     expect(b).toEqual(a);
     // The old name never collides: the old photo is gone and only the new one is left.
@@ -475,7 +475,7 @@ describe('import (issue #85)', () => {
       });
       await refuses(notBase64, { kind: 'not-an-export' });
       const none = edit(file, (t) => {
-        t.patient = [];
+        t.profile = [];
       });
       await refuses(none, { kind: 'not-an-export' });
     });
@@ -536,7 +536,7 @@ describe('import (issue #85)', () => {
           );
         expect(await schema(live)).toEqual(await schema(fresh));
         const patient = await live.get<{ name: string }>(
-          'SELECT name FROM patient',
+          'SELECT name FROM profile',
         );
         expect(patient?.name).toBe('Sam Rivera');
         expect((await dumpDatabase(live)).tables.medication_doses.length).toBe(
@@ -768,7 +768,7 @@ describe('import (issue #85)', () => {
       await repairInterruptedSwap(databases);
       const live = await livePhone();
       expect(
-        (await live.get<{ name: string }>('SELECT name FROM patient'))?.name,
+        (await live.get<{ name: string }>('SELECT name FROM profile'))?.name,
       ).toBe('Juniper Fernsby');
       expect(await dbNames()).toContain(PRE_IMPORT_FILE);
       await cleanupAfterImport(databases);
@@ -795,7 +795,7 @@ describe('import (issue #85)', () => {
     expect(result.photo).toBeNull();
     await swapImport(result, swapDeps({ oldPhotoFile: null }));
     const live = await livePhone();
-    expect(await live.get('SELECT photo_file FROM patient')).toEqual({
+    expect(await live.get('SELECT photo_file FROM profile')).toEqual({
       photo_file: null,
     });
   });

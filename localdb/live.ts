@@ -14,7 +14,7 @@ export type LiveQueryResult<T> = {
 // `useQuery`'s semantics for the local data: no data and `loading`
 // false while skipped (or while the database is not ready); `loading` true until the first answer;
 // `refetch` re-runs without setting `loading`; the last data stays while it re-runs. It re-runs by
-// itself after any write that declares one of `tables`. `key` names the query ("patient",
+// itself after any write that declares one of `tables`. `key` names the query ("profile",
 // ["medicationsForDate", date]): the same key shows the last result at once when a screen
 // remounts, and a changed key reads again.
 export function useLiveQuery<T>(

@@ -231,7 +231,7 @@ describe('criterion 6: savePatientProfile changes the photo in one commit', () =
       'cache://a.jpg',
     );
     const before = await getPatient(db);
-    await db.run('DROP TABLE patient'); // the transaction now fails
+    await db.run('DROP TABLE profile'); // the transaction now fails
 
     await expect(
       savePatientProfile(db, photoFiles, FULL, {

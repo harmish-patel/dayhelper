@@ -53,7 +53,7 @@ import type { TableName } from './store';
 export type DevSeedResult = { status: 'loaded' } | { status: 'refused' };
 
 export const DEV_SEED_TABLES: readonly TableName[] = [
-  'patient',
+  'profile',
   'medications',
   'medication_schedule_times',
   'medication_doses',
@@ -85,7 +85,7 @@ async function insertRows(
   }
 }
 
-// ---- patient ----
+// ---- profile ----
 
 const PATIENT = {
   name: 'Juniper Fernsby',
@@ -103,7 +103,7 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
   const now = nowIso();
   await insertRows(
     tx,
-    'patient',
+    'profile',
     [
       'id',
       'name',
@@ -898,7 +898,7 @@ async function seedJournal(tx: LocalDb, today: string): Promise<void> {
 
 // ---- the load ----
 
-// Loads the demo record into an empty app, in ONE transaction: a patient row already there means
+// Loads the demo record into an empty app, in ONE transaction: a profile row already there means
 // nothing is written ('refused'); any throw rolls everything back. `today` is the phone's today
 // (the only caller passes localToday()).
 export async function loadDevSeed(
@@ -906,7 +906,7 @@ export async function loadDevSeed(
   today: string,
 ): Promise<DevSeedResult> {
   return db.transaction(async (tx): Promise<DevSeedResult> => {
-    // Empty means every table the seed writes is empty, not just the patient.
+    // Empty means every table the seed writes is empty, not just the profile.
     for (const table of DEV_SEED_TABLES) {
       if (await tx.get(`SELECT 1 AS present FROM ${table} LIMIT 1`)) {
         return { status: 'refused' };

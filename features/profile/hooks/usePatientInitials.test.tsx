@@ -11,7 +11,7 @@ import {
 import { usePatientInitials } from './usePatientInitials';
 
 const INSERT =
-  "INSERT INTO patient (id, name, created_at, updated_at) VALUES ('p', 'Margaret Chen', 'a', 'a')";
+  "INSERT INTO profile (id, name, created_at, updated_at) VALUES ('p', 'Margaret Chen', 'a', 'a')";
 
 type Store = NonNullable<ReturnType<typeof useLocalDb>['store']>;
 
@@ -43,7 +43,7 @@ describe('usePatientInitials (local)', () => {
     const store = await renderProbe();
 
     await act(async () => {
-      await store.write(['patient'], (db) => db.run(INSERT));
+      await store.write(['profile'], (db) => db.run(INSERT));
     });
 
     await waitFor(() =>
@@ -54,13 +54,13 @@ describe('usePatientInitials (local)', () => {
   it('criterion 6: a later write to patient refreshes the initials, a failed write refreshes nothing', async () => {
     const store = await renderProbe();
     await act(async () => {
-      await store.write(['patient'], (db) => db.run(INSERT));
+      await store.write(['profile'], (db) => db.run(INSERT));
     });
     await screen.findByText('initials:[MC]');
 
     await act(async () => {
-      await store.write(['patient'], (db) =>
-        db.run("UPDATE patient SET name = 'David Morales'"),
+      await store.write(['profile'], (db) =>
+        db.run("UPDATE profile SET name = 'David Morales'"),
       );
     });
     await waitFor(() =>
@@ -69,8 +69,8 @@ describe('usePatientInitials (local)', () => {
 
     await act(async () => {
       await expect(
-        store.write(['patient'], async (db) => {
-          await db.run("UPDATE patient SET name = 'Zed Zed'");
+        store.write(['profile'], async (db) => {
+          await db.run("UPDATE profile SET name = 'Zed Zed'");
           throw new Error('rolled back');
         }),
       ).rejects.toThrow('rolled back');

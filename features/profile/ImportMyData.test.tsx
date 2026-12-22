@@ -73,7 +73,7 @@ async function renderOtherPhone(extra?: React.ReactNode) {
   await migrate(db);
   await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
   putProfileFile('photo-old.jpg');
-  await db.run("UPDATE patient SET photo_file = 'photo-old.jpg'");
+  await db.run("UPDATE profile SET photo_file = 'photo-old.jpg'");
   await render(
     <LocalDbHarness>
       <ProfileScreen />
@@ -397,7 +397,7 @@ describe('Import from a file (issue #85)', () => {
 
   it('criterion 2: a photo over the limit says the photo is too big and nothing is replaced', async () => {
     const file = JSON.parse(await exportOfDemoPhone());
-    file.tables.patient[0].photo_file = 'photo-aaaa.jpg';
+    file.tables.profile[0].photo_file = 'photo-aaaa.jpg';
     file.photo = {
       fileName: 'photo-aaaa.jpg',
       mimeType: 'image/jpeg',
@@ -448,7 +448,7 @@ describe('Import from a file (issue #85)', () => {
 
   it('criterion 7: when the swap fails the person is told, the old data and photo are still there and the screens still read them', async () => {
     const file = JSON.parse(await exportOfDemoPhone());
-    file.tables.patient[0].photo_file = 'photo-aaaa.jpg';
+    file.tables.profile[0].photo_file = 'photo-aaaa.jpg';
     file.photo = {
       fileName: 'photo-aaaa.jpg',
       mimeType: 'image/jpeg',

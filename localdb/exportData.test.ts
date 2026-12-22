@@ -15,7 +15,12 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from './testing/localDbTestUtils';
-import { cacheFileUris, cacheText, putCachedFile } from './testing/nodeFiles';
+import {
+  cacheFileUris,
+  cacheText,
+  putCachedFile,
+  putProfileFile,
+} from './testing/nodeFiles';
 import { testDatabase } from './testing/nodeSqlite';
 
 // The export's data layer, run on a Node database.
@@ -32,7 +37,7 @@ const ALL_TABLES = [
   'medication_doses',
   'medication_schedule_times',
   'medications',
-  'patient',
+  'profile',
 ];
 
 async function freshDb(name = 'export.db'): Promise<LocalDb> {
@@ -75,7 +80,7 @@ describe('the export (issue #84)', () => {
     for (const table of ALL_TABLES) {
       expect(file.tables[table]!.length).toBeGreaterThan(0);
     }
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
+    expect(file.tables.profile![0]).toMatchObject({ name: 'Juniper Fernsby' });
     expect(JSON.parse(serializeExport(file))).toEqual(file);
   });
 
@@ -89,7 +94,7 @@ describe('the export (issue #84)', () => {
       'cache://picked.jpg',
     );
     const row = (await db.get<{ photo_file: string }>(
-      'SELECT photo_file FROM patient',
+      'SELECT photo_file FROM profile',
     ))!;
 
     const file = await buildExport(db, exportFiles, META);
@@ -101,6 +106,32 @@ describe('the export (issue #84)', () => {
     });
   });
 
+  it('criterion 2: the file calls the profile `profile`, and no key or table name in it, at any depth, contains `patient`', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+    putProfileFile('photo-aaaa.jpg');
+    await db.run("UPDATE profile SET photo_file = 'photo-aaaa.jpg'");
+    const row = await db.get('SELECT * FROM profile');
+
+    const file = JSON.parse(
+      serializeExport(await buildExport(db, exportFiles, META)),
+    );
+
+    expect(file.tables.profile).toEqual([row]);
+    expect(file.photo).toMatchObject({ fileName: 'photo-aaaa.jpg' });
+    const names: string[] = [];
+    const collect = (value: unknown) => {
+      if (typeof value !== 'object' || value === null) return;
+      for (const [key, inner] of Object.entries(value)) {
+        names.push(key);
+        collect(inner);
+      }
+    };
+    collect(file);
+    expect(names).toContain('photo_file');
+    expect(names.filter((name) => /patient/i.test(name))).toEqual([]);
+  });
+
   it('criterion 4: a profile only exports every table, the others empty, and no photo', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
@@ -108,10 +139,10 @@ describe('the export (issue #84)', () => {
     const file = await buildExport(db, exportFiles, META);
 
     expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
-    for (const table of ALL_TABLES.filter((t) => t !== 'patient')) {
+    for (const table of ALL_TABLES.filter((t) => t !== 'profile')) {
       expect(file.tables[table]).toEqual([]);
     }
-    expect(file.tables.patient).toHaveLength(1);
+    expect(file.tables.profile).toHaveLength(1);
     expect(file.photo).toBeNull();
   });
 
@@ -200,7 +231,7 @@ describe('the export (issue #84)', () => {
     );
     await opened;
 
-    const row = await store.read((d) => d.get('SELECT name FROM patient'));
+    const row = await store.read((d) => d.get('SELECT name FROM profile'));
     expect(row).toEqual({ name: 'Juniper Fernsby' });
     close();
     expect(await running).toBe('shared');
@@ -241,7 +272,7 @@ describe('the export (issue #84)', () => {
 
     expect(file.schemaVersion).toBe(1);
     expect(Object.keys(file.tables).sort()).toEqual(ALL_TABLES);
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Sam Rivera' });
+    expect(file.tables.profile![0]).toMatchObject({ name: 'Sam Rivera' });
     expect(file.tables.medication_schedule_times).toHaveLength(2);
     // The fixture names a photo that is not on this phone: no photo, no error.
     expect(file.photo).toBeNull();
@@ -276,7 +307,7 @@ describe('the export (issue #84)', () => {
 
     const file = await buildExport(readOnly, exportFiles, META);
 
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
+    expect(file.tables.profile![0]).toMatchObject({ name: 'Juniper Fernsby' });
   });
 
   it('one table that cannot be read is listed as unreadable and the others still export', async () => {
@@ -297,7 +328,7 @@ describe('the export (issue #84)', () => {
 
     expect(file.unreadableTables).toEqual(['journal_entries']);
     expect(file.tables.journal_entries).toBeUndefined();
-    expect(file.tables.patient![0]).toMatchObject({ name: 'Juniper Fernsby' });
+    expect(file.tables.profile![0]).toMatchObject({ name: 'Juniper Fernsby' });
     expect(JSON.parse(serializeExport(file)).unreadableTables).toEqual([
       'journal_entries',
     ]);

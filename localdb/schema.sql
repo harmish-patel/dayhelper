@@ -137,7 +137,7 @@ CREATE TABLE medications (
   CHECK (generated_through >= date(start_date, '-1 day'))
 ) STRICT;
 
-CREATE TABLE patient (
+CREATE TABLE profile (
   id                    TEXT PRIMARY KEY,
   singleton             INTEGER NOT NULL DEFAULT 1 UNIQUE CHECK (singleton = 1),
   name                  TEXT NOT NULL CHECK (trim(name) <> ''),

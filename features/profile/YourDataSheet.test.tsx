@@ -142,7 +142,7 @@ describe('Your data (issue #84)', () => {
     );
     expect(JSON.parse(text)).toMatchObject({
       format: 'dayhelper-export',
-      tables: { patient: [{ name: 'Margaret Chen' }] },
+      tables: { profile: [{ name: 'Margaret Chen' }] },
     });
     await waitFor(() => expect(cacheFileUris()).toEqual([]));
   });

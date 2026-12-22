@@ -85,7 +85,7 @@ async function setUpAndOpenSheet() {
   await migrate(db);
   await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
   putProfileFile('photo-aaaa.jpg');
-  await db.run("UPDATE patient SET photo_file = 'photo-aaaa.jpg'");
+  await db.run("UPDATE profile SET photo_file = 'photo-aaaa.jpg'");
   await db.snapshot('dayhelper.pre-v1.db');
   await render(<App />);
   await fireEvent.press(

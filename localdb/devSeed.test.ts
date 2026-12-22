@@ -57,7 +57,7 @@ describe('loadDevSeed', () => {
 
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'loaded' });
 
-    expect(await db.get('SELECT * FROM patient')).toMatchObject({
+    expect(await db.get('SELECT * FROM profile')).toMatchObject({
       name: 'Juniper Fernsby',
       date_of_birth: '1958-03-14',
       physician_name: 'Dr. Marlow Ashby',
@@ -67,7 +67,7 @@ describe('loadDevSeed', () => {
       care_partner_relation: 'SPOUSE_PARTNER',
       photo_file: null,
     });
-    expect(await count(db, 'patient')).toBe(1);
+    expect(await count(db, 'profile')).toBe(1);
   });
 
   it('four medications, past taken and missed doses', async () => {
@@ -195,7 +195,7 @@ describe('loadDevSeed', () => {
     await loadDevSeed(db, TODAY);
 
     const patient = (await db.get<Record<string, string | number | null>>(
-      'SELECT * FROM patient',
+      'SELECT * FROM profile',
     ))!;
     expect(
       normalizePatientProfileInput({
@@ -249,7 +249,7 @@ describe('loadDevSeed', () => {
     expect(await db.get('PRAGMA quick_check')).toEqual({ quick_check: 'ok' });
   });
 
-  it('a patient row already there refuses the seed and changes nothing', async () => {
+  it('a profile row already there refuses the seed and changes nothing', async () => {
     const db = await freshDb();
     await createPatientProfile(db, photoFiles, { name: 'David Morales' });
     const before = await dumpDatabase(db);
@@ -343,13 +343,13 @@ describe('loadDevSeed', () => {
     );
   });
 
-  it('refuses when any seeded table has rows, not only the patient', async () => {
+  it('refuses when any seeded table has rows, not only the profile', async () => {
     const db = await freshDb();
     await db.run(
       `INSERT INTO journal_entries (id, entry_date, overall_feeling, created_at, updated_at) VALUES ('x', '2026-01-01', 'good', 'a', 'a')`,
     );
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'refused' });
-    expect(await count(db, 'patient')).toBe(0);
+    expect(await count(db, 'profile')).toBe(0);
   });
 
   it('the demo seed contains no real institution, doctor name, phone number or drug instruction', async () => {
@@ -387,7 +387,7 @@ describe('demo data about everyday life (issue #13)', () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
-    expect(await count(db, 'patient')).toBe(1);
+    expect(await count(db, 'profile')).toBe(1);
     expect(
       await count(db, 'appointment_occurrences', `date < '${TODAY}'`),
     ).toBeGreaterThan(0);
@@ -434,7 +434,7 @@ describe('demo data about everyday life (issue #13)', () => {
     await loadDevSeed(db, TODAY);
 
     const patient = (await db.get<{ physician_phone: string }>(
-      'SELECT physician_phone FROM patient',
+      'SELECT physician_phone FROM profile',
     ))!;
     expect(patient.physician_phone).toMatch(/555-01\d\d$/);
     // Anything else shaped like a phone number, anywhere in the data.
@@ -482,7 +482,7 @@ describe('demo data about everyday life (issue #13)', () => {
   it.each([
     [
       'only a profile name',
-      `INSERT INTO patient (id, name, created_at, updated_at) VALUES ('x', 'Sol', ${STAMPS})`,
+      `INSERT INTO profile (id, name, created_at, updated_at) VALUES ('x', 'Sol', ${STAMPS})`,
     ],
     [
       'only one journal entry',

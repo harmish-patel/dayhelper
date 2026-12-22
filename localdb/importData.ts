@@ -294,7 +294,7 @@ async function closeQuietly(db: LocalDb | null) {
 }
 
 // Fills the temporary database from the file in one transaction; returns the photo to write (under
-// its new name, which the patient row now names) or null.
+// its new name, which the profile row now names) or null.
 async function insertAll(
   db: LocalDb,
   file: ExportFile,
@@ -308,9 +308,9 @@ async function insertAll(
   if (names.length !== given.length || names.some((n, i) => n !== given[i])) {
     throw notAnExport();
   }
-  const patients = file.tables.patient;
-  if (patients.length !== 1) throw notAnExport();
-  const photoName = patients[0].photo_file;
+  const profiles = file.tables.profile;
+  if (profiles.length !== 1) throw notAnExport();
+  const photoName = profiles[0].photo_file;
   if (file.photo) {
     if (photoName !== file.photo.fileName) throw notAnExport();
   }
@@ -365,9 +365,9 @@ async function insertAll(
     // The photo lives under its own new name, never the file's (and never the old phone's).
     if (file.photo) {
       newPhotoName = `photo-${newId()}.jpg`;
-      await tx.run('UPDATE patient SET photo_file = ?', [newPhotoName]);
+      await tx.run('UPDATE profile SET photo_file = ?', [newPhotoName]);
     } else {
-      await tx.run('UPDATE patient SET photo_file = NULL');
+      await tx.run('UPDATE profile SET photo_file = NULL');
     }
   });
   await db.exec('PRAGMA foreign_keys = ON');
@@ -440,10 +440,10 @@ async function validate(db: LocalDb, today: string): Promise<void> {
 
   const patient = await getPatient(db);
   if (patient) {
-    onRow('patient', 1, () => {
+    onRow('profile', 1, () => {
       const clean = normalizePatientProfileInput(patient);
       assertPatientProfileDates(clean, today);
-      mustMatch('patient', 1, sameValues({ ...clean }, { ...patient }));
+      mustMatch('profile', 1, sameValues({ ...clean }, { ...patient }));
     });
   }
 
@@ -601,7 +601,7 @@ async function countRows(
     (await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${quote(table)}`))!
       .n;
   return {
-    profiles: await count('patient'),
+    profiles: await count('profile'),
     medications: await count('medications'),
     doses: await count('medication_doses'),
     appointments: await count('appointments'),
