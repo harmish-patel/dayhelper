@@ -22,6 +22,7 @@ import {
   isClosedWithoutVisit,
 } from './visitOutcome';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -79,7 +80,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
   );
   const savingRef = useRef(false);
   const [summary, setSummary] = useState(visit.visitSummary ?? '');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   const notHeld = isClosedWithoutVisit(outcome);
   const prepNotes = visit.prepNotes ?? visit.appointment.notes;
 
@@ -113,6 +114,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       onClose={handleClose}
       eyebrow="COMPLETED VISIT RECORD"
       title="Update visit summary"
+      error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -217,12 +219,6 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
         placeholderTextColor={colors.mutedForeground}
         accessibilityLabel="Visit summary"
       />
-
-      {error && (
-        <Text style={styles.error} accessibilityRole="alert">
-          {error}
-        </Text>
-      )}
     </BottomSheet>
   );
 }
@@ -325,5 +321,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
   },
-  error: { color: colors.destructive, marginTop: 12 },
 });

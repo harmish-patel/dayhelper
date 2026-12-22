@@ -6,11 +6,18 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { Dimensions, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  AccessibilityInfo,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  Text,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BottomSheet, { SheetButton } from './BottomSheet';
 import { keyboardScrollProps } from './keyboardScroll';
+import useFormError from './useFormError';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 360, height: 640 },
@@ -228,6 +235,89 @@ describe('BottomSheet', () => {
         }
       },
     );
+
+    it('criterion 5: a failed save with the keyboard open shows its message above the form, and says it, each time', async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        'announceForAccessibility',
+      );
+      announce.mockClear();
+      function Form() {
+        const [error, setError] = useFormError();
+        return (
+          <BottomSheet
+            visible
+            onClose={jest.fn()}
+            eyebrow="CARE CALENDAR"
+            title="New appointment"
+            error={error}
+            footer={
+              <SheetButton
+                label="Save"
+                onPress={() => {
+                  setError(null);
+                  setError('Could not save.');
+                }}
+              />
+            }
+          >
+            <Text>Body</Text>
+          </BottomSheet>
+        );
+      }
+      await render(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <Form />
+        </SafeAreaProvider>,
+      );
+      await emit('keyboardWillShow', 300);
+      const pressSave = () =>
+        fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+      await pressSave();
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not save.');
+      // Not in the body or the footer, which the keyboard can cover.
+      for (const covered of ['sheet-body', 'sheet-footer']) {
+        expect(
+          within(screen.getByTestId(covered)).queryByText('Could not save.'),
+        ).not.toBeOnTheScreen();
+      }
+      expect(announce).toHaveBeenCalledTimes(1);
+
+      await pressSave();
+      expect(screen.getByText('Could not save.')).toBeOnTheScreen();
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenLastCalledWith('Could not save.');
+    });
+
+    it('criterion 5: the message takes room from the form, so the focused field is measured again once it is laid out', async () => {
+      const assure = jest.fn();
+      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+      proto.assureFocusedInputVisible = assure;
+      try {
+        await render(
+          <SafeAreaProvider initialMetrics={METRICS}>
+            <BottomSheet
+              visible
+              onClose={jest.fn()}
+              eyebrow="CARE CALENDAR"
+              title="New appointment"
+              error={{ message: 'Could not save.' }}
+            >
+              <Text>Body</Text>
+            </BottomSheet>
+          </SafeAreaProvider>,
+        );
+        await act(async () =>
+          fireEvent(screen.getByRole('alert'), 'layout', {
+            nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 40 } },
+          }),
+        );
+        expect(assure).toHaveBeenCalledTimes(1);
+      } finally {
+        delete proto.assureFocusedInputVisible;
+      }
+    });
 
     it('a new sheet opens with its footer pinned after one was closed with the keyboard up', async () => {
       const sheet = (visible: boolean) => (

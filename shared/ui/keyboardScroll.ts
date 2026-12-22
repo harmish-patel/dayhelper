@@ -28,6 +28,8 @@ import {
 //     into the body for the keyboard: that remounted its buttons, which dropped a press in progress,
 //     and grew the content, which scrolled a second time. At the largest text sizes the footer is
 //     always at the end of the body and is scrolled to.
+//   - A failed save's message goes to BottomSheet's `error`, which shows it above the body: at the
+//     end of the form it was behind the footer and the keyboard.
 //   - The number and phone pads carry a "Done" bar (NumberInput). The library's frame by frame
 //     heights leave that bar out, so its scroll stops short and the field can end up behind the bar:
 //     useRemeasureAboveNumberPad has it measure once more. Every KeyboardAwareScrollView with a

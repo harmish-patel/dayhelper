@@ -48,6 +48,7 @@ import {
   toTimeOfDay,
 } from '../../shared/utils/date';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -117,7 +118,7 @@ export default function AppointmentSheet({
   // The date the user chose in an edit; null until they do.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   const edit = appointment
     ? { stored: appointment, todayLogged, pickedDate }
@@ -261,6 +262,7 @@ export default function AppointmentSheet({
       onClose={handleClose}
       eyebrow="CARE CALENDAR"
       title={editing ? 'Edit appointment' : 'New appointment'}
+      error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -589,8 +591,6 @@ export default function AppointmentSheet({
         placeholder={hint('Preparation notes or questions...')}
         placeholderTextColor={colors.mutedForeground}
       />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </BottomSheet>
   );
 }
@@ -762,5 +762,4 @@ const styles = StyleSheet.create({
     maxHeight: 160,
     textAlignVertical: 'top',
   },
-  error: { color: colors.destructive, marginTop: 8 },
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Modal,
   Platform,
@@ -19,6 +20,7 @@ import {
   useRemeasureAboveNumberPad,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
+import type { FormError } from './useFormError';
 import useKeyboardUnderSheet from './useKeyboardUnderSheet';
 import useLargeText, { HEADING_MAX_SCALE } from './useLargeText';
 import useReducedMotion from './useReducedMotion';
@@ -33,6 +35,9 @@ type Props = {
   children: ReactNode;
   // Pinned below the body, e.g. Cancel and Save buttons.
   footer?: ReactNode;
+  // Why the last save failed (useFormError). Shown under the header, outside the scroller, so the
+  // keyboard and the footer never cover it, and read out by screen readers.
+  error?: FormError;
   // Called once the closing animation has finished and the sheet is gone from the screen.
   onDismissed?: () => void;
 };
@@ -57,6 +62,7 @@ export default function BottomSheet({
   title,
   children,
   footer,
+  error,
   onDismissed,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -98,6 +104,10 @@ export default function BottomSheet({
     lastContentHeight.current = contentHeight;
     if (grew) bodyRef.current?.assureFocusedInputVisible();
   };
+
+  useEffect(() => {
+    if (error) AccessibilityInfo.announceForAccessibility(error.message);
+  }, [error]);
 
   const onDismissedRef = useRef(onDismissed);
   useEffect(() => {
@@ -213,6 +223,17 @@ export default function BottomSheet({
             ) : (
               headerView
             )}
+            {error ? (
+              // It takes its height from the body, which can leave the focused field under the
+              // footer: once it is laid out, bring the field back into view.
+              <Text
+                style={styles.error}
+                accessibilityRole="alert"
+                onLayout={() => bodyRef.current?.assureFocusedInputVisible()}
+              >
+                {error.message}
+              </Text>
+            ) : null}
             <KeyboardAwareScrollView
               ref={bodyRef}
               onContentSizeChange={onBodyContentSizeChange}
@@ -337,6 +358,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: colors.foreground,
     marginTop: 2,
+  },
+  error: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.destructive,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
   body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 20 },

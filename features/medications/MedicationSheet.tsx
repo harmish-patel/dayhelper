@@ -40,6 +40,7 @@ import {
   toISODateString,
 } from '../../shared/utils/date';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -114,7 +115,7 @@ export default function MedicationSheet({
   const [prescriberEdited, setPrescriberEdited] = useState(editing);
   const prescriber = prescriberEdited ? form.prescriber : physicianName;
   const [pickerFor, setPickerFor] = useState<DateField | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   const timesError = parseDoseTimes(form.times).error;
   const input = toMedicationInput({ ...form, prescriber });
@@ -246,6 +247,7 @@ export default function MedicationSheet({
       onClose={handleClose}
       eyebrow="MEDICATION"
       title={editing ? 'Edit medication' : 'Add medication'}
+      error={error}
       footer={
         <>
           {editing ? (
@@ -410,8 +412,6 @@ export default function MedicationSheet({
         multiline
         placeholder={hint('Anything you want to remember...')}
       />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </BottomSheet>
   );
 }

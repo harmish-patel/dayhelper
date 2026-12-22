@@ -28,6 +28,7 @@ import type { CarePartnerRelation } from '../../shared/types';
 import { RELATION_LABELS, relationOptions } from './relations';
 import { toISODateString } from '../../shared/utils/date';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -90,7 +91,7 @@ export default function PatientProfileSheet({
   const relations = relationOptions(patient.carePartnerRelation);
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   function set<K extends keyof PatientProfileForm>(
     key: K,
@@ -158,6 +159,7 @@ export default function PatientProfileSheet({
       onClose={handleClose}
       eyebrow="CARE PROFILE"
       title="Edit profile and care team"
+      error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -269,16 +271,6 @@ export default function PatientProfileSheet({
           );
         })}
       </View>
-
-      {error && (
-        <Text
-          style={styles.error}
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-        >
-          {error}
-        </Text>
-      )}
     </BottomSheet>
   );
 }
@@ -322,10 +314,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   chipTextOn: { color: colors.primaryForeground },
-  error: {
-    marginTop: 16,
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.destructive,
-  },
 });

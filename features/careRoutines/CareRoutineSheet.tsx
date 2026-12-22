@@ -55,6 +55,7 @@ import {
   toTimeOfDay,
 } from '../../shared/utils/date';
 import {
+  useFormError,
   BottomSheet,
   SheetButton,
   colors,
@@ -113,7 +114,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   // The date the user chose for "EFFECTIVE FROM" in an edit; null until they do.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   // True while the End/Remove confirmation is open, so a double tap opens one.
   const confirming = useRef(false);
 
@@ -294,6 +295,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       onClose={handleClose}
       eyebrow="RECURRING CARE"
       title={editing ? 'Edit care routine' : 'Add a care routine'}
+      error={error}
       footer={
         <>
           {editing ? (
@@ -516,8 +518,6 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         placeholder={hint('Instructions or safety notes...')}
         placeholderTextColor={colors.mutedForeground}
       />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </BottomSheet>
   );
 }
@@ -647,5 +647,4 @@ const styles = StyleSheet.create({
     maxHeight: 160,
     textAlignVertical: 'top',
   },
-  error: { color: colors.destructive, marginTop: 8 },
 });
