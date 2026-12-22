@@ -61,6 +61,7 @@ import {
   usePlaceholder,
   useWrapInput,
   oneLine,
+  NumberInput,
 } from '../../shared/ui';
 
 export const SAVE_ERROR = 'Could not save this appointment. Try again.';
@@ -464,11 +465,10 @@ export default function AppointmentSheet({
           <>
             <View style={styles.everyRow}>
               <Text style={styles.everyText}>Repeat every</Text>
-              <TextInput
+              <NumberInput
                 style={styles.intervalInput}
                 value={form.interval}
                 onChangeText={(text) => update({ interval: digitsOnly(text) })}
-                keyboardType="number-pad"
                 accessibilityLabel="Repeat every"
               />
               <Text style={styles.everyText}>{unit}</Text>
@@ -554,7 +554,7 @@ export default function AppointmentSheet({
                     ) : null}
                     {option.value === 'COUNT' ? (
                       <View style={styles.countField}>
-                        <TextInput
+                        <NumberInput
                           style={[
                             styles.intervalInput,
                             !selected && styles.dimmed,
@@ -566,7 +566,6 @@ export default function AppointmentSheet({
                               endType: 'COUNT',
                             })
                           }
-                          keyboardType="number-pad"
                           accessibilityLabel="Number of occurrences"
                         />
                         <Text style={styles.everyText}>occurrences</Text>

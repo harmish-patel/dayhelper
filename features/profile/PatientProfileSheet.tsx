@@ -37,6 +37,7 @@ import {
   usePlaceholder,
   useWrapInput,
   oneLine,
+  NumberInput,
 } from '../../shared/ui';
 
 const SAVE_ERROR = 'Could not save your profile. Try again.';
@@ -226,7 +227,7 @@ export default function PatientProfileSheet({
         accessibilityLabel="Clinic / center"
       />
       <Text style={styles.fieldLabel}>Clinic phone</Text>
-      <TextInput
+      <NumberInput
         style={styles.input}
         value={form.physicianPhone}
         onChangeText={(v) => set('physicianPhone', v)}
