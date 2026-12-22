@@ -58,6 +58,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "check:names": "node scripts/check-names.js",
+    "check:ipa": "node scripts/check-names.js --ipa",
     "test": "jest",
     "test:tz": "jest --config jest.tz.config.js",
     "localdb:schema": "UPDATE_SCHEMA=1 jest localdb/migrations",

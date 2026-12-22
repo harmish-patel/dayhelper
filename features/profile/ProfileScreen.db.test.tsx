@@ -127,7 +127,6 @@ describe('Local Profile tab', () => {
     );
     expect(screen.getByText('None scheduled')).toBeOnTheScreen();
     expect(screen.getByText('Care profile')).toBeOnTheScreen();
-    expect(screen.queryByText(/\bALS\b/)).toBeNull();
     expect(screen.queryByText(/undefined|null/)).toBeNull();
     expect(screen.queryByText(/^Born /)).toBeNull();
   });

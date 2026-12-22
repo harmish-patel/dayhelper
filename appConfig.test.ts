@@ -231,7 +231,7 @@ describe('iOS identity and privacy (issue #97)', () => {
     // The picker plugin writes the Info.plist keys at prebuild, so `photosPermission: false`
     // (above) is what keeps NSPhotoLibraryUsageDescription out; QA reads the built Info.plist.
     expect(JSON.stringify(configFor('production'))).not.toMatch(
-      /ALSLI|NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
+      /NSLocationWhenInUse|NSContactsUsage|NSMicrophoneUsage|NSUserTracking/,
     );
   });
 

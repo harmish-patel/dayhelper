@@ -386,7 +386,7 @@ describe('DayHelper fixtures (issue #12)', () => {
     expect(names.sort()).toEqual(['export-v1.dayhelper.json', 'v1.sql']);
     for (const name of names) {
       expect(read(name)).not.toMatch(
-        /\bALS\b|alsli|ARCHITECTURE|Stanford|Margaret|Riluzole|neurolog|breathing/i,
+        /ARCHITECTURE|Stanford|Margaret|Riluzole|neurolog|breathing/i,
       );
     }
   });
@@ -408,19 +408,10 @@ describe("the export carries DayHelper's name (issue #3)", () => {
     return { name, text };
   }
 
-  it('criterion 5: the demo data exports as dayhelper-YYYY-MM-DD.json with no ALS or ALSLI name', async () => {
+  it('criterion 5: the demo data exports as dayhelper-YYYY-MM-DD.json', async () => {
     const { name, text } = await exported((db) => loadDevSeed(db, TODAY));
 
     expect(name).toBe('dayhelper-2026-12-05.json');
     expect(JSON.parse(text).format).toBe('dayhelper-export');
-    expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);
-  });
-
-  it('criterion 5: a new profile exports with no "ALS" anywhere in the file', async () => {
-    const { text } = await exported((db) =>
-      createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' }),
-    );
-
-    expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);
   });
 });

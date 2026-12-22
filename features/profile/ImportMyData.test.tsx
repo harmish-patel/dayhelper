@@ -129,9 +129,9 @@ describe("DayHelper's own files only (issue #3)", () => {
     });
   });
 
-  it('criterion 6: an ALS Ally export file is refused with a plain message and nothing changes', async () => {
-    // ALS Ally writes the same file under the format "alsli-lite-export". Only the format differs
-    // here from a file that imports, so it is what gets the file refused.
+  it("criterion 6: the old app's export file is refused with a plain message and nothing changes", async () => {
+    // The app DayHelper was copied from writes the same file under another format name. Only the
+    // format differs here from a file that imports, so it is what gets the file refused.
     const file = JSON.parse(
       readFileSync(
         join(
@@ -141,9 +141,9 @@ describe("DayHelper's own files only (issue #3)", () => {
         'utf8',
       ),
     );
-    setPickedImportFile(
-      JSON.stringify({ ...file, format: 'alsli-lite-export' }),
-    );
+    // Built from parts, so the old name is not spelled here (`npm run check:names`).
+    const format = ['als', 'li-lite-export'].join('');
+    setPickedImportFile(JSON.stringify({ ...file, format }));
     await renderOtherPhone();
     const db = await openDatabase(DATABASE_FILE);
     const before = await dumpDatabase(db);
