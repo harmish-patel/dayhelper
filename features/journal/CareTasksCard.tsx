@@ -195,6 +195,9 @@ export default function CareTasksCard({
                   />
                 )}
               </View>
+              {/* Inside the circle's tap area, so it takes no width from the title and no height
+                  from the row. */}
+              <CategoryIcon category={session.routine.category} size={14} />
             </Touchable>
           );
           const rowText = (
@@ -235,10 +238,7 @@ export default function CareTasksCard({
                     </View>
                   )}
                 </View>
-                <View style={styles.detailRow}>
-                  <CategoryIcon category={session.routine.category} size={14} />
-                  <Text style={styles.detail}>{detailLine(session)}</Text>
-                </View>
+                <Text style={styles.detail}>{detailLine(session)}</Text>
               </Touchable>
               {!editing && !!session.note && (
                 <Text style={styles.noteText}>{session.note}</Text>
@@ -327,8 +327,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  // The 44 dp tap area; the 20 dp circle is drawn inside it.
-  circleHit: { width: 44, alignItems: 'center' },
+  // The 44 dp tap area; the 20 dp circle and the category icon are drawn inside it.
+  circleHit: { width: 44, alignItems: 'center', gap: 4 },
   circle: {
     width: 20,
     height: 20,
@@ -366,17 +366,11 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.mono, fontSize: 14 },
   chipTextDone: { color: colors.accent },
   chipTextSkipped: { color: colors.mutedForeground },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
   detail: {
-    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.mutedForeground,
+    marginTop: 2,
   },
   noteText: {
     fontSize: 14,
