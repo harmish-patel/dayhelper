@@ -92,13 +92,11 @@ describe('local setup screen (issue #74)', () => {
     expect(screen.getByLabelText('With or for someone')).not.toBeSelected();
   });
 
-  it('criterion 1 (#144): the photo hint says nothing is sent anywhere', async () => {
+  it('criterion 1 (#144): the photo hint says where the photo is shown', async () => {
     await renderSetup();
 
     expect(
-      screen.getByText(
-        /Shown in the header and on your profile\. Nothing you enter is sent anywhere\./,
-      ),
+      screen.getByText('Shown in the header and on your profile.'),
     ).toBeOnTheScreen();
   });
 

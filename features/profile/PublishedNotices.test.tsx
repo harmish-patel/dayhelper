@@ -23,6 +23,9 @@ const NOTICE =
 const PURPOSE = 'A personal record of your days and your health.';
 const PRIVACY_LINE =
   'What you enter stays on your phone, unless you export it or your phone backs it up.';
+const PHOTO_HINT = 'Shown in the header and on your profile.';
+// The old privacy wording, which must not be left on any screen.
+const OLD_PRIVACY = /Nothing you enter is sent anywhere/;
 const BASE = 'https://profile.harmishpatel.com/dayhelper-privacy/';
 const EMAIL = 'harmish.apps@gmail.com';
 
@@ -75,7 +78,18 @@ describe('published notices (issue #17)', () => {
 
     expect(await screen.findByText(PRIVACY_LINE)).toBeOnTheScreen();
     expect(screen.getByText(NOTICE)).toBeOnTheScreen();
+    expect(screen.getByText(PHOTO_HINT)).toBeOnTheScreen();
+    expect(screen.queryByText(OLD_PRIVACY)).toBeNull();
     expect(screen.queryByText(/your care team/)).toBeNull();
+  });
+
+  it('criterion 1: Edit profile shows the same photo hint and not the old privacy wording', async () => {
+    await renderWithProfile(<ProfileScreen />);
+    await fireEvent.press(await screen.findByText('Edit profile'));
+    await screen.findByText('Edit profile and care team');
+
+    expect(screen.getByText(PHOTO_HINT)).toBeOnTheScreen();
+    expect(screen.queryByText(OLD_PRIVACY)).toBeNull();
   });
 
   it('criterion 2: About shows the approved medical notice, purpose line and support email', async () => {
