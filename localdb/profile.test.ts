@@ -40,7 +40,7 @@ async function rowCounts(db: LocalDb) {
 afterAll(restoreLocalClock);
 
 describe('createPatientProfile', () => {
-  it('criterion 4: writes the single patient row and no other record', async () => {
+  it('criterion 4: writes the single profile row and no other record', async () => {
     const db = await freshDb();
 
     const created = await createPatientProfile(db, photoFiles, {
@@ -55,11 +55,11 @@ describe('createPatientProfile', () => {
     });
     expect(await getPatient(db)).toEqual(created);
     const counts = await rowCounts(db);
-    const { patient, ...others } = counts;
-    expect(patient).toBe(1);
+    const { profile, ...others } = counts;
+    expect(profile).toBe(1);
     expect(Object.values(others).every((n) => n === 0)).toBe(true);
     const row = await db.get<{ created_at: string; updated_at: string }>(
-      'SELECT created_at, updated_at FROM patient',
+      'SELECT created_at, updated_at FROM profile',
     );
     expect(row?.created_at).toBe(new Date(2026, 11, 5, 12).toISOString());
     expect(row?.updated_at).toBe(row?.created_at);
@@ -88,7 +88,7 @@ describe('createPatientProfile', () => {
       code: 'BAD_USER_INPUT',
       message: expected,
     });
-    expect((await rowCounts(db)).patient).toBe(0);
+    expect((await rowCounts(db)).profile).toBe(0);
   });
 
   it('accepts today as a date of birth', async () => {
@@ -172,7 +172,7 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
         refused: expected.refused,
         code: 'BAD_USER_INPUT',
       });
-      expect((await rowCounts(db)).patient).toBe(0);
+      expect((await rowCounts(db)).profile).toBe(0);
     } else {
       expect(local).toHaveProperty('accepted');
       expect(local.accepted).toMatchObject({

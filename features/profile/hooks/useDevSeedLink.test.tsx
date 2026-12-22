@@ -117,7 +117,7 @@ describe('dev seed link (local App)', () => {
     );
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
     expect(
-      (await db.get<{ n: number }>('SELECT count(*) AS n FROM patient'))!.n,
+      (await db.get<{ n: number }>('SELECT count(*) AS n FROM profile'))!.n,
     ).toBe(1);
     expect(
       (await db.get<{ n: number }>('SELECT count(*) AS n FROM medications'))!.n,

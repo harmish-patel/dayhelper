@@ -28,8 +28,8 @@ describe('a retired store', () => {
       store.retire();
       await db.close();
     });
-    const waiting = store.write(['patient'], (d) =>
-      d.get('SELECT count(*) AS n FROM patient'),
+    const waiting = store.write(['profile'], (d) =>
+      d.get('SELECT count(*) AS n FROM profile'),
     );
     await swap;
     await expect(waiting).rejects.toThrow(DATA_REPLACED_MESSAGE);
@@ -73,26 +73,26 @@ describe('the store: refresh after a write', () => {
   it('a write re-runs the readers of its tables, and resolves after they settle', async () => {
     const store = await makeStore();
     const reran: string[] = [];
-    store.subscribe(['patient'], async () => {
+    store.subscribe(['profile'], async () => {
       await new Promise((r) => setTimeout(r, 10));
-      reran.push('patient reader');
+      reran.push('profile reader');
     });
     store.subscribe(['medications'], async () => {
       reran.push('medications reader');
     });
 
-    await store.write(['patient'], async () => 'done');
+    await store.write(['profile'], async () => 'done');
 
-    expect(reran).toEqual(['patient reader']);
+    expect(reran).toEqual(['profile reader']);
   });
 
   it('a failed write refreshes nothing; a read never does', async () => {
     const store = await makeStore();
     const rerun = jest.fn(async () => {});
-    store.subscribe(['patient'], rerun);
+    store.subscribe(['profile'], rerun);
 
     await expect(
-      store.write(['patient'], async () => {
+      store.write(['profile'], async () => {
         throw new Error('no');
       }),
     ).rejects.toThrow('no');
@@ -104,11 +104,11 @@ describe('the store: refresh after a write', () => {
   it('a reader that fails to re-run does not fail the write', async () => {
     const store = await makeStore();
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    store.subscribe(['patient'], async () => {
+    store.subscribe(['profile'], async () => {
       throw new Error('reader broke');
     });
 
-    await expect(store.write(['patient'], async () => 7)).resolves.toBe(7);
+    await expect(store.write(['profile'], async () => 7)).resolves.toBe(7);
     jest.restoreAllMocks();
   });
 });
@@ -120,9 +120,9 @@ describe('useLiveQuery', () => {
     const { store } = useLocalDb();
     const { data, loading } = useLiveQuery(
       'count',
-      ['patient'],
+      ['profile'],
       async (db) =>
-        (await db.get<{ n: number }>('SELECT count(*) AS n FROM patient'))!.n,
+        (await db.get<{ n: number }>('SELECT count(*) AS n FROM profile'))!.n,
       { skip },
     );
     return (
@@ -130,9 +130,9 @@ describe('useLiveQuery', () => {
         <Text>{`loading:${loading} data:${data}`}</Text>
         <Text
           onPress={() =>
-            void store?.write(['patient'], (db) =>
+            void store?.write(['profile'], (db) =>
               db.run(
-                "INSERT INTO patient (id, name, created_at, updated_at) VALUES ('p', 'Ann', 'a', 'a')",
+                "INSERT INTO profile (id, name, created_at, updated_at) VALUES ('p', 'Ann', 'a', 'a')",
               ),
             )
           }

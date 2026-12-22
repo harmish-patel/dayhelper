@@ -14,7 +14,7 @@ import type { ProfileData } from '../../../shared/types';
 export function useProfile(skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery<ProfileData>(
     ['profile', localToday()],
-    ['patient', ...APPOINTMENT_TABLES],
+    ['profile', ...APPOINTMENT_TABLES],
     async (db) => {
       const patient = await getPatient(db);
       return {

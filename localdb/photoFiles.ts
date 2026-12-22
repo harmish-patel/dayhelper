@@ -1,5 +1,5 @@
 // The profile photo's file side. The database row names
-// the file (`patient.photo_file`, a name relative to the profile directory); this module owns the
+// the file (`profile.photo_file`, a name relative to the profile directory); this module owns the
 // files. It runs over a small adapter: expoFiles.ts on the phone (the only file importing
 // expo-file-system for photos), testing/nodeFiles.ts in Jest.
 import { newId } from './ids';

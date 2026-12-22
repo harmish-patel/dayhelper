@@ -8,11 +8,11 @@ export type PatientGate = {
 };
 
 // The app's gate: the patient (id and name) once the first-launch setup has made one, null before
-// it, undefined while it reads. `useQuery` semantics: a write to `patient` re-runs it.
+// it, undefined while it reads. `useQuery` semantics: a write to `profile` re-runs it.
 export function usePatientGate() {
   return useLiveQuery<PatientGate | null>(
     'patient',
-    ['patient'],
+    ['profile'],
     async (db) => {
       const patient = await getPatient(db);
       return patient
