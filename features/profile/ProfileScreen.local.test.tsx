@@ -133,6 +133,25 @@ describe('Local Profile tab', () => {
     expect(screen.queryByText(/^Born /)).toBeNull();
   });
 
+  it('round 1: a new profile without a diagnosis date shows no condition pill', async () => {
+    await seed();
+    await renderScreen();
+
+    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('condition-pill')).toBeNull();
+  });
+
+  it('round 1: the condition pill shows the diagnosis month once there is one', async () => {
+    await seed({ name: 'Margaret Chen', diagnosisYearMonth: '2025-06' });
+    await renderScreen();
+
+    expect(
+      within(await screen.findByTestId('condition-pill')).getByText(
+        'Diagnosed Jun 2025',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('criterion 7: with no ALSFRS-R entry and no appointments the profile loads with no error', async () => {
     await seed();
     await renderScreen();

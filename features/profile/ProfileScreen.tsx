@@ -108,6 +108,7 @@ function drawProfileCard(
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
     : 'Primary patient care profile';
   const partnerText = carePartnerChipText(patient);
+  const diagnosisText = diagnosisChipText(patient);
 
   return (
     <View style={styles.card}>
@@ -131,10 +132,12 @@ function drawProfileCard(
         </View>
       </View>
 
-      <View style={styles.conditionPill}>
-        <Ionicons name="pulse-outline" size={14} color="#2f5865" />
-        <Text style={styles.conditionText}>{diagnosisChipText(patient)}</Text>
-      </View>
+      {diagnosisText !== '' && (
+        <View testID="condition-pill" style={styles.conditionPill}>
+          <Ionicons name="pulse-outline" size={14} color="#2f5865" />
+          <Text style={styles.conditionText}>{diagnosisText}</Text>
+        </View>
+      )}
 
       <Touchable
         style={styles.editButton}
