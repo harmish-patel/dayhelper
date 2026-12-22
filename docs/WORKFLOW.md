@@ -30,7 +30,11 @@ proposed ─► ready ─► in-progress ─► in-review ─► merged and clos
 4. **In review.** The Reviewer posts a verdict. Once it approves, QA checks the app.
 5. **Merged.** The main session merges, which closes the issue, then sets the state to `closed`.
 
-**One story at a time**, from start to merge. A story starts only when every issue on its `Depends on` line is closed.
+**Up to two stories at a time.** A story starts only when every issue on its `Depends on` line is closed. Two run together only when they change different parts of the app; if in doubt, one at a time.
+
+- The second story is built in its own copy of the repo, a git worktree next to this folder (`../dayhelper-second`), with its own `npm ci` and Metro on port 8084. Never put a copy inside this folder: the tests would run twice.
+- QA takes turns: there is one simulator, one Metro on 8083, and QA works in this folder. A branch can be checked out in only one copy, so free it in the other copy first.
+- Merging takes turns too. After one story merges, the other merges `main` into its branch and runs `npm test` before its own merge. If that changed more than the merge itself, it goes back to the Reviewer.
 
 ### States and board lanes
 
