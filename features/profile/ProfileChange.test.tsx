@@ -11,7 +11,7 @@ import { LOAD_PROFILE_QUERY } from './hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
 
-// Issue #25, the Profile tab: the change since the prior visit and the chart point details.
+// The Profile tab: the change since the prior visit and the chart point details.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
 }));
@@ -94,7 +94,7 @@ function entry(
     notes: null,
   };
 }
-const NEUROLOGY = 'Neurology — ALS Clinic · Dr. Amara Osei-Bonsu';
+const NEUROLOGY = 'Neurology Clinic · Dr. Amara Osei-Bonsu';
 const OLDEST = entry('a1', '2026-01-10', [8, 7, 6, 6], 'Intake visit');
 // Seed shape: 24 then 22, Fine Motor and Respiratory one lower.
 const PRIOR = entry('a2', '2026-04-10', [7, 6, 6, 5], 'Follow-up');

@@ -2,13 +2,13 @@ const fs = require('fs');
 const path = require('path');
 const { withDangerousMod } = require('expo/config-plugins');
 
-// Issue #97 (QA round 1): a Release build embeds the JS bundle in the "Bundle React Native code"
+// A Release build embeds the JS bundle in the "Bundle React Native code"
 // build phase, and that phase reads app.config.js with whatever APP_FLAVOR / APP_VARIANT the
 // shell had. Built without them, a local production app got the connected app's bundle and
 // config. ios/.xcode.env is sourced by that phase, so the pair is written there at prebuild:
 // the project then carries its own flavor and a build cannot disagree with it.
-const START = '# --- alsli flavor, written by withIosBundleEnv ---';
-const END = '# --- end alsli flavor ---';
+const START = '# --- app flavor, written by withIosBundleEnv ---';
+const END = '# --- end app flavor ---';
 
 function block(flavor, variant) {
   return `${START}\nexport APP_FLAVOR=${flavor}\nexport APP_VARIANT=${variant}\n${END}\n`;

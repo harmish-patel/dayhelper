@@ -1,4 +1,4 @@
-// Issue #102: what iOS leaves out of the iPhone's backup. The native flag is the in-memory fake of
+// What iOS leaves out of the iPhone's backup. The native flag is the in-memory fake of
 // testing/fakeBackupNative.ts, which, like an extended attribute, keeps the flag on a renamed file.
 import {
   applyBackupPolicy,
@@ -178,16 +178,16 @@ describe('the launch sweep', () => {
 
   it('the sweep flags the preferences folder, inside the bundle folder or directly in Application Support', async () => {
     putPath(
-      `${APP_SUPPORT}/com.harmishpatel.alsally.dev/RCTAsyncLocalStorage_V1/manifest.json`,
+      `${APP_SUPPORT}/com.harmishpatel.dayhelper.dev/RCTAsyncLocalStorage_V1/manifest.json`,
     );
-    putPath(`${APP_SUPPORT}/com.harmishpatel.alsally.dev/other.txt`);
+    putPath(`${APP_SUPPORT}/com.harmishpatel.dayhelper.dev/other.txt`);
     putPath(`${APP_SUPPORT}/RCTAsyncLocalStorage_V1/manifest.json`);
 
     await repairBackupFlags();
 
     expect(allFlagged()).toEqual([
       `${APP_SUPPORT}/RCTAsyncLocalStorage_V1`,
-      `${APP_SUPPORT}/com.harmishpatel.alsally.dev/RCTAsyncLocalStorage_V1`,
+      `${APP_SUPPORT}/com.harmishpatel.dayhelper.dev/RCTAsyncLocalStorage_V1`,
     ]);
   });
 });
