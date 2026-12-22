@@ -4,7 +4,6 @@ import {
   assertNotAfter,
   assertPlausibleToday,
   plausibleToday,
-  readToday,
 } from './today';
 
 describe('plausibleToday', () => {
@@ -132,21 +131,5 @@ describe('InvalidInputError', () => {
     const error = new InvalidInputError('x');
     expect(error.code).toBe('BAD_USER_INPUT');
     expect(error.name).toBe('InvalidInputError');
-  });
-});
-
-describe('readToday', () => {
-  it('returns the date at UTC+14', () => {
-    expect(readToday(new Date('2026-11-29T12:00:00Z'))).toBe('2026-11-30');
-    expect(readToday(new Date('2026-11-29T05:00:00Z'))).toBe('2026-11-29');
-  });
-
-  it('without an argument uses the clock', () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-11-29T12:00:00Z'));
-    try {
-      expect(readToday()).toBe('2026-11-30');
-    } finally {
-      jest.useRealTimers();
-    }
   });
 });

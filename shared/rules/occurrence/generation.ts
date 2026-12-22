@@ -132,7 +132,7 @@ export function generationHorizon(
  * generated_through = to. endDate is the template's end_date (or a series' repeat_ends_on), null
  * when open. A read past the limit tops up to the limit only, and when rows already reach it (a
  * save's horizon may pass it) the result is null: the read shows the stored rows and makes none.
- * Never throws for a far read. `today` is the phone's, or readToday() for a read that takes none.
+ * Never throws for a far read. `today` is the phone's.
  * Callers must run assertPlausibleToday(today) first (this only checks that `today` is a real
  * date), or a far-off `today` moves the limit with it.
  */

@@ -18,7 +18,7 @@ function assertToday(today: string): void {
 
 /**
  * The last date a read may make rows for: today + READ_LIMIT_DAYS. Only checks that `today` is a real
- * date: callers must run assertPlausibleToday(today) first (or pass readToday()), or a far-off
+ * date: callers must run assertPlausibleToday(today) first, or a far-off
  * `today` moves the limit with it.
  */
 export function readLimit(today: string): string {

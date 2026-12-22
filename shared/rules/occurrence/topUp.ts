@@ -2,7 +2,7 @@
 // date, and how far it is generated afterwards. The data layer loads a template, calls a plan,
 // inserts `rows` with ON CONFLICT DO NOTHING and stores `generatedThrough`.
 //
-// `today` is the phone's own localToday(), never readToday.
+// `today` is the phone's own localToday().
 // A time is "HH:MM".
 
 import {

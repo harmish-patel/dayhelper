@@ -75,11 +75,6 @@ export function isVisitUpcoming(visit: DatedVisit, today: string): boolean {
   return !isVisitLogged(visit);
 }
 
-/** Past: the opposite of upcoming (before today, or today and logged). */
-export function isVisitPast(visit: DatedVisit, today: string): boolean {
-  return !isVisitUpcoming(visit, today);
-}
-
 /**
  * True for a past-dated visit with nothing logged (drives "Needs outcome log" and the banner
  * count). A visit today is still upcoming, so it never needs an outcome.

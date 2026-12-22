@@ -26,14 +26,6 @@ export function plausibleToday(now: Date = new Date()): {
   };
 }
 
-/**
- * The `today` a read without one measures the read limit from: plausibleToday(now).latest, the date
- * at UTC+14. The app passes the device's date instead.
- */
-export function readToday(now: Date = new Date()): string {
-  return plausibleToday(now).latest;
-}
-
 /** Throws unless `today` is a real calendar date that is the current date somewhere on Earth. */
 export function assertPlausibleToday(
   today: string,

@@ -5,7 +5,6 @@ import {
   isDoseLogged,
   isSessionLogged,
   isVisitLogged,
-  isVisitPast,
   isVisitUpcoming,
   splitVisits,
   visitNeedsOutcome,
@@ -108,10 +107,9 @@ describe('isVisitLogged', () => {
   });
 });
 
-describe('isVisitUpcoming and isVisitPast', () => {
+describe('isVisitUpcoming', () => {
   it('a visit on 30 November is upcoming, logged or not', () => {
     expect(isVisitUpcoming(visit('2026-11-30'), TODAY)).toBe(true);
-    expect(isVisitPast(visit('2026-11-30'), TODAY)).toBe(false);
     expect(
       isVisitUpcoming(visit('2026-11-30', { outcome: 'attended' }), TODAY),
     ).toBe(true);
@@ -119,21 +117,19 @@ describe('isVisitUpcoming and isVisitPast', () => {
 
   it('a visit on 29 November with nothing logged is upcoming, a logged one is past', () => {
     expect(isVisitUpcoming(visit(TODAY), TODAY)).toBe(true);
-    expect(isVisitPast(visit(TODAY), TODAY)).toBe(false);
     expect(isVisitUpcoming(visit(TODAY, { outcome: 'missed' }), TODAY)).toBe(
       false,
     );
     expect(
-      isVisitPast(visit(TODAY, { visitSummary: 'Labs normal' }), TODAY),
-    ).toBe(true);
+      isVisitUpcoming(visit(TODAY, { visitSummary: 'Labs normal' }), TODAY),
+    ).toBe(false);
   });
 
   it('visits on 28 November are past, logged or not', () => {
-    expect(isVisitPast(visit('2026-11-28'), TODAY)).toBe(true);
-    expect(
-      isVisitPast(visit('2026-11-28', { outcome: 'attended' }), TODAY),
-    ).toBe(true);
     expect(isVisitUpcoming(visit('2026-11-28'), TODAY)).toBe(false);
+    expect(
+      isVisitUpcoming(visit('2026-11-28', { outcome: 'attended' }), TODAY),
+    ).toBe(false);
   });
 
   it('refuses a today or visit date that is not a real date', () => {
@@ -144,10 +140,6 @@ describe('isVisitUpcoming and isVisitPast', () => {
     expectRefused(
       () => isVisitUpcoming(visit('29/11/2026'), TODAY),
       'date is not a valid date.',
-    );
-    expectRefused(
-      () => isVisitPast(visit('2026-11-30'), 'soon'),
-      'today is not a valid date.',
     );
   });
 
