@@ -53,7 +53,6 @@ export type DayViewData = {
         id: string;
         date: string;
         timeOfDay: string;
-        dosage: string;
         taken: boolean;
         takenAt: string | null;
       }[];
@@ -81,12 +80,7 @@ export type DayViewData = {
   appointmentSummary: { date: string; scheduled: number; logged: number };
 };
 
-export type MedicationCategory =
-  'DISEASE_MODIFYING' | 'OTHER' | 'SLEEP' | 'SYMPTOM_MANAGEMENT';
-
 export type MedicationInput = {
-  category: MedicationCategory;
-  dosage: string;
   frequencyLabel: string;
   instructions?: string | null | undefined;
   name: string;
@@ -100,8 +94,6 @@ export type MedicationListData = {
   medications: {
     id: string;
     name: string;
-    category: MedicationCategory;
-    dosage: string;
     frequencyLabel: string;
     scheduleTimes: string[];
     startDate: string;
@@ -176,7 +168,6 @@ export type MedicationChangeData = {
     backfillFrom: string | null;
     today: {
       timeOfDay: string;
-      dosage: string;
       taken: boolean;
       change: DoseChange;
     }[];

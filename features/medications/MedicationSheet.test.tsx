@@ -44,8 +44,6 @@ const TODAY = '2026-12-05';
 
 const FORM: MedicationInput = {
   name: 'Gabapentin',
-  category: 'SYMPTOM_MANAGEMENT',
-  dosage: '300 mg',
   frequencyLabel: 'Once daily',
   scheduleTimes: ['08:00'],
   startDate: TODAY,

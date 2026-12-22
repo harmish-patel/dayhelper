@@ -25,6 +25,12 @@ import { migrate, readUserVersion } from './migrate';
 import { LATEST_VERSION, MIGRATIONS, type Migration } from './migrations';
 import { createPatientProfile, getPatient } from './profile';
 import { saveJournalEntry } from './journal';
+import {
+  endMedication,
+  getMedications,
+  getMedicationsForDate,
+  setDoseTaken,
+} from './medications';
 import { DATABASE_FILE, type LocalDb } from './sqlite';
 import {
   resetLocalDataForTests,
@@ -150,6 +156,70 @@ describe('no condition or diagnosis in an export (issue #9)', () => {
       carePartnerName: 'James Chen',
       carePartnerRelation: 'SPOUSE_PARTNER',
     });
+  });
+});
+
+describe('no dose amount or medicine category in an export (issue #11)', () => {
+  const MEDICATION_TABLE_NAMES = [
+    'medications',
+    'medication_schedule_times',
+    'medication_doses',
+    'medication_day_notes',
+  ] as const;
+
+  async function medicationState(db: LocalDb) {
+    const dump = await dumpDatabase(db);
+    return {
+      tables: MEDICATION_TABLE_NAMES.map((name) => dump.tables[name]),
+      // Every medication, stopped ones included.
+      listed: await getMedications(db),
+      today: await getMedicationsForDate(db, TODAY),
+    };
+  }
+
+  it('criterion 3: the export holds neither, and importing it restores the medications, times, ticks, notes and stopped state', async () => {
+    resetLocalDataForTests();
+    const db = await livePhone();
+    await devSeedDummy(db);
+    // One of Baclofen's three times ticked today, and Riluzole stopped with one time ticked.
+    const day = await getMedicationsForDate(db, TODAY);
+    const of = (name: string) => day.find((d) => d.medication.name === name)!;
+    await setDoseTaken(db, of('Baclofen').doses[0]!.id, true);
+    await setDoseTaken(db, of('Riluzole').doses[0]!.id, true);
+    await endMedication(db, of('Riluzole').medication.id);
+    const source = await medicationState(db);
+    expect(source.today.flatMap((d) => d.doses).map((d) => d.taken)).toEqual(
+      expect.arrayContaining([true, false]),
+    );
+    const file = await buildExport(
+      db,
+      { readBase64: async () => '' },
+      { appVersion: '1.0.0', now: '2026-12-05T12:00:00.000Z' },
+    );
+
+    const { tables } = file;
+    const keys = MEDICATION_TABLE_NAMES.flatMap((name) =>
+      (tables[name] as Record<string, unknown>[]).flatMap(Object.keys),
+    );
+    expect(keys).toContain('name');
+    expect(
+      keys.filter((k) => /dosage|strength|amount|categor/i.test(k)),
+    ).toEqual([]);
+    expect(serializeExport(file)).not.toMatch(
+      /\d\s?mg\b|as directed|disease_modifying|symptom_management/i,
+    );
+
+    await otherPhone();
+    await swapImport(await prepared(serializeExport(file)), swapDeps());
+
+    const restored = await medicationState(await livePhone());
+    expect(restored).toEqual(source);
+    expect(
+      restored.listed.find((m) => m.name === 'Riluzole')!.endDate,
+    ).not.toBeNull();
+    expect(
+      restored.listed.find((m) => m.name === 'Baclofen')!.scheduleTimes,
+    ).toEqual(['07:00', '13:00', '19:00']);
   });
 });
 

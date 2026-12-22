@@ -2,16 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import MedicationsScreen from './MedicationsScreen';
 import { useJournalRequests } from '../journal/journalStore';
-import { colors } from '../../shared/ui';
 import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
 import * as medicationData from '../../localdb/medications';
 import { useSetDoseTaken } from './hooks/useSetDoseTaken';
-
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
 
 // Component-level test: the screen is real; navigation and what the data layer holds are fake.
 const mockNavigate = jest.fn();
@@ -22,8 +15,6 @@ jest.mock('@react-navigation/native', () => ({
 const BACLOFEN = {
   id: 'm3',
   name: 'Baclofen',
-  category: 'SYMPTOM_MANAGEMENT',
-  dosage: '10 mg',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
@@ -34,8 +25,6 @@ const BACLOFEN = {
 const MELATONIN = {
   id: 'm4',
   name: 'Melatonin',
-  category: 'SLEEP',
-  dosage: '5 mg',
   frequencyLabel: 'At bedtime',
   scheduleTimes: ['21:30'],
   startDate: '2026-01-05',
@@ -153,7 +142,6 @@ describe('MedicationsScreen', () => {
           id: 'c1',
           date: '2026-12-05',
           timeOfDay: '07:00',
-          dosage: '10 mg',
         },
         taken: true,
       });
@@ -171,11 +159,11 @@ describe('MedicationsScreen', () => {
     expect(useJournalRequests.getState().request).toBe(1);
   });
 
-  it('criterion 5: the Baclofen card shows its name, dosage, times, instructions, refill and prescriber', async () => {
+  it('criterion 5: the Baclofen card shows its name, schedule, times, instructions, refill and prescriber', async () => {
     await renderScreen([BACLOFEN, MELATONIN]);
 
     expect(await screen.findByText('Baclofen')).toBeOnTheScreen();
-    expect(screen.getByText('10 mg · Three times daily')).toBeOnTheScreen();
+    expect(screen.getByText('Three times daily')).toBeOnTheScreen();
     expect(screen.getAllByText('Scheduled times').length).toBe(2);
     expect(screen.getByText('7:00 AM')).toBeOnTheScreen();
     expect(screen.getByText('1:00 PM')).toBeOnTheScreen();
@@ -243,14 +231,5 @@ describe('MedicationsScreen', () => {
     ).toBeOnTheScreen();
     await screen.findByText('Baclofen');
     expect(screen.queryByText(/logged today/)).toBeNull();
-  });
-
-  it('an unknown category falls back to the OTHER colour', async () => {
-    await renderScreen([{ ...BACLOFEN, category: 'FUTURE_CATEGORY' }]);
-
-    await screen.findByText('Baclofen');
-    expect(screen.getByTestId('medication-pill-icon').props.color).toBe(
-      colors.mutedForeground,
-    );
   });
 });

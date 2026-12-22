@@ -9,8 +9,6 @@ export type DoseRow = {
   // The day the dose belongs to, "YYYY-MM-DD".
   date: string;
   timeOfDay: string;
-  // The dose that applied that day, copied onto the row ("5 mg" three weeks ago).
-  dosage: string;
 };
 
 export type SetDoseTakenArgs = { dose: DoseRow; taken: boolean };

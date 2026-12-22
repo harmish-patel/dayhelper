@@ -111,7 +111,6 @@ describe('dates and repeats behave as before', () => {
       id: timeOfDay,
       date: '2026-12-22',
       timeOfDay,
-      dosage: '10 mg',
       instructions: null,
       takenAt,
     });
@@ -125,7 +124,6 @@ describe('dates and repeats behave as before', () => {
       regimen: {
         startDate: '2026-12-22',
         times: ['08:00', '15:00', '20:00'],
-        dosage: '10 mg',
         instructions: null,
       },
       rows: [row('08:00', '2026-12-22T08:05:00Z'), row('14:00'), row('20:00')],

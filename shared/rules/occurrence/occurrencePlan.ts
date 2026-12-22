@@ -39,8 +39,6 @@ export interface ExistingDose {
   /** "HH:MM"; the slot. */
   timeOfDay: string;
   /** Copied field. */
-  dosage: string;
-  /** Copied field. */
   instructions?: string | null;
   /** Logged when set (isDoseLogged). */
   takenAt?: Date | string | null;
@@ -85,7 +83,6 @@ export interface ExistingVisit {
 export interface NewDose {
   date: string;
   timeOfDay: string;
-  dosage: string;
   instructions: string | null;
 }
 
@@ -136,7 +133,6 @@ export interface MedicationRegimen {
   startDate: string;
   /** MedicationInput.scheduleTimes; must be an array. */
   times: string[];
-  dosage: string;
   instructions?: string | null;
 }
 
@@ -520,8 +516,6 @@ export function planMedicationEdit(
   assertStored(stored, false);
   assertRegimen(regimen);
   assertDate(regimen.startDate, 'startDate');
-  if (!hasText(regimen.dosage))
-    throw new InvalidInputError('dosage must not be blank.');
   assertOptionalText(
     regimen.instructions,
     'instructions must be text or null.',
@@ -554,7 +548,7 @@ export function planMedicationEdit(
     schedule,
     history ? today : startDate,
     generatedThrough,
-  ).map((slot) => ({ ...slot, dosage: regimen.dosage, instructions }));
+  ).map((slot) => ({ ...slot, instructions }));
 
   const plan = planEdit({
     today,
@@ -562,8 +556,7 @@ export function planMedicationEdit(
     rows,
     candidates,
     isLogged: isDoseLogged,
-    isIdentical: (row, c) =>
-      row.dosage === c.dosage && same(row.instructions, c.instructions),
+    isIdentical: (row, c) => same(row.instructions, c.instructions),
   });
   return { today, startDate, generatedThrough, nextOccurrence, ...plan };
 }

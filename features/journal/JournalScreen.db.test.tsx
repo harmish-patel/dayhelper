@@ -80,7 +80,6 @@ function OtherTab({ doseId }: { doseId: string }) {
             id: doseId,
             date: TODAY,
             timeOfDay: '08:00',
-            dosage: '50 mg',
           },
           taken: true,
         })

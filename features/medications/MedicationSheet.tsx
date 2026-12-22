@@ -20,13 +20,8 @@ import {
 } from '../../shared/rules/occurrence/occurrencePlan';
 
 import type { MedicationListData } from '../../shared/types';
-import {
-  SHOW_MEDICATION_CATEGORY,
-  SHOW_MEDICATION_DOSE,
-} from '../../shared/featureFlags';
 import { editLine, NO_CHANGE_YET, startLine } from './hooks/medicationEditLine';
 import {
-  CATEGORY_OPTIONS,
   formFromMedication,
   toMedicationInput,
   type MedicationForm,
@@ -51,9 +46,7 @@ import {
   fonts,
   labelText,
   radii,
-  largeTextStyles,
   useDatePickerDisplay,
-  useLargeText,
   useLongField,
   usePlaceholder,
   useWrapInput,
@@ -85,7 +78,6 @@ export default function MedicationSheet({
   medication,
 }: Props) {
   const hint = usePlaceholder();
-  const largeText = useLargeText();
   // Notes grow at large text (useLongField).
   const longField = useLongField();
   const dateDisplay = useDatePickerDisplay();
@@ -99,7 +91,6 @@ export default function MedicationSheet({
   const { stopMedication, stopping } = useStopMedication();
   const saving = creating || updating || stopping;
 
-  const dosageRef = useRef<TextInput>(null);
   const scheduleRef = useRef<TextInput>(null);
   const timesRef = useRef<TextInput>(null);
   const prescriberRef = useRef<TextInput>(null);
@@ -109,8 +100,6 @@ export default function MedicationSheet({
       ? formFromMedication(medication)
       : {
           name: '',
-          dosage: '',
-          category: 'SYMPTOM_MANAGEMENT',
           schedule: '',
           startDate: today,
           times: '8:00 AM',
@@ -299,60 +288,8 @@ export default function MedicationSheet({
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         {...wrap}
-        onSubmitEditing={() =>
-          (SHOW_MEDICATION_DOSE ? dosageRef : scheduleRef).current?.focus()
-        }
+        onSubmitEditing={() => scheduleRef.current?.focus()}
       />
-
-      {SHOW_MEDICATION_DOSE ? (
-        <>
-          <Text style={styles.label}>DOSE</Text>
-          <TextInput
-            ref={dosageRef}
-            style={styles.input}
-            value={form.dosage}
-            onChangeText={(dosage) => update({ dosage: oneLine(dosage) })}
-            placeholder={hint('e.g. 20 mg')}
-            {...NEXT_KEY}
-            {...wrap}
-            onSubmitEditing={() => scheduleRef.current?.focus()}
-          />
-        </>
-      ) : null}
-
-      {SHOW_MEDICATION_CATEGORY ? (
-        <>
-          <Text style={styles.label}>CATEGORY</Text>
-          <View style={[styles.optionRow, largeText && largeTextStyles.column]}>
-            {CATEGORY_OPTIONS.map((option) => {
-              const selected = form.category === option.value;
-              return (
-                <Touchable
-                  key={option.value}
-                  style={[
-                    styles.option,
-                    largeText && largeTextStyles.item,
-                    selected && styles.optionSelected,
-                  ]}
-                  onPress={() => update({ category: option.value })}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                >
-                  <Text
-                    style={[
-                      styles.optionText,
-                      largeText && largeTextStyles.label,
-                      selected && styles.optionTextSelected,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Touchable>
-              );
-            })}
-          </View>
-        </>
-      ) : null}
 
       <Text style={styles.label}>SCHEDULE</Text>
       <TextInput
@@ -530,16 +467,5 @@ const styles = StyleSheet.create({
     color: colors.primary,
     marginTop: 6,
   },
-  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  option: {
-    borderRadius: radii.lg,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    backgroundColor: colors.inputBackground,
-  },
-  optionSelected: { backgroundColor: colors.primary },
-  optionText: { fontFamily: fonts.sansMedium, fontSize: 14 },
-  optionTextSelected: { color: colors.primaryForeground },
   error: { color: colors.destructive, marginTop: 8 },
 });

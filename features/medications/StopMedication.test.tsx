@@ -15,12 +15,6 @@ import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
 import * as medicationData from '../../localdb/medications';
 import { LocalDataError } from '../../localdb/errors';
 
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
-
 // Stop taking and Remove through the Medications tab: the screen and the sheet are
 // real; navigation, the native date picker, the phone's dialog and what the data layer holds
 // are fake.
@@ -34,7 +28,6 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 
 const base = {
-  category: 'SLEEP',
   frequencyLabel: 'At bedtime',
   scheduleTimes: ['21:30'],
   instructions: null,
@@ -46,14 +39,12 @@ const MELATONIN = {
   ...base,
   id: 'm4',
   name: 'Melatonin',
-  dosage: '5 mg',
   startDate: '2026-01-05',
 };
 const QA_REMOVE = {
   ...base,
   id: 'm9',
   name: 'QA Remove',
-  dosage: '1 mg',
   startDate: toISODateString(new Date()),
 };
 
@@ -166,7 +157,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
     );
     await waitFor(() =>
-      expect(screen.queryByText('5 mg · At bedtime')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('At bedtime')).not.toBeOnTheScreen(),
     );
   });
 
@@ -248,7 +239,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
       await screen.findByText('Could not stop this medication. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
-    expect(screen.getByText('5 mg · At bedtime')).toBeOnTheScreen();
+    expect(screen.getByText('At bedtime')).toBeOnTheScreen();
   });
 
   it('criterion 9: with no medication left the tab shows the empty card, and its button opens the add sheet', async () => {

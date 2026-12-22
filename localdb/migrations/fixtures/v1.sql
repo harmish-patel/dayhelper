@@ -8,9 +8,9 @@ VALUES ('11111111-1111-4111-8111-111111111111', 'Margaret Chen', 'photo-aaaa.jpg
   'Dr. Amara Osei-Bonsu', 'Stanford ALS Center', '+1 (650) 723-4000', 'James Chen',
   'SPOUSE_PARTNER', '2026-01-05T09:00:00.000Z', '2026-01-05T09:00:00.000Z');
 
-INSERT INTO medications (id, name, dosage, frequency_label, category, instructions, refill_date,
+INSERT INTO medications (id, name, frequency_label, instructions, refill_date,
   prescriber, start_date, end_date, generated_through, created_at, updated_at)
-VALUES ('33333333-3333-4333-8333-333333333333', 'Riluzole', '50 mg', 'Twice daily', 'disease_modifying',
+VALUES ('33333333-3333-4333-8333-333333333333', 'Riluzole', 'Twice daily',
   'Take with water.', '2026-03-01', 'Dr. Osei-Bonsu', '2026-01-01', NULL, '2026-03-31',
   '2026-01-01T08:00:00.000Z', '2026-01-01T08:00:00.000Z');
 
@@ -18,10 +18,10 @@ INSERT INTO medication_schedule_times (medication_id, time_of_day)
 VALUES ('33333333-3333-4333-8333-333333333333', '08:00'),
        ('33333333-3333-4333-8333-333333333333', '20:00');
 
-INSERT INTO medication_doses (id, medication_id, date, time_of_day, dosage, instructions, taken_at,
+INSERT INTO medication_doses (id, medication_id, date, time_of_day, instructions, taken_at,
   created_at, updated_at)
 VALUES ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', '2026-02-01',
-  '08:00', '50 mg', 'Take with water.', '2026-02-01T08:05:00.000Z', '2026-02-01T00:00:00.000Z',
+  '08:00', 'Take with water.', '2026-02-01T08:05:00.000Z', '2026-02-01T00:00:00.000Z',
   '2026-02-01T08:05:00.000Z');
 
 INSERT INTO medication_day_notes (medication_id, date, note, created_at, updated_at)

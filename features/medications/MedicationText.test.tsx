@@ -6,10 +6,8 @@ import {
 } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { buildExport } from '../../localdb/exportData';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
-import { getMedications } from '../../localdb/medications';
 import { migrate } from '../../localdb/migrate';
 import { DATABASE_FILE, type LocalDb } from '../../localdb/sqlite';
 import {
@@ -18,12 +16,10 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
-import JournalScreen from '../journal/JournalScreen';
 import MedicationsScreen from './MedicationsScreen';
 
-// The app in the release configuration (no mock: the dose and category flags are off). The real
-// screens, sheet, hooks and data layer over the Node SQLite, on the demo record (its medicines have
-// a dose and a category).
+// The words on the medication screens: the real screens, sheet, hooks and data layer over the Node
+// SQLite, on the demo record where one is needed.
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,
   default: { show: jest.fn() },
@@ -80,36 +76,8 @@ afterEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('Medications with the dose and category switched off (issue #142)', () => {
-  it('criterion 1: the Add sheet has no Dose field and no category, and a name with a time saves', async () => {
-    const db = await openDb();
-    await renderTab();
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Add medication' }),
-    );
-    await screen.findByText('Save medication');
-
-    expect(screen.queryByText('DOSE')).toBeNull();
-    expect(screen.queryByText('CATEGORY')).toBeNull();
-    expect(screen.queryByText('Disease-modifying')).toBeNull();
-    expect(screen.queryByText('Symptom management')).toBeNull();
-
-    await fireEvent.changeText(
-      screen.getByPlaceholderText('e.g. the name on the label'),
-      'Plain Tablet',
-    );
-    await pressSave();
-
-    expect(await screen.findByText('Plain Tablet')).toBeOnTheScreen();
-    const [saved] = await getMedications(db, TODAY);
-    expect(saved).toMatchObject({
-      name: 'Plain Tablet',
-      scheduleTimes: ['08:00'],
-      prescriber: null,
-    });
-  });
-
-  it('criterion 4: a medicine with only a name and a time shows no text the person did not enter', async () => {
+describe('the words on the medication screens', () => {
+  it('a medicine with only a name and a time shows no text the person did not enter', async () => {
     await openDb();
     await renderTab();
     await fireEvent.press(
@@ -141,7 +109,7 @@ describe('Medications with the dose and category switched off (issue #142)', () 
     expect(screen.queryByDisplayValue(words)).toBeNull();
   });
 
-  it('criterion 4: a schedule the person typed is shown on the list', async () => {
+  it('a schedule the person typed is shown on the list', async () => {
     await openDb();
     await renderTab();
     await fireEvent.press(
@@ -160,7 +128,7 @@ describe('Medications with the dose and category switched off (issue #142)', () 
     expect(await screen.findByText('Morning and evening')).toBeOnTheScreen();
   });
 
-  it('criterion 6: the empty state and header use neutral words', async () => {
+  it('the empty state and header use neutral words', async () => {
     await openDb();
     await renderTab();
 
@@ -175,89 +143,7 @@ describe('Medications with the dose and category switched off (issue #142)', () 
     ).toBeNull();
   });
 
-  it('criterion 2: a medicine with a dose and a category shows neither on the list, in the edit sheet or in the Journal', async () => {
-    const db = await openDb();
-    await loadDevSeed(db, TODAY);
-    const stored = await getMedications(db, TODAY);
-    const riluzole = stored.find((m) => m.name === 'Riluzole')!;
-    expect(riluzole.dosage).toBe('50 mg');
-    expect(riluzole.category).toBe('DISEASE_MODIFYING');
-
-    await renderTab();
-    await screen.findByText('Riluzole');
-    expect(screen.queryByText(/\d\s?mg/)).toBeNull();
-    expect(screen.queryByText(/Disease-modifying|Sleep|Symptom/)).toBeNull();
-
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Edit Riluzole' }),
-    );
-    await screen.findByText('Save changes');
-    expect(screen.queryByText('DOSE')).toBeNull();
-    expect(screen.queryByText('CATEGORY')).toBeNull();
-    expect(screen.queryByDisplayValue(/mg/)).toBeNull();
-    expect(screen.queryByText(/Disease-modifying/)).toBeNull();
-  });
-
-  it('criterion 2: the Journal shows no dose on the name row, on the chips or in their labels', async () => {
-    const db = await openDb();
-    await loadDevSeed(db, TODAY);
-    await render(
-      <LocalDbHarness>
-        <JournalScreen />
-      </LocalDbHarness>,
-    );
-    await screen.findByText(/^Today — /);
-    await screen.findByText('Riluzole');
-
-    expect(screen.queryByText(/\d\s?mg/)).toBeNull();
-    expect(screen.queryByLabelText(/\d\s?mg/)).toBeNull();
-    expect(screen.queryByTestId('dose-chip-missed')).toBeNull();
-  });
-
-  it('criterion 3: an edit keeps the stored dose and category, and the export still has them', async () => {
-    const db = await openDb();
-    await loadDevSeed(db, TODAY);
-    await renderTab();
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Edit Riluzole' }),
-    );
-    await screen.findByText('Save changes');
-    await fireEvent.changeText(
-      screen.getByDisplayValue('Riluzole'),
-      'Riluzole (new box)',
-    );
-    await pressSave('Save changes');
-    await screen.findByText('Riluzole (new box)');
-
-    const [edited] = (await getMedications(db, TODAY)).filter(
-      (m) => m.name === 'Riluzole (new box)',
-    );
-    expect(edited).toMatchObject({
-      dosage: '50 mg',
-      category: 'DISEASE_MODIFYING',
-    });
-    const file = await buildExport(
-      db,
-      { readBase64: async () => '' },
-      { appVersion: '1.0.0', now: '2026-12-05T12:00:00.000Z' },
-    );
-    const rows = file.tables.medications as {
-      name: string;
-      dosage: string;
-      category: string;
-    }[];
-    expect(rows.find((r) => r.name === 'Riluzole (new box)')).toMatchObject({
-      dosage: '50 mg',
-      category: 'disease_modifying',
-    });
-    const doses = file.tables.medication_doses as {
-      medication_id: string;
-      dosage: string;
-    }[];
-    expect(doses.some((d) => d.dosage === '50 mg')).toBe(true);
-  });
-
-  it('criterion 7: the button that ends a medicine says "Stop taking", in the sheet and in its confirmation', async () => {
+  it('the button that ends a medicine says "Stop taking", in the sheet and in its confirmation', async () => {
     const db = await openDb();
     await loadDevSeed(db, TODAY);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -275,7 +161,7 @@ describe('Medications with the dose and category switched off (issue #142)', () 
     expect(screen.queryByText(/Discontinue/)).toBeNull();
   });
 
-  it('criterion 8: the name placeholder is neutral, the hint has no safety wording, and the times label is TIMES', async () => {
+  it('the name placeholder is neutral, the hint has no safety wording, and the times label is TIMES', async () => {
     await openDb();
     await renderTab();
     await fireEvent.press(

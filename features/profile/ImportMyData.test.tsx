@@ -338,7 +338,7 @@ describe('Import from a file (issue #85)', () => {
 
   it('criterion 4: a file with a bad row names the kind of record and the row', async () => {
     const text = JSON.parse(await exportOfDemoPhone());
-    text.tables.medications[2].category = 'no such category';
+    text.tables.medications[2].frequency_label = ' ';
     setPickedImportFile(JSON.stringify(text));
     await renderOtherPhone();
 

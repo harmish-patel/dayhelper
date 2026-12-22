@@ -1,26 +1,18 @@
 import type { MedicationInput } from '../../../shared/types';
 import { editLine, LABELS_ONLY } from './medicationEditLine';
 
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
-
 const TODAY = '2026-11-29';
 const ORIGINAL: MedicationInput = {
   name: 'Baclofen',
-  category: 'SYMPTOM_MANAGEMENT',
   prescriber: 'Care team',
   refillDate: null,
   frequencyLabel: 'Three times daily',
-  dosage: '10 mg',
   instructions: null,
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
 };
 
-type Row = [string, boolean, string, string];
+type Row = [string, boolean, string];
 const preview = (
   rows: Row[],
   firstChangedDate: string | null = null,
@@ -29,30 +21,29 @@ const preview = (
   __typename: 'MedicationChangePreview' as const,
   firstChangedDate,
   backfillFrom,
-  today: rows.map(([timeOfDay, taken, change, dosage]) => ({
+  today: rows.map(([timeOfDay, taken, change]) => ({
     __typename: 'PlannedDose' as const,
     timeOfDay,
     taken,
-    dosage,
     change: change as never,
   })),
 });
 
 describe('editLine', () => {
-  it('criterion 4: a taken dose keeps its old dose, the rest change', () => {
-    const input = { ...ORIGINAL, dosage: '20 mg' };
+  it('criterion 4: a taken dose is kept, the rest change', () => {
+    const input = { ...ORIGINAL, instructions: 'With food' };
     const line = editLine(
       input,
       ORIGINAL,
       TODAY,
       preview([
-        ['07:00', true, 'KEPT_LOGGED', '10 mg'],
-        ['13:00', false, 'REPLACED', '20 mg'],
-        ['19:00', false, 'REPLACED', '20 mg'],
+        ['07:00', true, 'KEPT_LOGGED'],
+        ['13:00', false, 'REPLACED'],
+        ['19:00', false, 'REPLACED'],
       ]),
     );
     expect(line).toBe(
-      'Takes effect today: 7:00 AM was already taken at 10 mg; 1:00 PM and 7:00 PM today change to 20 mg.',
+      'Takes effect today: 7:00 AM was already taken; 1:00 PM and 7:00 PM today change.',
     );
   });
 
@@ -64,9 +55,9 @@ describe('editLine', () => {
       TODAY,
       preview(
         [
-          ['07:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['13:00', false, 'UNCHANGED', '10 mg'],
-          ['19:00', false, 'UNCHANGED', '10 mg'],
+          ['07:00', true, 'KEPT_LOGGED'],
+          ['13:00', false, 'UNCHANGED'],
+          ['19:00', false, 'UNCHANGED'],
         ],
         '2026-11-30',
       ),
@@ -88,9 +79,9 @@ describe('editLine', () => {
       TODAY,
       preview(
         [
-          ['07:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['13:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['19:00', false, 'REMOVED', '10 mg'],
+          ['07:00', true, 'KEPT_LOGGED'],
+          ['13:00', true, 'KEPT_LOGGED'],
+          ['19:00', false, 'REMOVED'],
         ],
         '2026-11-30',
       ),
@@ -112,9 +103,9 @@ describe('editLine', () => {
       TODAY,
       preview(
         [
-          ['07:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['13:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['19:00', false, 'REMOVED', '10 mg'],
+          ['07:00', true, 'KEPT_LOGGED'],
+          ['13:00', true, 'KEPT_LOGGED'],
+          ['19:00', false, 'REMOVED'],
         ],
         TODAY,
       ),
@@ -132,9 +123,9 @@ describe('editLine', () => {
       original,
       TODAY,
       preview([
-        ['09:00', true, 'KEPT_LOGGED', '10 mg'],
-        ['13:00', false, 'ADDED', '10 mg'],
-        ['21:00', false, 'ADDED', '10 mg'],
+        ['09:00', true, 'KEPT_LOGGED'],
+        ['13:00', false, 'ADDED'],
+        ['21:00', false, 'ADDED'],
       ]),
     );
     expect(line).toBe(
@@ -149,9 +140,9 @@ describe('editLine', () => {
       ORIGINAL,
       TODAY,
       preview([
-        ['07:00', false, 'UNCHANGED', '10 mg'],
-        ['13:00', false, 'UNCHANGED', '10 mg'],
-        ['19:00', false, 'UNCHANGED', '10 mg'],
+        ['07:00', false, 'UNCHANGED'],
+        ['13:00', false, 'UNCHANGED'],
+        ['19:00', false, 'UNCHANGED'],
       ]),
     );
     expect(line).toBe(LABELS_ONLY);
@@ -167,33 +158,29 @@ describe('editLine', () => {
   it('a start moved earlier names the days that show as not taken', () => {
     const original = { ...ORIGINAL, startDate: '2026-11-30' };
     const input = { ...original, startDate: '2026-11-25' };
-    const p = preview(
-      [['07:00', false, 'ADDED', '10 mg']],
-      '2026-11-25',
-      '2026-11-25',
-    );
+    const p = preview([['07:00', false, 'ADDED']], '2026-11-25', '2026-11-25');
     expect(editLine(input, original, TODAY, p)).toBe(
       'Starts Wed, Nov 25. Doses from Nov 25 to yesterday will show as not taken until you tick them.',
     );
   });
 
-  it('a dose change with every dose of today taken starts tomorrow', () => {
-    const input = { ...ORIGINAL, dosage: '20 mg' };
+  it('a change with every dose of today taken starts tomorrow', () => {
+    const input = { ...ORIGINAL, instructions: 'With food' };
     const line = editLine(
       input,
       ORIGINAL,
       TODAY,
       preview(
         [
-          ['07:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['13:00', true, 'KEPT_LOGGED', '10 mg'],
-          ['19:00', true, 'KEPT_LOGGED', '10 mg'],
+          ['07:00', true, 'KEPT_LOGGED'],
+          ['13:00', true, 'KEPT_LOGGED'],
+          ['19:00', true, 'KEPT_LOGGED'],
         ],
         '2026-11-30',
       ),
     );
     expect(line).toBe(
-      'Nothing changes today: the doses already taken stay as they were, and the new dose starts tomorrow, Mon, Nov 30.',
+      'Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow, Mon, Nov 30.',
     );
   });
 
@@ -201,8 +188,6 @@ describe('editLine', () => {
     const original = { ...ORIGINAL, startDate: '2026-12-05' };
     const input = { ...original, scheduleTimes: ['08:00'] };
     const line = editLine(input, original, TODAY, preview([], '2026-12-05'));
-    expect(line).toBe(
-      'Nothing changes today: the new dose and times start Sat, Dec 5.',
-    );
+    expect(line).toBe('Nothing changes today: the changes start Sat, Dec 5.');
   });
 });

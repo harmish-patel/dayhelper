@@ -60,8 +60,6 @@ async function count(db: LocalDb, table: string): Promise<number> {
 function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
   return {
     name: 'Gabapentin',
-    category: 'SYMPTOM_MANAGEMENT',
-    dosage: '300 mg',
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
@@ -244,20 +242,6 @@ describe('the Journal day view', () => {
     expect(after.medications.map((m) => m.medication.name)).not.toContain(
       'Melatonin',
     );
-  });
-
-  it('criterion 13: a past day before the dose change shows the dose as it was that day', async () => {
-    const db = await seededDb();
-
-    const before = await getJournalDayView(db, day(-20));
-    const after = await getJournalDayView(db, day(-5));
-
-    const dose = (view: typeof before) =>
-      view.medications
-        .find((m) => m.medication.name === 'Baclofen')!
-        .doses.map((d) => d.dosage);
-    expect(dose(before)).toEqual(['5 mg', '5 mg', '5 mg']);
-    expect(dose(after)).toEqual(['10 mg', '10 mg', '10 mg']);
   });
 
   it('criterion 14: a dose ticks and unticks today and on a past day, and the day view agrees', async () => {

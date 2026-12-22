@@ -17,12 +17,6 @@ import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeJournal } from '../../localdb/testing/fakeJournal';
 import { LocalDataError } from '../../localdb/errors';
 
-// The release build hides the dose and the category; this file covers the behaviour with them on.
-jest.mock('../../shared/featureFlags', () => ({
-  SHOW_MEDICATION_DOSE: true,
-  SHOW_MEDICATION_CATEGORY: true,
-}));
-
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -70,26 +64,22 @@ function doseRow(
   slot: string,
   date: string,
   timeOfDay: string,
-  dosage: string,
   taken: boolean,
 ) {
   return {
     id: doseId(slot, date),
     date,
     timeOfDay,
-    dosage,
     taken,
     takenAt: taken ? `${date}T12:00:00.000Z` : null,
   };
 }
 
-// Riluzole 8:00 AM / 8:00 PM and Baclofen 7:00 AM / 1:00 PM / 7:00 PM: five doses. Baclofen's
-// rows carry `baclofenDosage`, the dose that applied that day.
+// Riluzole 8:00 AM / 8:00 PM and Baclofen 7:00 AM / 1:00 PM / 7:00 PM: five doses.
 function dayView(
   date: string,
   riluzole: Taken,
   baclofen: Taken,
-  baclofenDosage = '10 mg',
   notes: { riluzole?: string | null; baclofen?: string | null } = {},
 ) {
   return {
@@ -103,8 +93,8 @@ function dayView(
         },
         note: notes.riluzole ?? null,
         doses: [
-          doseRow('ril-am', date, '08:00', '50 mg', riluzole[0]),
-          doseRow('ril-pm', date, '20:00', '50 mg', riluzole[1]),
+          doseRow('ril-am', date, '08:00', riluzole[0]),
+          doseRow('ril-pm', date, '20:00', riluzole[1]),
         ],
       },
       {
@@ -115,9 +105,9 @@ function dayView(
         },
         note: notes.baclofen ?? null,
         doses: [
-          doseRow('bac-am', date, '07:00', baclofenDosage, baclofen[0]),
-          doseRow('bac-noon', date, '13:00', baclofenDosage, baclofen[1]),
-          doseRow('bac-pm', date, '19:00', baclofenDosage, baclofen[2]),
+          doseRow('bac-am', date, '07:00', baclofen[0]),
+          doseRow('bac-noon', date, '13:00', baclofen[1]),
+          doseRow('bac-pm', date, '19:00', baclofen[2]),
         ],
       },
     ],
@@ -133,10 +123,9 @@ function dayMock(
   date: string,
   riluzole: Taken,
   baclofen: Taken,
-  baclofenDosage?: string,
   notes?: { riluzole?: string | null; baclofen?: string | null },
 ): Fixture & { held: ReturnType<typeof dayView> } {
-  const held = dayView(date, riluzole, baclofen, baclofenDosage, notes);
+  const held = dayView(date, riluzole, baclofen, notes);
   return { date, held, day: () => held };
 }
 
@@ -260,33 +249,6 @@ describe('JournalScreen medications card', () => {
         false,
       ),
     );
-  });
-
-  it('criterion 9: a uniform day shows the dose beside the name, times only on the chips', async () => {
-    await renderScreen([dayMock(TODAY, [true, false], [true, false, false])]);
-    await screen.findByText('2/5 taken');
-
-    expect(screen.getByText('10 mg')).toBeOnTheScreen();
-    expect(screen.getByText('7:00 AM')).toBeOnTheScreen();
-    expect(screen.queryByText('7:00 AM · 10 mg')).toBeNull();
-  });
-
-  it('criteria 4 and 9: a day with two doses shows each time with its own dose', async () => {
-    const mixed = dayMock(TODAY, [true, false], [true, false, false]);
-    const baclofen = mixed.held.medications[1];
-    baclofen.doses[1] = doseRow('bac-noon', TODAY, '13:00', '20 mg', false);
-    baclofen.doses[2] = doseRow('bac-pm', TODAY, '19:00', '20 mg', false);
-    await renderScreen([mixed]);
-    await screen.findByText('2/5 taken');
-
-    expect(screen.getByText('7:00 AM · 10 mg')).toBeOnTheScreen();
-    expect(screen.getByText('1:00 PM · 20 mg')).toBeOnTheScreen();
-    expect(screen.getByText('7:00 PM · 20 mg')).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText('Mark Baclofen 1:00 PM 20 mg dose taken'),
-    ).toBeOnTheScreen();
-    // Riluzole's day is uniform: its times stay bare.
-    expect(screen.getByText('8:00 AM')).toBeOnTheScreen();
   });
 
   it('criterion 5: a past day with an unticked dose is neutral: no "missed" wording, no alert icon, no red', async () => {
@@ -430,32 +392,12 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     );
   });
 
-  it('dose rows: a past day shows the dose that applied that day, from its own rows (criteria 1 and 2 on the device)', async () => {
-    await renderScreen([
-      dayMock(TODAY, [true, true], [true, true, true]),
-      dayMock('2026-11-21', [true, true], [true, true, true], '10 mg'),
-      dayMock('2026-11-14', [true, true], [true, true, true], '5 mg'),
-      dayMock(THREE_WEEKS_AGO, [true, true], [true, true, true], '5 mg'),
-    ]);
-    await screen.findByText('5/5 taken');
-    expect(screen.getByText('10 mg')).toBeOnTheScreen();
-
-    await goBackThreeWeeks();
-
-    expect(
-      await screen.findByText('Saturday, November 7, 2026'),
-    ).toBeOnTheScreen();
-    expect(await screen.findByText('5 mg')).toBeOnTheScreen();
-    expect(screen.queryByText('10 mg')).toBeNull();
-    expect(screen.getByText('50 mg')).toBeOnTheScreen();
-  });
-
-  it("dose rows: ticking a past dose keeps that day's dosage, also after leaving the day and coming back (criterion 4 on the device)", async () => {
+  it('dose rows: ticking a past dose stays ticked, also after leaving the day and coming back (criterion 4 on the device)', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
-      dayMock('2026-11-21', [true, true], [true, true, true], '10 mg'),
-      dayMock('2026-11-14', [true, true], [true, true, true], '5 mg'),
-      dayMock(THREE_WEEKS_AGO, [true, true], [false, true, true], '5 mg'),
+      dayMock('2026-11-21', [true, true], [true, true, true]),
+      dayMock('2026-11-14', [true, true], [true, true, true]),
+      dayMock(THREE_WEEKS_AGO, [true, true], [false, true, true]),
     ]);
     await screen.findByText('5/5 taken');
     await goBackThreeWeeks();
@@ -464,7 +406,6 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     fireEvent.press(doseChip('Baclofen', '7:00 AM', false));
 
     expect(await screen.findByText('5/5 taken')).toBeOnTheScreen();
-    expect(screen.getByText('5 mg')).toBeOnTheScreen();
     await waitFor(() =>
       expect(data.setDoseTaken).toHaveBeenLastCalledWith(
         expect.anything(),
@@ -484,7 +425,6 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
     expect(iconName(doseChip('Baclofen', '7:00 AM', true))).toBe(
       'checkmark-circle-outline',
     );
-    expect(screen.getByText('5 mg')).toBeOnTheScreen();
   });
 });
 
@@ -1102,9 +1042,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     riluzole?: string | null;
     baclofen?: string | null;
   }) {
-    const data = await renderScreen([
-      dayMock(TODAY, NONE, NONE3, undefined, notes),
-    ]);
+    const data = await renderScreen([dayMock(TODAY, NONE, NONE3, notes)]);
     await screen.findByText('0/5 taken');
     return data;
   }

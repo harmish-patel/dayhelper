@@ -26,11 +26,7 @@ import {
 import { summarizeDosePlan } from '../shared/rules/occurrence/planSummary';
 import { planDoseTopUp } from '../shared/rules/occurrence/topUp';
 
-import type {
-  DoseChange,
-  MedicationCategory,
-  MedicationInput,
-} from '../shared/types';
+import type { DoseChange, MedicationInput } from '../shared/types';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
@@ -54,8 +50,6 @@ export const MEDICATION_TABLES = [
 export type Medication = {
   id: string;
   name: string;
-  category: MedicationCategory;
-  dosage: string;
   frequencyLabel: string;
   scheduleTimes: string[];
   startDate: string;
@@ -74,7 +68,6 @@ export type MedicationDose = {
   medicationId: string;
   date: string;
   timeOfDay: string;
-  dosage: string;
   instructions: string | null;
   taken: boolean;
   takenAt: string | null;
@@ -95,7 +88,6 @@ export type MedicationChangePreview = {
   backfillFrom: string | null;
   today: {
     timeOfDay: string;
-    dosage: string;
     taken: boolean;
     change: DoseChange;
   }[];
@@ -104,9 +96,7 @@ export type MedicationChangePreview = {
 type MedicationRow = {
   id: string;
   name: string;
-  dosage: string;
   frequency_label: string;
-  category: string;
   instructions: string | null;
   refill_date: string | null;
   prescriber: string | null;
@@ -122,7 +112,6 @@ type DoseRow = {
   medication_id: string;
   date: string;
   time_of_day: string;
-  dosage: string;
   instructions: string | null;
   taken_at: string | null;
 };
@@ -142,8 +131,6 @@ function toMedication(
   return {
     id: row.id,
     name: row.name,
-    category: row.category.toUpperCase() as MedicationCategory,
-    dosage: row.dosage,
     frequencyLabel: row.frequency_label,
     scheduleTimes: times,
     startDate: row.start_date,
@@ -161,7 +148,6 @@ function toDose(row: DoseRow): MedicationDose {
     medicationId: row.medication_id,
     date: row.date,
     timeOfDay: row.time_of_day,
-    dosage: row.dosage,
     instructions: row.instructions,
     // What counts as taken is a ticked time (shared's isDoseLogged says the same).
     taken: row.taken_at !== null,
@@ -174,7 +160,6 @@ function toExistingDose(row: DoseRow): ExistingDose {
     id: row.id,
     date: row.date,
     timeOfDay: row.time_of_day,
-    dosage: row.dosage,
     instructions: row.instructions,
     takenAt: row.taken_at,
   };
@@ -254,7 +239,6 @@ async function topUpDoses(tx: LocalDb, through: string): Promise<void> {
         startDate: medication.start_date,
         endDate: medication.end_date,
         times: await scheduleTimesOf(tx, medication.id),
-        dosage: medication.dosage,
         instructions: medication.instructions,
         generatedThrough: medication.generated_through,
       },
@@ -270,7 +254,7 @@ async function topUpDoses(tx: LocalDb, through: string): Promise<void> {
   }
 }
 
-// Rows per INSERT: eight columns each, well under SQLite's variable limit.
+// Rows per INSERT: seven columns each, well under SQLite's variable limit.
 const INSERT_CHUNK = 50;
 
 async function insertDoses(
@@ -279,7 +263,6 @@ async function insertDoses(
   doses: {
     date: string;
     timeOfDay: string;
-    dosage: string;
     instructions: string | null;
   }[],
   ignoreExisting: boolean,
@@ -294,7 +277,6 @@ async function insertDoses(
         medicationId,
         dose.date,
         dose.timeOfDay,
-        dose.dosage,
         dose.instructions,
         now,
         now,
@@ -302,8 +284,8 @@ async function insertDoses(
     }
     await tx.run(
       `INSERT INTO medication_doses
-         (id, medication_id, date, time_of_day, dosage, instructions, created_at, updated_at)
-       VALUES ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}
+         (id, medication_id, date, time_of_day, instructions, created_at, updated_at)
+       VALUES ${chunk.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')}
        ${ignoreExisting ? 'ON CONFLICT (medication_id, date, time_of_day) DO NOTHING' : ''}`,
       params,
     );
@@ -519,7 +501,6 @@ export async function previewMedicationChange(
       backfillFrom: summary.backfillFrom,
       today: summary.today.map((dose) => ({
         timeOfDay: dose.timeOfDay,
-        dosage: dose.dosage,
         taken: dose.taken,
         change: dose.change.toUpperCase() as DoseChange,
       })),
@@ -547,15 +528,13 @@ export async function createMedication(
       const now = nowIso();
       await tx.run(
         `INSERT INTO medications
-           (id, name, dosage, frequency_label, category, instructions, refill_date, prescriber,
+           (id, name, frequency_label, instructions, refill_date, prescriber,
             start_date, end_date, generated_through, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
         [
           id,
           template.name,
-          template.dosage,
           template.frequencyLabel,
-          template.category.toLowerCase(),
           template.instructions,
           template.refillDate,
           template.prescriber,
@@ -596,16 +575,14 @@ export async function updateMedication(
       });
       await tx.run(
         `UPDATE medications
-            SET name = ?, category = ?, prescriber = ?, refill_date = ?, frequency_label = ?,
-                dosage = ?, instructions = ?, start_date = ?, generated_through = ?, updated_at = ?
+            SET name = ?, prescriber = ?, refill_date = ?, frequency_label = ?,
+                instructions = ?, start_date = ?, generated_through = ?, updated_at = ?
           WHERE id = ?`,
         [
           template.name,
-          template.category.toLowerCase(),
           template.prescriber,
           template.refillDate,
           template.frequencyLabel,
-          template.dosage,
           template.instructions,
           plan.startDate,
           plan.generatedThrough,

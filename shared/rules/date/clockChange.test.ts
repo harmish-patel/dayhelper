@@ -36,7 +36,6 @@ const noDuplicates = (slots: DoseSlot[]) =>
 const medication = (generatedThrough: string, times = ['08:00', '20:00']) => ({
   startDate: '2026-11-01',
   times,
-  dosage: '10 mg',
   generatedThrough,
 });
 
@@ -154,28 +153,24 @@ describe('the time zone moves between two days of logs', () => {
         id: 'a',
         date: '2026-12-06',
         timeOfDay: '08:00',
-        dosage: '10 mg',
         takenAt: '2026-12-06T08:05:00Z',
       },
       {
         id: 'b',
         date: '2026-12-06',
         timeOfDay: '20:00',
-        dosage: '10 mg',
         takenAt: null,
       },
       {
         id: 'c',
         date: '2026-12-07',
         timeOfDay: '08:00',
-        dosage: '10 mg',
         takenAt: null,
       },
       {
         id: 'd',
         date: '2026-12-07',
         timeOfDay: '20:00',
-        dosage: '10 mg',
         takenAt: null,
       },
     ];
@@ -186,7 +181,7 @@ describe('the time zone moves between two days of logs', () => {
         regimen: {
           startDate: '2026-11-01',
           times: ['08:00', '20:00'],
-          dosage: '20 mg',
+          instructions: 'With food',
         },
         rows: rows.filter((r) => r.date >= today), // the caller loads rows from today on
       });
@@ -316,14 +311,13 @@ describe('the clock is set back a day', () => {
         id: 'a',
         date: '2026-12-06',
         timeOfDay: '08:00',
-        dosage: '10 mg',
         takenAt: '2026-12-06T08:00:00Z',
       },
     ];
     const plan = planMedicationEdit({
       today: '2026-12-05',
       stored: { startDate: '2026-12-06', generatedThrough: '2027-03-05' },
-      regimen: { startDate: '2026-12-06', times: ['08:00'], dosage: '10 mg' },
+      regimen: { startDate: '2026-12-06', times: ['08:00'] },
       rows,
     });
     expect(plan.delete.map((r) => r.id)).not.toContain('a');

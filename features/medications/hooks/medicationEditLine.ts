@@ -8,13 +8,12 @@ import {
   parseDate,
   toISODateString,
 } from '../../../shared/utils/date';
-import { SHOW_MEDICATION_DOSE } from '../../../shared/featureFlags';
 
 type Preview = MedicationChangeData['previewMedicationChange'];
 type Planned = Preview['today'][number];
 
 export const NO_CHANGE_YET =
-  'No change to doses or times yet. Past days in your Journal keep the doses that applied then.';
+  'No change to doses or times yet. Past days in your Journal stay as they were.';
 export const LABELS_ONLY =
   'No change to doses or times. The new details show on every day, past days included.';
 
@@ -61,10 +60,9 @@ function list(times: string[]): string {
 const sorted = (rows: Planned[]) =>
   [...rows].sort((a, b) => a.timeOfDay.localeCompare(b.timeOfDay));
 
-// The doses (or times) of a medication, in the form the dry run compares: the dose and the sorted
-// times, the two things a change to which affects the Journal.
-export function doseSignature(input: MedicationInput): string {
-  return JSON.stringify([input.dosage, [...input.scheduleTimes].sort()]);
+// The sorted times of a medication: a change to them affects the Journal.
+export function timesSignature(input: MedicationInput): string {
+  return JSON.stringify([...input.scheduleTimes].sort());
 }
 
 // The edit sheet's live line: what saving would do, from the data layer's dry run of the same planner
@@ -77,7 +75,7 @@ export function editLine(
   preview: Preview | undefined,
 ): string | null {
   if (!preview) return null;
-  // A medication that has not started can have its start date moved: say that, not the dose rules.
+  // A medication that has not started can have its start date moved: say that, not the time rules.
   if (input.startDate !== original.startDate) {
     return startLine(input.startDate, today, preview);
   }
@@ -96,7 +94,7 @@ export function editLine(
     const date = formatDate(first, WEEKDAY_DATE);
     // Nothing of this medication is due today (it has not started): nothing was taken.
     if (rows.length === 0) {
-      return `Nothing changes today: the new dose and times start ${date}.`;
+      return `Nothing changes today: the changes start ${date}.`;
     }
     if (removed.length > 0) {
       return removedLine(kept.length, removed, date);
@@ -106,9 +104,9 @@ export function editLine(
     const pinned = kept.filter(
       (row) => !input.scheduleTimes.includes(row.timeOfDay),
     );
-    // Every dose of today is taken and none moves: the new dose starts tomorrow.
+    // Every dose of today is taken and none moves: the changes start tomorrow.
     if (moved.length === 0) {
-      return `Nothing changes today: the doses already taken stay as they were, and the new dose starts tomorrow, ${date}.`;
+      return `Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow, ${date}.`;
     }
     const was = pinned.length > 0 ? pinned : kept;
     return `${list(times(was))} ${was.length === 1 ? 'was' : 'were'} already taken today, so ${list([...moved].sort())} ${moved.length === 1 ? 'starts' : 'start'} tomorrow, ${date}.`;
@@ -131,20 +129,14 @@ export function editLine(
   }
 
   const parts: string[] = [];
-  const takenByDose = new Map<string, Planned[]>();
-  for (const row of kept) {
-    takenByDose.set(row.dosage, [...(takenByDose.get(row.dosage) ?? []), row]);
-  }
-  for (const [dosage, group] of takenByDose) {
-    const at =
-      !SHOW_MEDICATION_DOSE || dosage === input.dosage ? '' : ` at ${dosage}`;
+  if (kept.length > 0) {
     parts.push(
-      `${list(times(group))} ${group.length === 1 ? 'was' : 'were'} already taken${at}`,
+      `${list(times(kept))} ${kept.length === 1 ? 'was' : 'were'} already taken`,
     );
   }
   if (replaced.length > 0) {
     parts.push(
-      `${list(times(replaced))} today ${replaced.length === 1 ? 'changes' : 'change'}${SHOW_MEDICATION_DOSE ? ` to ${input.dosage}` : ''}`,
+      `${list(times(replaced))} today ${replaced.length === 1 ? 'changes' : 'change'}`,
     );
   }
   if (added.length > 0) {
@@ -160,7 +152,7 @@ export function editLine(
   if (replaced.length + added.length + removed.length > 0) {
     return `Takes effect today: ${parts.join('; ')}.`;
   }
-  if (doseSignature(input) === doseSignature(original)) return LABELS_ONLY;
-  // Every dose of today is already taken: the new regimen starts with tomorrow's.
-  return 'Nothing changes today: the doses already taken stay as they were, and the new dose and times start tomorrow.';
+  if (timesSignature(input) === timesSignature(original)) return LABELS_ONLY;
+  // Every dose of today is already taken: the changes start with tomorrow's.
+  return 'Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow.';
 }

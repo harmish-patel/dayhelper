@@ -18,8 +18,6 @@ export type RowChange =
 
 export interface PlannedDose {
   timeOfDay: string;
-  /** After the save ('removed': before). */
-  dosage: string;
   taken: boolean;
   change: RowChange;
 }
@@ -86,14 +84,12 @@ export function summarizeDosePlan(plan: DoseEditPlan): DosePlanSummary {
         const taken = isDoseLogged(row);
         return {
           timeOfDay: row.timeOfDay,
-          dosage: row.dosage,
           taken,
           change: taken ? 'kept_logged' : 'unchanged',
         };
       }),
     ...insertedToday.map((row): PlannedDose => ({
       timeOfDay: row.timeOfDay,
-      dosage: row.dosage,
       taken: false,
       change: deletedTimes.has(row.timeOfDay) ? 'replaced' : 'added',
     })),
@@ -101,7 +97,6 @@ export function summarizeDosePlan(plan: DoseEditPlan): DosePlanSummary {
       .filter((row) => !insertedTimes.has(row.timeOfDay))
       .map((row): PlannedDose => ({
         timeOfDay: row.timeOfDay,
-        dosage: row.dosage,
         taken: false,
         change: 'removed',
       })),

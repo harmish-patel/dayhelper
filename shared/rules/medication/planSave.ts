@@ -14,11 +14,9 @@ import {
 /** The form input of a medication save, in camelCase. */
 export interface MedicationSaveInput {
   name: string;
-  category: string;
   prescriber?: string | null;
   refillDate?: string | null;
   frequencyLabel: string;
-  dosage: string;
   instructions?: string | null;
   /** 'HH:MM' (24 h), any order, no duplicates. */
   scheduleTimes: string[];
@@ -29,11 +27,9 @@ export interface MedicationSaveInput {
 /** The tidied input that gets stored: trimmed, an empty optional text is null. */
 export interface MedicationSaveTemplate {
   name: string;
-  category: string;
   prescriber: string | null;
   refillDate: string | null;
   frequencyLabel: string;
-  dosage: string;
   instructions: string | null;
   scheduleTimes: string[];
   startDate: string;
@@ -58,7 +54,7 @@ export interface StoredMedicationSave {
  * database access, so a refusal reads and locks nothing; `planMedicationSave` calls it too.
  */
 export function assertMedicationLabels(input: MedicationSaveInput): void {
-  for (const field of ['name', 'frequencyLabel', 'dosage'] as const) {
+  for (const field of ['name', 'frequencyLabel'] as const) {
     if (typeof input?.[field] !== 'string') {
       throw new InvalidInputError(`The ${field} must be text.`);
     }
@@ -78,7 +74,7 @@ function optionalText(value?: string | null): string | null {
  * Plans an add (`stored` null) or an edit. Trims the text, stores an empty optional text as null,
  * and throws InvalidInputError, in this order, for an implausible `today`, a blank name, a blank
  * schedule label, a start date more than 365 days before today (skipped when an edit leaves the
- * start unchanged), and then every refusal of the edit planner (times, blank dosage, a changed start
+ * start unchanged), and then every refusal of the edit planner (times, a changed start
  * once there is history). Only stored rows dated today or later are considered. `now` is only for
  * tests.
  */
@@ -93,11 +89,9 @@ export function planMedicationSave(args: {
   assertMedicationLabels(input);
   const template: MedicationSaveTemplate = {
     name: input.name.trim(),
-    category: input.category,
     prescriber: optionalText(input.prescriber),
     refillDate: input.refillDate ?? null,
     frequencyLabel: input.frequencyLabel.trim(),
-    dosage: input.dosage.trim(),
     instructions: optionalText(input.instructions),
     scheduleTimes: input.scheduleTimes,
     startDate: input.startDate,
@@ -115,7 +109,6 @@ export function planMedicationSave(args: {
     regimen: {
       startDate: template.startDate,
       times: template.scheduleTimes,
-      dosage: template.dosage,
       instructions: template.instructions,
     },
     rows: stored ? stored.rows.filter((row) => row.date >= today) : [],
