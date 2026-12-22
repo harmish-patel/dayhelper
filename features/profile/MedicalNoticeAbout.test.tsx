@@ -99,7 +99,7 @@ describe('Medical notice and About (issue #141)', () => {
     expect(MEDICAL_NOTICE.toLowerCase()).toContain(
       'shows only what you entered',
     );
-    expect(MEDICAL_NOTICE).toContain('Talk to your care team');
+    expect(MEDICAL_NOTICE).toContain('Talk to a health professional');
   });
 
   it('criterion 3: the Medications tab shows the notice with no medicines and with a medicine', async () => {
@@ -273,7 +273,7 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
 
     expect(INTENDED_PURPOSE_SHORT).toBe(
-      'A personal record to share with your care team.',
+      'A personal record of your days and your health.',
     );
     const line = screen.getByText(INTENDED_PURPOSE_SHORT);
     expect(line).toBeOnTheScreen();
@@ -291,7 +291,7 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
 
     expect(MEDICAL_NOTICE).toBe(
-      'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to your care team about your care.',
+      'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care.',
     );
     expect(screen.getByText(MEDICAL_NOTICE)).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
