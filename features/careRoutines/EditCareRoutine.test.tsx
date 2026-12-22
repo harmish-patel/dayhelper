@@ -449,7 +449,8 @@ describe('edit care routine (issue #15)', () => {
     expect(
       await screen.findByText('Could not save this routine. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
 
     // "End routine" still tries and fails the same way.
@@ -465,7 +466,8 @@ describe('edit care routine (issue #15)', () => {
     expect(
       await screen.findByText('Could not save this routine. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save changes')).toBeOnTheScreen();
     expect(ended).toHaveLength(0);
   });
 

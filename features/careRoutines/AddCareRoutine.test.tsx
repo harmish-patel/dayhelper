@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { addDays } from '../../shared/rules/date/calendar';
 
@@ -401,6 +402,26 @@ describe('add care routine (issue #14)', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Save routine')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
+  });
+
+  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(titleField(), 'QA Offline');
+    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+    failWrites = true;
+    await fireEvent.press(saveButton());
+    const header = () => within(screen.getByTestId('sheet-header'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save this routine. Try again.',
+    );
+    expect(header().getByRole('alert')).toBeOnTheScreen();
+    expect(header().queryByText('Add a care routine')).not.toBeOnTheScreen();
+    expect(titleField().props.value).toBe('QA Offline');
+
+    await fireEvent.changeText(titleField(), 'QA Online');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(header().getByText('Add a care routine')).toBeOnTheScreen();
   });
 });
 

@@ -162,7 +162,8 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       await screen.findByText('The date of birth cannot be in the future.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Edit profile and care team')).toBeOnTheScreen();
+    expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
+    expect(screen.getByText('Save profile')).toBeOnTheScreen();
     expect(sent).toHaveLength(0);
   });
 
@@ -405,5 +406,25 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(
       screen.queryByText('Could not save your profile. Try again.'),
     ).not.toBeOnTheScreen();
+  });
+
+  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+    await renderScreen({ network: true });
+    await openSheet();
+    await fireEvent.changeText(field('Full name'), 'Margaret Q Chen');
+    await save();
+    const header = () => within(screen.getByTestId('sheet-header'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save your profile. Try again.',
+    );
+    expect(header().getByRole('alert')).toBeOnTheScreen();
+    expect(
+      header().queryByText('Edit profile and care team'),
+    ).not.toBeOnTheScreen();
+    expect(field('Full name').props.value).toBe('Margaret Q Chen');
+
+    await fireEvent.changeText(field('Full name'), 'Margaret Chen');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(header().getByText('Edit profile and care team')).toBeOnTheScreen();
   });
 });
