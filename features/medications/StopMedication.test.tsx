@@ -7,7 +7,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';

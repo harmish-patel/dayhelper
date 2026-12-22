@@ -31,9 +31,9 @@ export type DoseChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
 
 export type CalendarStripData = {
-  calendarStrip: Array<{ entryDate: string; overallFeeling: OverallFeeling }>;
-  stripVisits: Array<{ id: string; date: string }>;
-  stripRoutines: Array<{ id: string; date: string }>;
+  calendarStrip: { entryDate: string; overallFeeling: OverallFeeling }[];
+  stripVisits: { id: string; date: string }[];
+  stripRoutines: { id: string; date: string }[];
 };
 
 export type DayViewData = {
@@ -43,23 +43,23 @@ export type DayViewData = {
       overallFeeling: OverallFeeling;
       notes: string | null;
       energyLevel: number | null;
-      symptoms: Array<string>;
-      topics: Array<string>;
+      symptoms: string[];
+      topics: string[];
     } | null;
-    medications: Array<{
+    medications: {
       id: string;
       note: string | null;
       medication: { id: string; name: string };
-      doses: Array<{
+      doses: {
         id: string;
         date: string;
         timeOfDay: string;
         dosage: string;
         taken: boolean;
         takenAt: string | null;
-      }>;
-    }>;
-    appointments: Array<{
+      }[];
+    }[];
+    appointments: {
       id: string;
       timeOfDay: string;
       providerName: string;
@@ -68,8 +68,8 @@ export type DayViewData = {
       logged: boolean;
       prepNotes: string | null;
       appointment: { id: string; title: string; notes: string | null };
-    }>;
-    careRoutines: Array<{
+    }[];
+    careRoutines: {
       id: string;
       date: string;
       timeOfDay: string;
@@ -77,13 +77,13 @@ export type DayViewData = {
       done: boolean;
       note: string | null;
       routine: { id: string; title: string; category: CareRoutineCategory };
-    }>;
+    }[];
   };
   appointmentSummary: { date: string; scheduled: number; logged: number };
 };
 
 export type LatestAlsfrsData = {
-  functionalAssessments: Array<{
+  functionalAssessments: {
     id: string;
     assessmentDate: string;
     bulbar: number;
@@ -91,7 +91,7 @@ export type LatestAlsfrsData = {
     grossMotor: number;
     respiratory: number;
     weightLbs: number | null;
-  }>;
+  }[];
 };
 
 export type MedicationCategory =
@@ -105,24 +105,24 @@ export type MedicationInput = {
   name: string;
   prescriber?: string | null | undefined;
   refillDate?: string | null | undefined;
-  scheduleTimes: Array<string>;
+  scheduleTimes: string[];
   startDate: string;
 };
 
 export type MedicationListData = {
-  medications: Array<{
+  medications: {
     id: string;
     name: string;
     category: MedicationCategory;
     dosage: string;
     frequencyLabel: string;
-    scheduleTimes: Array<string>;
+    scheduleTimes: string[];
     startDate: string;
     hasLoggedDose: boolean;
     instructions: string | null;
     refillDate: string | null;
     prescriber: string | null;
-  }>;
+  }[];
 };
 
 export type Modality = 'IN_PERSON' | 'TELEHEALTH';
@@ -133,7 +133,7 @@ export type OccurrenceChange =
 export type OverallFeeling = 'DIFFICULT' | 'GOOD' | 'MODERATE';
 
 export type PastAppointmentsData = {
-  pastAppointmentOccurrences: Array<{
+  pastAppointmentOccurrences: {
     id: string;
     date: string;
     timeOfDay: string;
@@ -151,7 +151,7 @@ export type PastAppointmentsData = {
       notes: string | null;
       repeat: { frequency: RepeatFrequency } | null;
     };
-  }>;
+  }[];
 };
 
 export type AppointmentChangeData = {
@@ -165,7 +165,7 @@ export type AppointmentChangeData = {
       logged: boolean;
       change: OccurrenceChange;
     } | null;
-    prepNotesMoves: Array<{ fromDate: string; toDate: string | null }>;
+    prepNotesMoves: { fromDate: string; toDate: string | null }[];
   };
 };
 
@@ -187,12 +187,12 @@ export type MedicationChangeData = {
   previewMedicationChange: {
     firstChangedDate: string | null;
     backfillFrom: string | null;
-    today: Array<{
+    today: {
       timeOfDay: string;
       dosage: string;
       taken: boolean;
       change: DoseChange;
-    }>;
+    }[];
   };
 };
 
@@ -211,7 +211,7 @@ export type ProfileData = {
     carePartnerName: string | null;
     carePartnerRelation: CarePartnerRelation | null;
   } | null;
-  functionalAssessments: Array<{
+  functionalAssessments: {
     id: string;
     assessmentDate: string;
     bulbar: number;
@@ -224,8 +224,8 @@ export type ProfileData = {
     appointmentDate: string | null;
     notes: string | null;
     weightLbs: number | null;
-  }>;
-  upcomingAppointments: Array<{ id: string; date: string }>;
+  }[];
+  upcomingAppointments: { id: string; date: string }[];
 };
 
 export type RepeatFrequency = 'DAILY' | 'MONTHLY' | 'WEEKLY' | 'YEARLY';
@@ -235,7 +235,7 @@ export type RepeatRuleInput = {
   frequency: RepeatFrequency;
   interval: number;
   occurrenceCount?: number | null | undefined;
-  weekdays?: Array<Weekday> | null | undefined;
+  weekdays?: Weekday[] | null | undefined;
 };
 
 export type SaveJournalEntryInput = {
@@ -243,12 +243,12 @@ export type SaveJournalEntryInput = {
   entryDate: string;
   notes?: string | null | undefined;
   overallFeeling: OverallFeeling;
-  symptoms?: Array<string> | null | undefined;
-  topics?: Array<string> | null | undefined;
+  symptoms?: string[] | null | undefined;
+  topics?: string[] | null | undefined;
 };
 
 export type UpcomingAppointmentsData = {
-  upcomingAppointments: Array<{
+  upcomingAppointments: {
     id: string;
     date: string;
     timeOfDay: string;
@@ -267,12 +267,12 @@ export type UpcomingAppointmentsData = {
       repeat: {
         frequency: RepeatFrequency;
         interval: number;
-        weekdays: Array<Weekday>;
+        weekdays: Weekday[];
         endsOn: string | null;
         occurrenceCount: number | null;
       } | null;
     };
-  }>;
+  }[];
 };
 
 export type VisitOutcome = 'ATTENDED' | 'CANCELLED' | 'MISSED';

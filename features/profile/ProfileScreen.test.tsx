@@ -3,9 +3,8 @@ import { act, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
 import { requestProfileScrollTop } from '../../shared/utils/profileScroll';
-import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The chart library ships untranspiled ES modules, which Jest cannot load; no test here draws a chart.

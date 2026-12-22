@@ -6,7 +6,6 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import TasksScreen from './TasksScreen';
 import { toISODateString } from '../../shared/utils/date';

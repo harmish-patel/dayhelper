@@ -5,9 +5,8 @@ import {
   within,
 } from '@testing-library/react-native';
 
-import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The Profile tab: the change since the prior visit and the chart point details.
@@ -92,7 +91,7 @@ const NEWEST = entry('a3', '2026-07-10', [7, 5, 6, 4], NEUROLOGY);
 
 async function renderScreen(assessments: ReturnType<typeof entry>[]) {
   fakeProfile({ patient: PATIENT, assessments });
-  return render(
+  await render(
     <LocalDbHarness>
       <ProfileScreen />
     </LocalDbHarness>,

@@ -7,7 +7,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { snapshotTree } from '../../shared/test-utils/snapshotTree';

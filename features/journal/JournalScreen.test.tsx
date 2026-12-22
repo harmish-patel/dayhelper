@@ -13,7 +13,7 @@ import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/d
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from './journalStore';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeJournal } from '../../localdb/testing/fakeJournal';
 import { LocalDataError } from '../../localdb/errors';
 

@@ -8,7 +8,7 @@ import { Alert, Linking } from 'react-native';
 
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The Profile tab: editing the profile, care team and care partner. The screen is
@@ -40,9 +40,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
     DateTimePickerAndroid: { open: jest.fn() },
   };
 });
-
-const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
 
 type Patient = Record<string, unknown>;
 const SEED: Patient = {

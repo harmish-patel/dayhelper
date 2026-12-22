@@ -9,7 +9,7 @@ import {
 
 import JournalScreen from './JournalScreen';
 import { MIN_TOUCH_SIZE } from '../../shared/ui/Touchable';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeJournal } from '../../localdb/testing/fakeJournal';
 
 jest.mock('@react-navigation/native', () => ({

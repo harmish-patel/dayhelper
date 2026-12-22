@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react-native';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
 import { toISODateString } from '../../shared/utils/date';

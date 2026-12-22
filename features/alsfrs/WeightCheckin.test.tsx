@@ -9,7 +9,7 @@ import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The Profile tab: weight with an ALSFRS-R check-in. The screen is
@@ -22,7 +22,6 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 
 const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
 const PATIENT = {
   id: 'p1',
   name: 'Maya Ellison',
@@ -40,32 +39,6 @@ const PATIENT = {
 
 const PREV_DATE = addDays(TODAY, -60);
 const LATEST_DATE = addDays(TODAY, -26);
-const PREVIOUS = {
-  id: 'fa1',
-  assessmentDate: PREV_DATE,
-  bulbar: 7,
-  fineMotor: 6,
-  grossMotor: 6,
-  respiratory: 5,
-  total: 24,
-  visitLabel: 'Older Clinic · Dr. Rivera',
-  appointmentId: null,
-  appointmentDate: null,
-  notes: null,
-};
-const LATEST = {
-  id: 'fa2',
-  assessmentDate: LATEST_DATE,
-  bulbar: 6,
-  fineMotor: 5,
-  grossMotor: 6,
-  respiratory: 5,
-  total: 22,
-  visitLabel: 'Neurology · Dr. Osei-Bonsu',
-  appointmentId: null,
-  appointmentDate: null,
-  notes: 'Pureed dinner',
-};
 
 const DATES = [-206, -146, -26].map((n) => addDays(TODAY, n));
 function entry(

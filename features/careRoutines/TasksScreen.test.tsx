@@ -5,7 +5,6 @@ import {
   screen,
   within,
 } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 
 import { useJournalRequests } from '../journal/journalStore';

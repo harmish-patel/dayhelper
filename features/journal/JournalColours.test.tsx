@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { colors } from '../../shared/ui/theme';
 import JournalScreen from './JournalScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { emptyDay, fakeJournal } from '../../localdb/testing/fakeJournal';
 
 jest.mock('@react-navigation/native', () => ({

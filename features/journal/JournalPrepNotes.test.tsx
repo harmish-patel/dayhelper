@@ -7,7 +7,7 @@ import {
 
 import JournalScreen from './JournalScreen';
 import { useJournalRequests } from './journalStore';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeJournal } from '../../localdb/testing/fakeJournal';
 
 // The Journal: prep notes of one visit. The screen is real, the session and the

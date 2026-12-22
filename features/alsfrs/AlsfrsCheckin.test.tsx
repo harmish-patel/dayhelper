@@ -9,7 +9,7 @@ import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
 import { EARLIEST_PICKER_DATE, toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 import { LocalDataError } from '../../localdb/errors';
 
@@ -45,7 +45,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
 
 const PATIENT = {
   id: 'p1',

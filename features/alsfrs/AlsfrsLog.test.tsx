@@ -9,7 +9,7 @@ import {
 
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The Profile tab: the post-visit ALSFRS-R log. The screen is real, the session and
@@ -21,8 +21,6 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
-const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
 const PATIENT = {
   id: 'p1',
   name: 'Maya Ellison',

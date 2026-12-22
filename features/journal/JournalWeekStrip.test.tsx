@@ -8,7 +8,7 @@ import {
 import { colors } from '../../shared/ui/theme';
 import { SELECTED } from './dayDots';
 import JournalScreen from './JournalScreen';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import {
   emptyDay,
   fakeJournal,

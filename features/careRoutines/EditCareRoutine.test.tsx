@@ -7,7 +7,6 @@ import {
 } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import TasksScreen from './TasksScreen';
 import { editLine } from './hooks/careRoutineLine';

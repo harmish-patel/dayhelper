@@ -6,7 +6,6 @@ import {
 } from '@testing-library/react-native';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppointmentsScreen from './AppointmentsScreen';
 import {

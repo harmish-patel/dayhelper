@@ -2,9 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, type TextStyle } from 'react-native';
 
 import ProfileScreen from '../profile/ProfileScreen';
-import { toISODateString } from '../../shared/utils/date';
 import { buildWeightChart, weightBoxText } from './weightChart';
-import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The real chart ships untranspiled ES modules. This stand-in keeps the props the screen gives it

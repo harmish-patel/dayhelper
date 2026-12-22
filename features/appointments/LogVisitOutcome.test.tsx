@@ -4,7 +4,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { toISODateString } from '../../shared/utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
