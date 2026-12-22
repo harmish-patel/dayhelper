@@ -632,7 +632,7 @@ describe('edit a recurring appointment (issue #20)', () => {
       screen.getByRole('button', { name: 'Friday', selected: true }),
     ).toBeOnTheScreen();
     expect(endsRadio('Never').props.accessibilityState.selected).toBe(true);
-    // Nothing has changed yet: the sheet says so and asks the server nothing.
+    // Nothing has changed yet: the sheet says so and asks the data layer nothing.
     expect(line()).toHaveTextContent(
       'No change to dates or times yet. Past visits keep their details and outcomes.',
     );

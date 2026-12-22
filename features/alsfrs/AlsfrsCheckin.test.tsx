@@ -13,8 +13,8 @@ import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 import { LocalDataError } from '../../localdb/errors';
 
-// The Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real,
-// the session and the GraphQL server are fake.
+// The Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real, the data
+// layer's reads and writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 // The native picker cannot run in Jest: this stand-in "picks" the day two days before today.

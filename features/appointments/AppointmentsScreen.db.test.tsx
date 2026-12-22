@@ -35,9 +35,8 @@ import { usePreviewAppointmentChange } from './hooks/usePreviewAppointmentChange
 import { useSaveAppointment } from './hooks/useSaveAppointment';
 import { useSetAppointmentPrepNotes } from './hooks/useSetAppointmentPrepNotes';
 
-// The local app's Appointments tab with the real screen, sheets, hooks and data layer over the
-// Node SQLite; the native date picker and navigation are fake. No ApolloProvider and no
-// SessionProvider are mounted, as in App.local.tsx.
+// The Appointments tab with the real screen, sheets, hooks and data layer over the Node SQLite; the
+// native date picker and navigation are fake.
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,
   default: { show: jest.fn() },
@@ -379,7 +378,7 @@ describe('Local Appointments tab (the dev seed)', () => {
     expect(past.every((v) => v.outcome === 'attended')).toBe(true);
   });
 
-  it('"Update ALSFRS-R" in a logged past visit\'s follow-up opens the ALSFRS-R sheet without Apollo', async () => {
+  it('"Update ALSFRS-R" in a logged past visit\'s follow-up opens the ALSFRS-R sheet', async () => {
     await seededDb();
     await renderScreen();
     await fireEvent.press(
@@ -395,7 +394,7 @@ describe('Local Appointments tab (the dev seed)', () => {
     ).toBeOnTheScreen();
   });
 
-  it('"Update ALSFRS-R" in the outcome sheet saves the visit, then opens the ALSFRS-R sheet without Apollo', async () => {
+  it('"Update ALSFRS-R" in the outcome sheet saves the visit, then opens the ALSFRS-R sheet', async () => {
     await seededDb();
     await renderScreen();
     await fireEvent.press(

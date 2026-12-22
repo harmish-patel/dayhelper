@@ -41,9 +41,8 @@ import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
 import { useSaveJournalEntry } from './hooks/useSaveJournalEntry';
 
-// The local app's Journal tab with the real screen, hooks and data layer over the Node SQLite;
-// navigation and the toast are fake. No ApolloProvider and no SessionProvider are mounted, as in
-// App.local.tsx.
+// The Journal tab with the real screen, hooks and data layer over the Node SQLite; navigation and
+// the toast are fake.
 const mockToast = jest.fn();
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,

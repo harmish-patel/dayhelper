@@ -12,7 +12,7 @@ import { newId } from './ids';
 import type { LocalDb } from './sqlite';
 
 // The journal domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the screens
+// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the screens
 // already use; SQLite stores the feeling in lowercase and the two lists as JSON text. `today` is
 // always the phone's own date (`localToday()`, never input). Every failure leaves as a
 // LocalDataError.
@@ -20,7 +20,7 @@ import type { LocalDb } from './sqlite';
 // The tables a write of the journal changes (store.ts re-runs the readers of these).
 export const JOURNAL_TABLES = ['journal_entries'] as const;
 
-// One day's reflection (GraphQL `JournalEntry`, apart from the patient id this app has no use for).
+// One day's reflection.
 export type JournalEntry = {
   id: string;
   entryDate: string;
@@ -71,8 +71,8 @@ export async function readJournalEntry(
   return row ? toJournalEntry(row) : null;
 }
 
-// The entries dated in `from`..`to`, inclusive, by date: the week strip's dots. Like the service,
-// no range check and no top-up.
+// The entries dated in `from`..`to`, inclusive, by date: the week strip's dots. No range check and no
+// top-up.
 export async function getJournalEntriesInRange(
   db: LocalDb,
   from: string,

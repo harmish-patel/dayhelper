@@ -261,7 +261,7 @@ describe('Local medication hooks', () => {
       );
     });
 
-    // Removing one with history is refused, and the sheet hears about it (as with the connected app).
+    // Removing one with history is refused, and the sheet hears about it.
     let failed: unknown;
     await act(async () => {
       await result.current.stop

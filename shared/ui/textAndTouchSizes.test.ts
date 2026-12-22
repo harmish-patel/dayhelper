@@ -19,7 +19,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = [
-  // Both flavors' root.
+  // The app's root.
   join(ROOT, 'App.tsx'),
   ...sourceFiles(join(ROOT, 'features')),
   ...sourceFiles(join(ROOT, 'shared')),

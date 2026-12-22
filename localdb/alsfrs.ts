@@ -29,7 +29,7 @@ export const DUPLICATE_ASSESSMENT_MESSAGE =
 const NOT_FOUND_MESSAGE = 'Assessment not found';
 const LAST_ENTRY_MESSAGE = 'The only entry cannot be removed.';
 
-// One entry (GraphQL `FunctionalAssessment`); `total` is derived on read, never stored.
+// One entry; `total` is derived on read, never stored.
 export type FunctionalAssessmentRecord = {
   id: string;
   assessmentDate: string;
@@ -99,7 +99,7 @@ export async function getFunctionalAssessments(
   }
 }
 
-// The one chain create and update both run (the service's validateAssessmentInput): scores first,
+// The one chain create and update both run: scores first,
 // then every other field, then the dates against the phone's today.
 function validate(input: FunctionalAssessmentInput) {
   functionalAssessmentTotal(input);

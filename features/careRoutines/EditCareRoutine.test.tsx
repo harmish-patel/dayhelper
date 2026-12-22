@@ -249,7 +249,7 @@ describe('edit care routine (issue #15)', () => {
       });
     await renderScreen();
     await openSheet();
-    // The time field is a native picker; the typed duration is changed instead (the fake server
+    // The time field is a native picker; the typed duration is changed instead (the fake data layer
     // answers "replaced today" for any change).
     await fireEvent.changeText(
       screen.getByLabelText('Duration in minutes'),

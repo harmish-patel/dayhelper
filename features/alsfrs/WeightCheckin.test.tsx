@@ -12,8 +12,8 @@ import ProfileScreen from '../profile/ProfileScreen';
 import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: weight with an ALSFRS-R check-in. The screen is
-// real, the session and the GraphQL server are fake.
+// The Profile tab: weight with an ALSFRS-R check-in. The screen is real, the data layer's reads and
+// writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,

@@ -20,8 +20,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import ProfileScreen from '../profile/ProfileScreen';
 
-// The local app's Profile tab with its ALSFRS-R card, on the Node database (the dev client's
-// SQLite stand-in). The connected app's AlsfrsCheckin tests cover the same screens over Apollo.
+// The Profile tab with its ALSFRS-R card, on the Node database (the dev client's SQLite stand-in).
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 async function setup(seeded: boolean) {

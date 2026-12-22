@@ -11,8 +11,8 @@ import ProfileScreen from './ProfileScreen';
 import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: editing the profile, care team and care partner. The screen is
-// real; the session and the GraphQL server are fake.
+// The Profile tab: editing the profile, care team and care partner. The screen is real; the data
+// layer's reads and writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 // The native picker cannot run in Jest: this stand-in "picks" 14 March 1958. It records the

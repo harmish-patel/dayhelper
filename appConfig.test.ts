@@ -170,7 +170,7 @@ describe('the app is called DayHelper (issue #94)', () => {
   });
 });
 
-describe('EAS project per flavor (issue #119)', () => {
+describe('EAS project (issue #119)', () => {
   it('criterion 1: the app is dayhelper with no EAS project yet', () => {
     const local = configFor('production');
     const projectId = (local as unknown as { extra: { eas?: unknown } }).extra

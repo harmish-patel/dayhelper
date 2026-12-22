@@ -12,8 +12,8 @@ import ProfileScreen from '../profile/ProfileScreen';
 import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: the post-visit ALSFRS-R log. The screen is real, the session and
-// the GraphQL server are fake.
+// The Profile tab: the post-visit ALSFRS-R log. The screen is real, the data layer's reads and
+// writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -36,7 +36,7 @@ const PATIENT = {
   carePartnerRelation: null,
 };
 
-// Five entries, oldest first (as the server returns them). Entry 5 has a note and a long label.
+// Five entries, oldest first (as the data layer returns them). Entry 5 has a note and a long label.
 const LONG_LABEL =
   'Multidisciplinary ALS clinic follow-up · Dr. Alexandra Osei-Bonsu';
 function entry(n: number, extra: Record<string, unknown> = {}) {

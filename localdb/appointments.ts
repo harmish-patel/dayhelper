@@ -43,8 +43,8 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The appointments domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the GraphQL
-// field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
+// rules from `@alsli-lite/shared`. Records carry the
+//  field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is always the phone's own date (`localToday()`, never
 // input) and `now` for shared's rules is `currentDate()`, so a test that fixes the
 // clock fixes both. Every failure leaves as a LocalDataError.
@@ -55,7 +55,7 @@ export const APPOINTMENT_TABLES = [
   'appointment_occurrences',
 ] as const;
 
-// The template as the screens read it (GraphQL `Appointment`); `repeat` is null for a one-off.
+// The template as the screens read it; `repeat` is null for a one-off.
 export type Appointment = {
   id: string;
   title: string;
@@ -75,7 +75,7 @@ export type Appointment = {
   } | null;
 };
 
-// One visit's own fields (GraphQL `AppointmentOccurrence`), as they applied that day.
+// One visit's own fields, as they applied that day.
 type VisitFields = {
   id: string;
   date: string;
@@ -103,14 +103,14 @@ export type PastVisit = VisitFields & {
 // A visit with its template, as a log or a prep-note write returns it.
 export type AppointmentVisit = VisitFields & { appointment: Appointment };
 
-// The Appointments card's count (GraphQL `AppointmentDaySummary`).
+// The Appointments card's count.
 export type AppointmentDaySummary = {
   date: string;
   scheduled: number;
   logged: number;
 };
 
-// What saving an appointment would change (GraphQL `AppointmentChangePreview`).
+// What saving an appointment would change.
 export type AppointmentChangePreview = {
   firstChangedDate: string | null;
   backfillFrom: string | null;
@@ -249,7 +249,7 @@ function toExistingVisit(row: VisitRow): ExistingVisit {
 }
 
 // The sheet's input as shared's planner takes it: the stored spellings (lowercase enums, weekdays
-// as numbers), as the service's GraphQL enum mapping gives it.
+// as numbers).
 function toSaveInput(input: AppointmentInput): AppointmentSaveInput {
   return {
     title: input.title,
@@ -320,7 +320,7 @@ async function deleteVisits(tx: LocalDb, ids: string[]): Promise<void> {
   }
 }
 
-// Top-up on read (the service's topUpVisits): makes sure each appointment in `throughById` has
+// Top-up on read: makes sure each appointment in `throughById` has
 // visit rows through its date. Shared's planAppointmentTopUp says which rows are missing and how
 // far they reach (within the read limit); they are inserted with the slot as the guard and
 // `generated_through` records how far it got. Runs inside the caller's transaction. It is not a
@@ -360,8 +360,8 @@ async function topUpVisits(
   }
 }
 
-// Tops up every repeating appointment that can still gain visits through `through` (the service's
-// "behind" query, then topUpVisits; shared's plan has the final say). Inside the caller's
+// Tops up every repeating appointment that can still gain visits through `through` (shared's plan
+// has the final say). Inside the caller's
 // transaction.
 async function topUpSeriesThrough(
   tx: LocalDb,
@@ -378,7 +378,7 @@ async function topUpSeriesThrough(
 }
 
 // A day's visits with their templates, inside the caller's open transaction: tops up first, then
-// reads, by time of day (the service's plain stored order, then id). For a caller that reads
+// reads, by time of day (plain stored order, then id). For a caller that reads
 // several domains in one transaction (the Journal's day view); transactions do not nest.
 export async function appointmentsForDateIn(
   tx: LocalDb,
@@ -450,7 +450,7 @@ export async function getAppointmentDaySummary(
 }
 
 // The dates (with ids) of the visits dated in `from`..`to`, inclusive, for the Journal's week
-// strip. Tops up through `to` first, in the same transaction, as the service does (a repeating
+// strip. Tops up through `to` first, in the same transaction (a repeating
 // appointment shows its dot the same way there). At most 366 days. Like any top-up it
 // writes no refresh.
 export async function getAppointmentOccurrencesInRange(

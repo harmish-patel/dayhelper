@@ -38,9 +38,8 @@ import { useSetCareRoutineNote } from './hooks/useSetCareRoutineNote';
 import { useStopCareRoutine } from './hooks/useStopCareRoutine';
 import { useUpdateCareRoutine } from './hooks/useUpdateCareRoutine';
 
-// The local app's Tasks tab with the real screen, sheet, hooks and data layer over the Node
-// SQLite; the native date picker and navigation are fake. No ApolloProvider and no
-// SessionProvider are mounted, as in App.local.tsx.
+// The Tasks tab with the real screen, sheet, hooks and data layer over the Node SQLite; the native
+// date picker and navigation are fake.
 const mockToast = jest.fn();
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,

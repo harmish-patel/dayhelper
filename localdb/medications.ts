@@ -37,7 +37,7 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The medications domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the screens
+// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the screens
 // already use; SQLite stores the enums in lowercase. `today` is always the phone's own date
 // (`localToday()`, never input) and `now` for shared's plausibility check is `currentDate()`, so
 // a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
@@ -50,7 +50,7 @@ export const MEDICATION_TABLES = [
   'medication_day_notes',
 ] as const;
 
-// A medication as the Medications tab and the sheet read it (GraphQL `Medication`).
+// A medication as the Medications tab and the sheet read it.
 export type Medication = {
   id: string;
   name: string;
@@ -68,7 +68,7 @@ export type Medication = {
   hasLoggedDose: boolean;
 };
 
-// One stored dose (GraphQL `MedicationDose`).
+// One stored dose.
 export type MedicationDose = {
   id: string;
   medicationId: string;
@@ -80,7 +80,7 @@ export type MedicationDose = {
   takenAt: string | null;
 };
 
-// One medication on one day (GraphQL `MedicationForDate`); `id` is "<medicationId>:<date>".
+// One medication on one day; `id` is "<medicationId>:<date>".
 export type MedicationForDate = {
   id: string;
   date: string;
@@ -89,7 +89,7 @@ export type MedicationForDate = {
   note: string | null;
 };
 
-// What saving a medication would change (GraphQL `MedicationChangePreview`).
+// What saving a medication would change.
 export type MedicationChangePreview = {
   firstChangedDate: string | null;
   backfillFrom: string | null;
@@ -227,8 +227,8 @@ function orderable(row: MedicationRow) {
   };
 }
 
-// Top-up on read: makes sure every medication has dose rows through `through` (the service's
-// topUpDoses). Shared's planDoseTopUp says which rows each is missing from its current regimen;
+// Top-up on read: makes sure every medication has dose rows through `through`
+// Shared's planDoseTopUp says which rows each is missing from its current regimen;
 // they are inserted with the slot as the guard, and `generated_through` records how far it got.
 // Runs inside the caller's transaction. It is not a write that refreshes readers: every reader
 // would make the same rows.
