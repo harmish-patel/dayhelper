@@ -12,7 +12,7 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../../localdb/testing/localDbTestUtils';
-import { useExportMyData } from './useExportMyData.local';
+import { useExportMyData } from './useExportMyData';
 
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(),

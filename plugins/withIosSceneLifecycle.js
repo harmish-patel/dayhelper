@@ -9,7 +9,6 @@ const { withInfoPlist, withDangerousMod } = require('expo/config-plugins');
 //   1. Info.plist gets a UIApplicationSceneManifest naming Expo's scene delegate.
 //   2. AppDelegate.swift stops creating the window itself (the scene delegate does it) and
 //      conforms to ExpoReactNativeFactoryProvider, so the scene delegate can find the factory.
-// It does not depend on the flavor; app.config.js decides which flavor uses it.
 const SCENE_DELEGATE_CLASS = 'EXExpoAppSceneDelegate';
 
 function addSceneManifest(plist) {

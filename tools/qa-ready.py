@@ -64,12 +64,9 @@ def last_line(*texts):
 # --- what the app is called today -------------------------------------------------------------
 
 scripts = json.load(open(os.path.join(ROOT, "package.json")))["scripts"]
-flavored = "start:local" in scripts            # until the connected flavor is removed
-start_script = "start:local" if flavored else "start"
-build_script = "ios:local" if flavored else "ios"
-port_match = re.search(r"--port (\d+)", scripts[start_script])
+port_match = re.search(r"--port (\d+)", scripts["start"])
 PORT = int(port_match.group(1)) if port_match else 8081
-ENV = dict(os.environ, APP_VARIANT="dev", **({"APP_FLAVOR": "local"} if flavored else {}))
+ENV = dict(os.environ, APP_VARIANT="dev")
 
 
 def app_config():
@@ -233,7 +230,7 @@ def main():
 
     apps = installed(udid)
     report(f"{app_id} is installed", app_id in apps,
-           "" if app_id in apps else f"run `npm run {build_script} -- --device {udid}`")
+           "" if app_id in apps else f"run `npm run ios -- --device {udid}`")
     clash = [a for a, s in apps.items() if a != app_id and s & schemes]
     report("no other app answers its links", not clash,
            f"{', '.join(clash)} also answers {', '.join(sorted(schemes))}://; remove it from this simulator" if clash else "")

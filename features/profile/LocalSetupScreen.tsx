@@ -59,7 +59,7 @@ const NAME_HINT = 'Please enter a name to continue';
 
 type Role = 'myself' | 'someone';
 
-// First launch of the local app: "Create your care profile" instead of a login.
+// First launch: "Create your care profile".
 // Writes the patient and nothing else; the app's gate then shows the start screen. "For
 // myself" or "With or for someone" is not stored, it only shows the care partner boxes.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';

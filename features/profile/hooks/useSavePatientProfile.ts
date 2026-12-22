@@ -10,7 +10,7 @@ import {
   type PatientProfileForm,
 } from './patientProfileInput';
 
-// `{ message }`: the data layer refused the profile with a rule's own message (local app only).
+// `{ message }`: the data layer refused the profile with a rule's own message.
 export type SaveProfileResult = 'saved' | 'failed' | { message: string };
 
 // Saves the whole profile (and its photo change) from the edit sheet, in one call to the data

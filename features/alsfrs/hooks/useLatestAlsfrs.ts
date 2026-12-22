@@ -6,8 +6,7 @@ import { useLiveQuery } from '../../../localdb/live';
 import type { LatestAlsfrsData } from '../../../shared/types';
 import type { LatestAssessment } from '../AlsfrsCheckinSheet';
 
-// The newest ALSFRS-R entry and the whole history (oldest first), read from the phone's database
-// with the connected hook's return shape. The live query re-runs after every write to the table,
+// The newest ALSFRS-R entry and the whole history (oldest first), read from the phone's database. The live query re-runs after every write to the table,
 // so it is always fresh. `loading` holds the sheet back until the answer is in.
 export function useLatestAlsfrs(skip = false) {
   const { data, loading } = useLiveQuery(

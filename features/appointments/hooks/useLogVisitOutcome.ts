@@ -14,8 +14,7 @@ import type {
 // data layer with the shared rule's message). Resolves to true once the visit is saved and every
 // live query on screen has been read again (the lists, the banner count), false when the save
 // failed for any reason: the caller keeps what the user entered and shows VISIT_SAVE_ERROR. Saving
-// the same values twice is harmless. `from` only matters to the connected app's cache (the
-// Journal's days); here every reader re-runs after the write.
+// the same values twice is harmless. `from` is not used: every reader re-runs after the write.
 export function useLogVisitOutcome() {
   const { store } = useLocalDb();
   const [saving, setSaving] = useState(false);

@@ -17,15 +17,15 @@ import {
   fonts,
   radii,
 } from '../../shared/ui';
-import { useDeleteAllMyData } from './hooks/useDeleteAllMyData.local';
-import { useExportMyData } from './hooks/useExportMyData.local';
+import { useDeleteAllMyData } from './hooks/useDeleteAllMyData';
+import { useExportMyData } from './hooks/useExportMyData';
 import {
   CANT_IMPORT_TITLE,
   NEWER_FILE_TITLE,
   useImportMyData,
   type ChooseResult,
-} from './hooks/useImportMyData.local';
-import ImportConfirmSheet from './ImportConfirmSheet.local';
+} from './hooks/useImportMyData';
+import ImportConfirmSheet from './ImportConfirmSheet';
 import {
   NOT_MEDICAL_ADVICE,
   PRIVACY_POLICY_URL,
@@ -33,7 +33,7 @@ import {
 } from '../../shared/privacyPolicy';
 import Touchable from '../../shared/ui/Touchable';
 import { POLICY_FAILED, TERMS_FAILED, openLink } from './openLink';
-import { useDataRecovery } from '../session/hooks/useDataRecovery.local';
+import { useDataRecovery } from '../session/hooks/useDataRecovery';
 
 const FAILED = 'Could not export your data. Try again.';
 const UNAVAILABLE = 'Sharing is not available on this phone.';

@@ -3,7 +3,7 @@ import { useState } from 'react';
 // How many entries the collapsed log shows.
 export const RECENT_COUNT = 3;
 
-// The "Post-visit ALSFRS-R log": the entries the server returns (oldest first) turned into the
+// The "Post-visit ALSFRS-R log": the entries the data layer returns (oldest first) turned into the
 // list the screen draws, newest first. The newest entry is the one tagged "CURRENT". The log
 // shows three entries until the person asks for all of them, and offers that only when there
 // are more than three.

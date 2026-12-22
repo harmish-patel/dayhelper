@@ -13,8 +13,7 @@ import { newId } from './ids';
 import type { PhotoChange, PhotoFiles } from './photoFiles';
 import type { LocalDb, SqlParam } from './sqlite';
 
-// The patient as the data layer hands it out: GraphQL field names, like the connected app's
-// `myPatient`.
+// The patient as the data layer hands it out: the field names the screens read.
 export type PatientRecord = {
   id: string;
   name: string;

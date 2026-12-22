@@ -1,7 +1,7 @@
-// The local app is called DayHelper. Every source file the local bundle can import is
-// scanned for the old names. Scanned: all .ts/.tsx/.js outside node_modules (config plugins
-// included, since they write person-facing text into native resources), except tests, the
-// connected half of a hook pair and the Node-only folders (scripts, e2e).
+// The app is called DayHelper. Every source file the bundle can import is scanned for the old
+// names. Scanned: all .ts/.tsx/.js outside node_modules (config plugins included, since they
+// write person-facing text into native resources), except tests and the Node-only folders
+// (scripts, e2e).
 import fs from 'fs';
 import path from 'path';
 
@@ -10,7 +10,7 @@ import { exportFileName } from './localdb/exportData';
 import { filesWithOldName, sources } from './scripts/brandScan';
 
 const ROOT = __dirname;
-const NOT_SCANNED = /\.(test|connected)\.|\.d\.ts$/;
+const NOT_SCANNED = /\.test\.|\.d\.ts$/;
 
 describe('the local app is called DayHelper (issue #3)', () => {
   it('criterion 4: the local brand name is DayHelper', () => {
@@ -25,10 +25,9 @@ describe('the local app is called DayHelper (issue #3)', () => {
   });
 
   it('criterion 4: no source file of the local app says "ALS Ally"', () => {
-    const files = sources(ROOT, NOT_SCANNED)
-      .map((file) => path.relative(ROOT, file))
-      // The connected app's own config and brand name stay until that flavor is deleted.
-      .filter((rel) => rel !== 'app.config.js');
+    const files = sources(ROOT, NOT_SCANNED).map((file) =>
+      path.relative(ROOT, file),
+    );
     expect(
       files.filter((rel) =>
         /ALS Ally/i.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
@@ -38,7 +37,7 @@ describe('the local app is called DayHelper (issue #3)', () => {
 
   it('criterion 4: the first-launch screen names the app and never says "ALS"', () => {
     const source = fs.readFileSync(
-      path.join(ROOT, 'features/profile/LocalSetupScreen.local.tsx'),
+      path.join(ROOT, 'features/profile/LocalSetupScreen.tsx'),
       'utf8',
     );
     expect(source).toContain('WELCOME TO DAYHELPER');

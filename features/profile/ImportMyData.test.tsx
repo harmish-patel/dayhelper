@@ -39,7 +39,7 @@ import {
   importReads,
   setPickedImportFile,
 } from '../../localdb/testing/nodeFiles';
-import { useImportMyData } from './hooks/useImportMyData.local';
+import { useImportMyData } from './hooks/useImportMyData';
 import ProfileScreen from './ProfileScreen';
 
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));

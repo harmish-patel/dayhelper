@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import Touchable from '../../shared/ui/Touchable';
 import { colors, fonts } from '../../shared/ui';
-import AboutSheet from './AboutSheet.local';
+import AboutSheet from './AboutSheet';
 
 // The row at the end of the Profile tab that opens the "About" sheet.
 export default function AboutRow(): ReactElement | null {

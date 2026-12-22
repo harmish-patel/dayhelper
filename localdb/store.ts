@@ -18,7 +18,7 @@ export type TableName =
 
 type Listener = { tables: readonly TableName[]; rerun: () => Promise<void> };
 
-// What replaces Apollo's cache: one serial queue for every call, and a refresh after every write.
+// One serial queue for every call, and a refresh after every write.
 // A write declares the tables it changes; once it commits, every mounted
 // live query reading one of them re-runs, and the write resolves after those re-runs settle (a
 // failed re-run is logged, not thrown). A failed write refreshes nothing. Top-up (a read that

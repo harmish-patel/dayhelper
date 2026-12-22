@@ -16,7 +16,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LineChart, type yAxisSides } from 'react-native-gifted-charts';
 
 import { useCanLoadProfile } from './hooks/useCanLoadProfile';
-import { usePhotoSupported } from './hooks/usePhotoSupported';
 import { useProfile } from './hooks/useProfile';
 import { getInitials } from './initials';
 import {
@@ -67,7 +66,7 @@ const SHORT_DATE: Intl.DateTimeFormatOptions = {
 };
 type UpcomingVisit = ProfileData['upcomingAppointments'][number];
 
-// The next visit is the first of the upcoming visits: the server picks and orders them, the
+// The next visit is the first of the upcoming visits: the data layer picks and orders them, the
 // same call that fills the Appointments list.
 function getNextVisitLabel(visits: UpcomingVisit[]): string | null {
   return visits[0] ? formatDate(visits[0].date) : null;
@@ -101,7 +100,6 @@ function drawProfileCard(
   initials: string,
   nextVisitLabel: string | null,
   onEdit: () => void,
-  photoSupported: boolean,
   largeText: boolean,
 ) {
   const birthLine = patient.dateOfBirth
@@ -115,7 +113,7 @@ function drawProfileCard(
       <View style={styles.identityRow}>
         <AvatarBadge
           initials={initials}
-          uri={photoSupported ? patient.avatarUrl : null}
+          uri={patient.avatarUrl}
           style={styles.avatarLarge}
           textStyle={styles.avatarInitials}
         />
@@ -597,8 +595,6 @@ async function call(phone: string): Promise<void> {
 
 export default function ProfileScreen() {
   const canLoad = useCanLoadProfile();
-  // The card shows a photo only where the app keeps one (the header does the same).
-  const photoSupported = usePhotoSupported();
   const largeText = useLargeText();
   const windowSize = useWindowDimensions();
   const { data, loading, error, refetch } = useProfile(!canLoad);
@@ -693,7 +689,6 @@ export default function ProfileScreen() {
           initials,
           nextVisitLabel,
           openEdit,
-          photoSupported,
           largeText,
         )}
         {functionalAssessments.length === 0 &&

@@ -25,7 +25,7 @@ import {
 } from '../../localdb/testing/nodeFiles';
 import { listDatabases } from '../../localdb/testing/nodeSqlite';
 import { usePrefs } from '../../shared/store/prefStore';
-import { resetDevSeedLinkForTests } from './hooks/useDevSeedLink.local';
+import { resetDevSeedLinkForTests } from './hooks/useDevSeedLink';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),

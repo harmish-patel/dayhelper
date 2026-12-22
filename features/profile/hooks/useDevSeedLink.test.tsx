@@ -11,7 +11,7 @@ import {
   restoreLocalClock,
 } from '../../../localdb/testing/localDbTestUtils';
 import * as devSeed from '../../../localdb/devSeed';
-import { resetDevSeedLinkForTests } from './useDevSeedLink.local';
+import { resetDevSeedLinkForTests } from './useDevSeedLink';
 import { usePrefs } from '../../../shared/store/prefStore';
 
 jest.mock('@react-native-async-storage/async-storage', () =>

@@ -81,7 +81,7 @@ export function selectedWeekdays(form: CareRoutineForm): Weekday[] {
   return form.weekdays ?? [weekdayOfDate(form.startDate)];
 }
 
-// Largest accepted values: keeps the numbers inside GraphQL Int and finite.
+// Largest accepted values: keeps the numbers inside a 32-bit integer and finite.
 export const MAX_DURATION_MINUTES = 1440;
 export const MAX_INTERVAL = 365;
 
@@ -90,7 +90,7 @@ export function digitsOnly(text: string): string {
   return text.replace(/\D/g, '');
 }
 
-// Whether the title would be accepted: the same rule the server applies (shared).
+// Whether the title would be accepted: the same rule the data layer applies (shared).
 export function hasValidTitle(title: string): boolean {
   try {
     normalizeCareRoutineInput({ title });
@@ -102,7 +102,7 @@ export function hasValidTitle(title: string): boolean {
 
 // The form as the API takes it, or null while it cannot be sent (no usable title, or an interval
 // that is empty or zero). An empty duration is sent as null (no duration). Text rules are the
-// server's, from the same shared function the Save button uses.
+// data layer's, from the same shared function the Save button uses.
 export function toCareRoutineInput(
   form: CareRoutineForm,
 ): CareRoutineInput | null {

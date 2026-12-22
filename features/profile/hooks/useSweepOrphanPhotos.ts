@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { photoFiles } from '../../../localdb/expoFiles';
 import { reportError } from '../../../shared/utils/reportError';
-import type { PatientGate } from './usePatientGate.local';
+import type { PatientGate } from './usePatientGate';
 
 // Once per launch, deletes the photo files no profile row names (left by a save the app was
 // killed in). It runs only after the patient read came back WITHOUT an error (a null patient, the

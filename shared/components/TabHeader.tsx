@@ -6,7 +6,7 @@ import { useBackToSource } from '../navigation/useBackToSource';
 import type { TabName } from '../store/prefStore';
 import { useOpenProfile } from './useOpenProfile';
 
-// The local app's header: the patient's photo or initials and no sign-out (the local app has no account).
+// Every tab's header: the patient's photo or initials.
 export default function TabHeader({ tab }: { tab?: TabName }) {
   const initials = usePatientInitials();
   const avatarUrl = usePatientAvatarUrl();

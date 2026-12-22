@@ -70,7 +70,7 @@ export type EditablePatient = {
   physicianPhone: string | null;
   carePartnerName: string | null;
   carePartnerRelation: CarePartnerRelation | null;
-  // The saved photo's URI (the local app), shown in the photo section.
+  // The saved photo's URI, shown in the photo section.
   avatarUrl?: string | null;
 };
 
@@ -129,7 +129,7 @@ export default function PatientProfileSheet({
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  // Never after this month: the server refuses a later one.
+  // Never after this month: the data layer refuses a later one.
   function monthAllowed(year: string | null, month: number) {
     return !(year === String(thisYear) && month > thisMonth);
   }
@@ -175,7 +175,7 @@ export default function PatientProfileSheet({
       return;
     }
     // The shared rules, with the phone's today, before anything is sent: the same refusal text in
-    // both apps (the server and the local data layer check again).
+    // the form (the data layer checks again).
     try {
       assertPatientProfileDates(
         toPatientProfileInput(form),

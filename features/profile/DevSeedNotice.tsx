@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 
-import type { DevSeedNotice as Notice } from './hooks/useDevSeedLink.local';
+import type { DevSeedNotice as Notice } from './hooks/useDevSeedLink';
 
 const TEXT = {
   refused: 'Sample data can only be loaded into an empty app.',

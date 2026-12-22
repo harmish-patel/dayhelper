@@ -1,6 +1,5 @@
-// Shared by appName.test.ts (connected) and appName.local.test.ts (local): walks the
-// UI source files of a flavor and reports any that say the old product name "ALSLI" or
-// "ALSLI-Lite" as a word. The lowercase ids (`@alsli-lite/shared`, the scheme, the API) never match.
+// Used by appName.test.ts: walks the app's source files and reports any that say the old product
+// name "ALSLI" or "ALSLI-Lite" as a word. The lowercase ids (`@alsli-lite/shared`) never match.
 // It lives in scripts/ so the scan skips it and Metro never sees it.
 import fs from 'fs';
 import path from 'path';
@@ -14,7 +13,6 @@ const SKIP_DIRS = new Set([
   '.git',
   'scripts',
   'e2e',
-  'gql',
   'coverage',
 ]);
 const SOURCE = /\.(ts|tsx|js)$/;
@@ -23,7 +21,7 @@ const SOURCE = /\.(ts|tsx|js)$/;
 // strings: nothing a person reads.
 export const ALLOWED: Record<string, string> = {};
 
-// `notScanned` is the flavor's own exclusion: tests, the other half of a pair, declaration files.
+// `notScanned` is the caller's own exclusion: tests, declaration files.
 export function sources(
   root: string,
   notScanned: RegExp,

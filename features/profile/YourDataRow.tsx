@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import Touchable from '../../shared/ui/Touchable';
 import { colors, fonts } from '../../shared/ui';
-import YourDataSheet from './YourDataSheet.local';
+import YourDataSheet from './YourDataSheet';
 
 // The row at the end of the Profile tab that opens the "Your data" sheet.
 export default function YourDataRow(): ReactElement | null {

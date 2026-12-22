@@ -12,7 +12,7 @@ import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Saves the edit sheet: the full snapshot of routine `id`. The data layer changes sessions from
 // `today` on (a new title shows on every day): the date the sheet was opened on, fixed by the
-// caller as in the connected twin, so the saved plan is the one the preview line promised. The lists are read again before the promise resolves. Throws if
+// caller, so the saved plan is the one the preview line promised. The lists are read again before the promise resolves. Throws if
 // the save fails or is refused (a LocalDataError with the rule's message); a routine that is
 // already gone (NOT_FOUND) counts as done. A second call while one is running shares its result
 // and writes nothing, and so does a call with the same snapshot after it was saved: R-L33.

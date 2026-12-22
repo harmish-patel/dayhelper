@@ -451,7 +451,7 @@ export async function getAppointmentDaySummary(
 
 // The dates (with ids) of the visits dated in `from`..`to`, inclusive, for the Journal's week
 // strip. Tops up through `to` first, in the same transaction, as the service does (a repeating
-// appointment shows its dot the same way in both apps). At most 366 days. Like any top-up it
+// appointment shows its dot the same way there). At most 366 days. Like any top-up it
 // writes no refresh.
 export async function getAppointmentOccurrencesInRange(
   db: LocalDb,

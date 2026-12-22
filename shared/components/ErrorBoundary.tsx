@@ -7,7 +7,7 @@ type State = { hasError: boolean };
 
 // Root safety net: a render-time crash anywhere below would otherwise leave a blank/dead screen.
 // Must be a class — React has no hook equivalent for getDerivedStateFromError/componentDidCatch.
-// The fallback deliberately uses no hooks or context (SessionProvider, Apollo, navigation):
+// The fallback deliberately uses no hooks or context (the database, navigation):
 // those are exactly what may have crashed. ErrorView is plain RN + an icon, so it is safe.
 export default class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<
   }
 
   // Clearing the flag unmounts the fallback and mounts the children fresh, providers included,
-  // so the app restarts from its initial route with clean session/Apollo state.
+  // so the app restarts from its initial route with clean state.
   private reset = () => this.setState({ hasError: false });
 
   render() {

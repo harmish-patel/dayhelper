@@ -15,8 +15,8 @@ const WEEKDAY_DATE = {
 } as const;
 const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
 
-// The live line above the title: what saving now would do, from the server's dry run of the same
-// rule the save uses (the words are the app's, the decision is the server's). Null until the dry
+// The live line above the title: what saving now would do, from the data layer's dry run of the same
+// rule the save uses (the words are the app's, the decision is the data layer's). Null until the dry
 // run has answered.
 export function startLine(
   startDate: string,
@@ -42,8 +42,8 @@ export const NO_CHANGE_YET =
 export const LABELS_ONLY =
   'No change to times or days. The new title shows on every day, past days included.';
 
-// The edit sheet's live line: what saving now would do, from the server's dry run of the same
-// planner the save uses (the words are the app's, the decision is the server's). `original` is
+// The edit sheet's live line: what saving now would do, from the data layer's dry run of the same
+// planner the save uses (the words are the app's, the decision is the data layer's). `original` is
 // the routine as stored, in the same shape as `input`; null until the dry run has answered.
 export function editLine(
   input: CareRoutineInput,

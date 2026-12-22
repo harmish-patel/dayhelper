@@ -1,12 +1,6 @@
 import { LocalDataError } from '../../localdb/errors';
 
-// The local app's twin of dataErrors.connected.ts: the same exports, reading a LocalDataError
-// (what the data layer throws) where the connected one reads the gateway's GraphQL errors.
-
-// The local app has no account and no token, so nothing is ever unauthenticated.
-export function isUnauthenticatedError(_error: unknown): boolean {
-  return false;
-}
+// Reads a LocalDataError, which is what the data layer throws.
 
 // The rule's message when the data layer refused the input (BAD_USER_INPUT), or null for anything
 // else. Callers show the message when there is one and their own wording otherwise.

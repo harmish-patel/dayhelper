@@ -11,7 +11,7 @@ import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Stops a routine: `endCareRoutine` ("End routine", for one with past sessions) or
 // `deleteCareRoutine` ("Remove", for one without). `today` is the date the sheet was
-// opened on (fixed by the caller, as in the connected twin): End sets the end date from it. Throws only if the write
+// opened on (fixed by the caller): End sets the end date from it. Throws only if the write
 // fails or is refused; an unknown id (NOT_FOUND, or `false` from the delete) counts as already
 // gone. A second call while one runs shares its result.
 export function useStopCareRoutine(today: string) {

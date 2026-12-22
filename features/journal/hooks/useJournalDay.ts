@@ -5,10 +5,10 @@ import { useLiveQuery } from '../../../localdb/live';
 
 // The composed view of one day: its journal entry, medications with doses, appointments and care
 // tasks, in one read of the phone's database (one transaction: the day is topped up on open and
-// the four parts agree), with the connected hook's return shape. The Appointments card's "<logged>
+// the four parts agree). The Appointments card's "<logged>
 // /<scheduled> logged" is counted from the same visits the cards show. The read writes the day's
 // rows but declares no table change, so it never re-runs itself; any real write to a table the
-// day reads does re-run it. `skip` holds the read back, as in Apollo.
+// day reads does re-run it. `skip` holds the read back.
 export function useJournalDay(date: string, skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery(
     ['journalDay', date],

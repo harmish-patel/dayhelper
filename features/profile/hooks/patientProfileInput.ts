@@ -2,9 +2,9 @@
 import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
 import type { CarePartnerRelation } from '../../../shared/types';
 
-// A change to the profile photo (local app only): a new picture (the picker's resized JPEG), or
+// A change to the profile photo: a new picture (the picker's resized JPEG), or
 // none. Absent on a form means keep what is there. Same shape as localdb/photoFiles.ts's
-// `PhotoChange` (this shared file may not import localdb/); useSavePatientProfile.local.ts passes
+// `PhotoChange` (this shared file may not import localdb/); useSavePatientProfile.ts passes
 // one to the other, so the compiler catches a drift.
 export type PhotoChange = { kind: 'replace'; uri: string } | { kind: 'remove' };
 
@@ -20,11 +20,11 @@ export type PatientProfileForm = {
   physicianPhone: string;
   carePartnerName: string;
   carePartnerRelation: CarePartnerRelation;
-  // The photo change, when one was made. The connected save ignores it.
+  // The photo change, when one was made.
   photo?: PhotoChange;
 };
 
-// The form as the server takes it, cleaned by the shared normalizer (the server runs the same
+// The form as the data layer takes it, cleaned by the shared normalizer (the data layer runs the same
 // one). A ticked "under evaluation" sends no month; a year without a month is no diagnosis.
 // Throws when the form cannot be sent.
 export function toPatientProfileInput(form: PatientProfileForm) {

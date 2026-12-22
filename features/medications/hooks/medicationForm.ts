@@ -1,4 +1,7 @@
-import type { MedicationCategory, MedicationInput } from '../../../shared/types';
+import type {
+  MedicationCategory,
+  MedicationInput,
+} from '../../../shared/types';
 import { formatTimeOfDay, parseDoseTimes } from '../../../shared/utils/date';
 
 export const CATEGORY_OPTIONS: {

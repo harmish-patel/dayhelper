@@ -1,5 +1,5 @@
 import { photoFiles } from '../../../localdb/expoFiles';
-import { usePatientGate } from './usePatientGate.local';
+import { usePatientGate } from './usePatientGate';
 
 // The profile photo's file:// URI for the shared header, or null for the initials. Reads through
 // the app's gate query, so the header and the Profile card cannot disagree.

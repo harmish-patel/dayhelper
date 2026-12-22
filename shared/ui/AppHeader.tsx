@@ -10,10 +10,8 @@ import useLargeText from './useLargeText';
 type Props = {
   // Initials shown in the badge.
   initials: string;
-  // The profile photo's URI (the local app); the badge shows it in place of the initials.
+  // The profile photo's URI; the badge shows it in place of the initials.
   avatarUrl?: string | null;
-  // Absent in the local app (no account): then no sign-out icon is drawn.
-  onSignOut?: () => void;
   // Makes the badge a button (a shortcut to the Profile tab). Absent: the badge is display only.
   onOpenProfile?: () => void;
   // The person's name, added to the button's label once known.
@@ -24,12 +22,11 @@ type Props = {
   onBack?: () => void;
 };
 
-// The header every tab shares: heart and the brand name on the left, sign-out icon and initials badge
-// on the right.
+// The header every tab shares: heart and the brand name on the left, the initials badge on the
+// right.
 export default function AppHeader({
   initials,
   avatarUrl,
-  onSignOut,
   onOpenProfile,
   personName,
   backLabel,
@@ -69,20 +66,6 @@ export default function AppHeader({
           </View>
         </View>
         <View style={styles.actions}>
-          {onSignOut && (
-            <Pressable
-              onPress={onSignOut}
-              accessibilityRole="button"
-              accessibilityLabel="Sign out"
-              style={styles.signOut}
-            >
-              <Ionicons
-                name="log-out-outline"
-                size={24}
-                color={colors.mutedForeground}
-              />
-            </Pressable>
-          )}
           {onOpenProfile ? (
             <Pressable
               onPress={onOpenProfile}
@@ -105,12 +88,6 @@ export default function AppHeader({
 }
 
 const styles = StyleSheet.create({
-  signOut: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   left: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
   // At large text the back link sits on its own line above the brand, so neither squeezes the other.
   leftStacked: {
@@ -147,7 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  // The longer connected name may wrap at large text rather than push the avatar off the bar.
+  // The name may wrap at large text rather than push the avatar off the bar.
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   brandText: {
     flexShrink: 1,
@@ -155,7 +132,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: colors.foreground,
   },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   badge: {
     width: 36,
     height: 36,

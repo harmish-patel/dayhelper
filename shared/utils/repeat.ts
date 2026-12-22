@@ -16,7 +16,7 @@ const UNITS = {
 } as const;
 
 // A repeat rule -> the card's line: "Weekly on Fri · until Dec 31", "Every 2 weeks on Mon, Thu",
-// "Daily · 5 occurrences". Formatting only: which visits a rule makes is the server's business.
+// "Daily · 5 occurrences". Formatting only: which visits a rule makes is the data layer's business.
 export function formatRepeatSummary(rule: RepeatRule): string {
   const [name, unit] = UNITS[rule.frequency];
   const every = rule.interval > 1 ? `Every ${rule.interval} ${unit}s` : name;

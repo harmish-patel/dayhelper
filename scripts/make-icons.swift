@@ -1,18 +1,18 @@
 // Draws the "ALS Ally" app's artwork: the header's heart mark and the "ALS Ally"
 // wordmark in Libre Baskerville, #2D5A6B on the app's #F4F1EC. Run from the repo root on a Mac:
 //
-//   swift scripts/make-local-icons.swift [--no-wordmark-launcher]
+//   swift scripts/make-icons.swift [--no-wordmark-launcher]
 //
 // It needs nothing beyond macOS (CoreGraphics, CoreText) and the Libre Baskerville file the app
 // already ships. The PNGs it writes are committed, so this script only runs when the art changes.
 // It is not part of the app: Metro never sees it.
 //
-//   assets/icon.local.png                      1024, opaque       launcher (legacy) and store icon source
-//   assets/play-icon.local.png                 512x512, opaque    Google Play listing icon
-//   assets/android-icon-foreground.local.png   adaptive foreground, mark inside the 66 dp safe zone
-//   assets/android-icon-monochrome.local.png   themed icon: the same shape, one colour
-//   assets/splash-icon.local.png               splash, transparent
-//   assets/splash-icon.png                     the connected app's splash: the heart alone, transparent
+//   assets/icon.png                      1024, opaque       launcher (legacy) and store icon source
+//   assets/play-icon.png                 512x512, opaque    Google Play listing icon
+//   assets/android-icon-foreground.png   adaptive foreground, mark inside the 66 dp safe zone
+//   assets/android-icon-monochrome.store.png   themed icon: the same shape, one colour
+//   assets/splash-icon.store.png               splash, transparent
+//   assets/splash-icon.png                     dev and preview splash: the heart alone, transparent
 //
 // With --no-wordmark-launcher the adaptive foreground and the monochrome icon carry the heart only
 // (bigger); the full icon, the Play icon and the splash keep the wordmark.
@@ -48,7 +48,7 @@ func wordmarkLine() -> CTLine {
   let url = URL(fileURLWithPath: fontPath)
   guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
     let descriptor = descriptors.first
-  else { fatalError("cannot read \(fontPath); run from alsli-mobile after npm install") }
+  else { fatalError("cannot read \(fontPath); run from the repo root after npm install") }
   let font = CTFontCreateWithFontDescriptor(descriptor, 200, nil)
   let attributes: [NSAttributedString.Key: Any] = [
     NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -121,14 +121,14 @@ func render(_ file: String, size: Int, fill: CGColor?, scale: CGFloat, wordmark:
 // the mark is scaled to fit inside it. The heart-only mark is bigger because it has no wordmark.
 let adaptiveScale: CGFloat = wordmarkFree ? 0.7 : 0.68
 
-render("assets/icon.local.png", size: 1024, fill: background, scale: 0.88, wordmark: true, color: primary)
-render("assets/play-icon.local.png", size: 512, fill: background, scale: 0.88, wordmark: true, color: primary)
+render("assets/icon.png", size: 1024, fill: background, scale: 0.88, wordmark: true, color: primary)
+render("assets/play-icon.png", size: 512, fill: background, scale: 0.88, wordmark: true, color: primary)
 render(
-  "assets/android-icon-foreground.local.png", size: 1024, fill: nil, scale: adaptiveScale,
+  "assets/android-icon-foreground.png", size: 1024, fill: nil, scale: adaptiveScale,
   wordmark: !wordmarkFree, color: primary)
 render(
-  "assets/android-icon-monochrome.local.png", size: 1024, fill: nil, scale: adaptiveScale,
+  "assets/android-icon-monochrome.store.png", size: 1024, fill: nil, scale: adaptiveScale,
   wordmark: !wordmarkFree, color: black)
-render("assets/splash-icon.local.png", size: 1024, fill: nil, scale: 0.9, wordmark: true, color: primary)
-// The connected app's splash: the heart alone, no wordmark, so no old name is drawn in it.
+render("assets/splash-icon.store.png", size: 1024, fill: nil, scale: 0.9, wordmark: true, color: primary)
+// The dev and preview splash: the heart alone, no wordmark.
 render("assets/splash-icon.png", size: 1024, fill: nil, scale: 0.9, wordmark: false, color: primary)

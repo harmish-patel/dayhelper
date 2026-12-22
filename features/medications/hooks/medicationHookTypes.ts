@@ -1,6 +1,4 @@
-// What both halves of the dose and note hooks share (the Apollo ones, *.connected.ts, and the
-// SQLite ones, *.local.ts), so neither half imports the other and the screens import from one
-// place.
+// What the dose and note hooks and the screens share.
 
 export const DOSE_SAVE_ERROR = 'Could not save this dose. Try again.';
 
@@ -19,7 +17,7 @@ export type SetDoseTakenArgs = { dose: DoseRow; taken: boolean };
 
 export const MEDICATION_NOTE_SAVE_ERROR =
   'Could not save this note. Try again.';
-// The data layer or server refused the note (unknown medication, a day after today): retrying
+// The data layer refused the note (unknown medication, a day after today): retrying
 // will not help.
 export const MEDICATION_NOTE_REFUSED_ERROR = 'This note could not be saved.';
 

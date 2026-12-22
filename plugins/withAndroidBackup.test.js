@@ -81,25 +81,12 @@ describe('withAndroidBackup', () => {
 });
 
 describe('app.config.js backup plugin', () => {
-  function pluginsFor(flavor) {
-    const saved = process.env.APP_FLAVOR;
-    process.env.APP_FLAVOR = flavor;
-    try {
-      let config;
-      jest.isolateModules(() => {
-        config = require('../app.config.js');
-      });
-      return config.plugins.map((p) => (Array.isArray(p) ? p[0] : p));
-    } finally {
-      if (saved === undefined) delete process.env.APP_FLAVOR;
-      else process.env.APP_FLAVOR = saved;
-    }
-  }
-
-  it('the local app has the backup plugin; the connected app does not', () => {
-    expect(pluginsFor('local')).toContain('./plugins/withAndroidBackup');
-    expect(pluginsFor('connected')).not.toContain(
-      './plugins/withAndroidBackup',
-    );
+  it('the app has the backup plugin', () => {
+    let config;
+    jest.isolateModules(() => {
+      config = require('../app.config.js');
+    });
+    const names = config.plugins.map((p) => (Array.isArray(p) ? p[0] : p));
+    expect(names).toContain('./plugins/withAndroidBackup');
   });
 });

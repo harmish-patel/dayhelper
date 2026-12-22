@@ -1,4 +1,4 @@
-// The Jest database: better-sqlite3 behind LocalDb (jest.local.config.js maps ./expoSqlite here).
+// The Jest database: better-sqlite3 behind LocalDb (jest.config.js maps ./expoSqlite here).
 // Never imported by app code, so the device bundle holds no Node-only module.
 //
 // A "file" lives in memory under its name for as long as the test run keeps it, so closing and

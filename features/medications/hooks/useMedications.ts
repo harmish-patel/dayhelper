@@ -5,8 +5,7 @@ import {
   getMedications,
 } from '../../../localdb/medications';
 
-// The prescriptions active on `today`, started earliest first, read from the phone's database
-// with the connected hook's return shape. `skip` holds the read back, as in Apollo.
+// The prescriptions active on `today`, started earliest first, read from the phone's database. `skip` holds the read back.
 export function useMedications(today: string, skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery(
     ['medications', today],

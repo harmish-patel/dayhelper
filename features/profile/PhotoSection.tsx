@@ -11,7 +11,6 @@ import {
   radii,
   useLargeText,
 } from '../../shared/ui';
-import { usePhotoSupported } from './hooks/usePhotoSupported';
 import { usePickPhoto } from './hooks/usePickPhoto';
 
 type Props = {
@@ -25,8 +24,7 @@ type Props = {
   onRemove: () => void;
 };
 
-// "Profile photo": the round badge and Choose / Take / Remove photo. Drawn only where the app can
-// keep a photo (the local app); the connected app shows nothing here. A denied permission or a
+// "Profile photo": the round badge and Choose / Take / Remove photo. A denied permission or a
 // failed pick shows a plain message and keeps what was there.
 export default function PhotoSection({
   initials,
@@ -35,7 +33,6 @@ export default function PhotoSection({
   onPicked,
   onRemove,
 }: Props) {
-  const supported = usePhotoSupported();
   // At large text the three buttons go one under the other, each at the full width.
   const largeText = useLargeText();
   const { pick, discard, picking } = usePickPhoto();
@@ -48,7 +45,6 @@ export default function PhotoSection({
       mounted.current = false;
     };
   }, []);
-  if (!supported) return null;
 
   async function choose(source: 'library' | 'camera') {
     setMessage(null);

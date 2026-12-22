@@ -10,8 +10,7 @@ import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Creates an appointment (a one-off or a series), or updates one when `id` (the appointment's id,
 // not a visit's) is given. `input` is the whole appointment as the sheet built it. The data layer
-// plans the visits from the phone's own date, so `today` (fixed by the caller, as in the connected
-// twin) is not sent. The lists (and every other live query on screen) are read again before the
+// plans the visits from the phone's own date, so `today` (fixed by the caller) is not sent. The lists (and every other live query on screen) are read again before the
 // promise resolves, so the caller can close the sheet and find the change in the list. Throws if
 // the save fails or is refused (a LocalDataError with the rule's message); the caller keeps the
 // sheet open. A second call while one is running shares its result and writes nothing, and so does

@@ -29,7 +29,7 @@ function removedLine(taken: number, removed: Planned[], date: string): string {
   return `${taken} ${taken === 1 ? 'dose' : 'doses'} already taken today, so the new schedule starts tomorrow, ${date}. Today's ${gone} ${removed.length === 1 ? 'dose is' : 'doses are'} removed.`;
 }
 
-// The live line above the name: what saving now would do, from the server's dry run of the same
+// The live line above the name: what saving now would do, from the data layer's dry run of the same
 // rule the save uses. Null until the dry run has answered.
 export function startLine(
   startDate: string,
@@ -67,8 +67,8 @@ export function doseSignature(input: MedicationInput): string {
   return JSON.stringify([input.dosage, [...input.scheduleTimes].sort()]);
 }
 
-// The edit sheet's live line: what saving would do, from the server's dry run of the same planner
-// the save uses (the words are the app's, the decision is the server's). `original` is the
+// The edit sheet's live line: what saving would do, from the data layer's dry run of the same planner
+// the save uses (the words are the app's, the decision is the data layer's). `original` is the
 // medication as stored; null until the dry run has answered.
 export function editLine(
   input: MedicationInput,
@@ -115,7 +115,7 @@ export function editLine(
   }
 
   // Doses already taken today and the rest of today's doses go away: the new schedule starts
-  // tomorrow (today + 1), whether or not the server dates the first change as today.
+  // tomorrow (today + 1), whether or not the data layer dates the first change as today.
   if (
     kept.length > 0 &&
     removed.length > 0 &&

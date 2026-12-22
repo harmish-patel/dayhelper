@@ -90,7 +90,7 @@ type Props = {
 
 // The appointment form, shown as a bottom sheet, for adding one or editing one. The caller gives
 // it a fresh `key` each time it opens, so the fields start from the defaults (or the appointment)
-// every time. The line above the title is the server's dry run of what Save would do.
+// every time. The line above the title is the data layer's dry run of what Save would do.
 export default function AppointmentSheet({
   visible,
   onClose,
@@ -129,7 +129,7 @@ export default function AppointmentSheet({
         pickedDate: null,
       })
     : null;
-  // Nothing differs from what is stored: nothing to ask the server.
+  // Nothing differs from what is stored: nothing to ask the data layer.
   const unchanged =
     original !== null &&
     input !== null &&

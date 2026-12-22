@@ -6,7 +6,7 @@ import {
 
 // How many doses of one day ("YYYY-MM-DD") are logged: `total` is the number of dose rows the day
 // has, `counts` is undefined until they have loaded (or if they failed). The read tops the day up
-// first, as the connected app's service does.
+// first.
 export function useMedicationsForDay(date: string, skip: boolean) {
   const { data, error, refetch } = useLiveQuery(
     ['medicationsForDate', date],

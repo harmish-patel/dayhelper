@@ -66,8 +66,7 @@ export const STOP_ERROR = 'Could not stop this medication. Try again.';
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
-export type EditableMedication =
-  MedicationListData['medications'][number];
+export type EditableMedication = MedicationListData['medications'][number];
 
 type Props = {
   visible: boolean;
@@ -143,7 +142,7 @@ export default function MedicationSheet({
   const original = medication
     ? toMedicationInput(formFromMedication(medication))
     : null;
-  // Nothing differs from the stored medication: nothing to ask the server.
+  // Nothing differs from the stored medication: nothing to ask the data layer.
   const unchanged =
     original !== null &&
     input !== null &&
@@ -154,7 +153,7 @@ export default function MedicationSheet({
     pending,
   } = usePreviewMedicationChange(
     input,
-    // A blank name is not yet a medication the server can plan (it would answer "The name must
+    // A blank name is not yet a medication the data layer can plan (it would answer "The name must
     // not be blank."), so a fresh form asks nothing until the user types a name.
     !visible || unchanged || form.name.trim() === '',
     medication?.id,

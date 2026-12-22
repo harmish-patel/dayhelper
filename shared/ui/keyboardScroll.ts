@@ -10,7 +10,7 @@ import type { ScrollViewProps } from 'react-native';
 // version and moves content once.
 //
 // The rule, so nobody adds a second mechanism:
-//   - A screen with text fields (also sign-in) scrolls in a `KeyboardAwareScrollView` (it brings the focused field
+//   - A screen with text fields scrolls in a `KeyboardAwareScrollView` (it brings the focused field
 //     just above the keyboard, once, also when Next moves to another field).
 //   - A bottom sheet (shared/ui/BottomSheet.tsx) does not move or shrink for the keyboard: its body
 //     is a KeyboardAwareScrollView, which adds room below the form and scrolls the focused field
@@ -20,7 +20,7 @@ import type { ScrollViewProps } from 'react-native';
 //     focus and back on the next keystroke.)
 //   - Never use a `KeyboardAvoidingView` (RN's or the library's), `automaticallyAdjustKeyboardInsets`,
 //     or `windowSoftInputMode` tricks, and never nest one mechanism inside the other.
-// `<KeyboardProvider>` sits at the root of both apps (App.connected.tsx, App.local.tsx).
+// `<KeyboardProvider>` sits at the root of the app (App.tsx).
 export {
   KeyboardAwareScrollView,
   KeyboardProvider,

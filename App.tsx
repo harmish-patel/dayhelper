@@ -9,8 +9,8 @@ import ErrorView from './shared/components/ErrorView';
 import { LocalDbProvider } from './localdb/LocalDbProvider';
 import DataProblemScreen from './features/session/DataProblemScreen';
 import { useDataStatus } from './features/session/hooks/useDataStatus';
-import DevSeedNotice from './features/profile/DevSeedNotice.local';
-import { useDevSeedLink } from './features/profile/hooks/useDevSeedLink.local';
+import DevSeedNotice from './features/profile/DevSeedNotice';
+import { useDevSeedLink } from './features/profile/hooks/useDevSeedLink';
 import LocalSetupScreen from './features/profile/LocalSetupScreen';
 import { usePatientGate } from './features/profile/hooks/usePatientGate';
 import { useSweepOrphanPhotos } from './features/profile/hooks/useSweepOrphanPhotos';
@@ -27,10 +27,9 @@ import TabHeader from './shared/components/TabHeader';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 
-// The local flavor's app: everything stays on the phone, no accounts, no backend.
-// The database opens (and migrates) before anything reads it; then the gate is "a
-// patient exists": none shows first launch's setup, one shows the start screen. The tabs join one
-// domain at a time, each with its `.local` hooks (until then a tab shows "Coming to this app soon"). The connected app is App.connected.tsx.
+// Everything stays on the phone: no accounts, no backend. The database opens (and migrates)
+// before anything reads it; then the gate is "a patient exists": none shows first launch's setup,
+// one shows the start screen.
 function Loading() {
   return (
     <View style={styles.screen}>
@@ -41,7 +40,6 @@ function Loading() {
 
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
 
-// The same five tabs as the connected app, with no sign-out in the header (no account here).
 function TabNavigator() {
   const setLastTab = usePrefs((s) => s.setLastTab);
   useResetJumpWithNavigator();

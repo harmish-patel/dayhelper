@@ -10,7 +10,7 @@ import {
 import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 
 // Adds a routine starting on `input.scheduleFrom` (today, later, or in the past). `today` is the
-// date the sheet was opened on (as in the connected twin): the plan is made for it, so the saved
+// date the sheet was opened on: the plan is made for it, so the saved
 // sessions are the ones the preview line promised even if midnight passed. The Tasks tab's list (and every other live query on screen) is read
 // again before the promise resolves, so the caller can close the sheet and find the card. Throws
 // if the save fails or is refused (a LocalDataError with the rule's message); the caller keeps the

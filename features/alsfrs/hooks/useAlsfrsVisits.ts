@@ -25,7 +25,7 @@ export function alsfrsVisitLabel(title: string, providerName: string): string {
 }
 
 // The visits an entry can be linked to, newest first: today's and past ones that were not
-// cancelled or missed (the shared rule, as in the connected app). Read again on every change of
+// cancelled or missed (the shared rule). Read again on every change of
 // the appointments and when `today` changes.
 export function useAlsfrsVisits(today: string, skip = false) {
   const { data, loading } = useLiveQuery(
