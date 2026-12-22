@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BRAND_NAME } from '../utils/brand';
 import AvatarBadge from './AvatarBadge';
+import BrandMark from './BrandMark';
 import { colors, fonts } from './theme';
 import useLargeText from './useLargeText';
 
@@ -22,7 +22,7 @@ type Props = {
   onBack?: () => void;
 };
 
-// The header every tab shares: heart and the brand name on the left, the initials badge on the
+// The header every tab shares: the mark and the brand name on the left, the initials badge on the
 // right.
 export default function AppHeader({
   initials,
@@ -59,7 +59,7 @@ export default function AppHeader({
             </Pressable>
           )}
           <View style={styles.brand}>
-            <Ionicons name="heart-outline" size={24} color={colors.primary} />
+            <BrandMark size={28} />
             <Text maxFontSizeMultiplier={1.5} style={styles.brandText}>
               {BRAND_NAME}
             </Text>

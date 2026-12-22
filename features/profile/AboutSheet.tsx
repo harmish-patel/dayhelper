@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 
 import { BottomSheet, colors, fonts } from '../../shared/ui';
+import BrandMark from '../../shared/ui/BrandMark';
 import Touchable from '../../shared/ui/Touchable';
 import MedicalNotice from '../../shared/components/MedicalNotice';
 import {
@@ -11,6 +12,7 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_URL,
 } from '../../shared/appInfo';
+import { BRAND_NAME } from '../../shared/utils/brand';
 import {
   MAIL_FAILED,
   POLICY_FAILED,
@@ -66,7 +68,8 @@ export default function AboutSheet({
       eyebrow="PROFILE"
       title="About"
     >
-      <Text style={styles.name}>DayHelper</Text>
+      <BrandMark size={56} />
+      <Text style={styles.name}>{BRAND_NAME}</Text>
       <Text style={styles.body}>{INTENDED_PURPOSE_SHORT}</Text>
       <Text style={styles.body}>Version {version}</Text>
       <MedicalNotice />
@@ -131,9 +134,10 @@ function Link({
 
 const styles = StyleSheet.create({
   name: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 18,
+    fontFamily: fonts.serif,
+    fontSize: 20,
     color: colors.foreground,
+    marginTop: 8,
   },
   body: {
     fontFamily: fonts.sans,
