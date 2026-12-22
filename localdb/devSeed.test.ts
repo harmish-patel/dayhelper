@@ -1,8 +1,3 @@
-import { weightSummary } from '@alsli-lite/shared/dist/alsfrs/weight';
-import {
-  functionalAssessmentTotal,
-  normalizeFunctionalAssessmentInput,
-} from '@alsli-lite/shared/dist/alsfrs/assessment';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayNote';
@@ -74,44 +69,6 @@ describe('loadDevSeed', () => {
       photo_file: null,
     });
     expect(await count(db, 'patient')).toBe(1);
-  });
-
-  it('criterion 2: 10 ALSFRS-R entries over 18 months, latest weight 129.5 lbs, 12 lbs under baseline', async () => {
-    const db = await freshDb();
-    await loadDevSeed(db, TODAY);
-
-    const rows = await db.all<{
-      assessment_date: string;
-      bulbar: number;
-      fine_motor: number;
-      gross_motor: number;
-      respiratory: number;
-      weight_lbs: number | null;
-    }>('SELECT * FROM functional_assessments ORDER BY assessment_date');
-    expect(rows).toHaveLength(10);
-    expect(rows[9]!.assessment_date).toBe(addDays(TODAY, -26));
-    expect(rows[0]!.assessment_date).toBe(addDays(TODAY, -566));
-    const totals = rows.map((r) =>
-      functionalAssessmentTotal({
-        bulbar: r.bulbar,
-        fineMotor: r.fine_motor,
-        grossMotor: r.gross_motor,
-        respiratory: r.respiratory,
-      }),
-    );
-    expect(totals).toEqual([42, 40, 37, 35, 33, 30, 28, 26, 24, 22]);
-    expect(
-      weightSummary(
-        rows.map((r) => ({
-          assessmentDate: r.assessment_date,
-          weightLbs: r.weight_lbs,
-        })),
-      ),
-    ).toEqual({
-      currentLbs: 129.5,
-      baselineLbs: 141.5,
-      changeFromBaselineLbs: -12,
-    });
   });
 
   it('criterion 5: four medications, past taken and missed doses, one past dose change made by the edit rule', async () => {
@@ -285,23 +242,6 @@ describe('loadDevSeed', () => {
       physicianName: patient.physician_name,
     });
 
-    for (const r of await db.all<Record<string, any>>(
-      'SELECT * FROM functional_assessments',
-    )) {
-      const input = {
-        assessmentDate: r.assessment_date,
-        bulbar: r.bulbar,
-        fineMotor: r.fine_motor,
-        grossMotor: r.gross_motor,
-        respiratory: r.respiratory,
-        visitLabel: r.visit_label,
-        notes: r.notes,
-        appointmentId: r.appointment_id,
-        appointmentDate: r.appointment_date,
-        weightLbs: r.weight_lbs,
-      };
-      expect(normalizeFunctionalAssessmentInput(input)).toEqual(input);
-    }
     for (const r of await db.all<{ note: string }>(
       'SELECT note FROM medication_day_notes',
     )) {
@@ -404,8 +344,8 @@ describe('loadDevSeed', () => {
     }
   });
 
-  it('declares all eleven tables for store.write', () => {
-    expect(DEV_SEED_TABLES).toHaveLength(11);
+  it('declares all ten tables for store.write', () => {
+    expect(DEV_SEED_TABLES).toHaveLength(10);
   });
 
   it('loads on a later day than the one the tests were written on (every planner takes the clock)', async () => {

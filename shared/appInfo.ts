@@ -9,8 +9,6 @@ export const SUPPORT_URL = PRIVACY_POLICY_URL;
 // to the care team.
 export const MEDICAL_NOTICE =
   'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to your care team about your care.';
-export const MEDICAL_NOTICE_SHORT =
-  'Not medical advice. Shows only what you entered. Talk to your care team.';
 
 // What the app is for, in one line: the same words as the App Store listing and the website
 // (the short form). Shown under the app name on the About screen.

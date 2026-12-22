@@ -44,7 +44,6 @@ export default function ImportConfirmSheet({
   const rows: [string, number][] = counts
     ? [
         ['Profile', counts.profiles],
-        ['ALSFRS-R entries', counts.assessments],
         ['Medications', counts.medications],
         ['Doses taken or skipped', counts.doses],
         ['Appointments', counts.appointments],

@@ -1,0 +1,51 @@
+# Issue #6: no disease score or body weight anywhere. From a first launch, loads the demo data,
+# reads Profile to the bottom, then logs the one visit still waiting for an outcome and follows its
+# link to medications. Run with APP_ID: com.harmishpatel.dayhelper.dev and Metro from `npm start`
+# (port 8083).
+appId: ${APP_ID}
+---
+- runFlow: subflows/start-local-ios.yaml
+- openLink: 'dayhelper://dev/seed'
+- runFlow:
+    when:
+      visible: 'Open in .*'
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil:
+    visible: 'Manage medications'
+    timeout: 60000
+- tapOn: 'Tab 1 of 5.*'
+- assertNotVisible: '(?i).*(als.?frs|weight).*'
+- scrollUntilVisible:
+    element: 'About.*'
+    timeout: 60000
+- assertNotVisible: '(?i).*(als.?frs|weight).*'
+- tapOn: 'Tab 5 of 5.*'
+- tapOn: 'Past appointments.*'
+- scrollUntilVisible:
+    element: '.*Log outcome & summary'
+    timeout: 60000
+    centerElement: true
+- tapOn: '.*Log outcome & summary'
+- assertNotVisible: '(?i).*(als.?frs|score).*'
+- tapOn: 'Visit summary.*'
+- inputText: 'Mask size medium fits.'
+# The keyboard covers Save. A tap on plain text in the sheet puts it away, but a tap made while
+# the sheet is still moving is lost, so tap until the keyboard has gone.
+- repeat:
+    times: 5
+    while:
+      visible: 'space'
+    commands:
+      - waitForAnimationToEnd
+      - tapOn: 'ATTENDANCE STATUS'
+      - waitForAnimationToEnd
+- tapOn: 'Save visit summary'
+- scrollUntilVisible:
+    element: 'Update medications'
+    timeout: 30000
+    centerElement: true
+- assertVisible: 'Mask size medium fits.'
+- assertNotVisible: '(?i).*(als.?frs|score).*'
+- tapOn: 'Update medications'
+- assertVisible: 'Medications'

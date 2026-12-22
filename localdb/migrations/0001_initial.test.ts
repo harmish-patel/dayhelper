@@ -13,7 +13,6 @@ const FIXTURE_V1 = join(__dirname, 'fixtures', 'v1.sql');
 
 const TABLES = [
   'patient',
-  'functional_assessments',
   'medications',
   'medication_schedule_times',
   'medication_doses',
@@ -130,9 +129,7 @@ describe('migration 1 (the whole local schema)', () => {
     await migrate(db);
     await db.exec(readFileSync(FIXTURE_V1, 'utf8'));
     await expect(
-      db.run('UPDATE functional_assessments SET assessment_date = ?', [
-        '2026-02-30',
-      ]),
+      db.run('UPDATE journal_entries SET entry_date = ?', ['2026-02-30']),
     ).rejects.toThrow();
     await expect(
       db.run(

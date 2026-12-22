@@ -181,10 +181,9 @@ export async function savePatientProfile(
   }
 }
 
-// First launch's "Create profile": the single `patient` row and nothing else (no ALSFRS-R entry,
-// no sample data). The rules are shared's: the name trimmed and required, the care partner
-// relation only with a care partner name, the diagnosis month only when not under evaluation, no
-// date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
+// First launch's "Create profile": the single `patient` row and nothing else (no sample data). The
+// rules are shared's: the name trimmed and required, the care partner relation only with a care
+// partner name, the diagnosis month only when not under evaluation, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
 // written then. `photoUri` is the picked, resized JPEG: it is stored first, and deleted again if
 // the insert fails.
 export async function createPatientProfile(

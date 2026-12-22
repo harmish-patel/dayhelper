@@ -314,7 +314,6 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
         onManageAppointments={jest.fn()}
         onUpdateMedications={jest.fn()}
         onUpdateRoutines={jest.fn()}
-        onUpdateAlsfrs={jest.fn()}
       />,
     );
     const note = screen.getByText(/Ask about diet modifications/);

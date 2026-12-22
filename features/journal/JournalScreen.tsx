@@ -42,7 +42,6 @@ import DoseChip, {
   DOSE_CHIP_ROW_GAP,
   type DoseChipState,
 } from '../medications/DoseChip';
-import { useVisitAlsfrsCheckin } from '../alsfrs/VisitAlsfrsCheckin';
 import CareTasksCard from './CareTasksCard';
 import JournalAppointmentsCard from './JournalAppointmentsCard';
 import MedicationNoteEditor from './MedicationNoteEditor';
@@ -182,7 +181,6 @@ export default function JournalScreen() {
   const { setPrepNotes } = useSetAppointmentPrepNotes();
   const { setCareRoutineDone } = useSetCareRoutineDone();
   const { setCareRoutineNote } = useSetCareRoutineNote();
-  const alsfrs = useVisitAlsfrsCheckin();
   // The medication whose note editor is open, and the day it was opened on: switching day closes it.
   const [noteEditing, setNoteEditing] = useState<{
     date: string;
@@ -539,14 +537,6 @@ export default function JournalScreen() {
               onManageAppointments={() => jumpTo('Appointments')}
               onUpdateMedications={() => jumpTo('Medications')}
               onUpdateRoutines={() => jumpTo('Tasks')}
-              onUpdateAlsfrs={(visit) =>
-                alsfrs.open({
-                  id: visit.id,
-                  date: selectedISO,
-                  providerName: visit.providerName,
-                  appointment: visit.appointment,
-                })
-              }
             />
 
             <CareTasksCard
@@ -594,7 +584,6 @@ export default function JournalScreen() {
           </>
         )}
       </KeyboardAwareScrollView>
-      {alsfrs.sheet}
     </SafeAreaView>
   );
 }

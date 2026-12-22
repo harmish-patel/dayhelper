@@ -82,23 +82,6 @@ CREATE TABLE care_routines (
   CHECK (repeat_frequency <> 'weekly' OR repeat_weekdays IS NOT NULL)
 ) STRICT;
 
-CREATE TABLE functional_assessments (
-  id               TEXT PRIMARY KEY,
-  assessment_date  TEXT NOT NULL UNIQUE CHECK (assessment_date IS date(assessment_date)),
-  bulbar           INTEGER NOT NULL CHECK (bulbar BETWEEN 0 AND 12),
-  fine_motor       INTEGER NOT NULL CHECK (fine_motor BETWEEN 0 AND 12),
-  gross_motor      INTEGER NOT NULL CHECK (gross_motor BETWEEN 0 AND 12),
-  respiratory      INTEGER NOT NULL CHECK (respiratory BETWEEN 0 AND 12),
-  visit_label      TEXT NOT NULL CHECK (trim(visit_label) <> ''),
-  appointment_id   TEXT,
-  appointment_date TEXT CHECK (appointment_date IS date(appointment_date)),
-  notes            TEXT,
-  weight_lbs       REAL CHECK (weight_lbs IS NULL OR weight_lbs BETWEEN 40 AND 500),
-  created_at       TEXT NOT NULL,
-  updated_at       TEXT NOT NULL,
-  CHECK ((appointment_id IS NULL) = (appointment_date IS NULL))
-) STRICT;
-
 CREATE TABLE journal_entries (
   id              TEXT PRIMARY KEY,
   entry_date      TEXT NOT NULL UNIQUE CHECK (entry_date IS date(entry_date)),

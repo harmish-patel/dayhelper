@@ -1,18 +1,14 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { MEDICAL_NOTICE, MEDICAL_NOTICE_SHORT } from '../appInfo';
+import { MEDICAL_NOTICE } from '../appInfo';
 import { colors, fonts } from '../ui';
 
-// What the app is and is not, in plain words. `short` is the form for a card.
-export default function MedicalNotice({
-  short = false,
-}: {
-  short?: boolean;
-}): ReactElement | null {
+// What the app is and is not, in plain words.
+export default function MedicalNotice(): ReactElement | null {
   return (
     <Text style={styles.notice} testID="medical-notice">
-      {short ? MEDICAL_NOTICE_SHORT : MEDICAL_NOTICE}
+      {MEDICAL_NOTICE}
     </Text>
   );
 }

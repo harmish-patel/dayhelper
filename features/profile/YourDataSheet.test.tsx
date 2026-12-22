@@ -20,7 +20,6 @@ import {
 import { cacheFileUris, cacheText } from '../../localdb/testing/nodeFiles';
 import ProfileScreen from './ProfileScreen';
 
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(),
   shareAsync: jest.fn(),

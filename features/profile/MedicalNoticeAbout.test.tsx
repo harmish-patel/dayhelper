@@ -35,7 +35,6 @@ import {
 } from '../../shared/privacyPolicy';
 
 // The medical notice, the About sheet, the support contact in the problem report.
-jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: { expoConfig: { version: '1.2.3' } },
@@ -101,16 +100,6 @@ describe('Medical notice and About (issue #141)', () => {
       'shows only what you entered',
     );
     expect(MEDICAL_NOTICE).toContain('Talk to your care team');
-  });
-
-  it('criterion 2: the ALSFRS-R card shows the short notice by the chart when there are entries', async () => {
-    await renderProfile(true);
-
-    expect(
-      await screen.findByText(
-        'Not medical advice. Shows only what you entered. Talk to your care team.',
-      ),
-    ).toBeOnTheScreen();
   });
 
   it('criterion 3: the Medications tab shows the notice with no medicines and with a medicine', async () => {

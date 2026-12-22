@@ -10,7 +10,6 @@
 const base = require('./jest.config');
 
 const NOT_DATE_SENSITIVE = [
-  'features/alsfrs/assessmentTrend.test.ts',
   'features/appointments/hooks/appointmentForm.test.ts',
   'features/appointments/LogVisitOutcome.test.tsx',
   'features/careRoutines/TasksScreen.test.tsx',
@@ -21,7 +20,6 @@ const NOT_DATE_SENSITIVE = [
   'shared/ui/AppHeader.test.tsx',
   'shared/ui/BottomSheet.test.tsx',
   'shared/ui/PrimaryAddButton.test.tsx',
-  'shared/utils/chartLabels.test.ts',
   'shared/utils/installGlobalErrorHandler.test.ts',
   'shared/utils/reportError.test.ts',
 ];

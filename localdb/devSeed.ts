@@ -1,9 +1,5 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
-  assertAssessmentDates,
-  normalizeFunctionalAssessmentInput,
-} from '@alsli-lite/shared/dist/alsfrs/assessment';
-import {
   addDays,
   toDayNumber,
   weekdayOf,
@@ -60,7 +56,6 @@ export type DevSeedResult = { status: 'loaded' } | { status: 'refused' };
 
 export const DEV_SEED_TABLES: readonly TableName[] = [
   'patient',
-  'functional_assessments',
   'medications',
   'medication_schedule_times',
   'medication_doses',
@@ -92,7 +87,7 @@ async function insertRows(
   }
 }
 
-// ---- patient and ALSFRS-R ----
+// ---- patient ----
 
 const PATIENT = {
   name: 'Margaret Chen',
@@ -145,143 +140,6 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
         now,
       ],
     ],
-  );
-}
-
-const NEUROLOGY = 'Neurology — ALS Clinic · Dr. Marlow Ashby';
-const MULTI = 'Multidisciplinary ALS Clinic · Quillmoor ALS Center';
-const BASELINE = 'Baseline Diagnostic Clinic · Dr. Marlow Ashby';
-
-// Newest first: ten entries about two months apart. Totals oldest first: 42, 40, 37, 35, 33, 30,
-// 28, 26, 24, 22. Weights oldest first: 141.5 ... 129.5 (one entry has none).
-export const DEMO_ASSESSMENTS: {
-  daysBefore: number;
-  scores: [bulbar: number, fine: number, gross: number, resp: number];
-  label: string;
-  notes: string | null;
-  weightLbs: number | null;
-}[] = [
-  {
-    daysBefore: 26,
-    scores: [6, 5, 6, 5],
-    label: NEUROLOGY,
-    notes: 'Pureed dinner consistency recommended; started nightly BiPAP.',
-    weightLbs: 129.5,
-  },
-  {
-    daysBefore: 86,
-    scores: [6, 6, 6, 6],
-    label: MULTI,
-    notes: 'Reached 24/48 threshold; referred for pulmonary BiPAP baseline.',
-    weightLbs: 131,
-  },
-  {
-    daysBefore: 146,
-    scores: [7, 6, 6, 7],
-    label: NEUROLOGY,
-    notes: null,
-    weightLbs: 132.5,
-  },
-  {
-    daysBefore: 206,
-    scores: [8, 6, 7, 7],
-    label: MULTI,
-    notes: null,
-    weightLbs: null,
-  },
-  {
-    daysBefore: 266,
-    scores: [8, 7, 7, 8],
-    label: NEUROLOGY,
-    notes: null,
-    weightLbs: 135,
-  },
-  {
-    daysBefore: 326,
-    scores: [9, 8, 7, 9],
-    label: MULTI,
-    notes: null,
-    weightLbs: 136.5,
-  },
-  {
-    daysBefore: 386,
-    scores: [9, 8, 8, 10],
-    label: NEUROLOGY,
-    notes: null,
-    weightLbs: 138,
-  },
-  {
-    daysBefore: 446,
-    scores: [10, 9, 8, 10],
-    label: MULTI,
-    notes: null,
-    weightLbs: 139,
-  },
-  {
-    daysBefore: 506,
-    scores: [10, 10, 9, 11],
-    label: NEUROLOGY,
-    notes: null,
-    weightLbs: 140.5,
-  },
-  {
-    daysBefore: 566,
-    scores: [11, 10, 10, 11],
-    label: BASELINE,
-    notes: null,
-    weightLbs: 141.5,
-  },
-];
-
-async function seedAssessments(tx: LocalDb, today: string): Promise<void> {
-  const now = nowIso();
-  const rows: Row[] = DEMO_ASSESSMENTS.map((demo) => {
-    const entry = normalizeFunctionalAssessmentInput({
-      assessmentDate: addDays(today, -demo.daysBefore),
-      bulbar: demo.scores[0],
-      fineMotor: demo.scores[1],
-      grossMotor: demo.scores[2],
-      respiratory: demo.scores[3],
-      visitLabel: demo.label,
-      notes: demo.notes,
-      weightLbs: demo.weightLbs,
-    });
-    assertAssessmentDates(entry, today);
-    return [
-      newId(),
-      entry.assessmentDate,
-      entry.bulbar,
-      entry.fineMotor,
-      entry.grossMotor,
-      entry.respiratory,
-      entry.visitLabel,
-      entry.appointmentId,
-      entry.appointmentDate,
-      entry.notes,
-      entry.weightLbs,
-      now,
-      now,
-    ];
-  });
-  await insertRows(
-    tx,
-    'functional_assessments',
-    [
-      'id',
-      'assessment_date',
-      'bulbar',
-      'fine_motor',
-      'gross_motor',
-      'respiratory',
-      'visit_label',
-      'appointment_id',
-      'appointment_date',
-      'notes',
-      'weight_lbs',
-      'created_at',
-      'updated_at',
-    ],
-    rows,
   );
 }
 
@@ -1115,7 +973,6 @@ export async function loadDevSeed(
       }
     }
     await seedPatient(tx, today);
-    await seedAssessments(tx, today);
     for (const demo of DEMO_MEDICATIONS) await seedMedication(tx, demo, today);
     await seedAppointments(tx, today);
     await seedRoutines(tx, today);
