@@ -38,7 +38,7 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
-const SEED_URL = 'alslilite://dev/seed';
+const SEED_URL = 'dayhelper://dev/seed';
 
 describe('dev seed link (local App)', () => {
   let handlers: ((event: { url: string }) => void)[];
@@ -176,8 +176,8 @@ describe('dev seed link (local App)', () => {
     await render(<App />);
     await screen.findByText('Create your care profile');
 
-    await openLink('alslilite://dev/other');
-    await openLink('alslilite://somewhere/seed');
+    await openLink('dayhelper://dev/other');
+    await openLink('dayhelper://somewhere/seed');
 
     expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
     expect(screen.queryByText('Margaret Chen')).toBeNull();

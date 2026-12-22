@@ -6,7 +6,7 @@ import { readUserVersion } from './migrate';
 // names. A test helper only: nothing the person can save uses this format; the one export file
 // is exportData.ts's (the dev seed and migration tests compare databases with this).
 export interface DataDump {
-  format: 'alsli-lite-dump';
+  format: 'dayhelper-dump';
   schemaVersion: number;
   tables: Record<string, Record<string, unknown>[]>;
 }
@@ -16,7 +16,7 @@ export async function dumpDatabase(db: LocalDb): Promise<DataDump> {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
   );
   const dump: DataDump = {
-    format: 'alsli-lite-dump',
+    format: 'dayhelper-dump',
     schemaVersion: await readUserVersion(db),
     tables: {},
   };

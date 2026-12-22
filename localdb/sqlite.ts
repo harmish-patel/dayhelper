@@ -47,4 +47,4 @@ export interface DatabaseFiles {
   listDatabases(): Promise<string[]>;
 }
 
-export const DATABASE_FILE = 'alsli-lite.db';
+export const DATABASE_FILE = 'dayhelper.db';

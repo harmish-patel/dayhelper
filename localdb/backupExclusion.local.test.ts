@@ -30,12 +30,12 @@ beforeEach(resetFakeBackup);
 describe('files iOS leaves out of the backup', () => {
   it('criterion 2: a migration snapshot, the pre-import copy, an import temporary, a start-over file and a delete marker are flagged', async () => {
     const names = [
-      'alsli-lite.pre-v1.db',
-      'alsli-lite.pre-v12.db',
-      'alsli-lite.pre-import.db',
+      'dayhelper.pre-v1.db',
+      'dayhelper.pre-v12.db',
+      'dayhelper.pre-import.db',
       'import-1764900000000-3fa9c1d2.db',
       failedDatabaseName('v1-1764900000000'),
-      'alsli-lite.deleting.db',
+      'dayhelper.deleting.db',
     ];
     for (const name of names) putPath(`${SQLITE}/${name}`);
 
@@ -46,16 +46,16 @@ describe('files iOS leaves out of the backup', () => {
 
   it('criterion 2: start over flags the set-aside photo folder and the pending-delete record', async () => {
     putPath(`${DOCUMENTS}/profile-failed-v1-5/photo-a.jpg`);
-    putPath(`${DOCUMENTS}/alsli-lite.delete-pending.json`);
-    putPath(`${DOCUMENTS}/alsli-lite.delete-pending.json.tmp`);
+    putPath(`${DOCUMENTS}/dayhelper.delete-pending.json`);
+    putPath(`${DOCUMENTS}/dayhelper.delete-pending.json.tmp`);
 
     await applyBackupPolicy('profile-failed-v1-5/photo-a.jpg');
-    await applyBackupPolicy('alsli-lite.delete-pending.json');
-    await applyBackupPolicy('alsli-lite.delete-pending.json.tmp');
+    await applyBackupPolicy('dayhelper.delete-pending.json');
+    await applyBackupPolicy('dayhelper.delete-pending.json.tmp');
 
     expect(allFlagged()).toEqual([
-      `${DOCUMENTS}/alsli-lite.delete-pending.json`,
-      `${DOCUMENTS}/alsli-lite.delete-pending.json.tmp`,
+      `${DOCUMENTS}/dayhelper.delete-pending.json`,
+      `${DOCUMENTS}/dayhelper.delete-pending.json.tmp`,
       `${DOCUMENTS}/profile-failed-v1-5`,
     ]);
   });
@@ -81,22 +81,22 @@ describe('files iOS leaves out of the backup', () => {
     expect(isFlagged(`${SQLITE}/${temp}`)).toBe(true);
 
     // The swap (importData.ts swapImport): live -> pre-import, temporary -> live.
-    renamePath(live, `${SQLITE}/alsli-lite.pre-import.db`);
-    await applyDatabasePolicy('alsli-lite.pre-import.db');
+    renamePath(live, `${SQLITE}/dayhelper.pre-import.db`);
+    await applyDatabasePolicy('dayhelper.pre-import.db');
     renamePath(`${SQLITE}/${temp}`, live);
     expect(isFlagged(live)).toBe(true); // the flag travelled with the rename
     await applyDatabasePolicy(DATABASE_FILE);
 
     expect(isFlagged(live)).toBe(false);
-    expect(isFlagged(`${SQLITE}/alsli-lite.pre-import.db`)).toBe(true);
+    expect(isFlagged(`${SQLITE}/dayhelper.pre-import.db`)).toBe(true);
   });
 
   it('criterion 1: after a failed import rolls back, the old database is not flagged', async () => {
-    putPath(`${SQLITE}/alsli-lite.pre-import.db`);
-    await applyDatabasePolicy('alsli-lite.pre-import.db');
+    putPath(`${SQLITE}/dayhelper.pre-import.db`);
+    await applyDatabasePolicy('dayhelper.pre-import.db');
 
     // The rollback renames the copy back to the live name.
-    renamePath(`${SQLITE}/alsli-lite.pre-import.db`, live);
+    renamePath(`${SQLITE}/dayhelper.pre-import.db`, live);
     expect(isFlagged(live)).toBe(true);
     await applyDatabasePolicy(DATABASE_FILE);
 
@@ -105,9 +105,9 @@ describe('files iOS leaves out of the backup', () => {
 
   it('off iOS nothing is flagged and nothing is called', async () => {
     setFakePlatformIos(false);
-    putPath(`${SQLITE}/alsli-lite.pre-v1.db`);
+    putPath(`${SQLITE}/dayhelper.pre-v1.db`);
 
-    await applyDatabasePolicy('alsli-lite.pre-v1.db');
+    await applyDatabasePolicy('dayhelper.pre-v1.db');
     await repairBackupFlags();
 
     expect(flagCalls()).toEqual([]);
@@ -117,24 +117,24 @@ describe('files iOS leaves out of the backup', () => {
 describe('the launch sweep', () => {
   it('criterion 2: flags every snapshot, import and failed file it finds and leaves the live database and photos alone', async () => {
     putPath(live);
-    putPath(`${SQLITE}/alsli-lite.pre-v1.db`);
-    putPath(`${SQLITE}/alsli-lite.pre-import.db`);
+    putPath(`${SQLITE}/dayhelper.pre-v1.db`);
+    putPath(`${SQLITE}/dayhelper.pre-import.db`);
     putPath(`${SQLITE}/import-1-abcd1234.db`);
     putPath(`${SQLITE}/${failedDatabaseName('v1-99')}`);
     putPath(`${DOCUMENTS}/profile/photo-a.jpg`);
     putPath(`${DOCUMENTS}/profile-failed-v1-99/photo-b.jpg`);
-    putPath(`${DOCUMENTS}/alsli-lite.delete-pending.json`);
+    putPath(`${DOCUMENTS}/dayhelper.delete-pending.json`);
 
     await repairBackupFlags();
 
     expect(allFlagged()).toEqual(
       [
-        `${SQLITE}/alsli-lite.pre-v1.db`,
-        `${SQLITE}/alsli-lite.pre-import.db`,
+        `${SQLITE}/dayhelper.pre-v1.db`,
+        `${SQLITE}/dayhelper.pre-import.db`,
         `${SQLITE}/import-1-abcd1234.db`,
         `${SQLITE}/${failedDatabaseName('v1-99')}`,
         `${DOCUMENTS}/profile-failed-v1-99`,
-        `${DOCUMENTS}/alsli-lite.delete-pending.json`,
+        `${DOCUMENTS}/dayhelper.delete-pending.json`,
       ].sort(),
     );
   });
@@ -161,9 +161,9 @@ describe('the launch sweep', () => {
 
   it('criterion 1: after a launch repair renamed the pre-import copy to the live name, the sweep clears its flag', async () => {
     // repairInterruptedSwap (importData.ts) renames pre-import -> live; the sweep runs after it.
-    putPath(`${SQLITE}/alsli-lite.pre-import.db`);
-    await applyDatabasePolicy('alsli-lite.pre-import.db');
-    renamePath(`${SQLITE}/alsli-lite.pre-import.db`, live);
+    putPath(`${SQLITE}/dayhelper.pre-import.db`);
+    await applyDatabasePolicy('dayhelper.pre-import.db');
+    renamePath(`${SQLITE}/dayhelper.pre-import.db`, live);
     expect(isFlagged(live)).toBe(true);
 
     await repairBackupFlags();

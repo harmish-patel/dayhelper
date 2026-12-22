@@ -14,7 +14,7 @@ export async function readUserVersion(db: LocalDb): Promise<number> {
 
 // The runner, before any screen reads (ARCHITECTURE.md section 8.2; proposal section 2.1):
 //  - a file written by a newer app is not touched (no pragma, no write);
-//  - an older file with data is first copied (`alsli-lite.pre-v<v>.db`, one snapshot);
+//  - an older file with data is first copied (`dayhelper.pre-v<v>.db`, one snapshot);
 //  - each pending migration runs with foreign keys off (so a table can be rebuilt), inside
 //    BEGIN IMMEDIATE: up, set user_version, foreign_key_check empty, quick_check ok, COMMIT.
 //    Any error rolls back and stops, so the file is never half-migrated.
@@ -39,7 +39,7 @@ export async function migrate(
     if (fileVersion === appVersion) return { status: 'ready' };
 
     if (fileVersion > 0 && options.snapshot !== false) {
-      await db.snapshot(`alsli-lite.pre-v${fileVersion}.db`);
+      await db.snapshot(`dayhelper.pre-v${fileVersion}.db`);
     }
 
     for (const migration of migrations) {

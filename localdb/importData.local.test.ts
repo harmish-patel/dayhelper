@@ -368,7 +368,7 @@ describe('import (issue #85)', () => {
   describe('criterion 6: an older export comes up to date through the migrations', () => {
     it('every committed export-v<n> fixture imports into the latest schema, same as a fresh database', async () => {
       const fixtures = readdirSync(FIXTURES).filter((f) =>
-        /^export-v\d+\.alsli\.json$/.test(f),
+        /^export-v\d+\.dayhelper\.json$/.test(f),
       );
       expect(fixtures.length).toBeGreaterThan(0);
       for (const name of fixtures) {
@@ -426,7 +426,7 @@ describe('import (issue #85)', () => {
         ),
       ).not.toEqual({ n: 0 });
       // No snapshot of the temporary file.
-      expect(await dbNames()).not.toContain('alsli-lite.pre-v1.db');
+      expect(await dbNames()).not.toContain('dayhelper.pre-v1.db');
     });
 
     it('a column the file has but its own version did not is refused, and one it has at its own version is kept', async () => {
@@ -549,7 +549,7 @@ describe('import (issue #85)', () => {
       await otherPhone();
       const result = await prepared(source.text);
       // Killed after the new file was in place: the old photo is still there.
-      await databases.renameDatabase(DATABASE_FILE, 'alsli-lite.pre-import.db');
+      await databases.renameDatabase(DATABASE_FILE, 'dayhelper.pre-import.db');
       await databases.renameDatabase(result.tempDbName, DATABASE_FILE);
       await importFiles.writePhoto(
         result.photo!.fileName,

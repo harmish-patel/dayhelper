@@ -26,7 +26,7 @@ export type PatientRecord = {
   physicianPhone: string | null;
   carePartnerName: string | null;
   carePartnerRelation: CarePartnerRelation | null;
-  // Always "ALS" today; read from the column, so the read shows what is stored.
+  // Always empty today (the app records no condition); read from the column.
   condition: string;
   // The photo's file name in the profile folder (photoFiles.ts), or null.
   photoFile: string | null;
@@ -71,7 +71,7 @@ export async function getPatient(db: LocalDb): Promise<PatientRecord | null> {
 }
 
 // The profile columns an edit writes, in the order of PROFILE_SQL's placeholders. Never
-// `photo_file` and never `condition` (R-L27: the avatar is kept on edit, the condition stays "ALS").
+// `photo_file` and never `condition` (R-L27: the avatar and the condition are kept on edit).
 function profileParams(profile: NormalizedPatientProfile): SqlParam[] {
   return [
     profile.name,

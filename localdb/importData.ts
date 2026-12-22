@@ -95,7 +95,7 @@ export interface PreparedImportFile {
 export type PreparedImport =
   ({ ok: true } & PreparedImportFile) | { ok: false; refusal: ImportRefusal };
 
-export const PRE_IMPORT_FILE = 'alsli-lite.pre-import.db';
+export const PRE_IMPORT_FILE = 'dayhelper.pre-import.db';
 // The most text accepted before parsing (the backup size ceiling). A second check after the read,
 // for a reader that reported no size.
 export const MAX_IMPORT_CHARS = 25 * 1024 * 1024;

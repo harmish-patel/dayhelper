@@ -21,10 +21,7 @@ const SOURCE = /\.(ts|tsx|js)$/;
 
 // A file where the old name stays on purpose, with its reason (criterion 3). Only non-visible
 // strings: nothing a person reads.
-export const ALLOWED: Record<string, string> = {
-  'shared/utils/reportError.ts':
-    'the greppable log tag "[ALSLI]" in console output, not shown to a person',
-};
+export const ALLOWED: Record<string, string> = {};
 
 // `notScanned` is the flavor's own exclusion: tests, the other half of a pair, declaration files.
 export function sources(

@@ -5,10 +5,10 @@
 // backup by default and the files that must not be get the flag. Android has include rules instead
 // (plugins/withAndroidBackup.js, #86); off iOS every function here does nothing.
 //
-// Excluded: the migration snapshots (`alsli-lite.pre-v<v>.db`), the pre-import copy, the temporary
+// Excluded: the migration snapshots (`dayhelper.pre-v<v>.db`), the pre-import copy, the temporary
 // import databases, the databases start over and delete set aside, the `profile-failed-*` photo
 // folders, the pending-delete record, and the preferences folder (AsyncStorage, LQ11: preferences
-// are not backed up). Never flagged: `alsli-lite.db`, its journal, and `profile/`.
+// are not backed up). Never flagged: `dayhelper.db`, its journal, and `profile/`.
 //
 // The flag is an extended attribute, so a rename carries it: the import swap renames a temporary
 // (excluded) database to the live name, and a rollback renames `pre-import` (excluded) back. Every
@@ -24,8 +24,8 @@ export const SQLITE_DIR = 'SQLite';
 const PROFILE_DIR = 'profile';
 const FAILED_PHOTO_PREFIX = 'profile-failed-';
 const PENDING_FILES = [
-  'alsli-lite.delete-pending.json',
-  'alsli-lite.delete-pending.json.tmp',
+  'dayhelper.delete-pending.json',
+  'dayhelper.delete-pending.json.tmp',
 ];
 // AsyncStorage's folder (`RCTAsyncLocalStorage_V1`) in Library/Application Support.
 const PREFERENCES_PREFIX = 'RCTAsyncLocalStorage';
@@ -33,14 +33,14 @@ const PREFERENCES_PREFIX = 'RCTAsyncLocalStorage';
 // The name start over gives the database it sets aside. LocalDbProvider uses this function, so the
 // pattern below is tested against the real name.
 export function failedDatabaseName(stamp: string): string {
-  return `alsli-lite.failed-${stamp}.db`;
+  return `dayhelper.failed-${stamp}.db`;
 }
 
 const EXCLUDED_DATABASES: RegExp[] = [
-  /^alsli-lite\.pre-v\d+\.db$/,
-  /^alsli-lite\.pre-import\.db$/,
-  /^alsli-lite\.deleting\.db$/,
-  /^alsli-lite\.failed-.+\.db$/,
+  /^dayhelper\.pre-v\d+\.db$/,
+  /^dayhelper\.pre-import\.db$/,
+  /^dayhelper\.deleting\.db$/,
+  /^dayhelper\.failed-.+\.db$/,
   /^import-.+\.db$/,
 ];
 
@@ -61,7 +61,7 @@ function databaseWant(name: string): Want | null {
 }
 
 // The path to flag (relative to Documents/) and what it must be, for a path relative to
-// Documents/ (`SQLite/alsli-lite.db`, `profile/photo-x.jpg`, `profile-failed-v1-2/photo-x.jpg`).
+// Documents/ (`SQLite/dayhelper.db`, `profile/photo-x.jpg`, `profile-failed-v1-2/photo-x.jpg`).
 export function wantFor(path: string): { target: string; want: Want } | null {
   const parts = path.split('/').filter(Boolean);
   if (parts.length === 0) return null;

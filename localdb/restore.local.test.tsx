@@ -124,12 +124,12 @@ describe('a restored backup', () => {
         (await db.get<{ n: number }>('SELECT count(*) AS n FROM patient'))?.n,
       ).toBe(1);
       if (version < MIGRATIONS.length) {
-        const snapshot = testDatabase(`alsli-lite.pre-v${version}.db`);
+        const snapshot = testDatabase(`dayhelper.pre-v${version}.db`);
         expect(snapshot?.pragma('user_version', { simple: true })).toBe(
           version,
         );
       } else {
-        expect(testDatabase(`alsli-lite.pre-v${version}.db`)).toBeUndefined();
+        expect(testDatabase(`dayhelper.pre-v${version}.db`)).toBeUndefined();
       }
     },
   );

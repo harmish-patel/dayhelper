@@ -70,7 +70,7 @@ describe('loadDevSeed', () => {
       physician_phone: '+1 (555) 010-0142',
       care_partner_name: 'James Chen',
       care_partner_relation: 'SPOUSE_PARTNER',
-      condition: 'ALS',
+      condition: '',
       photo_file: null,
     });
     expect(await count(db, 'patient')).toBe(1);
