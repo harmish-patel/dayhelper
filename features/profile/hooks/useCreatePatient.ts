@@ -13,9 +13,6 @@ import { toPatientProfileInput } from './patientProfileInput';
 export type CreatePatientForm = {
   name: string;
   dateOfBirth: string | null;
-  diagnosisYear: string | null;
-  diagnosisMonth: string | null;
-  underEvaluation: boolean;
   carePartnerName: string;
   carePartnerRelation: CarePartnerRelation;
   // The picked photo (the picker's resized JPEG in the cache), stored with the profile row.

@@ -1,5 +1,5 @@
 // How a saved patient profile is cleaned and checked: one rule for blank fields, the care partner
-// and the diagnosis month. Pure: no database, no Node APIs. Throws the plain InvalidInputError.
+// and the date of birth. Pure: no database, no Node APIs. Throws the plain InvalidInputError.
 import { isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError } from '../date/errors';
 
@@ -20,8 +20,6 @@ export type CarePartnerRelation = (typeof CARE_PARTNER_RELATIONS)[number];
 export interface PatientProfileInput {
   name?: unknown;
   dateOfBirth?: unknown;
-  diagnosisYearMonth?: unknown;
-  underEvaluation?: unknown;
   physicianName?: unknown;
   careCenterName?: unknown;
   physicianPhone?: unknown;
@@ -32,16 +30,12 @@ export interface PatientProfileInput {
 export interface NormalizedPatientProfile {
   name: string;
   dateOfBirth: string | null;
-  diagnosisYearMonth: string | null;
-  underEvaluation: boolean;
   physicianName: string | null;
   careCenterName: string | null;
   physicianPhone: string | null;
   carePartnerName: string | null;
   carePartnerRelation: CarePartnerRelation | null;
 }
-
-const YEAR_MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function optionalText(
   value: unknown,
@@ -64,9 +58,8 @@ function optionalText(
 /**
  * The cleaned profile for `input`, as a new object (the input is not changed). The name is trimmed
  * and required; the other text fields are trimmed and blank becomes null; the care partner relation
- * is dropped when there is no care partner name; the diagnosis month must be "YYYY-MM" and cannot
- * be set while `underEvaluation` is true; the date of birth must be a real date. Future dates are
- * the caller's check (against its own today).
+ * is dropped when there is no care partner name; the date of birth must be a real date. Future
+ * dates are the caller's check (against its own today).
  */
 export function normalizePatientProfileInput(
   input: PatientProfileInput,
@@ -85,27 +78,6 @@ export function normalizePatientProfileInput(
       throw new InvalidInputError('The date of birth must be a real date.');
     }
     normalizedBirth = dateOfBirth;
-  }
-
-  const { diagnosisYearMonth } = input;
-  let month: string | null = null;
-  if (diagnosisYearMonth !== null && diagnosisYearMonth !== undefined) {
-    if (
-      typeof diagnosisYearMonth !== 'string' ||
-      !YEAR_MONTH_PATTERN.test(diagnosisYearMonth)
-    ) {
-      throw new InvalidInputError(
-        'The diagnosis month must look like 2025-06.',
-      );
-    }
-    month = diagnosisYearMonth;
-  }
-
-  const underEvaluation = input.underEvaluation === true;
-  if (underEvaluation && month !== null) {
-    throw new InvalidInputError(
-      'A diagnosis month cannot be set while under evaluation.',
-    );
   }
 
   const carePartnerName = optionalText(
@@ -129,8 +101,6 @@ export function normalizePatientProfileInput(
   return {
     name,
     dateOfBirth: normalizedBirth,
-    diagnosisYearMonth: month,
-    underEvaluation,
     physicianName: optionalText(
       input.physicianName,
       'physician name',
@@ -152,21 +122,14 @@ export function normalizePatientProfileInput(
 }
 
 /**
- * Refuses a date of birth after `today` or a diagnosis month after `today`'s month. `today` is a
- * "YYYY-MM-DD" day the caller supplies (the phone's own); never read here. Takes the normaliser's
- * output. Throws InvalidInputError.
+ * Refuses a date of birth after `today`. `today` is a "YYYY-MM-DD" day the caller supplies (the
+ * phone's own); never read here. Takes the normaliser's output. Throws InvalidInputError.
  */
 export function assertPatientProfileDates(
-  profile: Pick<NormalizedPatientProfile, 'dateOfBirth' | 'diagnosisYearMonth'>,
+  profile: Pick<NormalizedPatientProfile, 'dateOfBirth'>,
   today: string,
 ): void {
   if (profile.dateOfBirth && profile.dateOfBirth > today) {
     throw new InvalidInputError('The date of birth cannot be in the future.');
-  }
-  if (
-    profile.diagnosisYearMonth &&
-    profile.diagnosisYearMonth > today.slice(0, 7)
-  ) {
-    throw new InvalidInputError('The diagnosis month cannot be in the future.');
   }
 }

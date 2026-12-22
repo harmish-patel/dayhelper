@@ -206,8 +206,6 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
           patient={{
             name: 'Margaret Chen',
             dateOfBirth: '1958-03-14',
-            diagnosisYearMonth: null,
-            underEvaluation: false,
             physicianName: null,
             careCenterName: null,
             physicianPhone: null,

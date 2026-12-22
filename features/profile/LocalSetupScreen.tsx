@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -40,21 +39,6 @@ import MedicalNotice from '../../shared/components/MedicalNotice';
 
 const RELATIONS = relationOptions(null);
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const YEAR_COUNT = 30;
 const NAME_HINT = 'Please enter a name to continue';
 
 type Role = 'myself' | 'someone';
@@ -71,20 +55,13 @@ export default function LocalSetupScreen() {
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
   const now = currentDate();
-  const thisYear = now.getFullYear();
-  const thisMonth = now.getMonth() + 1;
-
   const [role, setRole] = useState<Role>('myself');
   const [form, setForm] = useState<CreatePatientForm>({
     name: '',
     dateOfBirth: null,
-    diagnosisYear: null,
-    diagnosisMonth: null,
-    underEvaluation: false,
     carePartnerName: '',
     carePartnerRelation: 'SPOUSE_PARTNER',
   });
-  const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -97,37 +74,6 @@ export default function LocalSetupScreen() {
   ) {
     setError(null);
     setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
-  // Never after this month: the rule refuses a later one.
-  // With no year chosen, choosing a month means this year.
-  function monthAllowed(year: string | null, month: number) {
-    return !(
-      (year ?? String(thisYear)) === String(thisYear) && month > thisMonth
-    );
-  }
-
-  function chooseMonth(month: string) {
-    setError(null);
-    setForm((prev) => ({
-      ...prev,
-      diagnosisMonth: month,
-      diagnosisYear: prev.diagnosisYear ?? String(thisYear),
-    }));
-    setOpenList(null);
-  }
-
-  function chooseYear(year: string) {
-    setError(null);
-    setForm((prev) => {
-      const month = prev.diagnosisMonth ?? '01';
-      const clamped =
-        year === String(thisYear) && Number(month) > thisMonth
-          ? String(thisMonth).padStart(2, '0')
-          : month;
-      return { ...prev, diagnosisYear: year, diagnosisMonth: clamped };
-    });
-    setOpenList(null);
   }
 
   async function handleCreate() {
@@ -153,14 +99,6 @@ export default function LocalSetupScreen() {
     if (result !== 'created') setError(result.message);
   }
 
-  const years = Array.from({ length: YEAR_COUNT }, (_, i) =>
-    String(thisYear - i),
-  );
-  const monthLabel = form.diagnosisMonth
-    ? MONTHS[Number(form.diagnosisMonth) - 1]
-    : 'Month';
-  const yearLabel = form.diagnosisYear ?? 'Year';
-  const pickersOff = form.underEvaluation;
   const age = form.dateOfBirth ? calculateAge(form.dateOfBirth, now) : null;
   const nameMissing = nameHint && !form.name.trim();
 
@@ -251,7 +189,7 @@ export default function LocalSetupScreen() {
         />
         <View style={[styles.labelRow, styles.fieldGap]}>
           <Text style={styles.labelPlain}>
-            {role === 'someone' ? "PATIENT'S FULL NAME *" : 'FULL NAME *'}
+            {role === 'someone' ? 'THEIR FULL NAME *' : 'FULL NAME *'}
           </Text>
           {nameMissing && (
             <Text
@@ -294,109 +232,6 @@ export default function LocalSetupScreen() {
             setDobError(problem);
           }}
         />
-
-        <View style={styles.divider} />
-        <View style={[styles.row, styles.sectionHead]}>
-          <Text style={styles.labelPlain}>
-            DIAGNOSIS DATE <Text style={styles.optional}>(optional)</Text>
-          </Text>
-          <Pressable
-            style={styles.checkRow}
-            onPress={() => {
-              setOpenList(null);
-              set('underEvaluation', !form.underEvaluation);
-            }}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: form.underEvaluation }}
-            accessibilityLabel="Under diagnostic evaluation"
-          >
-            <Ionicons
-              name={form.underEvaluation ? 'checkbox' : 'square-outline'}
-              size={20}
-              color={
-                form.underEvaluation ? colors.primary : colors.mutedForeground
-              }
-            />
-            <Text style={styles.checkText}>Under diagnostic evaluation</Text>
-          </Pressable>
-        </View>
-        <View style={[styles.row, pickersOff && styles.off]}>
-          <Touchable
-            style={[styles.select, styles.grow]}
-            disabled={pickersOff}
-            onPress={() => setOpenList(openList === 'month' ? null : 'month')}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: pickersOff }}
-            accessibilityLabel="Diagnosis month"
-          >
-            <Text style={styles.selectText}>{monthLabel}</Text>
-            <Ionicons
-              name="chevron-down"
-              size={16}
-              color={colors.mutedForeground}
-            />
-          </Touchable>
-          <Touchable
-            style={[styles.select, styles.grow]}
-            disabled={pickersOff}
-            onPress={() => setOpenList(openList === 'year' ? null : 'year')}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: pickersOff }}
-            accessibilityLabel="Diagnosis year"
-          >
-            <Text style={styles.selectText}>{yearLabel}</Text>
-            <Ionicons
-              name="chevron-down"
-              size={16}
-              color={colors.mutedForeground}
-            />
-          </Touchable>
-        </View>
-        {!pickersOff && openList === 'month' && (
-          <View style={styles.options}>
-            {MONTHS.map((label, i) => {
-              const value = String(i + 1).padStart(2, '0');
-              const allowed = monthAllowed(form.diagnosisYear, i + 1);
-              return (
-                <Touchable
-                  key={value}
-                  style={[
-                    styles.option,
-                    value === form.diagnosisMonth && styles.optionSelected,
-                    !allowed && styles.off,
-                  ]}
-                  disabled={!allowed}
-                  onPress={() => chooseMonth(value)}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: value === form.diagnosisMonth,
-                    disabled: !allowed,
-                  }}
-                >
-                  <Text style={styles.optionText}>{label}</Text>
-                </Touchable>
-              );
-            })}
-          </View>
-        )}
-        {!pickersOff && openList === 'year' && (
-          <View style={styles.options}>
-            {years.map((year) => (
-              <Touchable
-                key={year}
-                style={[
-                  styles.option,
-                  year === form.diagnosisYear && styles.optionSelected,
-                ]}
-                onPress={() => chooseYear(year)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: year === form.diagnosisYear }}
-              >
-                <Text style={styles.optionText}>{year}</Text>
-              </Touchable>
-            ))}
-          </View>
-        )}
       </View>
 
       {error && (
@@ -575,57 +410,6 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   inputInvalid: { borderWidth: 2, borderColor: colors.destructive },
-  select: {
-    backgroundColor: colors.inputBackground,
-    borderRadius: radii.lg,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  selectText: {
-    flex: 1,
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    color: colors.foreground,
-  },
-  divider: {
-    marginTop: 20,
-    marginBottom: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  sectionHead: {
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    marginBottom: 8,
-  },
-  checkRow: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  checkText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.mutedForeground,
-  },
-  options: {
-    marginTop: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-  },
-  option: { padding: 12 },
-  optionSelected: { backgroundColor: colors.primaryTint },
-  optionText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.foreground,
-  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     backgroundColor: colors.inputBackground,

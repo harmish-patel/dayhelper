@@ -99,7 +99,7 @@ async function renderScreen() {
 
 async function openSheet() {
   await fireEvent.press(await screen.findByText('Edit profile'));
-  await screen.findByText('Edit patient & care team details');
+  await screen.findByText('Edit profile and care team');
 }
 const field = (label: string) => screen.getByLabelText(label);
 const save = () => fireEvent.press(screen.getByText('Save profile'));
@@ -126,29 +126,10 @@ describe('Local Profile tab', () => {
       2,
     );
     expect(screen.getByText('None scheduled')).toBeOnTheScreen();
-    expect(screen.getByText('Primary patient care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Care profile')).toBeOnTheScreen();
     expect(screen.queryByText(/\bALS\b/)).toBeNull();
     expect(screen.queryByText(/undefined|null/)).toBeNull();
     expect(screen.queryByText(/^Born /)).toBeNull();
-  });
-
-  it('round 1: a new profile without a diagnosis date shows no condition pill', async () => {
-    await seed();
-    await renderScreen();
-
-    expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
-    expect(screen.queryByTestId('condition-pill')).toBeNull();
-  });
-
-  it('round 1: the condition pill shows the diagnosis month once there is one', async () => {
-    await seed({ name: 'Margaret Chen', diagnosisYearMonth: '2025-06' });
-    await renderScreen();
-
-    expect(
-      within(await screen.findByTestId('condition-pill')).getByText(
-        'Diagnosed Jun 2025',
-      ),
-    ).toBeOnTheScreen();
   });
 
   it('criterion 7: with no appointments the profile loads with no error', async () => {
@@ -171,14 +152,7 @@ describe('Local Profile tab', () => {
     await fireEvent.changeText(field('Full name'), 'Maggie Chen');
     await fireEvent.press(field('Open date of birth calendar'));
     await fireEvent.press(screen.getByText('Pick date'));
-    await fireEvent.press(field('Diagnosis month'));
-    await fireEvent.press(screen.getByText('June'));
-    await fireEvent.press(field('Diagnosis year'));
-    await fireEvent.press(screen.getByText('2025'));
-    await fireEvent.changeText(
-      field('Lead neurologist / clinician'),
-      'Dr. Osei',
-    );
+    await fireEvent.changeText(field('Doctor or clinician'), 'Dr. Osei');
     await fireEvent.changeText(field('Clinic / center'), 'Stanford');
     await fireEvent.changeText(field('Clinic phone'), '+1 650 723 4000');
     await fireEvent.changeText(field('Care partner name'), 'James');
@@ -190,7 +164,6 @@ describe('Local Profile tab', () => {
     const expectCard = async () => {
       expect(await screen.findByText('Maggie Chen')).toBeOnTheScreen();
       expect(screen.getByText(/^Born March 14, 1958/)).toBeOnTheScreen();
-      expect(screen.getByText('Diagnosed Jun 2025')).toBeOnTheScreen();
       expect(screen.getAllByText('Dr. Osei').length).toBeGreaterThan(0);
       expect(screen.getAllByText('Stanford').length).toBeGreaterThan(0);
       expect(screen.getByText('+1 650 723 4000')).toBeOnTheScreen();
@@ -201,7 +174,7 @@ describe('Local Profile tab', () => {
     await expectCard();
     await waitFor(() =>
       expect(
-        screen.queryByText('Edit patient & care team details'),
+        screen.queryByText('Edit profile and care team'),
       ).not.toBeVisible(),
     );
 
@@ -238,26 +211,6 @@ describe('Local Profile tab', () => {
       await screen.findByText('The date of birth cannot be in the future.'),
     ).toBeOnTheScreen();
     expect((await getPatient(db))?.dateOfBirth).toBeNull();
-  });
-
-  it('criterion 4: "Under diagnostic evaluation" stores no diagnosis month', async () => {
-    const db = await seed({
-      name: 'Margaret Chen',
-      diagnosisYearMonth: '2025-05',
-    });
-    await renderScreen();
-    await openSheet();
-
-    await fireEvent.press(screen.getByLabelText('Under diagnostic evaluation'));
-    await save();
-
-    await waitFor(async () =>
-      expect(await getPatient(db)).toMatchObject({
-        underEvaluation: true,
-        diagnosisYearMonth: null,
-      }),
-    );
-    expect(await screen.findByText('Diagnostic evaluation')).toBeOnTheScreen();
   });
 
   it('criterion 4: clearing the care partner name removes the relation too', async () => {

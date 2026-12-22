@@ -59,13 +59,11 @@ describe('loadDevSeed', () => {
     expect(await db.get('SELECT * FROM patient')).toMatchObject({
       name: 'Margaret Chen',
       date_of_birth: '1958-03-14',
-      diagnosis_year_month: '2025-05',
       physician_name: 'Dr. Marlow Ashby',
-      care_center_name: 'Quillmoor ALS Center',
+      care_center_name: 'Quillmoor Health Center',
       physician_phone: '+1 (555) 010-0142',
       care_partner_name: 'James Chen',
       care_partner_relation: 'SPOUSE_PARTNER',
-      condition: '',
       photo_file: null,
     });
     expect(await count(db, 'patient')).toBe(1);
@@ -229,8 +227,6 @@ describe('loadDevSeed', () => {
       normalizePatientProfileInput({
         name: patient.name,
         dateOfBirth: patient.date_of_birth,
-        diagnosisYearMonth: patient.diagnosis_year_month,
-        underEvaluation: patient.under_evaluation === 1,
         physicianName: patient.physician_name,
         careCenterName: patient.care_center_name,
         physicianPhone: patient.physician_phone,

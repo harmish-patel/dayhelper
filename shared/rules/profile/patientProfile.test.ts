@@ -86,46 +86,6 @@ describe('normalizePatientProfileInput', () => {
     ).toThrow(InvalidInputError);
   });
 
-  it('keeps a real diagnosis month, refuses a bad one, null becomes null', () => {
-    expect(
-      normalizePatientProfileInput({ ...base, diagnosisYearMonth: '2025-06' })
-        .diagnosisYearMonth,
-    ).toBe('2025-06');
-    for (const diagnosisYearMonth of [
-      '2025-13',
-      '2025-00',
-      '2025-6',
-      'soon',
-      202506,
-    ]) {
-      expect(() =>
-        normalizePatientProfileInput({ ...base, diagnosisYearMonth }),
-      ).toThrow(InvalidInputError);
-    }
-    for (const diagnosisYearMonth of [null, undefined]) {
-      expect(
-        normalizePatientProfileInput({ ...base, diagnosisYearMonth })
-          .diagnosisYearMonth,
-      ).toBeNull();
-    }
-  });
-
-  it('under evaluation refuses a month and keeps no month', () => {
-    expect(() =>
-      normalizePatientProfileInput({
-        ...base,
-        underEvaluation: true,
-        diagnosisYearMonth: '2025-05',
-      }),
-    ).toThrow(InvalidInputError);
-    const result = normalizePatientProfileInput({
-      ...base,
-      underEvaluation: true,
-    });
-    expect(result.underEvaluation).toBe(true);
-    expect(result.diagnosisYearMonth).toBeNull();
-  });
-
   it('date of birth null, undefined or empty is null; a real date is kept; a fake one refused', () => {
     for (const dateOfBirth of [null, undefined, '']) {
       expect(
@@ -201,42 +161,17 @@ describe('assertPatientProfileDates', () => {
 
   it('the date of birth may be today, not tomorrow', () => {
     expect(() =>
-      assertPatientProfileDates(
-        { dateOfBirth: today, diagnosisYearMonth: null },
-        today,
-      ),
+      assertPatientProfileDates({ dateOfBirth: today }, today),
     ).not.toThrow();
     const run = () =>
-      assertPatientProfileDates(
-        { dateOfBirth: '2026-12-06', diagnosisYearMonth: null },
-        today,
-      );
+      assertPatientProfileDates({ dateOfBirth: '2026-12-06' }, today);
     expect(run).toThrow(InvalidInputError);
     expect(run).toThrow('The date of birth cannot be in the future.');
   });
 
-  it('the diagnosis month may be this month, not next', () => {
+  it('accepts a profile with no date of birth', () => {
     expect(() =>
-      assertPatientProfileDates(
-        { dateOfBirth: null, diagnosisYearMonth: '2026-12' },
-        today,
-      ),
-    ).not.toThrow();
-    const run = () =>
-      assertPatientProfileDates(
-        { dateOfBirth: null, diagnosisYearMonth: '2027-01' },
-        today,
-      );
-    expect(run).toThrow(InvalidInputError);
-    expect(run).toThrow('The diagnosis month cannot be in the future.');
-  });
-
-  it('accepts a profile with neither date', () => {
-    expect(() =>
-      assertPatientProfileDates(
-        { dateOfBirth: null, diagnosisYearMonth: null },
-        today,
-      ),
+      assertPatientProfileDates({ dateOfBirth: null }, today),
     ).not.toThrow();
   });
 });

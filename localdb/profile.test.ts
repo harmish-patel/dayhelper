@@ -51,7 +51,6 @@ describe('createPatientProfile', () => {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'David Morales',
       dateOfBirth: null,
-      underEvaluation: false,
       carePartnerName: null,
     });
     expect(await getPatient(db)).toEqual(created);
@@ -74,10 +73,7 @@ describe('createPatientProfile', () => {
     const db = await freshDb();
     let expected = '';
     try {
-      assertPatientProfileDates(
-        { dateOfBirth: '2026-12-06', diagnosisYearMonth: null },
-        TODAY,
-      );
+      assertPatientProfileDates({ dateOfBirth: '2026-12-06' }, TODAY);
     } catch (error) {
       expected = (error as InvalidInputError).message;
     }
@@ -95,26 +91,13 @@ describe('createPatientProfile', () => {
     expect((await rowCounts(db)).patient).toBe(0);
   });
 
-  it('refuses a diagnosis month after this month and writes nothing', async () => {
-    const db = await freshDb();
-    await expect(
-      createPatientProfile(db, photoFiles, {
-        name: 'Ann',
-        diagnosisYearMonth: '2027-01',
-      }),
-    ).rejects.toMatchObject({ code: 'BAD_USER_INPUT' });
-    expect((await rowCounts(db)).patient).toBe(0);
-  });
-
-  it('accepts today as a date of birth and this month as the diagnosis month', async () => {
+  it('accepts today as a date of birth', async () => {
     const db = await freshDb();
     const created = await createPatientProfile(db, photoFiles, {
       name: 'Ann',
       dateOfBirth: TODAY,
-      diagnosisYearMonth: '2026-12',
     });
     expect(created.dateOfBirth).toBe(TODAY);
-    expect(created.diagnosisYearMonth).toBe('2026-12');
   });
 
   it('a second profile is refused (one patient only) and leaves the first alone', async () => {
@@ -134,9 +117,6 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
   const base = {
     name: 'Pat',
     dateOfBirth: null,
-    diagnosisYear: null,
-    diagnosisMonth: null,
-    underEvaluation: false,
     physicianName: '',
     careCenterName: '',
     physicianPhone: '',
@@ -146,21 +126,6 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
   const forms = {
     'a padded name is trimmed': { ...base, name: '   Pat Lee  ' },
     'a blank name is refused': { ...base, name: '   ' },
-    'a month with a year is kept': {
-      ...base,
-      diagnosisYear: '2024',
-      diagnosisMonth: '06',
-    },
-    'under evaluation drops the month': {
-      ...base,
-      underEvaluation: true,
-      diagnosisYear: '2024',
-      diagnosisMonth: '06',
-    },
-    'a year without a month is no diagnosis': {
-      ...base,
-      diagnosisYear: '2024',
-    },
     'the relation is kept with a care partner name': {
       ...base,
       carePartnerName: ' Sam ',
@@ -171,12 +136,6 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
       carePartnerRelation: 'FAMILY_MEMBER' as const,
     },
     'a future date of birth is refused': { ...base, dateOfBirth: '2026-12-06' },
-    'a future diagnosis month is refused': {
-      ...base,
-      diagnosisYear: '2026',
-      diagnosisMonth: '12',
-      dateOfBirth: null,
-    },
   };
 
   // The connected path: the form through toPatientProfileInput, then the server's two rules.
@@ -219,8 +178,6 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
       expect(local.accepted).toMatchObject({
         name: expected.accepted.name,
         dateOfBirth: expected.accepted.dateOfBirth,
-        diagnosisYearMonth: expected.accepted.diagnosisYearMonth,
-        underEvaluation: expected.accepted.underEvaluation,
         carePartnerName: expected.accepted.carePartnerName,
         carePartnerRelation: expected.accepted.carePartnerRelation,
       });

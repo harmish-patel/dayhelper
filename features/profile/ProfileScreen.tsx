@@ -44,21 +44,6 @@ function getNextVisitLabel(visits: UpcomingVisit[]): string | null {
   return visits[0] ? formatDate(visits[0].date) : null;
 }
 
-// The condition chip: the condition, then "Diagnostic evaluation" while it is being evaluated or
-// the diagnosis month when one is set. The phone app records no condition, so the chip can be
-// empty (then it is not shown).
-function diagnosisChipText(patient: Patient): string {
-  const diagnosis = patient.underEvaluation
-    ? 'Diagnostic evaluation'
-    : patient.diagnosisYearMonth
-      ? `Diagnosed ${formatDate(`${patient.diagnosisYearMonth}-01`, {
-          month: 'short',
-          year: 'numeric',
-        })}`
-      : null;
-  return [patient.condition, diagnosis].filter(Boolean).join(' · ');
-}
-
 function carePartnerChipText(patient: Patient): string | null {
   if (!patient.carePartnerName) return null;
   const relation = patient.carePartnerRelation
@@ -76,9 +61,8 @@ function drawProfileCard(
 ) {
   const birthLine = patient.dateOfBirth
     ? `Born ${formatDate(patient.dateOfBirth)} · ${calculateAge(patient.dateOfBirth)} years old`
-    : 'Primary patient care profile';
+    : 'Care profile';
   const partnerText = carePartnerChipText(patient);
-  const diagnosisText = diagnosisChipText(patient);
 
   return (
     <View style={styles.card}>
@@ -101,13 +85,6 @@ function drawProfileCard(
           <Text style={styles.meta}>{birthLine}</Text>
         </View>
       </View>
-
-      {diagnosisText !== '' && (
-        <View testID="condition-pill" style={styles.conditionPill}>
-          <Ionicons name="pulse-outline" size={14} color="#2f5865" />
-          <Text style={styles.conditionText}>{diagnosisText}</Text>
-        </View>
-      )}
 
       <Touchable
         style={styles.editButton}
@@ -164,9 +141,7 @@ function drawContactCard(patient: Patient, onEdit: () => void) {
             <Ionicons name="medkit-outline" size={18} color={colors.primary} />
           </View>
           <View style={styles.contactText}>
-            <Text style={styles.contactName}>
-              Add your clinic or neurologist
-            </Text>
+            <Text style={styles.contactName}>Add your clinic or doctor</Text>
             <Text style={styles.contactCenter}>
               Keep your clinic&apos;s phone number and your clinician&apos;s
               name one tap away
@@ -373,23 +348,6 @@ const styles = StyleSheet.create({
   identityText: { flex: 1 },
   name: { fontFamily: fonts.serif, fontSize: 20 },
   meta: { fontSize: 14, color: colors.mutedForeground, marginTop: 2 },
-  conditionPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: '#e8f1ee',
-    borderRadius: 12,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    marginTop: 12,
-  },
-  conditionText: {
-    flexShrink: 1,
-    fontSize: 14,
-    color: '#2f5865',
-    fontWeight: '600',
-  },
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',

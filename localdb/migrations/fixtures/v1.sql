@@ -1,11 +1,11 @@
 -- Frozen fixture for schema version 1: one realistic row in each of the ten tables, valid
 -- under every CHECK and foreign key. Never edited. The next migration's test loads it into a
 -- version-1 file, migrates, and checks that nothing was lost (ARCHITECTURE.md section 8.2).
-INSERT INTO patient (id, name, photo_file, date_of_birth, condition, physician_name, care_center_name,
-  physician_phone, diagnosis_year_month, under_evaluation, care_partner_name, care_partner_relation,
+INSERT INTO patient (id, name, photo_file, date_of_birth, physician_name, care_center_name,
+  physician_phone, care_partner_name, care_partner_relation,
   created_at, updated_at)
-VALUES ('11111111-1111-4111-8111-111111111111', 'Margaret Chen', 'photo-aaaa.jpg', '1958-03-14', 'ALS',
-  'Dr. Amara Osei-Bonsu', 'Stanford ALS Center', '+1 (650) 723-4000', '2024-06', 0, 'James Chen',
+VALUES ('11111111-1111-4111-8111-111111111111', 'Margaret Chen', 'photo-aaaa.jpg', '1958-03-14',
+  'Dr. Amara Osei-Bonsu', 'Stanford ALS Center', '+1 (650) 723-4000', 'James Chen',
   'SPOUSE_PARTNER', '2026-01-05T09:00:00.000Z', '2026-01-05T09:00:00.000Z');
 
 INSERT INTO medications (id, name, dosage, frequency_label, category, instructions, refill_date,

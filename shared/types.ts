@@ -190,9 +190,6 @@ export type ProfileData = {
     name: string;
     avatarUrl: string | null;
     dateOfBirth: string | null;
-    condition: string;
-    diagnosisYearMonth: string | null;
-    underEvaluation: boolean;
     physicianName: string | null;
     careCenterName: string | null;
     physicianPhone: string | null;

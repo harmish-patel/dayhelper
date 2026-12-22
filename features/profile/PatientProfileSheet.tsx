@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
-import { Ionicons } from '@expo/vector-icons';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   assertPatientProfileDates,
@@ -36,35 +34,17 @@ import {
   fonts,
   labelText,
   radii,
-  useLargeText,
   usePlaceholder,
   useWrapInput,
   oneLine,
 } from '../../shared/ui';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const YEAR_COUNT = 30;
 const SAVE_ERROR = 'Could not save your profile. Try again.';
 
 // The profile as the card shows it, which the sheet starts from.
 export type EditablePatient = {
   name: string;
   dateOfBirth: string | null;
-  diagnosisYearMonth: string | null;
-  underEvaluation: boolean;
   physicianName: string | null;
   careCenterName: string | null;
   physicianPhone: string | null;
@@ -80,7 +60,7 @@ type Props = {
   onClose: () => void;
 };
 
-// "Edit patient & care team details": the whole profile in one sheet. The caller gives it a fresh
+// "Edit profile and care team": the whole profile in one sheet. The caller gives it a fresh
 // `key` each time it opens, so it starts from the saved values and Cancel leaves nothing behind.
 // A failed save keeps the sheet open with what was entered.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
@@ -93,22 +73,13 @@ export default function PatientProfileSheet({
   const hint = usePlaceholder();
   // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
-  // At large text the month and year pickers go one under the other, so neither is squeezed.
-  const largeText = useLargeText();
   const { save, saving } = useSavePatientProfile();
   const { discard } = usePickPhoto();
   const savingRef = useRef(false);
   const now = new Date();
-  const thisYear = now.getFullYear();
-  const thisMonth = now.getMonth() + 1;
-
-  const [startYear, startMonth] = (patient.diagnosisYearMonth ?? '').split('-');
   const [form, setForm] = useState<PatientProfileForm>({
     name: patient.name,
     dateOfBirth: patient.dateOfBirth,
-    diagnosisYear: startYear || null,
-    diagnosisMonth: startMonth || null,
-    underEvaluation: patient.underEvaluation,
     physicianName: patient.physicianName ?? '',
     careCenterName: patient.careCenterName ?? '',
     physicianPhone: patient.physicianPhone ?? '',
@@ -116,7 +87,6 @@ export default function PatientProfileSheet({
     carePartnerRelation: patient.carePartnerRelation ?? 'SPOUSE_PARTNER',
   });
   const relations = relationOptions(patient.carePartnerRelation);
-  const [openList, setOpenList] = useState<'month' | 'year' | null>(null);
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,34 +97,6 @@ export default function PatientProfileSheet({
   ) {
     setError(null);
     setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
-  // Never after this month: the data layer refuses a later one.
-  function monthAllowed(year: string | null, month: number) {
-    return !(year === String(thisYear) && month > thisMonth);
-  }
-
-  function chooseMonth(month: string) {
-    setError(null);
-    setForm((prev) => ({
-      ...prev,
-      diagnosisMonth: month,
-      diagnosisYear: prev.diagnosisYear ?? String(thisYear),
-    }));
-    setOpenList(null);
-  }
-
-  function chooseYear(year: string) {
-    setError(null);
-    setForm((prev) => {
-      const month = prev.diagnosisMonth ?? '01';
-      const clamped =
-        year === String(thisYear) && Number(month) > thisMonth
-          ? String(thisMonth).padStart(2, '0')
-          : month;
-      return { ...prev, diagnosisYear: year, diagnosisMonth: clamped };
-    });
-    setOpenList(null);
   }
 
   // What is on show in the photo section: the picked picture, none after "Remove photo", or the
@@ -209,21 +151,12 @@ export default function PatientProfileSheet({
     onClose();
   }
 
-  const years = Array.from({ length: YEAR_COUNT }, (_, i) =>
-    String(thisYear - i),
-  );
-  const monthLabel = form.diagnosisMonth
-    ? MONTHS[Number(form.diagnosisMonth) - 1]
-    : 'Month (optional)';
-  const yearLabel = form.diagnosisYear ?? 'Year (optional)';
-  const pickersOff = form.underEvaluation;
-
   return (
     <BottomSheet
       visible={visible}
       onClose={handleClose}
       eyebrow="CARE PROFILE"
-      title="Edit patient & care team details"
+      title="Edit profile and care team"
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
@@ -269,114 +202,8 @@ export default function PatientProfileSheet({
         }}
       />
 
-      <View style={[styles.row, styles.sectionHead]}>
-        <Text style={styles.sectionLabel}>DIAGNOSIS TIMELINE</Text>
-        <Pressable
-          style={styles.checkRow}
-          onPress={() => {
-            setOpenList(null);
-            set('underEvaluation', !form.underEvaluation);
-          }}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: form.underEvaluation }}
-          accessibilityLabel="Under diagnostic evaluation"
-        >
-          <Ionicons
-            name={form.underEvaluation ? 'checkbox' : 'square-outline'}
-            size={20}
-            color={
-              form.underEvaluation ? colors.primary : colors.mutedForeground
-            }
-          />
-          <Text style={styles.checkText}>Under diagnostic evaluation</Text>
-        </Pressable>
-      </View>
-      <View
-        style={[
-          styles.row,
-          largeText && styles.stacked,
-          pickersOff && styles.off,
-        ]}
-      >
-        <Touchable
-          style={[styles.select, !largeText && styles.grow]}
-          disabled={pickersOff}
-          onPress={() => setOpenList(openList === 'month' ? null : 'month')}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: pickersOff }}
-          accessibilityLabel="Diagnosis month"
-        >
-          <Text style={styles.selectText}>{monthLabel}</Text>
-          <Ionicons
-            name="chevron-down"
-            size={16}
-            color={colors.mutedForeground}
-          />
-        </Touchable>
-        <Touchable
-          style={[styles.select, !largeText && styles.grow]}
-          disabled={pickersOff}
-          onPress={() => setOpenList(openList === 'year' ? null : 'year')}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: pickersOff }}
-          accessibilityLabel="Diagnosis year"
-        >
-          <Text style={styles.selectText}>{yearLabel}</Text>
-          <Ionicons
-            name="chevron-down"
-            size={16}
-            color={colors.mutedForeground}
-          />
-        </Touchable>
-      </View>
-      {!pickersOff && openList === 'month' && (
-        <View style={styles.options}>
-          {MONTHS.map((label, i) => {
-            const value = String(i + 1).padStart(2, '0');
-            const allowed = monthAllowed(form.diagnosisYear, i + 1);
-            return (
-              <Touchable
-                key={value}
-                style={[
-                  styles.option,
-                  value === form.diagnosisMonth && styles.optionSelected,
-                  !allowed && styles.off,
-                ]}
-                disabled={!allowed}
-                onPress={() => chooseMonth(value)}
-                accessibilityRole="button"
-                accessibilityState={{
-                  selected: value === form.diagnosisMonth,
-                  disabled: !allowed,
-                }}
-              >
-                <Text style={styles.optionText}>{label}</Text>
-              </Touchable>
-            );
-          })}
-        </View>
-      )}
-      {!pickersOff && openList === 'year' && (
-        <View style={styles.options}>
-          {years.map((year) => (
-            <Touchable
-              key={year}
-              style={[
-                styles.option,
-                year === form.diagnosisYear && styles.optionSelected,
-              ]}
-              onPress={() => chooseYear(year)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: year === form.diagnosisYear }}
-            >
-              <Text style={styles.optionText}>{year}</Text>
-            </Touchable>
-          ))}
-        </View>
-      )}
-
       <Text style={[styles.label, styles.divider]}>CARE TEAM</Text>
-      <Text style={styles.fieldLabel}>Lead neurologist / clinician</Text>
+      <Text style={styles.fieldLabel}>Doctor or clinician</Text>
       <TextInput
         style={styles.input}
         value={form.physicianName}
@@ -385,7 +212,7 @@ export default function PatientProfileSheet({
         maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
         placeholder={hint('Clinician name')}
         placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Lead neurologist / clinician"
+        accessibilityLabel="Doctor or clinician"
       />
       <Text style={styles.fieldLabel}>Clinic / center</Text>
       <TextInput
@@ -470,58 +297,6 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 10,
     marginBottom: 4,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
-  stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  off: { opacity: 0.4 },
-  sectionHead: {
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  sectionLabel: { ...labelText },
-  checkRow: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  checkText: {
-    flexShrink: 1,
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.mutedForeground,
-  },
-  select: {
-    backgroundColor: colors.inputBackground,
-    borderRadius: radii.lg,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  selectText: {
-    flex: 1,
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    color: colors.foreground,
-  },
-  options: {
-    marginTop: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-  },
-  option: { padding: 12 },
-  optionSelected: { backgroundColor: colors.primaryTint },
-  optionText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.foreground,
   },
   input: {
     minHeight: 44,

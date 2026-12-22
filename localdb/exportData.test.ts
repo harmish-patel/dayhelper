@@ -364,7 +364,7 @@ describe('the export (issue #84)', () => {
 
 describe("the export carries DayHelper's name (issue #3)", () => {
   // What the demo data itself recorded (its content is the dev seed).
-  const RECORDED = /Quillmoor ALS Center|ALS Clinic/g;
+  const RECORDED = /ALS Clinic/g;
 
   async function exported(seed: (db: LocalDb) => Promise<unknown>) {
     const db = await freshDb();
@@ -396,7 +396,6 @@ describe("the export carries DayHelper's name (issue #3)", () => {
       createPatientProfile(db, photoFiles, { name: 'Margaret Chen' }),
     );
 
-    expect(JSON.parse(text).tables.patient[0].condition).toBe('');
     expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);
   });
 });
