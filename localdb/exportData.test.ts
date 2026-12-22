@@ -393,9 +393,6 @@ describe('DayHelper fixtures (issue #12)', () => {
 });
 
 describe("the export carries DayHelper's name (issue #3)", () => {
-  // What the demo data itself recorded (its content is the dev seed).
-  const RECORDED = /ALS Clinic/g;
-
   async function exported(seed: (db: LocalDb) => Promise<unknown>) {
     const db = await freshDb();
     await seed(db);
@@ -411,14 +408,12 @@ describe("the export carries DayHelper's name (issue #3)", () => {
     return { name, text };
   }
 
-  it('criterion 5: the demo data exports as dayhelper-YYYY-MM-DD.json with no ALS or ALSLI name beyond what was recorded', async () => {
+  it('criterion 5: the demo data exports as dayhelper-YYYY-MM-DD.json with no ALS or ALSLI name', async () => {
     const { name, text } = await exported((db) => loadDevSeed(db, TODAY));
 
     expect(name).toBe('dayhelper-2026-12-05.json');
     expect(JSON.parse(text).format).toBe('dayhelper-export');
-    expect(text.replace(RECORDED, '')).not.toMatch(
-      /\bALS\b|alsli|als[ _-]?ally/i,
-    );
+    expect(text).not.toMatch(/\bALS\b|alsli|als[ _-]?ally/i);
   });
 
   it('criterion 5: a new profile exports with no "ALS" anywhere in the file', async () => {
