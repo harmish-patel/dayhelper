@@ -26,7 +26,7 @@ import { usePickPhoto } from './hooks/usePickPhoto';
 import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
-import type { CarePartnerRelation } from '../../gql/graphql';
+import type { CarePartnerRelation } from '../../shared/types';
 import { RELATION_LABELS, relationOptions } from './relations';
 import { toISODateString } from '../../shared/utils/date';
 import {

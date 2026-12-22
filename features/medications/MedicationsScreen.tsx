@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { MedicationsTab_ListQuery } from '../../gql/graphql';
+import type { MedicationListData } from '../../shared/types';
 import {
   SHOW_MEDICATION_CATEGORY,
   SHOW_MEDICATION_DOSE,
@@ -32,7 +32,7 @@ import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 import MedicalNotice from '../../shared/components/MedicalNotice';
 
-type Medication = MedicationsTab_ListQuery['medications'][number];
+type Medication = MedicationListData['medications'][number];
 
 // The category colours of the design (make-v2 MedicationsView).
 const CATEGORY_COLORS: Record<Medication['category'], string> = {

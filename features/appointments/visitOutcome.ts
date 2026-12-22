@@ -1,4 +1,4 @@
-import type { VisitOutcome } from '../../gql/graphql';
+import type { VisitOutcome } from '../../shared/types';
 import { colors } from '../../shared/ui/theme';
 
 // The outcomes in the order the buttons show them.

@@ -4,9 +4,9 @@ import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
 import type {
-  JournalScreen_DayViewQuery,
+  DayViewData,
   VisitOutcome,
-} from '../../gql/graphql';
+} from '../../shared/types';
 import {
   PREP_NOTES_MAX_LENGTH,
   PREP_NOTES_SAVE_ERROR,
@@ -37,7 +37,7 @@ import {
 } from '../../shared/ui';
 
 export type JournalVisit =
-  JournalScreen_DayViewQuery['dayView']['appointments'][number];
+  DayViewData['dayView']['appointments'][number];
 
 // The summary editor's wording: notes after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {

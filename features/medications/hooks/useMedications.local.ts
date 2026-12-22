@@ -1,4 +1,4 @@
-import type { MedicationsTab_ListQuery } from '../../../gql/graphql';
+import type { MedicationListData } from '../../../shared/types';
 import { useLiveQuery } from '../../../localdb/live';
 import {
   MEDICATION_TABLES,
@@ -15,7 +15,7 @@ export function useMedications(today: string, skip: boolean) {
     { skip },
   );
   return {
-    medications: (data ?? []) as MedicationsTab_ListQuery['medications'],
+    medications: (data ?? []) as MedicationListData['medications'],
     loading,
     error,
     refetch: async () => {

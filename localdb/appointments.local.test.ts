@@ -1,6 +1,6 @@
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
-import type { AppointmentInput } from '../gql/graphql';
+import type { AppointmentInput } from '../shared/types';
 import {
   createAppointment,
   getPastAppointmentOccurrences,

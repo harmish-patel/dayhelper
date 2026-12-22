@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { JournalScreen_CalendarStripQuery } from '../../../gql/graphql';
+import type { CalendarStripData } from '../../../shared/types';
 import { getAppointmentOccurrencesInRange } from '../../../localdb/appointments';
 import { getCareRoutineOccurrencesInRange } from '../../../localdb/careRoutines';
 import { getJournalEntriesInRange } from '../../../localdb/journal';
@@ -38,7 +38,7 @@ export function useJournalWeekStrip(from: string, to: string, skip: boolean) {
   );
   return {
     entries: (data?.entries ??
-      []) as JournalScreen_CalendarStripQuery['calendarStrip'],
+      []) as CalendarStripData['calendarStrip'],
     visitDates,
     routineDates,
     // False while loading and after an error: the strip then shows no dots at all.

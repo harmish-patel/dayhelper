@@ -1,4 +1,4 @@
-import type { MedicationInput } from '../../../gql/graphql';
+import type { MedicationInput } from '../../../shared/types';
 import {
   MEDICATION_TABLES,
   updateMedication as updateMedicationRow,

@@ -5,7 +5,7 @@ import { toLocalDataError } from '../../../localdb/errors';
 import { photoFiles } from '../../../localdb/expoFiles';
 import { createPatientProfile, PATIENT_TABLES } from '../../../localdb/profile';
 import { reportError } from '../../../shared/utils/reportError';
-import type { CarePartnerRelation } from '../../../gql/graphql';
+import type { CarePartnerRelation } from '../../../shared/types';
 import { toPatientProfileInput } from './patientProfileInput';
 
 // What the first-launch setup holds. "For myself" or "With or for someone" is not here: it only

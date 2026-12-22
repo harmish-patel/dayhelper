@@ -31,7 +31,7 @@ import type {
   OccurrenceChange,
   RepeatFrequency,
   Weekday,
-} from '../gql/graphql';
+} from '../shared/types';
 import { WEEKDAYS } from './appointments';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';

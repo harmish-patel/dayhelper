@@ -30,7 +30,7 @@ import type {
   DoseChange,
   MedicationCategory,
   MedicationInput,
-} from '../gql/graphql';
+} from '../shared/types';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';

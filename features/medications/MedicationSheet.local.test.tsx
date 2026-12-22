@@ -6,7 +6,7 @@ import {
 } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import type { MedicationInput } from '../../gql/graphql';
+import type { MedicationInput } from '../../shared/types';
 import { openDatabase } from '../../localdb/expoSqlite';
 import {
   createMedication,

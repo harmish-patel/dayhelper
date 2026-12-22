@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { AppointmentInput } from '../../../gql/graphql';
+import type { AppointmentInput } from '../../../shared/types';
 import {
   previewAppointmentChange,
   type AppointmentChangePreview,

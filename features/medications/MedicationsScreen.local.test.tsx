@@ -8,7 +8,7 @@ import {
 import type { ReactNode } from 'react';
 import Toast from 'react-native-toast-message';
 
-import type { MedicationInput } from '../../gql/graphql';
+import type { MedicationInput } from '../../shared/types';
 import * as medicationsData from '../../localdb/medications';
 import { setNowForTests } from '../../localdb/clock';
 import { loadDevSeed } from '../../localdb/devSeed';

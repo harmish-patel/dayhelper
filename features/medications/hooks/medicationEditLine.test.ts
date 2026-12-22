@@ -1,4 +1,4 @@
-import type { MedicationInput } from '../../../gql/graphql';
+import type { MedicationInput } from '../../../shared/types';
 import { editLine, LABELS_ONLY } from './medicationEditLine';
 
 // The release build hides the dose and the category; this file covers the behaviour with them on.

@@ -6,7 +6,7 @@ import type {
   CareRoutineInput,
   RepeatFrequency,
   Weekday,
-} from '../../../gql/graphql';
+} from '../../../shared/types';
 import { parseDate } from '../../../shared/utils/date';
 
 export const CATEGORY_OPTIONS: { value: CareRoutineCategory; label: string }[] =

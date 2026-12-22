@@ -2,7 +2,7 @@ import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { READ_LIMIT_DAYS } from '@alsli-lite/shared/dist/date/limits';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 
-import type { MedicationInput } from '../gql/graphql';
+import type { MedicationInput } from '../shared/types';
 import {
   getAppointmentDaySummary,
   getAppointmentOccurrencesInRange,

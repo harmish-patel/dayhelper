@@ -1,4 +1,4 @@
-import type { MedicationInput } from '../../../gql/graphql';
+import type { MedicationInput } from '../../../shared/types';
 import { editLine } from './medicationEditLine';
 
 // The release configuration: no mock, so the dose flag is off. A stored dose never

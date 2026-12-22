@@ -9,7 +9,7 @@ import {
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
-import type { Modality, VisitOutcome } from '../../gql/graphql';
+import type { Modality, VisitOutcome } from '../../shared/types';
 import {
   VISIT_SAVE_ERROR,
   VISIT_SUMMARY_MAX_LENGTH,

@@ -28,7 +28,7 @@ import {
   PrimaryAddButton,
   useLargeText,
 } from '../../shared/ui';
-import type { ProfileScreenQuery } from '../../gql/graphql';
+import type { ProfileData } from '../../shared/types';
 import {
   calculateAge,
   formatDate,
@@ -58,14 +58,14 @@ import MedicalNotice from '../../shared/components/MedicalNotice';
 import PatientProfileSheet from './PatientProfileSheet';
 import { RELATION_LABELS } from './relations';
 
-type Patient = NonNullable<ProfileScreenQuery['patient']>;
-type Assessment = ProfileScreenQuery['functionalAssessments'][number];
+type Patient = NonNullable<ProfileData['patient']>;
+type Assessment = ProfileData['functionalAssessments'][number];
 const SHORT_DATE: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
 };
-type UpcomingVisit = ProfileScreenQuery['upcomingAppointments'][number];
+type UpcomingVisit = ProfileData['upcomingAppointments'][number];
 
 // The next visit is the first of the upcoming visits: the server picks and orders them, the
 // same call that fills the Appointments list.

@@ -4,7 +4,7 @@ import type {
   AppointmentInput,
   CareRoutineInput,
   MedicationInput,
-} from '../gql/graphql';
+} from '../shared/types';
 import {
   createAppointment,
   getPastAppointmentOccurrences,

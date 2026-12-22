@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import type { AppointmentInput } from '../../../gql/graphql';
+import type { AppointmentInput } from '../../../shared/types';
 import {
   APPOINTMENT_TABLES,
   createAppointment,

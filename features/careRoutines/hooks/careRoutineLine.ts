@@ -1,10 +1,10 @@
 import type {
   CareRoutineInput,
-  PreviewCareRoutineChangeQuery,
-} from '../../../gql/graphql';
+  CareRoutineChangeData,
+} from '../../../shared/types';
 import { formatDate, formatTimeOfDay } from '../../../shared/utils/date';
 
-type Preview = PreviewCareRoutineChangeQuery['previewCareRoutineChange'];
+type Preview = CareRoutineChangeData['previewCareRoutineChange'];
 
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 

@@ -1,4 +1,4 @@
-import type { RepeatFrequency, Weekday } from '../../gql/graphql';
+import type { RepeatFrequency, Weekday } from '../types';
 import { formatRepeatSummary, formatRoutineRepeat } from './repeat';
 
 describe('formatRepeatSummary', () => {

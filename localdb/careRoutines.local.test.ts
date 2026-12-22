@@ -4,7 +4,7 @@ import {
   weekdayOf,
 } from '@alsli-lite/shared/dist/date/calendar';
 
-import type { CareRoutineInput } from '../gql/graphql';
+import type { CareRoutineInput } from '../shared/types';
 import {
   createCareRoutine,
   deleteCareRoutine,

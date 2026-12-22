@@ -19,7 +19,7 @@ import {
   stopAction,
 } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
 
-import type { MedicationsTab_ListQuery } from '../../gql/graphql';
+import type { MedicationListData } from '../../shared/types';
 import {
   SHOW_MEDICATION_CATEGORY,
   SHOW_MEDICATION_DOSE,
@@ -67,7 +67,7 @@ export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 export type EditableMedication =
-  MedicationsTab_ListQuery['medications'][number];
+  MedicationListData['medications'][number];
 
 type Props = {
   visible: boolean;

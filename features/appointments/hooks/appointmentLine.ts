@@ -1,11 +1,11 @@
 import type {
   AppointmentInput,
-  PreviewAppointmentChangeQuery,
-} from '../../../gql/graphql';
+  AppointmentChangeData,
+} from '../../../shared/types';
 import { formatDate, formatTimeOfDay } from '../../../shared/utils/date';
 import { WEEKDAYS, type AppointmentForm } from './appointmentForm';
 
-type Preview = PreviewAppointmentChangeQuery['previewAppointmentChange'];
+type Preview = AppointmentChangeData['previewAppointmentChange'];
 
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 export const NO_CHANGE_YET =

@@ -1,4 +1,4 @@
-import type { JournalScreen_DayViewQuery } from '../../../gql/graphql';
+import type { DayViewData } from '../../../shared/types';
 import { summarizeVisits } from '../../../localdb/appointments';
 import { getJournalDayView } from '../../../localdb/dayView';
 import { useLiveQuery } from '../../../localdb/live';
@@ -27,10 +27,10 @@ export function useJournalDay(date: string, skip: boolean) {
     { skip },
   );
   return {
-    day: data as JournalScreen_DayViewQuery['dayView'] | undefined,
+    day: data as DayViewData['dayView'] | undefined,
     appointmentSummary: (data &&
       summarizeVisits(data.date, data.appointments)) as
-      JournalScreen_DayViewQuery['appointmentSummary'] | undefined,
+      DayViewData['appointmentSummary'] | undefined,
     loading,
     error,
     refetch: async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { CareRoutineInput } from '../../../gql/graphql';
+import type { CareRoutineInput } from '../../../shared/types';
 import {
   previewCareRoutineChange,
   type CareRoutineChangePreview,

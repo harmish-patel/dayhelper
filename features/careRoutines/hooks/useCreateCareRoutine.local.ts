@@ -1,7 +1,7 @@
 import { assertPlausibleToday } from '@alsli-lite/shared/dist/date/today';
 import { useRef } from 'react';
 
-import type { CareRoutineInput } from '../../../gql/graphql';
+import type { CareRoutineInput } from '../../../shared/types';
 import { currentDate } from '../../../localdb/clock';
 import {
   CARE_ROUTINE_TABLES,

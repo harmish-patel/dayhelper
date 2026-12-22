@@ -7,9 +7,9 @@ import { useAppointments } from './hooks/useAppointments';
 import { shownPrepNotes } from './hooks/appointmentHookTypes';
 import { useCanLoadAppointments } from './hooks/useCanLoadAppointments';
 import type {
-  PastAppointmentsQuery,
-  UpcomingAppointmentsQuery,
-} from '../../gql/graphql';
+  PastAppointmentsData,
+  UpcomingAppointmentsData,
+} from '../../shared/types';
 import { useJournalRequests } from '../journal/journalStore';
 import { useJumpTo } from '../../shared/navigation/useJumpTo';
 import { formatVisitDateTime } from '../../shared/utils/date';
@@ -35,8 +35,8 @@ import { useVisitAlsfrsCheckin } from '../alsfrs/VisitAlsfrsCheckin';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 
-type UpcomingVisit = UpcomingAppointmentsQuery['upcomingAppointments'][number];
-type PastVisit = PastAppointmentsQuery['pastAppointmentOccurrences'][number];
+type UpcomingVisit = UpcomingAppointmentsData['upcomingAppointments'][number];
+type PastVisit = PastAppointmentsData['pastAppointmentOccurrences'][number];
 type Mode = 'upcoming' | 'past';
 
 const MODALITY_LABELS = {

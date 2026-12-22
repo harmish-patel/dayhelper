@@ -5,7 +5,7 @@ import {
 } from '@alsli-lite/shared/dist/date/today';
 import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
 
-import type { OverallFeeling, SaveJournalEntryInput } from '../gql/graphql';
+import type { OverallFeeling, SaveJournalEntryInput } from '../shared/types';
 import { currentDate, localToday, nowIso } from './clock';
 import { toLocalDataError } from './errors';
 import { newId } from './ids';

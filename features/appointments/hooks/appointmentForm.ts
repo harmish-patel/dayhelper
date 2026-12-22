@@ -12,7 +12,7 @@ import type {
   Modality,
   RepeatFrequency,
   Weekday,
-} from '../../../gql/graphql';
+} from '../../../shared/types';
 import {
   MAX_INTERVAL,
   WEEKDAYS,

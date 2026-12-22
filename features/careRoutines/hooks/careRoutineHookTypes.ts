@@ -1,7 +1,7 @@
 // What both halves of the care routine hooks share (the Apollo ones, *.connected.ts, and the
 // SQLite ones, *.local.ts), so neither half imports the other and the screens import from one
 // place.
-import type { CareRoutineCategory } from '../../../gql/graphql';
+import type { CareRoutineCategory } from '../../../shared/types';
 
 export const CARE_ROUTINE_SAVE_ERROR =
   'Could not save this routine. Try again.';

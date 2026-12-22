@@ -1,7 +1,7 @@
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
 import { setNowForTests } from './clock';
-import type { MedicationInput } from '../gql/graphql';
+import type { MedicationInput } from '../shared/types';
 import { loadDevSeed } from './devSeed';
 import { LocalDataError } from './errors';
 import { openDatabase } from './expoSqlite';

@@ -3,7 +3,7 @@ import {
   getFunctionalAssessments,
 } from '../../../localdb/alsfrs';
 import { useLiveQuery } from '../../../localdb/live';
-import type { LatestAlsfrsQuery } from '../../../gql/graphql';
+import type { LatestAlsfrsData } from '../../../shared/types';
 import type { LatestAssessment } from '../AlsfrsCheckinSheet';
 
 // The newest ALSFRS-R entry and the whole history (oldest first), read from the phone's database
@@ -37,7 +37,7 @@ export function useLatestAlsfrs(skip = false) {
     },
     { skip },
   );
-  const history: LatestAlsfrsQuery['functionalAssessments'] = data ?? [];
+  const history: LatestAlsfrsData['functionalAssessments'] = data ?? [];
   const latest: LatestAssessment | null = history[history.length - 1] ?? null;
   return { latest, history, loading };
 }

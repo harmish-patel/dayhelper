@@ -1,6 +1,6 @@
 import { CARE_PARTNER_RELATIONS } from '@alsli-lite/shared/dist/profile/patientProfile';
 
-import type { CarePartnerRelation } from '../../gql/graphql';
+import type { CarePartnerRelation } from '../../shared/types';
 
 // One label map for every screen that shows a relationship (labels keep the retired value, so a
 // patient saved earlier still reads right).

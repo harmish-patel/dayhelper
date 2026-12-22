@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { MedicationInput } from '../../../gql/graphql';
+import type { MedicationInput } from '../../../shared/types';
 import { localToday } from '../../../localdb/clock';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
 import {

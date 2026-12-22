@@ -1,7 +1,7 @@
 import type {
   MedicationInput,
-  PreviewMedicationChangeQuery,
-} from '../../../gql/graphql';
+  MedicationChangeData,
+} from '../../../shared/types';
 import {
   formatDate,
   formatTimeOfDay,
@@ -10,7 +10,7 @@ import {
 } from '../../../shared/utils/date';
 import { SHOW_MEDICATION_DOSE } from '../../../shared/featureFlags';
 
-type Preview = PreviewMedicationChangeQuery['previewMedicationChange'];
+type Preview = MedicationChangeData['previewMedicationChange'];
 type Planned = Preview['today'][number];
 
 export const NO_CHANGE_YET =
