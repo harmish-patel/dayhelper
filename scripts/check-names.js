@@ -63,10 +63,19 @@ const isExempt = (file) =>
     entry.endsWith('/') ? file.startsWith(entry) : file === entry,
   );
 
+// A git hook hands its own repo down in GIT_DIR and friends, which would override `cwd`.
+/** @returns {NodeJS.ProcessEnv} */
+function envWithoutGit() {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  );
+}
+
 // Every problem in the files git tracks under `root`.
 function checkRepo(root) {
   const tracked = execFileSync('git', ['ls-files', '-z'], {
     cwd: root,
+    env: envWithoutGit(),
     encoding: 'utf8',
   })
     .split('\0')
@@ -216,4 +225,4 @@ function main(args) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { EXEMPT, termsIn, checkRepo, checkIpa };
+module.exports = { EXEMPT, termsIn, checkRepo, checkIpa, envWithoutGit };

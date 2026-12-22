@@ -4,6 +4,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { envWithoutGit } from './check-names';
+
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(__dirname, 'check-names.js');
 
@@ -52,11 +54,14 @@ function run(script: string, ...args: string[]) {
 function checkRepo(files: Record<string, string>) {
   write('scripts/check-names.js', fs.readFileSync(SCRIPT, 'utf8'));
   for (const [file, content] of Object.entries(files)) write(file, content);
+  // Without this, a test run from a git hook would write into the real repo, not the
+  // throwaway one.
+  const env = envWithoutGit();
   for (const args of [
     ['init', '-q'],
     ['add', '-A'],
   ]) {
-    expect(spawnSync('git', args, { cwd: temp }).status).toBe(0);
+    expect(spawnSync('git', args, { cwd: temp, env }).status).toBe(0);
   }
   return run(path.join(temp, 'scripts/check-names.js'));
 }
@@ -140,6 +145,31 @@ describe('npm run check:names', () => {
     expect(
       checkRepo({ 'package-lock.json': `${hash}\n"name": "alsli"` }).output,
     ).toContain('package-lock.json:2: "alsli"');
+  });
+
+  it('reads its own folder and writes to no other repo when a git hook runs it', () => {
+    // A stand-in for the repo being pushed, which git names in GIT_DIR.
+    const decoy = fs.mkdtempSync(path.join(os.tmpdir(), 'check-names-hook-'));
+    const git = (...args: string[]) =>
+      spawnSync('git', args, {
+        cwd: decoy,
+        env: envWithoutGit(),
+        encoding: 'utf8',
+      }).stdout;
+    git('init', '-q');
+    const config = path.join(decoy, '.git/config');
+    const before = fs.readFileSync(config, 'utf8');
+    const previous = process.env.GIT_DIR;
+    process.env.GIT_DIR = path.join(decoy, '.git');
+    try {
+      expect(checkRepo({ 'a.ts': 'ALS' }).output).toContain('a.ts:1: "ALS"');
+      expect(fs.readFileSync(config, 'utf8')).toBe(before);
+      expect(git('ls-files')).toBe('');
+    } finally {
+      if (previous === undefined) delete process.env.GIT_DIR;
+      else process.env.GIT_DIR = previous;
+      fs.rmSync(decoy, { recursive: true, force: true });
+    }
   });
 
   it('criterion 4: the pre-push hook and the GitHub run both run it', () => {
