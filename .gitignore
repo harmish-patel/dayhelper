@@ -42,3 +42,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# agent team
+/.agent-logs/
+/tools/loop/PAUSE
+/.claude/settings.local.json

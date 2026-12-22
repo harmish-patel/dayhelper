@@ -30,9 +30,9 @@ Only when the latest review says `VERDICT: APPROVE`.
 **Prepare**
 
 1. `git fetch` and check out the story's branch, unless the working tree has uncommitted changes: then stop and report.
-2. Find a booted iPhone simulator with `list_devices`. If there is none, boot one with `xcrun simctl boot`.
-3. Build and install the app if it isn't there, or if the story changed native code, dependencies or `app.config.js`. Otherwise restart Metro with `--clear`, because it can serve the old branch.
-4. If the app won't start after two tries, post `QA: BLOCKED` with the error.
+2. Run `tools/qa-ready.py --fix --restart-metro`. It checks the simulator, the installed app, Metro and Maestro, and fixes what it can. Start only when its last line says `READY`; it gives the device id for Maestro.
+3. If it says the app isn't installed, or the story changed native code, dependencies or `app.config.js`, build it with the command it prints (or the one in `docs/WORKFLOW.md`, with `-- --device <id>`), then run the check again.
+4. If it still says `NOT READY`, post `QA: BLOCKED` with the failing line.
 
 **Check**
 
