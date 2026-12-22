@@ -51,7 +51,7 @@ type Input = {
   name: string;
   prescriber: string | null;
   refillDate: string | null;
-  frequencyLabel: string;
+  frequencyLabel: string | null;
   instructions: string | null;
   scheduleTimes: string[];
   startDate: string;
@@ -280,7 +280,7 @@ describe('add medication (issue #6)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
       name: 'QA Today',
-      frequencyLabel: 'Once daily',
+      frequencyLabel: null,
       scheduleTimes: ['08:00'],
       startDate: TODAY,
     });

@@ -16,7 +16,8 @@ export interface MedicationSaveInput {
   name: string;
   prescriber?: string | null;
   refillDate?: string | null;
-  frequencyLabel: string;
+  /** The schedule as the person typed it, or null when they left it empty. */
+  frequencyLabel: string | null;
   instructions?: string | null;
   /** 'HH:MM' (24 h), any order, no duplicates. */
   scheduleTimes: string[];
@@ -29,7 +30,7 @@ export interface MedicationSaveTemplate {
   name: string;
   prescriber: string | null;
   refillDate: string | null;
-  frequencyLabel: string;
+  frequencyLabel: string | null;
   instructions: string | null;
   scheduleTimes: string[];
   startDate: string;
@@ -50,18 +51,20 @@ export interface StoredMedicationSave {
 
 /**
  * Refuses a blank name or schedule label (the same messages the database checks give), after
- * checking that the text fields are strings. Callers that load rows first call this before any
+ * checking that the name is a string and the schedule a string or null (none). Callers that load rows first call this before any
  * database access, so a refusal reads and locks nothing; `planMedicationSave` calls it too.
  */
 export function assertMedicationLabels(input: MedicationSaveInput): void {
-  for (const field of ['name', 'frequencyLabel'] as const) {
-    if (typeof input?.[field] !== 'string') {
-      throw new InvalidInputError(`The ${field} must be text.`);
-    }
+  if (typeof input?.name !== 'string') {
+    throw new InvalidInputError('The name must be text.');
+  }
+  const schedule = input.frequencyLabel;
+  if (schedule !== null && typeof schedule !== 'string') {
+    throw new InvalidInputError('The frequencyLabel must be text.');
   }
   if (input.name.trim() === '')
     throw new InvalidInputError('The name must not be blank.');
-  if (input.frequencyLabel.trim() === '') {
+  if (schedule !== null && schedule.trim() === '') {
     throw new InvalidInputError('The schedule must not be blank.');
   }
 }
@@ -91,7 +94,7 @@ export function planMedicationSave(args: {
     name: input.name.trim(),
     prescriber: optionalText(input.prescriber),
     refillDate: input.refillDate ?? null,
-    frequencyLabel: input.frequencyLabel.trim(),
+    frequencyLabel: input.frequencyLabel?.trim() ?? null,
     instructions: optionalText(input.instructions),
     scheduleTimes: input.scheduleTimes,
     startDate: input.startDate,

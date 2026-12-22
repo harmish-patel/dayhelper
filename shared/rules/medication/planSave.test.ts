@@ -69,6 +69,16 @@ describe('planMedicationSave', () => {
     expect(template.instructions).toBeNull();
   });
 
+  it('criterion 3: an empty schedule is planned as null, not as a stand-in text', () => {
+    const { template } = planMedicationSave({
+      input: { ...input, frequencyLabel: null },
+      stored: null,
+      today,
+      now,
+    });
+    expect(template.frequencyLabel).toBeNull();
+  });
+
   it('refuses a blank name, a tab-only name and no times', () => {
     for (const name of ['', '   ', '\t\t']) {
       expect(() =>

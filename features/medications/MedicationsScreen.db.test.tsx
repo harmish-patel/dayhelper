@@ -1,5 +1,6 @@
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -14,6 +15,9 @@ import { setNowForTests } from '../../localdb/clock';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
 import { photoFiles } from '../../localdb/expoFiles';
+import { buildExport, serializeExport } from '../../localdb/exportData';
+import * as databases from '../../localdb/expoSqlite';
+import { prepareImport, swapImport } from '../../localdb/importData';
 import { migrate } from '../../localdb/migrate';
 import {
   createMedication,
@@ -27,6 +31,7 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
+import { importFiles } from '../../localdb/testing/nodeFiles';
 import { DOSE_SAVE_ERROR } from './hooks/medicationHookTypes';
 import { useCreateMedication } from './hooks/useCreateMedication';
 import { useMedications } from './hooks/useMedications';
@@ -354,5 +359,137 @@ describe('Local medication hooks', () => {
     expect(await call(TODAY, '')).toBe('saved');
     expect((await getMedicationsForDate(db, TODAY))[0].note).toBeNull();
     expect(await call('2026-12-06', 'x')).toBe('refused');
+  });
+});
+
+describe('the schedule as typed (issue #41)', () => {
+  const tab = () =>
+    render(
+      <LocalDbHarness>
+        <MedicationsScreen />
+      </LocalDbHarness>,
+    );
+
+  const scheduleField = () => screen.getByPlaceholderText('Optional');
+
+  // Fills in the open sheet and saves it; Save waits for the preview line.
+  async function saveSheet(button: string, schedule: string, name?: string) {
+    if (name) {
+      await fireEvent.changeText(
+        screen.getByPlaceholderText('e.g. the name on the label'),
+        name,
+      );
+    }
+    await fireEvent.changeText(scheduleField(), schedule);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: button }).props.accessibilityState
+          ?.disabled,
+      ).not.toBe(true),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: button }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: button })).toBeNull(),
+    );
+  }
+
+  async function add(opener: string, name: string, schedule: string) {
+    await fireEvent.press(await screen.findByText(opener));
+    await screen.findByText('Save medication');
+    await saveSheet('Save medication', schedule, name);
+    await screen.findByText(name);
+  }
+
+  // The value of the Schedule field in a medication's edit sheet, which is closed again.
+  async function editSheetSchedule(name: string): Promise<string> {
+    await fireEvent.press(
+      await screen.findByRole('button', { name: `Edit ${name}` }),
+    );
+    await screen.findByText('Save changes');
+    const value = scheduleField().props.value as string;
+    await fireEvent.press(screen.getByText('Cancel'));
+    await waitFor(() => expect(screen.queryByText('Save changes')).toBeNull());
+    return value;
+  }
+
+  const storedSchedules = async (db: LocalDb) =>
+    Object.fromEntries(
+      (await getMedications(db, TODAY)).map((m) => [m.name, m.frequencyLabel]),
+    );
+
+  it('criterion 1: "Once daily" typed for a new medication is saved and shown on its card and edit sheet, also after a relaunch', async () => {
+    const db = await openDb();
+    const first = await tab();
+    await add('Add first medication', 'Gabapentin', 'Once daily');
+
+    expect(await storedSchedules(db)).toEqual({ Gabapentin: 'Once daily' });
+    expect(screen.getByTestId('medication-schedule')).toHaveTextContent(
+      'Once daily',
+    );
+    expect(await editSheetSchedule('Gabapentin')).toBe('Once daily');
+
+    await first.unmount();
+    await tab();
+    expect(await screen.findByTestId('medication-schedule')).toHaveTextContent(
+      'Once daily',
+    );
+    expect(await editSheetSchedule('Gabapentin')).toBe('Once daily');
+  });
+
+  it('criterion 2: a medication added with no schedule has no schedule line on its card and an empty field in its edit sheet', async () => {
+    await openDb();
+    await tab();
+    await add('Add first medication', 'Riluzole', '');
+
+    expect(screen.queryByTestId('medication-schedule')).toBeNull();
+    expect(screen.queryByText('Once daily')).toBeNull();
+    expect(await editSheetSchedule('Riluzole')).toBe('');
+  });
+
+  it('criterion 3: an empty or cleared schedule is stored as NULL, and export then import keeps it apart from "Once daily"', async () => {
+    const db = await openDb();
+    await createPatientProfile(db, photoFiles, { name: 'Juniper Fernsby' });
+    const view = await tab();
+    await add('Add first medication', 'Riluzole', '   ');
+    await add('Add medication', 'Gabapentin', 'Once daily');
+    await add('Add medication', 'Baclofen', 'At bedtime');
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Edit Baclofen' }),
+    );
+    await screen.findByText('Save changes');
+    await saveSheet('Save changes', '');
+    const expected = {
+      Riluzole: null,
+      Gabapentin: 'Once daily',
+      Baclofen: null,
+    };
+    await waitFor(async () =>
+      expect(await storedSchedules(db)).toEqual(expected),
+    );
+    await view.unmount();
+
+    const text = serializeExport(
+      await buildExport(
+        db,
+        { readBase64: async () => null },
+        { appVersion: '1.0.0', now: '2026-12-05T12:00:00.000Z' },
+      ),
+    );
+    // Onto a phone that has since lost these medications.
+    await db.run('DELETE FROM medications');
+    const prepared = await prepareImport(text, TODAY, { databases });
+    if (!prepared.ok) throw new Error(JSON.stringify(prepared.refusal));
+    await swapImport(prepared, {
+      databases,
+      files: importFiles,
+      oldPhotoFile: null,
+      closeLive: async () => {},
+      openLive: async () => {
+        await openDb();
+      },
+    });
+
+    const imported = await openDb();
+    expect(await storedSchedules(imported)).toEqual(expected);
   });
 });

@@ -456,7 +456,7 @@ async function validate(db: LocalDb, today: string): Promise<void> {
     onRow('medications', i + 1, () =>
       assertMedicationLabels({
         name: r.name as string,
-        frequencyLabel: r.frequency_label as string,
+        frequencyLabel: r.frequency_label as string | null,
         scheduleTimes: times.map((t) => t.time_of_day),
         startDate: r.start_date as string,
       }),

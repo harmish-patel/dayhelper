@@ -4,7 +4,7 @@ import Touchable from '../../shared/ui/Touchable';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MedicationListData } from '../../shared/types';
-import { enteredPrescriber, enteredSchedule } from './hooks/medicationForm';
+import { enteredPrescriber } from './hooks/medicationForm';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
 import { useCanLoadMedications } from './hooks/useCanLoadMedications';
@@ -39,8 +39,6 @@ function MedicationCard({
   today: string;
   onEdit: () => void;
 }) {
-  // Only what the person entered: a schedule that is a stored placeholder is not text they wrote.
-  const subtitle = enteredSchedule(medication.frequencyLabel);
   const prescriber = enteredPrescriber(medication.prescriber);
   // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
   // a word such as "infusion" is not broken by a column the icon narrowed.
@@ -78,7 +76,11 @@ function MedicationCard({
               </View>
             ) : null}
           </View>
-          {subtitle ? <Text style={styles.medSubtitle}>{subtitle}</Text> : null}
+          {medication.frequencyLabel ? (
+            <Text testID="medication-schedule" style={styles.medSubtitle}>
+              {medication.frequencyLabel}
+            </Text>
+          ) : null}
         </View>
         <Touchable
           style={styles.editButton}
