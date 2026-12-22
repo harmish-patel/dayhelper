@@ -5,30 +5,16 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import {
-  ApolloClient,
-  ApolloLink,
-  InMemoryCache,
-  Observable,
-} from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import TasksScreen from './TasksScreen';
-import {
-  CREATE_CARE_ROUTINE_MUTATION,
-  PREVIEW_CARE_ROUTINE_CHANGE_QUERY,
-} from './hooks/careRoutineOperations';
-import { CARE_ROUTINES_QUERY } from './hooks/careRoutineQueries';
 import { toISODateString } from '../../shared/utils/date';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as routineData from '../../localdb/careRoutines';
 
 // The add-routine flow through the Tasks tab: the screen and the sheet are real, the
-// session, navigation, native date picker and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -57,11 +43,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 const TODAY = toISODateString(new Date());
 const localDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -78,114 +59,63 @@ type Input = {
   repeat: { frequency: string; interval: number; weekdays: string[] | null };
 };
 
-// The fake server: the stored routines, the saves it received and the dry runs it was asked for.
+// The fake data: the stored routines, the saves it received and the dry runs it was asked for.
 let routines: unknown[];
 let saved: Input[];
 let previews: Input[];
-let failNetwork: boolean;
+let failWrites: boolean;
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
-function mocks() {
-  return [
-    {
-      request: { query: CARE_ROUTINES_QUERY, variables: anyVariables },
-      result: () => ({
-        data: {
-          careRoutines: routines,
-          careRoutinesForDate: [],
-          careRoutineDaySummary: {
-            __typename: 'CareRoutineDaySummary',
-            date: TODAY,
-            scheduled: 0,
-            logged: 0,
-          },
+function fakeData() {
+  // While this is set the dry run and the save fail.
+  const check = () => {
+    if (failWrites) throw new Error('Unavailable');
+  };
+  fake(routineData, 'getCareRoutines', async () => routines);
+  fake(routineData, 'getCareRoutinesForDate', async () => []);
+  fake(
+    routineData,
+    'previewCareRoutineChange',
+    async (_db, _id, input: Input) => {
+      check();
+      previews.push(input);
+      return {
+        firstChangedDate: input.scheduleFrom,
+        nextOccurrence: null,
+        backfillFrom: input.scheduleFrom < TODAY ? input.scheduleFrom : null,
+        today:
+          input.scheduleFrom === TODAY
+            ? {
+                date: TODAY,
+                timeOfDay: input.timeOfDay,
+                logged: false,
+                change: 'ADDED',
+              }
+            : null,
+      };
+    },
+  );
+  fake(routineData, 'createCareRoutine', async (_db, input: Input) => {
+    check();
+    saved.push(input);
+    routines = [
+      ...routines,
+      {
+        ...input,
+        id: `new${saved.length}`,
+        repeat: {
+          ...input.repeat,
+          weekdays: input.repeat.weekdays ?? [],
         },
-      }),
-      ...forever,
-    },
-    {
-      request: {
-        query: PREVIEW_CARE_ROUTINE_CHANGE_QUERY,
-        variables: anyVariables,
       },
-      result: ({ input }: { input: Input }) => {
-        previews.push(input);
-        return {
-          data: {
-            previewCareRoutineChange: {
-              __typename: 'CareRoutineChangePreview',
-              firstChangedDate: input.scheduleFrom,
-              nextOccurrence: null,
-              backfillFrom:
-                input.scheduleFrom < TODAY ? input.scheduleFrom : null,
-              today:
-                input.scheduleFrom === TODAY
-                  ? {
-                      __typename: 'PlannedOccurrence',
-                      date: TODAY,
-                      timeOfDay: input.timeOfDay,
-                      logged: false,
-                      change: 'ADDED',
-                    }
-                  : null,
-            },
-          },
-        };
-      },
-      ...forever,
-    },
-    {
-      request: { query: CREATE_CARE_ROUTINE_MUTATION, variables: anyVariables },
-      result: ({ input }: { input: Input }) => {
-        saved.push(input);
-        const created = {
-          __typename: 'CareRoutine',
-          id: `new${saved.length}`,
-          title: input.title,
-          category: input.category,
-          timeOfDay: input.timeOfDay,
-          durationMinutes: input.durationMinutes,
-          instructions: input.instructions,
-          repeat: {
-            __typename: 'RepeatRule',
-            frequency: input.repeat.frequency,
-            interval: input.repeat.interval,
-            weekdays: input.repeat.weekdays ?? [],
-          },
-        };
-        routines = [...routines, created];
-        return { data: { createCareRoutine: created } };
-      },
-      ...forever,
-    },
-  ];
-}
-
-// The mock server behind a link that loses the connection for the dry run and the save while
-// `failNetwork` is set (airplane mode), as no response at all, not a GraphQL error.
-function client() {
-  const mockLink = new MockLink(mocks() as never);
-  const link = new ApolloLink((operation) => {
-    const flaky = ['PreviewCareRoutineChange', 'CreateCareRoutine'];
-    if (failNetwork && flaky.includes(operation.operationName ?? '')) {
-      return new Observable((observer) => {
-        observer.error(new Error('Network request failed'));
-      });
-    }
-    return mockLink.request(operation);
+    ];
   });
-  return new ApolloClient({ cache: new InMemoryCache(), link });
 }
 
 async function renderScreen() {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <TasksScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <TasksScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText('Add routine');
 }
@@ -218,8 +148,9 @@ beforeEach(() => {
   routines = [];
   saved = [];
   previews = [];
-  failNetwork = false;
+  failWrites = false;
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -457,7 +388,7 @@ describe('add care routine (issue #14)', () => {
     await fireEvent.changeText(titleField(), 'QA Offline');
     await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
 
-    failNetwork = true;
+    failWrites = true;
     await fireEvent.changeText(
       screen.getByLabelText('Duration in minutes'),
       '20',

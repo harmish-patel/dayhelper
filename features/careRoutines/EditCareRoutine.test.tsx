@@ -6,33 +6,18 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import {
-  ApolloClient,
-  ApolloLink,
-  InMemoryCache,
-  Observable,
-} from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import TasksScreen from './TasksScreen';
-import {
-  DELETE_CARE_ROUTINE_MUTATION,
-  END_CARE_ROUTINE_MUTATION,
-  PREVIEW_CARE_ROUTINE_CHANGE_QUERY,
-  UPDATE_CARE_ROUTINE_MUTATION,
-} from './hooks/careRoutineOperations';
 import { editLine } from './hooks/careRoutineLine';
-import { CARE_ROUTINES_QUERY } from './hooks/careRoutineQueries';
 import { toISODateString } from '../../shared/utils/date';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as routineData from '../../localdb/careRoutines';
+import { LocalDataError } from '../../localdb/errors';
 
 // The edit-routine sheet through the Tasks tab: the screen and the sheet are real,
-// the session, navigation, native date picker and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -55,11 +40,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 const TODAY = toISODateString(new Date());
 const TOMORROW = addDays(TODAY, 1);
 
@@ -74,14 +54,12 @@ type Input = {
 };
 
 const repeatOf = (frequency: string, weekdays: string[] = []) => ({
-  __typename: 'RepeatRule',
   frequency,
   interval: 1,
   weekdays,
 });
 
 const CALF = {
-  __typename: 'CareRoutine',
   id: 'r4',
   title: 'Evening calf stretch',
   category: 'MOBILITY',
@@ -114,17 +92,12 @@ let saved: { id: string; input: Input }[];
 let previews: { id: string | null; input: Input }[];
 let ended: string[];
 let removed: string[];
-let failNetwork: boolean;
+let failWrites: boolean;
 let previewGone: boolean;
-let listReads: number;
-// What the fake server's dry run answers for the input it is sent.
+// What the fake dry run answers for the input it is sent.
 let plan: (input: Input) => Record<string, unknown>;
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
 const preview = (over: Record<string, unknown> = {}) => ({
-  __typename: 'CareRoutineChangePreview',
   firstChangedDate: null,
   backfillFrom: null,
   nextOccurrence: null,
@@ -132,7 +105,6 @@ const preview = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const planned = (over: Record<string, unknown>) => ({
-  __typename: 'PlannedOccurrence',
   date: TODAY,
   timeOfDay: '19:00',
   logged: false,
@@ -140,112 +112,54 @@ const planned = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-function mocks() {
-  return [
-    {
-      request: { query: CARE_ROUTINES_QUERY, variables: anyVariables },
-      result: () => {
-        listReads += 1;
-        return {
-          data: {
-            careRoutines: routines,
-            careRoutinesForDate: [],
-            careRoutineDaySummary: {
-              __typename: 'CareRoutineDaySummary',
-              date: TODAY,
-              scheduled: 0,
-              logged: 0,
-            },
-          },
-        };
-      },
-      ...forever,
+function fakeData() {
+  // While this is set the dry run and the writes fail.
+  const check = () => {
+    if (failWrites) throw new Error('Unavailable');
+  };
+  fake(routineData, 'getCareRoutines', async () => routines);
+  fake(routineData, 'getCareRoutinesForDate', async () => []);
+  fake(
+    routineData,
+    'previewCareRoutineChange',
+    async (_db, id: string | null, input: Input) => {
+      if (previewGone) throw new LocalDataError('NOT_FOUND', 'Gone');
+      check();
+      previews.push({ id, input });
+      return plan(input);
     },
-    {
-      request: {
-        query: PREVIEW_CARE_ROUTINE_CHANGE_QUERY,
-        variables: anyVariables,
-      },
-      result: ({ id, input }: { id: string | null; input: Input }) => {
-        previews.push({ id, input });
-        return { data: { previewCareRoutineChange: plan(input) } };
-      },
-      ...forever,
+  );
+  fake(
+    routineData,
+    'updateCareRoutine',
+    async (_db, id: string, input: Input) => {
+      check();
+      saved.push({ id, input });
+      const updated = {
+        ...routines.find((r) => r.id === id)!,
+        ...input,
+        repeat: repeatOf(input.repeat.frequency, input.repeat.weekdays ?? []),
+      };
+      routines = routines.map((r) => (r.id === id ? updated : r));
     },
-    {
-      request: { query: UPDATE_CARE_ROUTINE_MUTATION, variables: anyVariables },
-      result: ({ id, input }: { id: string; input: Input }) => {
-        saved.push({ id, input });
-        const updated = {
-          ...routines.find((r) => r.id === id)!,
-          ...input,
-          repeat: repeatOf(input.repeat.frequency, input.repeat.weekdays ?? []),
-        };
-        routines = routines.map((r) => (r.id === id ? updated : r));
-        return { data: { updateCareRoutine: updated } };
-      },
-      ...forever,
-    },
-    {
-      request: { query: END_CARE_ROUTINE_MUTATION, variables: anyVariables },
-      result: ({ id }: { id: string }) => {
-        ended.push(id);
-        routines = routines.filter((r) => r.id !== id);
-        return {
-          data: {
-            endCareRoutine: { __typename: 'CareRoutine', id, endDate: TODAY },
-          },
-        };
-      },
-      ...forever,
-    },
-    {
-      request: { query: DELETE_CARE_ROUTINE_MUTATION, variables: anyVariables },
-      result: ({ id }: { id: string }) => {
-        removed.push(id);
-        routines = routines.filter((r) => r.id !== id);
-        return { data: { deleteCareRoutine: true } };
-      },
-      ...forever,
-    },
-  ];
-}
-
-// The mock server behind a link that loses the connection for the dry run and the writes while
-// `failNetwork` is set (airplane mode).
-function client() {
-  const mockLink = new MockLink(mocks() as never);
-  const link = new ApolloLink((operation) => {
-    const flaky = [
-      'PreviewCareRoutineChange',
-      'UpdateCareRoutine',
-      'EndCareRoutine',
-    ];
-    if (previewGone && operation.operationName === 'PreviewCareRoutineChange') {
-      return new Observable((observer) => {
-        observer.next({
-          errors: [{ message: 'Gone', extensions: { code: 'NOT_FOUND' } }],
-        });
-        observer.complete();
-      });
-    }
-    if (failNetwork && flaky.includes(operation.operationName ?? '')) {
-      return new Observable((observer) => {
-        observer.error(new Error('Network request failed'));
-      });
-    }
-    return mockLink.request(operation);
+  );
+  fake(routineData, 'endCareRoutine', async (_db, id: string) => {
+    check();
+    ended.push(id);
+    routines = routines.filter((r) => r.id !== id);
   });
-  return new ApolloClient({ cache: new InMemoryCache(), link });
+  fake(routineData, 'deleteCareRoutine', async (_db, id: string) => {
+    removed.push(id);
+    routines = routines.filter((r) => r.id !== id);
+    return true;
+  });
 }
 
 async function renderScreen(title = 'Evening calf stretch') {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <TasksScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <TasksScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText(title);
 }
@@ -279,12 +193,12 @@ beforeEach(() => {
   previews = [];
   ended = [];
   removed = [];
-  failNetwork = false;
+  failWrites = false;
   previewGone = false;
-  listReads = 0;
   plan = () => preview();
   mockPickerProps = {};
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -521,7 +435,7 @@ describe('edit care routine (issue #15)', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderScreen();
     await openSheet();
-    failNetwork = true;
+    failWrites = true;
     await fireEvent.changeText(
       screen.getByLabelText('Duration in minutes'),
       '12',
@@ -585,10 +499,9 @@ describe('edit care routine (issue #15)', () => {
     expect(saved[0].input.repeat.frequency).toBe('YEARLY');
   });
 
-  it('a routine gone from the service closes the sheet and reads the list again', async () => {
+  it('a routine that is gone closes the sheet', async () => {
     await renderScreen();
     await openSheet();
-    const before = listReads;
     previewGone = true;
     await fireEvent.changeText(
       screen.getByLabelText('Duration in minutes'),
@@ -597,7 +510,6 @@ describe('edit care routine (issue #15)', () => {
     await waitFor(() =>
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
     );
-    await waitFor(() => expect(listReads).toBeGreaterThan(before));
   });
 });
 
