@@ -8,7 +8,7 @@ import { colors, useReducedMotion } from '../../shared/ui';
 //   future  - a day after today (clock, not tappable)
 export type DoseChipState = 'taken' | 'pending' | 'future';
 
-// The pill is about 30 dp tall; this slop brings the tap area to 44 or more (story #63). Chips sit
+// The pill is about 30 dp tall; this slop brings the tap area to 44 or more. Chips sit
 // DOSE_CHIP_COLUMN_GAP apart across and DOSE_CHIP_ROW_GAP apart down (JournalScreen), and each slop
 // is at most half its gap, so the tap areas of two chips never overlap.
 export const DOSE_CHIP_COLUMN_GAP = 6;

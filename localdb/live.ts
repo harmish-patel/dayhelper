@@ -11,7 +11,7 @@ export type LiveQueryResult<T> = {
   refetch(): Promise<void>;
 };
 
-// `useQuery`'s semantics for the local data (proposal sections 3.2 and 3.3): no data and `loading`
+// `useQuery`'s semantics for the local data: no data and `loading`
 // false while skipped (or while the database is not ready); `loading` true until the first answer;
 // `refetch` re-runs without setting `loading`; the last data stays while it re-runs. It re-runs by
 // itself after any write that declares one of `tables`. `key` names the query ("patient",

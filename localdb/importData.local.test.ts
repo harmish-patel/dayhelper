@@ -36,7 +36,7 @@ import {
   putProfileFile,
 } from './testing/nodeFiles';
 
-// Issue #85: import's data layer on Node databases: parse, temporary database, validate, swap.
+// Import's data layer on Node databases: parse, temporary database, validate, swap.
 
 const TODAY = '2026-12-05';
 const FIXTURES = join(__dirname, 'migrations', 'fixtures');

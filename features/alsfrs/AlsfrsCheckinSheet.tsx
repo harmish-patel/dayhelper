@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   },
   notes: {
     minHeight: 70,
-    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself, so the caret
     // stays above the keyboard and the sheet's Save button stays reachable.
     maxHeight: 160,
     textAlignVertical: 'top',
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
   weightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   weightInput: { flex: 1 },
   // At large text a weight such as "128.5" is wider than the room left between "- 1 lb" and "+ 1 lb",
-  // and a one-line field ends it in "1..." (issue #138, QA round 3): the field takes its own full line
+  // and a one-line field ends it in "1...": the field takes its own full line
   // under "- 1 lb", and "+ 1 lb" wraps below it.
   weightInputLarge: { flexBasis: '100%' },
   weightErrorText: { color: colors.destructive, marginTop: 8 },

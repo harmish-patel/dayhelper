@@ -27,7 +27,7 @@ import AppointmentsScreen from './AppointmentsScreen';
 import JournalScreen from '../journal/JournalScreen';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
 
-// Issue #26: links from the Journal and a visit to where it is acted on. The screens are real,
+// Links from the Journal and a visit to where it is acted on. The screens are real,
 // the session, navigation and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

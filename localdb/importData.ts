@@ -31,7 +31,7 @@ import { MIGRATIONS, type Migration } from './migrations';
 import { getPatient } from './profile';
 import { DATABASE_FILE, type DatabaseFiles, type LocalDb } from './sqlite';
 
-// Import (ARCHITECTURE.md section 8.5, proposal 5.2). Four steps, and nothing live is touched
+// Import. Four steps, and nothing live is touched
 // until the last: parse the file, build a separate temporary database from it, validate it, and
 // (after the person confirms) swap the files, keeping the old one until the new one has opened.
 
@@ -437,7 +437,7 @@ function mustMatch(table: string, row: number, same: boolean) {
   if (!same) throw badRow(table, row);
 }
 
-// Every row through the shared rule its table has (R37, R-L35; the CHECKs already held at insert):
+// Every row through the shared rule its table has (the CHECKs already held at insert):
 // it must come back unchanged, and no logged row may be dated after today.
 async function validate(db: LocalDb, today: string): Promise<void> {
   const rows = (table: string) =>

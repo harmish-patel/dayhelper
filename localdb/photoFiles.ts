@@ -1,4 +1,4 @@
-// The profile photo's file side (ARCHITECTURE.md section 8.5, proposal 5.1). The database row names
+// The profile photo's file side. The database row names
 // the file (`patient.photo_file`, a name relative to the profile directory); this module owns the
 // files. It runs over a small adapter: expoFiles.ts on the phone (the only file importing
 // expo-file-system for photos), testing/nodeFiles.ts in Jest.

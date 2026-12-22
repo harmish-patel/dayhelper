@@ -1,13 +1,13 @@
-// What iOS leaves out of the iPhone's backup (ARCHITECTURE.md section 8.5, story #102).
+// What iOS leaves out of the iPhone's backup.
 //
 // iOS backs up everything in Documents/ (the database in `SQLite/`, `profile/`) unless a file or
 // folder carries the "exclude from backup" flag, so the live database and the photo are in the
 // backup by default and the files that must not be get the flag. Android has include rules instead
-// (plugins/withAndroidBackup.js, #86); off iOS every function here does nothing.
+// (plugins/withAndroidBackup.js); off iOS every function here does nothing.
 //
 // Excluded: the migration snapshots (`dayhelper.pre-v<v>.db`), the pre-import copy, the temporary
 // import databases, the databases start over and delete set aside, the `profile-failed-*` photo
-// folders, the pending-delete record, and the preferences folder (AsyncStorage, LQ11: preferences
+// folders, the pending-delete record, and the preferences folder (AsyncStorage: preferences
 // are not backed up). Never flagged: `dayhelper.db`, its journal, and `profile/`.
 //
 // The flag is an extended attribute, so a rename carries it: the import swap renames a temporary

@@ -24,7 +24,7 @@ import {
 import { CARE_ROUTINES_QUERY } from './hooks/careRoutineQueries';
 import { toISODateString } from '../../shared/utils/date';
 
-// The add-routine flow (issue #14) through the Tasks tab: the screen and the sheet are real, the
+// The add-routine flow through the Tasks tab: the screen and the sheet are real, the
 // session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

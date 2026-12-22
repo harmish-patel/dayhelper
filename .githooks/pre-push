@@ -1,7 +1,6 @@
 #!/bin/sh
-# Runs the checks CI runs before anything reaches GitLab: branch pipelines no longer test on their own, so this hook is the
-# check every push gets. About 50 seconds on the Mac. Installed by `npm install` (the "prepare"
-# script sets core.hooksPath to .githooks).
+# Runs the full checks before anything leaves the Mac: every push gets them. About 50 seconds.
+# Installed by `npm install` (the "prepare" script sets core.hooksPath to .githooks).
 #
 # It checks the working tree, so commit or stash unrelated edits first. Skipping it with
 # `git push --no-verify` is the user's call only; agents never skip it.
@@ -30,9 +29,8 @@ step 'typecheck (both flavors)'
 npm run -s typecheck
 
 # The full suite in UTC (as CI runs it), then the date-sensitive tests (jest.tz.config.js) west and
-# east of UTC: a date without a time must not shift with the phone's zone (#35), and UTC is the one
-# zone where that fault can't show. These two runs moved here from CI on 2026-12-02: they were
-# about 3 of the 8 minutes of every main pipeline, and take about 13 seconds each here.
+# east of UTC: a date without a time must not shift with the phone's zone, and UTC is the one
+# zone where that fault can't show. These two runs take about 13 seconds each.
 step 'tests (TZ=UTC)'
 TZ=UTC npm test -- --silent
 

@@ -20,13 +20,13 @@ import {
   MEDICATIONS_LIST_QUERY,
 } from './hooks/medicationQueries';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,
 }));
 
-// The edit-medication sheet (issue #7) through the Medications tab: the screen and the sheet are
+// The edit-medication sheet through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

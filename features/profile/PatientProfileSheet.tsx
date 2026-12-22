@@ -91,7 +91,7 @@ export default function PatientProfileSheet({
   onClose,
 }: Props) {
   const hint = usePlaceholder();
-  // A name field wraps at large text instead of ending in "..." (issue #138).
+  // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
   // At large text the month and year pickers go one under the other, so neither is squeezed.
   const largeText = useLargeText();

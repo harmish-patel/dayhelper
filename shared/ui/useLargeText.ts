@@ -12,7 +12,7 @@ export const HEADING_MAX_SCALE = 1.6;
 
 // A button or chip label whose single word is about as wide as the screen at the largest iOS size
 // ("appointment" on the Add appointment button of an iPhone SE, "Breathlessness" on a symptom chip of an
-// iPhone 17) broke one letter short of fitting (issue #138, QA rounds 1-2). These labels stop growing at
+// iPhone 17) broke one letter short of fitting. These labels stop growing at
 // 3.2x: iOS's largest Accessibility size is about 3.57x and the one below it about 3.14x, so only the
 // largest size is affected, and there the word is about 10% narrower (about 30 pt of room to spare
 // instead of none). Android's largest font scale (2.0) is unaffected. Body text is never capped.
@@ -54,7 +54,7 @@ export function useWrapInput(): {
 }
 
 // iOS's inline calendar does not shrink to the screen: at the largest text sizes its Saturday column and
-// next-month arrow run off the right edge (issue #138). There a date is picked on wheels instead, which
+// next-month arrow run off the right edge. There a date is picked on wheels instead, which
 // fit, as the time picker's wheels do. Wheels report every turn, so a picker on wheels must stay open
 // until its close button is tapped: `closeOnPick` is false then.
 export function useDatePickerDisplay(): {
@@ -68,9 +68,9 @@ export function useDatePickerDisplay(): {
 }
 
 // A multi-line notes field shows only about two lines under its 160 cap at the largest text sizes, so
-// there the cap grows to 360 and more of the note is visible (issue #138, QA round 1); past it the field
-// still scrolls inside itself (issue #136). The height is the same while the field is typed in: the
-// caret that ended under the keyboard on an iPhone SE (QA rounds 2-3) came from the edit sheet's summary
+// there the cap grows to 360 and more of the note is visible; past it the field
+// still scrolls inside itself. The height is the same while the field is typed in: the
+// caret that ended under the keyboard on an iPhone SE came from the edit sheet's summary
 // line appearing above the field, which BottomSheet now absorbs (KEEP_VISIBLE_CONTENT), and switching
 // the cap to 160 on focus only added a jump of its own. Spread `style` last in the field's style.
 export function useLongField(): {

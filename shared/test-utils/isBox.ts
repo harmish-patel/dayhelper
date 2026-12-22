@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-// True when a text field is drawn as a box (a background, no underline only), issue #65.
+// True when a text field is drawn as a box (a background, no underline only).
 export const isBox = (field: { props: { style?: unknown } }) => {
   const style = StyleSheet.flatten(field.props.style as never) as Record<
     string,

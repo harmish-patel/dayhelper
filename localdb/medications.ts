@@ -36,9 +36,8 @@ import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
-// The medications domain of the phone's database: one function per operation of the medications
-// service (queries.ts, mutations.ts), with the service's rules from `@alsli-lite/shared` and the
-// service's messages. Records carry the GraphQL field names and enum spellings the screens
+// The medications domain of the phone's database: one function per operation, with the
+// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the screens
 // already use; SQLite stores the enums in lowercase. `today` is always the phone's own date
 // (`localToday()`, never input) and `now` for shared's plausibility check is `currentDate()`, so
 // a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
@@ -360,7 +359,7 @@ async function loadForEdit(
   return { stored, rows };
 }
 
-// The one rule the save and the dry run both call (R37), so the sheet's line and the stored
+// The one rule the save and the dry run both call, so the sheet's line and the stored
 // doses cannot disagree.
 function planSave(
   today: string,
@@ -680,7 +679,7 @@ export async function deleteMedication(
         [id],
       );
       if (!row) return false;
-      // Every dose row of it goes to shared's rule, which decides what counts as logged (#109).
+      // Every dose row of it goes to shared's rule, which decides what counts as logged.
       const doses = await tx.all<{ taken_at: string | null }>(
         'SELECT taken_at FROM medication_doses WHERE medication_id = ?',
         [id],

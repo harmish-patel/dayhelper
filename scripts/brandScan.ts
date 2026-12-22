@@ -1,4 +1,4 @@
-// Shared by appName.test.ts (connected) and appName.local.test.ts (local), issue #134: walks the
+// Shared by appName.test.ts (connected) and appName.local.test.ts (local): walks the
 // UI source files of a flavor and reports any that say the old product name "ALSLI" or
 // "ALSLI-Lite" as a word. The lowercase ids (`@alsli-lite/shared`, the scheme, the API) never match.
 // It lives in scripts/ so the scan skips it and Metro never sees it.
@@ -19,7 +19,7 @@ const SKIP_DIRS = new Set([
 ]);
 const SOURCE = /\.(ts|tsx|js)$/;
 
-// A file where the old name stays on purpose, with its reason (criterion 3). Only non-visible
+// A file where the old name stays on purpose, with its reason. Only non-visible
 // strings: nothing a person reads.
 export const ALLOWED: Record<string, string> = {};
 

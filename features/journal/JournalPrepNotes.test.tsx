@@ -12,7 +12,7 @@ import { useJournalRequests } from './journalStore';
 import { SET_APPOINTMENT_PREP_NOTES_MUTATION } from '../appointments/hooks/appointmentOperations';
 import { GET_CALENDAR_STRIP, GET_DAY_VIEW } from './hooks/journalQueries';
 
-// Issue #19, the Journal: prep notes of one visit. The screen is real, the session and the
+// The Journal: prep notes of one visit. The screen is real, the session and the
 // GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

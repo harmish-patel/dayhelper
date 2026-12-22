@@ -1,7 +1,7 @@
 import { readUserVersion } from './migrate';
 import type { LocalDb } from './sqlite';
 
-// The one export code (ARCHITECTURE.md section 8.5, proposal 5.2): "Export my data" and the
+// The one export code: "Export my data" and the
 // "Save a copy of my data" of the failure screens both call it, so there is one file format.
 // It knows no schema: every table the file holds, by the file's own column names, so it works at
 // any version, even a half-understood or newer one.

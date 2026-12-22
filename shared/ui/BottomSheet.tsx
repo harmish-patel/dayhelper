@@ -41,7 +41,7 @@ const SLIDE_MS = 250;
 // same amount, so what the person is looking at (and typing in) stays where it is. The edit sheets
 // show a summary line at the top once a value changes ("From today: ..."); at the largest text size
 // on an iPhone SE that line is about 420 pt tall, and the first letter typed in Instructions pushed
-// the field down under the keyboard and left the sheet showing Prescriber (issue #138, QA rounds 2-3).
+// the field down under the keyboard and left the sheet showing Prescriber.
 // The anchor is the first child of the scroll content that is in view, so the form's fields are its
 // direct children (no wrapping View). Not on Android, where the large-text sheets passed as they are.
 const KEEP_VISIBLE_CONTENT = { minIndexForVisible: 0 };
@@ -73,8 +73,8 @@ export default function BottomSheet({
   const bodyRef = useRef<KeyboardAwareScrollViewRef>(null);
   const lastContentHeight = useRef(0);
   // A note that grows by a line: the library reads the caret's position from the selection event,
-  // which arrives before the field has grown, so the new line ended up under the keyboard (issue #137,
-  // QA round 1). When the form gets taller, ask the library to measure the field again and bring the
+  // which arrives before the field has grown, so the new line ended up under the keyboard.
+  // When the form gets taller, ask the library to measure the field again and bring the
   // caret above the keyboard. It scrolls only if the caret is hidden, so it is not a second mover.
   const onBodyContentSizeChange = (_width: number, contentHeight: number) => {
     const grew = contentHeight > lastContentHeight.current;
@@ -161,13 +161,13 @@ export default function BottomSheet({
             testID="sheet-backdrop"
           />
         </Animated.View>
-        {/* One keyboard mover (issue #137): the sheet itself never moves or shrinks for the keyboard,
+        {/* One keyboard mover: the sheet itself never moves or shrinks for the keyboard,
             which covers its lower part (and the footer) while it is open. Only the body's
             KeyboardAwareScrollView reacts: it adds the keyboard's height as room below the form and
             scrolls the focused field (and the caret of a growing note) just above the keyboard. A second
             mover (a KeyboardAvoidingView lift, or shrinking the sheet by the keyboard's height) moves the
             field after the library has measured it, so it scrolls too far on focus and back on the next
-            keystroke: the bounce of #137. */}
+            keystroke: the typing bounce. */}
         <View style={styles.sheetWrap}>
           <Animated.View
             testID="sheet"
@@ -239,7 +239,7 @@ export function SheetButton({
   const primary = variant === 'primary';
   const danger = variant === 'danger';
   // At large text the label takes the button's width (little side padding) and wraps between words
-  // instead of breaking a long word such as "appointment" (issue #138).
+  // instead of breaking a long word such as "appointment".
   const largeText = useLargeText();
   return (
     <Pressable
@@ -337,8 +337,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   // At large text every button takes the full width, one under the other, so no label shares a row.
-  // No wrap: a wrapping column put "Save changes" in a second, 19 px wide column at the right edge
-  // (issue #138). Less side padding, so a long word such as "appointment" fits the button whole.
+  // No wrap: a wrapping column put "Save changes" in a second, 19 px wide column at the right edge.
+  // Less side padding, so a long word such as "appointment" fits the button whole.
   footerStacked: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // No side padding at large text: the label gets the button's whole width (issue #138, QA round 1).
+  // No side padding at large text: the label gets the button's whole width.
   buttonLarge: { paddingHorizontal: 0, paddingVertical: 8 },
   buttonTextLarge: { flexShrink: 1, textAlign: 'center' },
   buttonPrimary: { backgroundColor: colors.primary, flexGrow: 1 },

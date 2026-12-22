@@ -17,7 +17,7 @@ import {
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
 
-// First launch of the local app (issue #74): the setup screen, on a real (Node-backed) database.
+// First launch of the local app: the setup screen, on a real (Node-backed) database.
 
 // The native picker cannot run in Jest: this stand-in "picks" whatever `mockPicked.date` holds.
 const mockPicked = { date: new Date(1958, 2, 14, 12) };

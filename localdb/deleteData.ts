@@ -2,7 +2,7 @@ import { PRE_IMPORT_FILE, type ImportDatabases } from './importData';
 import type { PhotoFiles } from './photoFiles';
 import { DATABASE_FILE } from './sqlite';
 
-// Delete all my data (ARCHITECTURE.md section 8.5, L-D14, proposal 5.4): the files go, never
+// Delete all my data: the files go, never
 // `DELETE FROM`, and the app reopens empty. A crash at any point leaves the whole old data or the
 // setup screen, never a half-deleted app.
 //

@@ -1,6 +1,6 @@
 import type { ScrollViewProps } from 'react-native';
 
-// Keyboard avoidance: ONE mechanism on both platforms (issue #123), react-native-keyboard-controller.
+// Keyboard avoidance: ONE mechanism on both platforms, react-native-keyboard-controller.
 //
 // Why not the built-ins: `automaticallyAdjustKeyboardInsets` is iOS only, and on Android the window
 // either resizes (adjustResize) or not (edge-to-edge), depending on the Android version and on
@@ -15,7 +15,7 @@ import type { ScrollViewProps } from 'react-native';
 //   - A bottom sheet (shared/ui/BottomSheet.tsx) does not move or shrink for the keyboard: its body
 //     is a KeyboardAwareScrollView, which adds room below the form and scrolls the focused field
 //     (also a low field of a tall sheet) just above the keyboard. The keyboard covers the footer
-//     while it is open; a drag down closes it. (Issue #137: a KeyboardAvoidingView lift around
+//     while it is open; a drag down closes it. (A KeyboardAvoidingView lift around
 //     that scroller moved the field after the library measured it, so the body scrolled too far on
 //     focus and back on the next keystroke.)
 //   - Never use a `KeyboardAvoidingView` (RN's or the library's), `automaticallyAdjustKeyboardInsets`,

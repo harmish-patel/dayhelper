@@ -17,7 +17,7 @@ import {
 import { toISODateString } from '../../shared/utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
 
-// Issue #18, the Appointments tab: logging a visit's outcome from its card. The screen is real, the
+// The Appointments tab: logging a visit's outcome from its card. The screen is real, the
 // session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

@@ -28,7 +28,7 @@ import { editLine } from './hooks/careRoutineLine';
 import { CARE_ROUTINES_QUERY } from './hooks/careRoutineQueries';
 import { toISODateString } from '../../shared/utils/date';
 
-// The edit-routine sheet (issue #15) through the Tasks tab: the screen and the sheet are real,
+// The edit-routine sheet through the Tasks tab: the screen and the sheet are real,
 // the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

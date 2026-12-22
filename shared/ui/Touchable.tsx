@@ -12,7 +12,7 @@ import {
 import useReducedMotion from './useReducedMotion';
 
 // The smallest tap area the app allows (dp). Every button, link and chip uses Touchable instead of
-// TouchableOpacity so none of them can be smaller (story #63).
+// TouchableOpacity so none of them can be smaller.
 export const MIN_TOUCH_SIZE = 44;
 
 // Style a Touchable ends up with: at least 44 by 44, content centred on the axes the caller did

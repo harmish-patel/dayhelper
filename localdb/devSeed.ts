@@ -48,16 +48,13 @@ import type { LocalDb, SqlParam } from './sqlite';
 import type { TableName } from './store';
 
 // The dev seed: the design's demo patient (Margaret Chen) with her history, loaded into an EMPTY
-// app by the link alslilite://dev/seed in the dev and preview builds (ARCHITECTURE.md section 8.5,
-// decision L-D3: users never get it). It writes the way the app would have: every rule is shared's
+// app by the link dayhelper://dev/seed in the dev and preview builds (users never
+// get it). It writes the way the app would have: every rule is shared's
 // (the normalisers, the save plans, the top-up), and only the LOGS (taken, attended, done,
 // skipped, notes) are written straight onto rows, all dated before today. Everything is dated
 // relative to `today`.
 //
-// The demo content is copied here as data (decision of the Architect, #78): mirror a later change
-// of the connected demo by hand. Sources: alsli-profile-service src/scripts/demoAssessments.ts,
-// alsli-medications-service src/scripts/demoMedications.ts, alsli-appointments-service
-// src/scripts/demoAppointments.ts and demoCareRoutines.ts.
+// The demo content is written here as data.
 
 export type DevSeedResult = { status: 'loaded' } | { status: 'refused' };
 

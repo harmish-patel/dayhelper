@@ -18,7 +18,7 @@ import {
 import { cacheFileUris, cacheText, putCachedFile } from './testing/nodeFiles';
 import { testDatabase } from './testing/nodeSqlite';
 
-// Issue #84: the export's data layer, run on a Node database.
+// The export's data layer, run on a Node database.
 
 const TODAY = '2026-12-05';
 const META = { appVersion: '1.0.0', now: '2026-12-05T12:00:00.000Z' };
@@ -364,7 +364,7 @@ describe('the export (issue #84)', () => {
 });
 
 describe("the export carries DayHelper's name (issue #3)", () => {
-  // What the demo data itself recorded (its content is issue #13), and the score's name.
+  // What the demo data itself recorded (its content is the dev seed), and the score's name.
   const RECORDED = /Quillmoor ALS Center|ALS Clinic|ALSFRS/g;
 
   async function exported(seed: (db: LocalDb) => Promise<unknown>) {

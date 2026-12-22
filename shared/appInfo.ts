@@ -1,6 +1,6 @@
 import { PRIVACY_POLICY_URL } from './privacyPolicy';
 
-// The support contact: the same as the App Store listing (store/ios-listing.md, section 1).
+// The support contact: the same as the App Store listing.
 export const SUPPORT_EMAIL = 'harmish.apps@gmail.com';
 export const SUPPORT_URL = PRIVACY_POLICY_URL;
 
@@ -13,6 +13,6 @@ export const MEDICAL_NOTICE_SHORT =
   'Not medical advice. Shows only what you entered. Talk to your care team.';
 
 // What the app is for, in one line: the same words as the App Store listing and the website
-// (store/intended-purpose.md, short form). Shown under the app name on the About screen.
+// (the short form). Shown under the app name on the About screen.
 export const INTENDED_PURPOSE_SHORT =
   'A personal record to share with your care team.';

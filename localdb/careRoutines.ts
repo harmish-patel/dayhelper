@@ -38,11 +38,9 @@ import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
-// The care routines domain of the phone's database: one function per operation of the appointments
-// service's care routine files (careRoutineQueries.ts, careRoutineEdit.ts, careRoutineMutations.ts,
-// careRoutineSave.ts, careRoutines.ts), with the service's rules from `@alsli-lite/shared` and the
-// service's messages. Records carry the GraphQL field names and enum spellings the screens already
-// use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
+// The care routines domain of the phone's database: one function per operation, with the
+// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the
+// screens already use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
 // date (`localToday()`, or the caller's fixed one, which the hooks check as plausible) and `now` for shared's rules is `currentDate()`,
 // so a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
 
@@ -501,7 +499,7 @@ async function loadRoutineForEdit(
   return { stored, rows };
 }
 
-// Shared's plan for `input`, as one call (R37): the plausible-today, blank-title, start-date and
+// Shared's plan for `input`, as one call: the plausible-today, blank-title, start-date and
 // repeat checks, the edit rule and the planner are all there. The save and the preview both go
 // through here, so the live line and the saved result cannot disagree.
 function planRoutine(
@@ -703,7 +701,7 @@ export async function deleteCareRoutine(
         [id],
       );
       if (!row) return false;
-      // Shared's rule (alsli-lite-docs#109): a routine with any logged session is not removed, at
+      // Shared's rule: a routine with any logged session is not removed, at
       // any clock. A date test alone fails after a clock set-back.
       const sessions = await tx.all<{ done: number; note: string | null }>(
         'SELECT done, note FROM care_routine_occurrences WHERE routine_id = ?',

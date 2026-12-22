@@ -2,7 +2,7 @@ Pod::Spec.new do |s|
   s.name           = 'BackupExclusion'
   s.version        = '1.0.0'
   s.summary        = 'Sets and reads the iOS "exclude from backup" flag on a file or folder'
-  s.description    = 'Local Expo module of DayHelper (#102). iOS only.'
+  s.description    = 'Local Expo module of DayHelper. iOS only.'
   s.license        = 'UNLICENSED'
   s.author         = 'DayHelper'
   s.homepage       = 'https://example.invalid'

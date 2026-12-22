@@ -2,8 +2,7 @@
 import { graphql } from '../../../gql';
 
 // The prescriptions still active on `activeOn` (today), started earliest first. The service does
-// the filtering: a discontinued medication drops out from today on, one that starts later stays
-// (R37).
+// the filtering: a discontinued medication drops out from today on, one that starts later stays.
 export const MEDICATIONS_LIST_QUERY = graphql(`
   query MedicationsTab_List($activeOn: Date) {
     medications(activeOn: $activeOn) {

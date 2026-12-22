@@ -138,8 +138,8 @@ async function readPatient(db: LocalDb): Promise<PatientRecord> {
 }
 
 // The edit sheet's save: the profile and its photo change in ONE commit, with the file work
-// ordered so a failure never leaves a picture without a row or a row without its picture
-// (section 5.1). The rules run first (a refused profile stores no file); the new file is stored;
+// ordered so a failure never leaves a picture without a row or a row without its picture.
+// The rules run first (a refused profile stores no file); the new file is stored;
 // one transaction updates the row (the photo column too when `photo` is given: `replace` names the
 // new file, `remove` sets NULL, absent keeps it); only after the commit is the old file deleted.
 // If the transaction fails, the new file is deleted and the old one stays. `condition` is never

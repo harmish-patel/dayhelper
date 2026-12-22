@@ -12,7 +12,7 @@ export async function readUserVersion(db: LocalDb): Promise<number> {
   return row?.user_version ?? 0;
 }
 
-// The runner, before any screen reads (ARCHITECTURE.md section 8.2; proposal section 2.1):
+// The runner, before any screen reads:
 //  - a file written by a newer app is not touched (no pragma, no write);
 //  - an older file with data is first copied (`dayhelper.pre-v<v>.db`, one snapshot);
 //  - each pending migration runs with foreign keys off (so a table can be rebuilt), inside

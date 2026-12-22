@@ -11,7 +11,7 @@ export const RELATION_LABELS: Record<CarePartnerRelation, string> = {
   FRIEND_ADVOCATE: 'Friend / Advocate',
 };
 
-// Story #144: "Care professional" is no longer offered. It stays a valid stored value (the
+// "Care professional" is no longer offered. It stays a valid stored value (the
 // database CHECK and the save rule in @alsli-lite/shared accept it), so a patient saved with it
 // keeps seeing it as the selected choice.
 const RETIRED: readonly CarePartnerRelation[] = ['CARE_PROFESSIONAL'];

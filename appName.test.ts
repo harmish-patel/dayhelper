@@ -1,4 +1,4 @@
-// Issue #134, the connected half of appName.local.test.ts: the connected app is "ALS Ally Cloud".
+// The connected half of appName.local.test.ts: the connected app is "ALS Ally Cloud".
 // Every source file the connected bundle can import is scanned for "ALSLI" and "ALSLI-Lite" as a
 // word (the lowercase ids, `@alsli-lite/shared`, the scheme and the API stay), so a person-facing
 // old name that slips back in fails CI. This file is not renamed `.connected.`: it runs in the

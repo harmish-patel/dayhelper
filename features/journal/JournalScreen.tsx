@@ -210,7 +210,7 @@ export default function JournalScreen() {
   function doseState(taken: boolean): DoseChipState {
     if (isFuture) return 'future';
     if (taken) return 'taken';
-    // A past day that was not ticked looks like any other unticked dose: no red, no alert (issue #142).
+    // A past day that was not ticked looks like any other unticked dose: no red, no alert.
     return 'pending';
   }
 
@@ -227,7 +227,7 @@ export default function JournalScreen() {
   }
 
   // A field that grows by a line (Topics at XXXL): the library measures the caret before the field has
-  // grown, so the new line could sit under the keyboard (same fix as BottomSheet, issues #137, #139).
+  // grown, so the new line could sit under the keyboard (same fix as BottomSheet).
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const lastContentHeight = useRef(0);
   const onContentSizeChange = (_width: number, contentHeight: number) => {

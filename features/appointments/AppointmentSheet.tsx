@@ -353,7 +353,7 @@ export default function AppointmentSheet({
             // iOS: the inline time picker is a small pill that opens a popover and reports every
             // wheel turn, so a closing picker would vanish under the first turn. Time uses wheels that
             // stay open until "Close picker"; a date closes on the tap that picks it.
-            // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+            // At large text a date is on wheels too (the calendar is wider than the screen).
             display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
             minimumDate={minimumFor(pickerFor)}
             onValueChange={(_event, date) => {
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   notesInput: {
     minHeight: 80,
-    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself, so the caret
     // stays above the keyboard and the sheet's Save button stays reachable.
     maxHeight: 160,
     textAlignVertical: 'top',

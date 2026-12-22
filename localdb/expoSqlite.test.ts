@@ -1,4 +1,4 @@
-// Issue #115: the real file moves behind renameDatabase / moveDatabaseAside, on a fake file system
+// The real file moves behind renameDatabase / moveDatabaseAside, on a fake file system
 // whose File.move and File.copy are asynchronous, as they are in expo-file-system 57 (the
 // synchronous ones are moveSync / copySync). expo-sqlite itself is not touched here.
 const mockFiles = new Set<string>();

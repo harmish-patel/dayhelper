@@ -21,7 +21,7 @@ import {
 import JournalScreen from '../journal/JournalScreen';
 import MedicationsScreen from './MedicationsScreen';
 
-// Issue #142 in the local app, in the release configuration (no mock: the dose and category flags
+// The local app in the release configuration (no mock: the dose and category flags
 // are off). The real screens, sheet, hooks and data layer over the Node SQLite, on the demo record
 // (its medicines have a dose and a category).
 jest.mock('react-native-toast-message', () => ({

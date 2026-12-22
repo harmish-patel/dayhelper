@@ -42,9 +42,8 @@ import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
-// The appointments domain of the phone's database: one function per operation of the appointments
-// service (queries.ts, mutations.ts, appointmentPreview.ts, visitLog.ts, prepNotes.ts), with the
-// service's rules from `@alsli-lite/shared` and the service's messages. Records carry the GraphQL
+// The appointments domain of the phone's database: one function per operation, with the
+// rules from `@alsli-lite/shared`. Records carry the GraphQL
 // field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is always the phone's own date (`localToday()`, never
 // input) and `now` for shared's rules is `currentDate()`, so a test that fixes the
@@ -630,7 +629,7 @@ export async function getVisitsNeedingOutcomeCount(
 }
 
 // The stored template and its visits dated today or later, then shared's plan for `input`: the
-// plausible-today and start-date checks, the repeat rule and the planner are all there (R37). The
+// plausible-today and start-date checks, the repeat rule and the planner are all there. The
 // save and the preview both go through here, so the live line and the saved result cannot
 // disagree. An unknown or malformed id is NOT_FOUND, before the input is looked at.
 async function loadAppointmentPlan(

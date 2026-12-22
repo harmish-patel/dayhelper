@@ -1,6 +1,6 @@
 import type { Migration } from './index';
 
-// Schema version 1: the whole local model (ARCHITECTURE.md section 8.1; eleven STRICT tables,
+// Schema version 1: the whole local model (eleven STRICT tables,
 // every CHECK, UNIQUE and cascade of the live Postgres schemas). An applied migration is never
 // edited from the first merge on; a change is a new migration. Only `patient` is written by the
 // first-launch story; the rest start empty. The printed result is `localdb/schema.sql`.

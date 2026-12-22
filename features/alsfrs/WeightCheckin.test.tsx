@@ -19,7 +19,7 @@ import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
 
-// Issue #66, the Profile tab: weight with an ALSFRS-R check-in. The screen is
+// The Profile tab: weight with an ALSFRS-R check-in. The screen is
 // real, the session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

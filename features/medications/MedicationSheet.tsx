@@ -134,7 +134,7 @@ export default function MedicationSheet({
   const fromToday = medication
     ? hasHistory(medication.startDate, today)
     : false;
-  // Remove or Stop taking (shared's stopAction, §7.1): a medication with past days or a ticked
+  // Remove or Stop taking (shared's stopAction): a medication with past days or a ticked
   // dose can only be stopped, so exactly one of the two is ever offered and allowed.
   const ending = medication
     ? stopAction(medication.startDate, today, medication.hasLoggedDose) ===
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
-    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself, so the caret
     // stays above the keyboard and the sheet's Save button stays reachable.
     maxHeight: 160,
     textAlignVertical: 'top',

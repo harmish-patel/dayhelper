@@ -35,7 +35,8 @@ const ME_QUERY = graphql(`
   }
 `);
 
-// No user id argument: the gateway answers for the caller of the token, so there is no way to ask for anyone else's patient.
+// No user id argument: the gateway answers for the caller of the token,
+// so there is no way to ask for anyone else's patient.
 const PATIENT_QUERY = graphql(`
   query GetPatient {
     myPatient {
@@ -140,7 +141,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // detects an expired/invalid token — extensions.code === 'UNAUTHENTICATED' — on ANY query or
   // mutation, not just session restore) has no direct way to reach this component's state. This
   // registers a callback in that module-level slot for the link to call; there's no refresh
-  // token to renew with (identity-service's JWTs are long-lived with no refresh flow), so this
+  // token to renew with (the server's JWTs are long-lived with no refresh flow), so this
   // is graceful expiry — clear the stale local session and land on Login.
   useEffect(() => {
     setAuthExpiredHandler(() => {

@@ -19,7 +19,7 @@ import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
 
-// Issue #23, the Profile tab: adjusting or removing the latest ALSFRS-R entry. The screen is
+// The Profile tab: adjusting or removing the latest ALSFRS-R entry. The screen is
 // real, the session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

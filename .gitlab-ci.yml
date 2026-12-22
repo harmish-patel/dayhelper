@@ -1,4 +1,5 @@
-# When the test job runs comes from alsli-infra's ci/test-rules.yml: automatically on main after a merge that changes code,
+# When the test job runs comes from the included ci/test-rules.yml:
+# automatically on main after a merge that changes code,
 # by hand (a play button) on every other branch, where the pre-push hook (.githooks/pre-push) has
 # already run the same checks. Also interruptible, with npm's cache kept between runs.
 include:
@@ -33,7 +34,7 @@ test:
     - npm run format:check
     # Both flavors (tsconfig.json and tsconfig.local.json).
     - npm run typecheck
-    # Only UTC here. The date-sensitive tests also run in America/Chicago and Pacific/Auckland (#35),
+    # Only UTC here. The date-sensitive tests also run in America/Chicago and Pacific/Auckland,
     # but in the pre-push hook (.githooks/pre-push), not in CI: they were about 3 of the 8 minutes
     # of every main pipeline.
     - echo "TZ=UTC" && TZ=UTC npm test

@@ -5,7 +5,7 @@ const {
   withDangerousMod,
 } = require('expo/config-plugins');
 
-// Android's backup for the local app (ARCHITECTURE.md section 8.5, issue #86). Android backs up
+// Android's backup for the local app. Android backs up
 // only what an <include> list names, so a snapshot (`pre-v*`, `pre-import`), a `failed-*` file,
 // a cache or an import file can never slip in. Paths are under the app's `files/` directory
 // (domain "file"). The database is named as one file, never the `SQLite/` folder. Its journal is

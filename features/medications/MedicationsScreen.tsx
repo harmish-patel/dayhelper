@@ -56,7 +56,7 @@ function MedicationCard({
     ? (CATEGORY_COLORS[medication.category] ?? CATEGORY_COLORS.OTHER)
     : colors.primary;
   // Only what the person entered: the dose and category are hidden by build flags, and a schedule
-  // or prescriber that is a stored placeholder is not text they wrote (issue #142).
+  // or prescriber that is a stored placeholder is not text they wrote.
   const subtitle = [
     SHOW_MEDICATION_DOSE ? medication.dosage : null,
     enteredSchedule(medication.frequencyLabel),
@@ -65,7 +65,7 @@ function MedicationCard({
     .join(' · ');
   const prescriber = enteredPrescriber(medication.prescriber);
   // At large text the icon, the text and the Edit button stack, so the text has the card's full width and
-  // a word such as "infusion" is not broken by a column the icon narrowed (issue #138, QA round 1).
+  // a word such as "infusion" is not broken by a column the icon narrowed.
   const largeText = useLargeText();
 
   return (

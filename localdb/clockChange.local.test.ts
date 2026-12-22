@@ -40,7 +40,7 @@ import {
   restoreLocalClock,
 } from './testing/localDbTestUtils';
 
-// alsli-lite-docs#109 (R1). The data layer reads "today" from the phone clock (`localToday()`), so
+// The data layer reads "today" from the phone clock (`localToday()`), so
 // a time zone move and a clock set-back both reach it as a different local date. A real zone change
 // cannot happen inside a Jest file (process.env.TZ is a copy), so a zone move is modelled by moving
 // the clock to an instant whose local date is the next or previous day; the pre-push hook runs this

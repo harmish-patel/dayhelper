@@ -46,7 +46,7 @@ const FLAVORS = {
       icon: './assets/icon.local.png',
       androidForeground: './assets/android-icon-foreground.local.png',
       androidMonochrome: './assets/android-icon-monochrome.local.png',
-      // The mark is the primary colour on the app's warm background (issue #94).
+      // The mark is the primary colour on the app's warm background.
       androidBackground: '#f4f1ec',
       splash: './assets/splash-icon.local.png',
     },
@@ -64,7 +64,7 @@ const FLAVORS = {
         },
       ],
     ],
-    // The iOS privacy manifest (issue #97). The store app tracks nothing and collects nothing
+    // The iOS privacy manifest. The store app tracks nothing and collects nothing
     // (no network, no accounts). Expo's defaults already declare UserDefaults, FileTimestamp
     // and SystemBootTime; this adds the DiskSpace category and the file-timestamp reasons
     // for the app's own file access (backup, export, import: C617.1 files in the app container,
@@ -174,10 +174,10 @@ if (
   );
 }
 
-// The local store build makes no network call (issue #89, the privacy policy says so), so it
+// The local store build makes no network call (the privacy policy says so), so it
 // does not ask for the INTERNET permission. Dev and preview keep it: Metro and the dev client
 // need it. For the same reason the store build drops what only the dev tools or the connected
-// app use (issue #90): the dev menu's overlay, vibration (the app never vibrates), and
+// app use: the dev menu's overlay, vibration (the app never vibrates), and
 // biometrics (expo-secure-store holds the connected app's login; the local app has no login).
 const blockedPermissions = [
   ...(flavorConfig.blockedPermissions ?? []),
@@ -193,16 +193,16 @@ const blockedPermissions = [
 ];
 
 const plugins = [
-  // The iOS project carries its own flavor, so a Release build embeds the right bundle (#97).
+  // The iOS project carries its own flavor, so a Release build embeds the right bundle.
   ...(flavor === 'local'
     ? [['./plugins/withIosBundleEnv', { flavor, variant }]]
     : []),
-  // iOS 27 refuses an app without the UIScene life cycle (issue #116). Not tied to the flavor:
+  // iOS 27 refuses an app without the UIScene life cycle. Not tied to the flavor:
   // the connected app can opt in with the same line.
   ...(flavor === 'local' ? ['./plugins/withIosSceneLifecycle'] : []),
   // No exp+<slug> scheme (see `scheme` above). Expo CLI then launches the dev client with the
   // flavor's own scheme, e.g. when you press `a` in Metro.
-  // The store build asks for no local network on iOS (issue #97): the dev launcher's keys go.
+  // The store build asks for no local network on iOS: the dev launcher's keys go.
   // Production is built as a Release configuration only (a Debug build could not find Metro).
   // Listed before expo-dev-client: a later plugin's mod runs first, and this must run after.
   ...(flavor === 'local' && variant === 'production'
@@ -240,7 +240,7 @@ if (flavor === 'local') {
   plugins.push('./plugins/withAndroidBackup');
 }
 
-// The store build exports only its main activity (issue #107).
+// The store build exports only its main activity.
 if (flavor === 'local' && variant === 'production') {
   plugins.push('./plugins/withReleaseUnexported');
 }
@@ -257,7 +257,7 @@ module.exports = {
     supportsTablet: false,
     bundleIdentifier: id,
     // Lets Linking.canOpenURL('tel:') answer on iOS: false where there is no Phone app (an iPad,
-    // including "Designed for iPhone" mode), so the call button can say so (#144 criterion 6).
+    // including "Designed for iPhone" mode), so the call button can say so.
     infoPlist: { LSApplicationQueriesSchemes: ['tel'] },
     ...(flavorConfig.iosPrivacyManifests && {
       privacyManifests: flavorConfig.iosPrivacyManifests,

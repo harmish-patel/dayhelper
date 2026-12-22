@@ -1,4 +1,4 @@
-// The local app is called DayHelper (issue #3). Every source file the local bundle can import is
+// The local app is called DayHelper. Every source file the local bundle can import is
 // scanned for the old names. Scanned: all .ts/.tsx/.js outside node_modules (config plugins
 // included, since they write person-facing text into native resources), except tests, the
 // connected half of a hook pair and the Node-only folders (scripts, e2e).

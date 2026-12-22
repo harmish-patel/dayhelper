@@ -1,5 +1,5 @@
-// Draws the "ALS Ally" app's artwork (issue #94): the header's heart mark and the "ALS Ally"
-// wordmark in Libre Baskerville, #2D5A6B on the app's #F4F1EC. Run from alsli-mobile on a Mac:
+// Draws the "ALS Ally" app's artwork: the header's heart mark and the "ALS Ally"
+// wordmark in Libre Baskerville, #2D5A6B on the app's #F4F1EC. Run from the repo root on a Mac:
 //
 //   swift scripts/make-local-icons.swift [--no-wordmark-launcher]
 //
@@ -130,5 +130,5 @@ render(
   "assets/android-icon-monochrome.local.png", size: 1024, fill: nil, scale: adaptiveScale,
   wordmark: !wordmarkFree, color: black)
 render("assets/splash-icon.local.png", size: 1024, fill: nil, scale: 0.9, wordmark: true, color: primary)
-// The connected app's splash (issue #134): the heart alone, no wordmark, so no old name is drawn in it.
+// The connected app's splash: the heart alone, no wordmark, so no old name is drawn in it.
 render("assets/splash-icon.png", size: 1024, fill: nil, scale: 0.9, wordmark: false, color: primary)

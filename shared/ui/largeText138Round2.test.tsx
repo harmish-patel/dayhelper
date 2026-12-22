@@ -15,7 +15,7 @@ import MedicationSheet, {
 } from '../../features/medications/MedicationSheet';
 import PatientProfileSheet from '../../features/profile/PatientProfileSheet';
 
-// Issue #138, QA round 1 (iOS, Accessibility XXXL): what still broke after the first fix. Layout cannot be
+// At iOS Accessibility XXXL: what still broke after the first fix. Layout cannot be
 // measured in Jest, so these tests pin the props and styles each fix depends on; QA checks the rendered
 // screens on the iOS Simulator.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -325,7 +325,7 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
   });
 });
 
-// QA round 2 (issue #138): "appointment" (iPhone SE) and "Breathlessness" (iPhone 17) were still one letter
+// Second pass: "appointment" (iPhone SE) and "Breathlessness" (iPhone 17) were still one letter
 // too wide.
 describe('iOS large text, QA round 2 (issue #138)', () => {
   // The font scales iOS reports at its two largest Accessibility sizes.

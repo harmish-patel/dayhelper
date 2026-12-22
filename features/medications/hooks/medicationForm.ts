@@ -30,7 +30,7 @@ export type MedicationForm = {
 };
 
 // The dose stored for a medicine whose dose was left empty: the dose column cannot be empty (shared's
-// occurrencePlan rejects a blank dose). It is never shown (issue #142); while SHOW_MEDICATION_DOSE is
+// occurrencePlan rejects a blank dose). It is never shown; while SHOW_MEDICATION_DOSE is
 // off the sheet has no dose field, so every new medicine stores it.
 export const UNSPECIFIED_DOSAGE = 'As directed';
 
