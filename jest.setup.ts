@@ -26,3 +26,16 @@ Dimensions.set({
 // The dev seed loads only in dev and preview builds; Metro inlines this value in a real build
 // (app.config.js sets it). Tests run as a dev build; the production case mocks the variant.
 process.env.EXPO_PUBLIC_APP_VARIANT = 'dev';
+
+// The phone's database module becomes the Node one (better-sqlite3), so the provider and the
+// hooks run unchanged in Jest. Only the app imports ./expoSqlite (localdb/expoSqlite.test.ts
+// takes the mock off to test the real one).
+jest.mock('./localdb/expoSqlite', () =>
+  require('./localdb/testing/nodeSqlite'),
+);
+// Same for the photo files: an in-memory folder.
+jest.mock('./localdb/expoFiles', () => require('./localdb/testing/nodeFiles'));
+// And the iOS backup flag: an in-memory folder tree with a flag per path.
+jest.mock('./localdb/backupNative', () =>
+  require('./localdb/testing/fakeBackupNative'),
+);

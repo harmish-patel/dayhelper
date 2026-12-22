@@ -5,25 +5,15 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
-import {
-  ALSFRS_VISITS_QUERY,
-  CREATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-  UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-} from './hooks/alsfrsOperations';
-import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: weight with an ALSFRS-R check-in. The screen is
-// real, the session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// The Profile tab: weight with an ALSFRS-R check-in. The screen is real, the data layer's reads and
+// writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -32,13 +22,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 
 const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 const PATIENT = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Maya Ellison',
   avatarUrl: null,
@@ -55,34 +39,6 @@ const PATIENT = {
 
 const PREV_DATE = addDays(TODAY, -60);
 const LATEST_DATE = addDays(TODAY, -26);
-const PREVIOUS = {
-  __typename: 'FunctionalAssessment',
-  id: 'fa1',
-  assessmentDate: PREV_DATE,
-  bulbar: 7,
-  fineMotor: 6,
-  grossMotor: 6,
-  respiratory: 5,
-  total: 24,
-  visitLabel: 'Older Clinic · Dr. Rivera',
-  appointmentId: null,
-  appointmentDate: null,
-  notes: null,
-};
-const LATEST = {
-  __typename: 'FunctionalAssessment',
-  id: 'fa2',
-  assessmentDate: LATEST_DATE,
-  bulbar: 6,
-  fineMotor: 5,
-  grossMotor: 6,
-  respiratory: 5,
-  total: 22,
-  visitLabel: 'Neurology · Dr. Osei-Bonsu',
-  appointmentId: null,
-  appointmentDate: null,
-  notes: 'Pureed dinner',
-};
 
 const DATES = [-206, -146, -26].map((n) => addDays(TODAY, n));
 function entry(
@@ -92,7 +48,6 @@ function entry(
   notes: string | null = null,
 ) {
   return {
-    __typename: 'FunctionalAssessment',
     id,
     assessmentDate,
     bulbar: 6,
@@ -124,63 +79,22 @@ async function renderScreen(
   } = {},
 ) {
   const { assessments = HISTORY, sent = [], network = false } = options;
-  const save = (name: string) =>
-    network
-      ? { error: new Error('Network request failed') }
-      : {
-          result: (variables: Sent) => {
-            sent.push(variables);
-            return {
-              data: {
-                [name]: {
-                  ...HISTORY[2],
-                  id: variables.id ?? 'new',
-                  ...(variables.input as object),
-                },
-              },
-            };
-          },
-        };
-  const mocks = [
-    {
-      request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
-      result: { data: { todayVisits: [], pastVisits: [] } },
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: CREATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...save('createFunctionalAssessment'),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...save('updateFunctionalAssessment'),
-      maxUsageCount: FOREVER,
-    },
-  ];
+  const data = fakeProfile({ patient: PATIENT, assessments });
+  const check = () => {
+    if (network) throw new Error('Unavailable');
+  };
+  data.create.mockImplementation(async (_db, input) => {
+    check();
+    sent.push({ input });
+  });
+  data.update.mockImplementation(async (_db, id, input) => {
+    check();
+    sent.push({ id, input });
+  });
   return await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -200,6 +114,8 @@ const save = async (label: string) => {
   );
   await fireEvent.press(screen.getByText(label));
 };
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, weight with an ALSFRS-R check-in (issue #66)', () => {
   it('criterion 1: the card shows the current weight and its change from the baseline', async () => {

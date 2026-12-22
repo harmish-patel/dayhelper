@@ -1,23 +1,47 @@
-// The connected half of appName.local.test.ts: the connected app is "ALS Ally Cloud".
-// Every source file the connected bundle can import is scanned for "ALSLI" and "ALSLI-Lite" as a
-// word (the lowercase ids, `@alsli-lite/shared`, the scheme and the API stay), so a person-facing
-// old name that slips back in fails CI. This file is not renamed `.connected.`: it runs in the
-// default (connected) Jest run.
+// The app is called DayHelper. Every source file the bundle can import is scanned for the old
+// names. Scanned: all .ts/.tsx/.js outside node_modules (config plugins included, since they
+// write person-facing text into native resources), except tests and the Node-only folders
+// (scripts, e2e).
+import fs from 'fs';
+import path from 'path';
+
 import { BRAND_NAME } from './shared/utils/brand';
+import { exportFileName } from './localdb/exportData';
 import { filesWithOldName, sources } from './scripts/brandScan';
 
 const ROOT = __dirname;
-// Tests, the local half of a pair and declaration files are not the connected bundle.
-const NOT_SCANNED = /\.(test|local)\.|\.d\.ts$/;
+const NOT_SCANNED = /\.test\.|\.d\.ts$/;
 
-describe('the connected app is called ALS Ally Cloud (issue #134)', () => {
-  it('criterion 1: the connected brand name is ALS Ally Cloud', () => {
-    expect(BRAND_NAME).toBe('ALS Ally Cloud');
+describe('the local app is called DayHelper (issue #3)', () => {
+  it('criterion 4: the local brand name is DayHelper', () => {
+    expect(BRAND_NAME).toBe('DayHelper');
   });
 
-  it('criterion 3: no source file the connected bundle imports says "ALSLI" or "ALSLI-Lite"', () => {
+  it('criterion 4: no source file the local bundle imports says "ALSLI" or "ALSLI-Lite"', () => {
     const files = sources(ROOT, NOT_SCANNED);
+    // The scan is real: it reaches the screens, the hooks and the policy text.
     expect(files.length).toBeGreaterThan(50);
     expect(filesWithOldName(ROOT, files)).toEqual([]);
+  });
+
+  it('criterion 4: no source file of the local app says "ALS Ally"', () => {
+    const files = sources(ROOT, NOT_SCANNED).map((file) =>
+      path.relative(ROOT, file),
+    );
+    expect(
+      files.filter((rel) =>
+        /ALS Ally/i.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')),
+      ),
+    ).toEqual([]);
+  });
+
+  it('criterion 4: the first-launch screen names the app and never says "ALS"', () => {
+    const source = fs.readFileSync(
+      path.join(ROOT, 'features/profile/LocalSetupScreen.tsx'),
+      'utf8',
+    );
+    expect(source).toContain('WELCOME TO DAYHELPER');
+    expect(source).toContain('WHO IS SETTING UP DAYHELPER?');
+    expect(source).not.toMatch(/\bALS\b/);
   });
 });

@@ -31,7 +31,7 @@ import type {
   OccurrenceChange,
   RepeatFrequency,
   Weekday,
-} from '../gql/graphql';
+} from '../shared/types';
 import { WEEKDAYS } from './appointments';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
@@ -39,7 +39,7 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The care routines domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the
+// rules from `@alsli-lite/shared`. Records carry the field names and enum spellings the
 // screens already use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
 // date (`localToday()`, or the caller's fixed one, which the hooks check as plausible) and `now` for shared's rules is `currentDate()`,
 // so a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
@@ -50,7 +50,7 @@ export const CARE_ROUTINE_TABLES = [
   'care_routine_occurrences',
 ] as const;
 
-// The template as the screens read it (GraphQL `CareRoutine`).
+// The template as the screens read it.
 export type CareRoutine = {
   id: string;
   title: string;
@@ -73,7 +73,7 @@ export type CareRoutine = {
   };
 };
 
-// One routine on one day (GraphQL `CareRoutineOccurrence`), as the session applied that day.
+// One routine on one day, as the session applied that day.
 export type CareRoutineSession = {
   id: string;
   date: string;
@@ -85,14 +85,14 @@ export type CareRoutineSession = {
   routine: CareRoutine;
 };
 
-// The banner's "<logged>/<scheduled> logged today" (GraphQL `CareRoutineDaySummary`).
+// The banner's "<logged>/<scheduled> logged today".
 export type CareRoutineDaySummary = {
   date: string;
   scheduled: number;
   logged: number;
 };
 
-// What saving a routine would change (GraphQL `CareRoutineChangePreview`).
+// What saving a routine would change.
 export type CareRoutineChangePreview = {
   firstChangedDate: string | null;
   backfillFrom: string | null;
@@ -217,7 +217,7 @@ function toExistingSession(row: SessionRow): ExistingSession {
 }
 
 // The sheet's input as shared's planner takes it: the stored spellings (lowercase enums, weekdays
-// as numbers), as the service's GraphQL enum mapping gives it.
+// as numbers).
 function toSaveInput(
   input: CareRoutineInput,
 ): CareRoutineSaveInput & { category: string } {
@@ -284,7 +284,7 @@ async function deleteSessions(tx: LocalDb, ids: string[]): Promise<void> {
   }
 }
 
-// Top-up on read (the service's topUpSessions): makes sure each routine that can still gain rows
+// Top-up on read: makes sure each routine that can still gain rows
 // has session rows through `date`. Shared's planCareRoutineTopUp says which rows are missing and
 // how far they reach (it stops at the routine's end date and the read limit); they are inserted
 // with the slot as the guard and `generated_through` records how far it got. Runs inside the
@@ -424,8 +424,8 @@ export async function getCareRoutinesForDate(
 }
 
 // The dates (with ids) of the sessions dated in `from`..`to`, inclusive, for the Journal's week
-// strip: the service's careRoutineOccurrencesInRange. Tops up through `to` first, in the same
-// transaction (the connected app does, so a repeating routine shows its dot the same way). At most
+// strip. Tops up through `to` first, in the same transaction, so a repeating routine shows its dot.
+// At most
 // 366 days. Like any top-up it writes no refresh.
 export async function getCareRoutineOccurrencesInRange(
   db: LocalDb,
@@ -737,7 +737,7 @@ async function updateSession(
       );
       if (!session) throw notFound(SESSION_NOT_FOUND);
       assertNotAfter(session.date, today);
-      // As the service orders it: unknown id, then a day after today, then the value's own rule.
+      // The order of the checks: unknown id, then a day after today, then the value's own rule.
       await tx.run(
         `UPDATE care_routine_occurrences SET ${column} = ?, updated_at = ? WHERE id = ?`,
         [valueOf(), nowIso(), occurrenceId],

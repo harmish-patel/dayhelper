@@ -1,25 +1,14 @@
 import { act, render, screen } from '@testing-library/react-native';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ScrollView } from 'react-native';
 
 import { requestProfileScrollTop } from '../../shared/utils/profileScroll';
-import { LOAD_PROFILE_QUERY } from './hooks/profileQueries';
-import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
-
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The chart library ships untranspiled ES modules, which Jest cannot load; no test here draws a chart.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
-
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 
 const PATIENT = {
   id: 'p1',
@@ -37,42 +26,18 @@ const PATIENT = {
 };
 
 function renderScreen(upcomingAppointments: { id: string; date: string }[]) {
-  const mocks = [
-    {
-      request: {
-        query: LOAD_PROFILE_QUERY,
-        variables: { today: toISODateString(new Date()) },
-      },
-      result: {
-        data: {
-          patient: PATIENT,
-          functionalAssessments: [],
-          upcomingAppointments,
-        },
-      },
-    },
-  ];
+  fakeProfile({ patient: PATIENT, upcoming: upcomingAppointments });
   return render(
-    <MockedProvider mocks={mocks as never}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
-describe('ProfileScreen (connected app) has no About row or notice', () => {
-  it('criterion 8: the connected Profile shows neither an About row nor the medical notice', async () => {
-    await renderScreen([]);
-    await screen.findByText('Maya Ellison');
-
-    expect(screen.queryByText('About')).toBeNull();
-    expect(screen.queryByTestId('medical-notice')).toBeNull();
-  });
-});
+afterEach(() => jest.restoreAllMocks());
 
 describe('ProfileScreen next visit', () => {
-  it('criterion 10: NEXT VISIT is the date of the first upcoming visit, as the server orders them', async () => {
+  it('criterion 10: NEXT VISIT is the date of the first upcoming visit, as the data layer orders them', async () => {
     await renderScreen([
       { id: 'v1', date: '2026-12-04' },
       { id: 'v2', date: '2026-12-11' },

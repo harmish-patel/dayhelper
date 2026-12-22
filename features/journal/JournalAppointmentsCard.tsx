@@ -3,10 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
 
-import type {
-  JournalScreen_DayViewQuery,
-  VisitOutcome,
-} from '../../gql/graphql';
+import type { DayViewData, VisitOutcome } from '../../shared/types';
 import {
   PREP_NOTES_MAX_LENGTH,
   PREP_NOTES_SAVE_ERROR,
@@ -36,8 +33,7 @@ import {
   useLargeText,
 } from '../../shared/ui';
 
-export type JournalVisit =
-  JournalScreen_DayViewQuery['dayView']['appointments'][number];
+export type JournalVisit = DayViewData['dayView']['appointments'][number];
 
 // The summary editor's wording: notes after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {
@@ -69,7 +65,7 @@ const PREP_COPY: NoteEditorCopy = {
 
 type Props = {
   visits: readonly JournalVisit[];
-  // The server's count of the day's logged visits; absent until the day has loaded.
+  // The data layer's count of the day's logged visits; absent until the day has loaded.
   summary: { logged: number; scheduled: number } | undefined;
   isFuture: boolean;
   isToday: boolean;

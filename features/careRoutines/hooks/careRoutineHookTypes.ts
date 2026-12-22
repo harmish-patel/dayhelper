@@ -1,7 +1,5 @@
-// What both halves of the care routine hooks share (the Apollo ones, *.connected.ts, and the
-// SQLite ones, *.local.ts), so neither half imports the other and the screens import from one
-// place.
-import type { CareRoutineCategory } from '../../../gql/graphql';
+// What the care routine hooks and the screens share.
+import type { CareRoutineCategory } from '../../../shared/types';
 
 export const CARE_ROUTINE_SAVE_ERROR =
   'Could not save this routine. Try again.';
@@ -20,7 +18,7 @@ export type CareSessionRow = {
 export type SetCareRoutineDoneArgs = { session: CareSessionRow; done: boolean };
 
 export const CARE_ROUTINE_NOTE_SAVE_ERROR = CARE_ROUTINE_SAVE_ERROR;
-// The server or data layer refused the note (unknown session, a day after today): retrying will
+// The data layer refused the note (unknown session, a day after today): retrying will
 // not help.
 export const CARE_ROUTINE_NOTE_REFUSED_ERROR = 'This note could not be saved.';
 

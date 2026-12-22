@@ -54,3 +54,15 @@ export function LocalDbHarness({
     </SafeAreaProvider>
   );
 }
+
+// Stands in for one data-layer function, so a screen test can say what the phone holds, see what
+// is written and make a call fail. The provider, the hooks and their live queries stay real.
+export function fake<M extends object>(
+  module: M,
+  name: keyof M & string,
+  implementation: (...args: any[]) => unknown,
+): jest.SpyInstance<any, any[]> {
+  return jest
+    .spyOn(module as any, name as never)
+    .mockImplementation(implementation as never);
+}

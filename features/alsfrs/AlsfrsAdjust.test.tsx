@@ -5,25 +5,16 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
 
-import {
-  ALSFRS_VISITS_QUERY,
-  DELETE_FUNCTIONAL_ASSESSMENT_MUTATION,
-  UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-} from './hooks/alsfrsOperations';
-import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
+import { LocalDataError } from '../../localdb/errors';
 
-// The Profile tab: adjusting or removing the latest ALSFRS-R entry. The screen is
-// real, the session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// The Profile tab: adjusting or removing the latest ALSFRS-R entry. The screen is real, the data
+// layer's reads and writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -32,13 +23,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 
 const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 const PATIENT = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Maya Ellison',
   avatarUrl: null,
@@ -56,7 +41,6 @@ const PATIENT = {
 const PREV_DATE = addDays(TODAY, -60);
 const LATEST_DATE = addDays(TODAY, -26);
 const PREVIOUS = {
-  __typename: 'FunctionalAssessment',
   id: 'fa1',
   assessmentDate: PREV_DATE,
   bulbar: 7,
@@ -70,7 +54,6 @@ const PREVIOUS = {
   notes: null,
 };
 const LATEST = {
-  __typename: 'FunctionalAssessment',
   id: 'fa2',
   assessmentDate: LATEST_DATE,
   bulbar: 6,
@@ -107,79 +90,26 @@ async function renderScreen(
     deleted = [],
     result = 'ok',
   } = options;
-  const failure =
-    result === 'network'
-      ? { error: new Error('Network request failed') }
-      : null;
-  const mocks = [
-    {
-      request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
-      result: { data: { todayVisits: [], pastVisits: [] } },
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...(failure ?? {
-        result: (variables: Sent) => {
-          sent.push(variables);
-          if (result === 'duplicate') {
-            return {
-              errors: [
-                {
-                  message: 'exists',
-                  extensions: { code: 'DUPLICATE_ASSESSMENT' },
-                },
-              ],
-            };
-          }
-          return {
-            data: {
-              updateFunctionalAssessment: {
-                __typename: 'FunctionalAssessment',
-                id: variables.id,
-                total: 23,
-                ...(variables.input as object),
-              },
-            },
-          };
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: DELETE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...(failure ?? {
-        result: (variables: { id: string }) => {
-          deleted.push(variables.id);
-          return { data: { deleteFunctionalAssessment: true } };
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-  ];
+  const data = fakeProfile({ patient: PATIENT, assessments });
+  const check = () => {
+    if (result === 'network') throw new Error('Unavailable');
+  };
+  data.update.mockImplementation(async (_db, id, input) => {
+    check();
+    sent.push({ id, input });
+    if (result === 'duplicate') {
+      throw new LocalDataError('DUPLICATE_ASSESSMENT', 'exists');
+    }
+  });
+  data.remove.mockImplementation(async (_db, id) => {
+    check();
+    deleted.push(id);
+    return true;
+  });
   return await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -193,6 +123,8 @@ beforeEach(() => {
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 afterEach(() => alertSpy.mockRestore());
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, adjust or remove the latest ALSFRS-R entry (issue #23)', () => {
   it('criterion 1: "Function by Domain" has an "Adjust latest" button', async () => {

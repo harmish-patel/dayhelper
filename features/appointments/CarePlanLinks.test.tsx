@@ -4,34 +4,20 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import {
-  ALSFRS_VISITS_QUERY,
-  LATEST_ALSFRS_QUERY,
-} from '../alsfrs/hooks/alsfrsOperations';
-import { LOG_APPOINTMENT_OUTCOME_MUTATION } from './hooks/appointmentOperations';
-import {
-  PAST_APPOINTMENTS_QUERY,
-  UPCOMING_APPOINTMENTS_QUERY,
-  VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-} from './hooks/appointmentQueries';
-import {
-  GET_CALENDAR_STRIP,
-  GET_DAY_VIEW,
-} from '../journal/hooks/journalQueries';
 import { toISODateString } from '../../shared/utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
 import JournalScreen from '../journal/JournalScreen';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as appointmentData from '../../localdb/appointments';
+import * as alsfrsData from '../../localdb/alsfrs';
+import * as routineData from '../../localdb/careRoutines';
+import * as dayViewData from '../../localdb/dayView';
+import * as journalData from '../../localdb/journal';
 
 // Links from the Journal and a visit to where it is acted on. The screens are real,
-// the session, navigation and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// navigation and what the data layer holds are fake.
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
@@ -47,77 +33,57 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 }));
 
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.restoreAllMocks());
 
 const TODAY = toISODateString(new Date());
 const PAST_DATE = '2026-11-20';
-const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 const FOLLOW_UP = 'Next steps:';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // ---------------------------------------------------------------- Journal
 
-const STRIP_MOCK = {
-  request: { query: GET_CALENDAR_STRIP, variables: () => true },
-  result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
-  maxUsageCount: FOREVER,
-};
+// The week strip's three reads: no dots.
+function emptyStrip() {
+  fake(journalData, 'getJournalEntriesInRange', async () => []);
+  fake(appointmentData, 'getAppointmentOccurrencesInRange', async () => []);
+  fake(routineData, 'getCareRoutineOccurrencesInRange', async () => []);
+}
 
 function journalDay(visitSummary: string | null, outcome: string | null) {
-  return {
-    request: { query: GET_DAY_VIEW, variables: { date: TODAY } },
-    result: {
-      data: {
-        appointmentSummary: {
-          __typename: 'AppointmentDaySummary',
-          date: TODAY,
-          scheduled: 1,
-          logged: visitSummary || outcome ? 1 : 0,
+  return () => {
+    fake(dayViewData, 'getJournalDayView', async () => ({
+      date: TODAY,
+      journalEntry: null,
+      medications: [],
+      careRoutines: [],
+      appointments: [
+        {
+          providerName: 'Dr. Test',
+          id: 'v1',
+          timeOfDay: '10:00',
+          outcome,
+          visitSummary,
+          logged: Boolean(visitSummary || outcome),
+          prepNotes: null,
+          appointment: {
+            id: 'a1',
+            title: 'Pulmonary Baseline',
+            notes: null,
+          },
         },
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: null,
-          medications: [],
-          careRoutines: [],
-          appointments: [
-            {
-              __typename: 'AppointmentOccurrence',
-              providerName: 'Dr. Test',
-              id: 'v1',
-              timeOfDay: '10:00',
-              outcome,
-              visitSummary,
-              logged: Boolean(visitSummary || outcome),
-              prepNotes: null,
-              appointment: {
-                __typename: 'Appointment',
-                id: 'a1',
-                title: 'Pulmonary Baseline',
-                notes: null,
-              },
-            },
-          ],
-        },
-      },
-    },
-    maxUsageCount: FOREVER,
+      ],
+    }));
   };
 }
 
-async function renderJournal(mocks: readonly unknown[]) {
+async function renderJournal(installs: readonly (() => void)[]) {
+  emptyStrip();
+  installs.forEach((install) => install());
   return await render(
-    <MockedProvider
-      mocks={[STRIP_MOCK, ...mocks] as never}
-      cache={new InMemoryCache()}
-    >
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <JournalScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <JournalScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -148,7 +114,7 @@ describe('Journal, links to where a day is acted on (issue #26)', () => {
   it('criterion 5: "Update ALSFRS-R" on the Journal day opens the sheet with that visit and its day', async () => {
     await renderJournal([
       journalDay('Liver panel normal.', 'ATTENDED'),
-      { request: { query: LATEST_ALSFRS_QUERY }, result: LATEST },
+      latestAlsfrs,
       alsfrsVisits([
         visit('v1', 'a1', 'Pulmonary Baseline', TODAY, 'ATTENDED', 'Dr. Osei'),
       ]),
@@ -174,20 +140,18 @@ describe('Journal, links to where a day is acted on (issue #26)', () => {
 
 // ---------------------------------------------------------------- ALSFRS-R reads
 
-const LATEST = {
-  data: {
-    functionalAssessments: [
-      {
-        __typename: 'FunctionalAssessment',
-        id: 'f1',
-        assessmentDate: '2026-11-01',
-        bulbar: 9,
-        fineMotor: 8,
-        grossMotor: 7,
-        respiratory: 10,
-      },
-    ],
+const LATEST = [
+  {
+    id: 'f1',
+    assessmentDate: '2026-11-01',
+    bulbar: 9,
+    fineMotor: 8,
+    grossMotor: 7,
+    respiratory: 10,
   },
+];
+const latestAlsfrs = () => {
+  fake(alsfrsData, 'getFunctionalAssessments', async () => LATEST);
 };
 
 function visit(
@@ -199,26 +163,21 @@ function visit(
   providerName = 'Quest Diagnostics',
 ) {
   return {
-    __typename: 'AppointmentOccurrence',
     id,
     date,
     timeOfDay: '09:00',
     providerName,
     outcome,
-    appointment: { __typename: 'Appointment', id: appointmentId, title },
+    appointment: { id: appointmentId, title },
   };
 }
 
 function alsfrsVisits(visits: ReturnType<typeof visit>[]) {
-  return {
-    request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
-    result: () => ({
-      data: {
-        todayVisits: visits.filter((v) => v.date === TODAY),
-        pastVisits: visits.filter((v) => v.date !== TODAY),
-      },
-    }),
-    maxUsageCount: FOREVER,
+  return () => {
+    fake(alsfrsData, 'getAlsfrsVisits', async () => ({
+      todayVisits: visits.filter((v) => v.date === TODAY),
+      pastVisits: visits.filter((v) => v.date !== TODAY),
+    }));
   };
 }
 
@@ -228,7 +187,6 @@ type Stored = { outcome: string | null; visitSummary: string | null };
 
 function pastVisit(id: string, title: string, stored: Stored) {
   return {
-    __typename: 'AppointmentOccurrence',
     id,
     date: PAST_DATE,
     timeOfDay: '09:00',
@@ -241,7 +199,6 @@ function pastVisit(id: string, title: string, stored: Stored) {
     logged: stored.outcome !== null || Boolean(stored.visitSummary),
     needsOutcome: stored.outcome === null && !stored.visitSummary,
     appointment: {
-      __typename: 'Appointment',
       id: `a-${id}`,
       title,
       notes: null,
@@ -250,40 +207,23 @@ function pastVisit(id: string, title: string, stored: Stored) {
   };
 }
 
-function appointmentsServer(past: unknown[], extra: unknown[] = []) {
+function appointmentsData(past: unknown[], extra: (() => void)[] = []) {
   return [
-    {
-      request: {
-        query: UPCOMING_APPOINTMENTS_QUERY,
-        variables: { today: TODAY },
-      },
-      result: { data: { upcomingAppointments: [] } },
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: PAST_APPOINTMENTS_QUERY, variables: { today: TODAY } },
-      result: { data: { pastAppointmentOccurrences: past } },
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-        variables: { today: TODAY },
-      },
-      result: { data: { visitsNeedingOutcomeCount: 0 } },
-      maxUsageCount: FOREVER,
+    () => {
+      fake(appointmentData, 'getUpcomingAppointments', async () => []);
+      fake(appointmentData, 'getPastAppointmentOccurrences', async () => past);
+      fake(appointmentData, 'getVisitsNeedingOutcomeCount', async () => 0);
     },
     ...extra,
   ];
 }
 
-async function renderPast(mocks: readonly unknown[]) {
+async function renderPast(installs: readonly (() => void)[]) {
+  installs.forEach((install) => install());
   const view = await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AppointmentsScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <AppointmentsScreen />
+    </LocalDbHarness>,
   );
   await fireEvent.press(await screen.findByText('Past appointments'));
   return view;
@@ -296,7 +236,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
   });
 
   it('criterion 2: a past visit with a summary shows "Next steps" with the three links under it', async () => {
-    await renderPast(appointmentsServer([LAB]));
+    await renderPast(appointmentsData([LAB]));
 
     expect(await screen.findByText('Liver panel normal.')).toBeOnTheScreen();
     expect(screen.getByText(FOLLOW_UP)).toBeOnTheScreen();
@@ -306,7 +246,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
   });
 
   it('criterion 3: "Update medications" opens the Medications tab and "Update routines" the Tasks tab', async () => {
-    await renderPast(appointmentsServer([LAB]));
+    await renderPast(appointmentsData([LAB]));
 
     await fireEvent.press(await screen.findByText('Update medications'));
     expect(mockNavigate).toHaveBeenLastCalledWith('Medications');
@@ -316,10 +256,10 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
 
   it('criterion 4: "Update ALSFRS-R" opens "Update scores after a visit" with that visit and its date chosen', async () => {
     await renderPast(
-      appointmentsServer(
+      appointmentsData(
         [LAB],
         [
-          { request: { query: LATEST_ALSFRS_QUERY }, result: LATEST },
+          latestAlsfrs,
           alsfrsVisits([
             visit(
               'p1',
@@ -348,7 +288,7 @@ describe('Appointments Past list, care plan follow-up (issue #26)', () => {
 
   it('criterion 8: a past visit with no summary has no follow-up line', async () => {
     await renderPast(
-      appointmentsServer([
+      appointmentsData([
         pastVisit('p2', 'Pulmonary Baseline & BiPAP Fitting', {
           outcome: 'ATTENDED',
           visitSummary: null,
@@ -382,57 +322,42 @@ const BOX_HINT =
 
 type Saved = { occurrenceId: string; outcome: string; visitSummary: string };
 
-function saveMock(calls: Saved[], fail = false) {
-  return {
-    request: {
-      query: LOG_APPOINTMENT_OUTCOME_MUTATION,
-      variables: () => true,
-    },
-    ...(fail
-      ? { error: new Error('Network request failed') }
-      : {
-          result: (variables: Saved) => {
-            calls.push(variables);
-            return {
-              data: {
-                logAppointmentOutcome: {
-                  __typename: 'AppointmentOccurrence',
-                  id: variables.occurrenceId,
-                  outcome: variables.outcome,
-                  visitSummary: variables.visitSummary,
-                  logged: true,
-                },
-              },
-            };
-          },
-        }),
-    maxUsageCount: FOREVER,
-  };
-}
-
 async function renderOutcomeSheet(
-  mocks: readonly unknown[],
+  calls: Saved[] = [],
+  fail = false,
   onUpdateAlsfrs: jest.Mock = jest.fn(),
   onClose: jest.Mock = jest.fn(),
 ) {
-  await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <VisitOutcomeSheet
-          visible
-          visit={OPEN_VISIT}
-          onClose={onClose}
-          onUpdateAlsfrs={onUpdateAlsfrs}
-        />
-      </SafeAreaProvider>
-    </MockedProvider>,
+  fake(
+    appointmentData,
+    'logAppointmentOutcome',
+    async (
+      _db,
+      occurrenceId: string,
+      outcome: string,
+      visitSummary: string,
+    ) => {
+      if (fail) throw new Error('Unavailable');
+      calls.push({ occurrenceId, outcome, visitSummary });
+    },
   );
+  await render(
+    <LocalDbHarness>
+      <VisitOutcomeSheet
+        visible
+        visit={OPEN_VISIT}
+        onClose={onClose}
+        onUpdateAlsfrs={onUpdateAlsfrs}
+      />
+    </LocalDbHarness>,
+  );
+  await screen.findByText(BOX_TITLE);
   return { onUpdateAlsfrs, onClose };
 }
 
 describe('Outcome sheet, ALSFRS-R box (issue #26)', () => {
   it('criterion 6: with Attended the box and its "Update ALSFRS-R" button show; with Cancelled or Missed they are hidden', async () => {
-    await renderOutcomeSheet([]);
+    await renderOutcomeSheet();
 
     expect(screen.getByText(BOX_TITLE)).toBeOnTheScreen();
     expect(screen.getByText(BOX_HINT)).toBeOnTheScreen();
@@ -451,9 +376,7 @@ describe('Outcome sheet, ALSFRS-R box (issue #26)', () => {
 
   it('criterion 7: "Update ALSFRS-R" saves the outcome and summary first, then closes the sheet and opens the ALSFRS-R sheet for that visit', async () => {
     const calls: Saved[] = [];
-    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet([
-      saveMock(calls),
-    ]);
+    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet(calls);
 
     await fireEvent.changeText(
       screen.getByLabelText('Visit summary'),
@@ -474,9 +397,7 @@ describe('Outcome sheet, ALSFRS-R box (issue #26)', () => {
   });
 
   it('criterion 7: when the save fails the sheet stays open with an error and the ALSFRS-R sheet does not open', async () => {
-    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet([
-      saveMock([], true),
-    ]);
+    const { onUpdateAlsfrs, onClose } = await renderOutcomeSheet([], true);
 
     await fireEvent.press(screen.getByText('Update ALSFRS-R'));
 

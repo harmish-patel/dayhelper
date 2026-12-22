@@ -12,7 +12,7 @@ import type {
   Modality,
   RepeatFrequency,
   Weekday,
-} from '../../../gql/graphql';
+} from '../../../shared/types';
 import {
   MAX_INTERVAL,
   WEEKDAYS,
@@ -43,7 +43,7 @@ export const REPEAT_OPTIONS: {
 
 export type EndType = 'NEVER' | 'DATE' | 'COUNT';
 
-// Largest accepted "After <n> occurrences": keeps the number inside GraphQL Int.
+// Largest accepted "After <n> occurrences": keeps the number inside a 32-bit integer.
 export const MAX_COUNT = 9999;
 
 // What the sheet holds. `date` is "YYYY-MM-DD", `time` "HH:MM" (24 h); `interval`, `count` are what
@@ -189,7 +189,7 @@ export type EditContext = {
 };
 
 // The form as the API takes it, or null while it cannot be sent (no title, an interval, count or
-// date that is not usable). Text rules are the server's. When editing, the start and the total
+// date that is not usable). Text rules are the data layer's. When editing, the start and the total
 // count come from shared's `editAppointmentSchedule`, the same input going to the dry run and to
 // the save, so the live line and the save agree.
 export function toAppointmentInput(

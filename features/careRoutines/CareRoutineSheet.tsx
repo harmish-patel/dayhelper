@@ -129,7 +129,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const original = routine
     ? toEditInput(formFromRoutine(routine, today), routine, today, null)
     : null;
-  // Nothing differs from the stored routine: nothing to ask the server.
+  // Nothing differs from the stored routine: nothing to ask the data layer.
   const unchanged =
     original !== null &&
     input !== null &&

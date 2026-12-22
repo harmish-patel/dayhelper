@@ -1,4 +1,3 @@
-import { GraphQLError } from 'graphql';
 import { StyleSheet, Text } from 'react-native';
 import {
   fireEvent,
@@ -6,23 +5,16 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 import Toast from 'react-native-toast-message';
 import { SESSION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/occurrence/sessionNote';
 
 import JournalScreen from './JournalScreen';
-import { CARE_ROUTINES_QUERY } from '../careRoutines/hooks/careRoutineQueries';
-import {
-  SET_CARE_ROUTINE_DONE_MUTATION,
-  SET_CARE_ROUTINE_NOTE_MUTATION,
-} from '../careRoutines/hooks/careRoutineOperations';
 import { useCareRoutines } from '../careRoutines/hooks/useCareRoutines';
-import { GET_CALENDAR_STRIP, GET_DAY_VIEW } from './hooks/journalQueries';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import { emptyDay, fakeJournal } from '../../localdb/testing/fakeJournal';
+import { LocalDataError } from '../../localdb/errors';
+import * as routineData from '../../localdb/careRoutines';
 
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
@@ -33,7 +25,7 @@ jest.mock('react-native-toast-message', () => ({
 }));
 
 // Saturday 2026-11-28: the week strip is Sun 22 .. Sat 28 and tomorrow (29) is in the next week.
-// Only Date is faked; timers stay real so Apollo's mock link keeps working.
+// Only Date is faked; timers stay real.
 const TODAY = '2026-11-28';
 const YESTERDAY = '2026-11-27';
 const THREE_WEEKS_AGO = '2026-11-07';
@@ -57,16 +49,15 @@ beforeAll(() => {
   });
 });
 afterAll(() => jest.useRealTimers());
+afterEach(() => jest.restoreAllMocks());
 beforeEach(() => jest.clearAllMocks());
 
 const BREATHING = {
-  __typename: 'CareRoutine',
   id: 'r1',
   title: 'Diaphragmatic breathing',
   category: 'BREATHING',
 };
 const CALF = {
-  __typename: 'CareRoutine',
   id: 'r2',
   title: 'Evening calf stretch',
   category: 'MOBILITY',
@@ -81,7 +72,6 @@ function session(
 ) {
   const breathing = routine.id === 'r1';
   return {
-    __typename: 'CareRoutineOccurrence',
     id: `${routine.id}:${date}`,
     date,
     timeOfDay: breathing ? '09:00' : '18:00',
@@ -92,91 +82,24 @@ function session(
   };
 }
 
-function dayMock(date: string, sessions: readonly unknown[]) {
-  return {
-    request: { query: GET_DAY_VIEW, variables: { date } },
-    result: {
-      data: {
-        appointmentSummary: {
-          __typename: 'AppointmentDaySummary',
-          date,
-          scheduled: 0,
-          logged: 0,
-        },
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: null,
-          medications: [],
-          appointments: [],
-          careRoutines: sessions,
-        },
-      },
-    },
-    maxUsageCount: Number.POSITIVE_INFINITY,
-  };
+function dayMock(date: string, sessions: unknown[]) {
+  return [date, { ...emptyDay(), careRoutines: sessions }] as const;
 }
 
-const STRIP_MOCK = {
-  request: { query: GET_CALENDAR_STRIP, variables: () => true },
-  result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
-  maxUsageCount: Number.POSITIVE_INFINITY,
-};
-
-function doneMock(
-  routine: typeof BREATHING,
-  date: string,
-  done: boolean,
-  saved: jest.Mock = jest.fn(),
+async function renderScreen(
+  days: readonly ReturnType<typeof dayMock>[],
+  extra?: React.ReactNode,
 ) {
-  return {
-    request: {
-      query: SET_CARE_ROUTINE_DONE_MUTATION,
-      variables: { occurrenceId: `${routine.id}:${date}`, today: TODAY, done },
-    },
-    result: () => {
-      saved();
-      return {
-        data: { setCareRoutineDone: session(routine, date, { done }) },
-      };
-    },
-  };
-}
-
-function noteMock(
-  routine: typeof BREATHING,
-  date: string,
-  state: SessionState,
-  sent: string | null,
-) {
-  return {
-    request: {
-      query: SET_CARE_ROUTINE_NOTE_MUTATION,
-      variables: {
-        occurrenceId: `${routine.id}:${date}`,
-        today: TODAY,
-        note: sent,
-      },
-    },
-    result: {
-      data: {
-        setCareRoutineNote: session(routine, date, { ...state, note: sent }),
-      },
-    },
-  };
-}
-
-function renderScreen(mocks: readonly unknown[], extra?: React.ReactNode) {
-  return render(
-    <MockedProvider
-      mocks={[STRIP_MOCK, ...mocks] as never}
-      cache={new InMemoryCache()}
-    >
+  const data = fakeJournal(Object.fromEntries(days));
+  await render(
+    <LocalDbHarness>
       <>
         <JournalScreen />
         {extra}
       </>
-    </MockedProvider>,
+    </LocalDbHarness>,
   );
+  return data;
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -235,9 +158,6 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   it('criterion 2: tapping the circle or the title ticks a routine (green check, struck through, count up), and tapping again undoes it', async () => {
     await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: false })]),
-      doneMock(BREATHING, TODAY, true),
-      doneMock(BREATHING, TODAY, false),
-      doneMock(BREATHING, TODAY, true),
     ]);
     await screen.findByText('0/1 complete');
 
@@ -261,7 +181,6 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     await renderScreen([
       dayMock(TODAY, []),
       dayMock(YESTERDAY, [session(CALF, YESTERDAY, { done: false })]),
-      doneMock(CALF, YESTERDAY, true),
     ]);
     await screen.findByText('No care tasks scheduled.');
     await press(screen.getByText('27'));
@@ -276,16 +195,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   });
 
   it('criterion 4: three weeks back a tick and an untick are sent for that day and flip Completed and Skipped', async () => {
-    const ticked = jest.fn();
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, []),
       dayMock('2026-11-21', []),
       dayMock('2026-11-14', []),
       dayMock(THREE_WEEKS_AGO, [
         session(BREATHING, THREE_WEEKS_AGO, { done: false }),
       ]),
-      doneMock(BREATHING, THREE_WEEKS_AGO, true, ticked),
-      doneMock(BREATHING, THREE_WEEKS_AGO, false),
     ]);
     await screen.findByText('No care tasks scheduled.');
     await goBackThreeWeeks();
@@ -293,16 +209,21 @@ describe('JournalScreen care tasks card (issue #13)', () => {
 
     await press(circle('Diaphragmatic breathing', false));
     expect(await screen.findByText('Completed')).toBeOnTheScreen();
-    await waitFor(() => expect(ticked).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(data.setRoutineDone).toHaveBeenCalledWith(
+        expect.anything(),
+        `r1:${THREE_WEEKS_AGO}`,
+        true,
+      ),
+    );
 
     await press(circle('Diaphragmatic breathing', true));
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
   });
 
   it('criterion 5: on a done session "Add note" opens the "SESSION NOTE" editor, and saving shows the note and "Edit note"', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
-      noteMock(BREATHING, TODAY, { done: true }, 'Short of breath on cycle 4'),
     ]);
     await press(
       await screen.findByLabelText('Add note for Diaphragmatic breathing'),
@@ -321,6 +242,11 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Edit note')).toBeOnTheScreen();
     expect(screen.queryByText('Save note')).toBeNull();
+    expect(data.setRoutineNote).toHaveBeenCalledWith(
+      expect.anything(),
+      `r1:${TODAY}`,
+      '  Short of breath on cycle 4 ',
+    );
   });
 
   it('criterion 6: the label and placeholder follow the day and whether the session is done', async () => {
@@ -345,11 +271,10 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   });
 
   it('criterion 7: "Clear note" removes the note and the button reads "Add note"; "Cancel" changes nothing', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [
         session(BREATHING, TODAY, { done: true, note: 'Felt fine' }),
       ]),
-      noteMock(BREATHING, TODAY, { done: true }, null),
     ]);
     await press(
       await screen.findByLabelText('Edit note for Diaphragmatic breathing'),
@@ -364,6 +289,11 @@ describe('JournalScreen care tasks card (issue #13)', () => {
 
     await waitFor(() => expect(screen.queryByText('Felt fine')).toBeNull());
     expect(await screen.findByText('Add note')).toBeOnTheScreen();
+    expect(data.setRoutineNote).toHaveBeenCalledWith(
+      expect.anything(),
+      `r1:${TODAY}`,
+      '',
+    );
   });
 
   it('criterion 8: tomorrow shows grey circles that do nothing, a repeat icon instead of "Add note", and "<n> scheduled"', async () => {
@@ -403,34 +333,19 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   });
 
   it('criterion 11: after a tick the Tasks tab count is read again', async () => {
+    const days = dayMock(TODAY, [
+      session(BREATHING, TODAY, { done: false }),
+      session(CALF, TODAY, { done: false }),
+    ]);
     function Probe() {
       const { loggedToday, scheduledToday } = useCareRoutines(false);
       return <Text>{`banner ${loggedToday}/${scheduledToday}`}</Text>;
     }
-    const careQuery = (logged: number) => ({
-      request: { query: CARE_ROUTINES_QUERY, variables: { today: TODAY } },
-      result: {
-        data: {
-          careRoutines: [],
-          careRoutinesForDate: [],
-          careRoutineDaySummary: {
-            __typename: 'CareRoutineDaySummary',
-            date: TODAY,
-            scheduled: 2,
-            logged,
-          },
-        },
-      },
-    });
-    await renderScreen(
-      [
-        dayMock(TODAY, [session(BREATHING, TODAY, { done: false })]),
-        careQuery(0),
-        careQuery(1),
-        doneMock(BREATHING, TODAY, true),
-      ],
-      <Probe />,
-    );
+    fake(routineData, 'getCareRoutines', async () => []);
+    fake(routineData, 'getCareRoutinesForDate', async () => [
+      ...days[1].careRoutines,
+    ]);
+    await renderScreen([days], <Probe />);
     await screen.findByText('banner 0/2');
 
     await press(
@@ -441,16 +356,10 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   });
 
   it('criterion 13: when a tick fails the circle goes back and a message says so', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: false })]),
-      {
-        request: {
-          query: SET_CARE_ROUTINE_DONE_MUTATION,
-          variables: () => true,
-        },
-        error: new Error('Network request failed'),
-      },
     ]);
+    data.setRoutineDone.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('0/1 complete');
 
     await press(circle('Diaphragmatic breathing', false));
@@ -466,16 +375,10 @@ describe('JournalScreen care tasks card (issue #13)', () => {
   });
 
   it('criterion 13: when a note fails to save the editor stays open with the text and the same message', async () => {
-    await renderScreen([
+    const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
-      {
-        request: {
-          query: SET_CARE_ROUTINE_NOTE_MUTATION,
-          variables: () => true,
-        },
-        error: new Error('Network request failed'),
-      },
     ]);
+    data.setRoutineNote.mockRejectedValue(new Error('Unavailable'));
     await press(
       await screen.findByLabelText('Add note for Diaphragmatic breathing'),
     );
@@ -489,23 +392,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(screen.getByText('Save note')).toBeOnTheScreen();
   });
 
-  it('a refusal from the server keeps the editor but does not say to try again', async () => {
-    await renderScreen([
+  it('a refusal keeps the editor but does not say to try again', async () => {
+    const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
-      {
-        request: {
-          query: SET_CARE_ROUTINE_NOTE_MUTATION,
-          variables: () => true,
-        },
-        result: {
-          errors: [
-            new GraphQLError('The date is after today.', {
-              extensions: { code: 'BAD_USER_INPUT' },
-            }),
-          ],
-        },
-      },
     ]);
+    data.setRoutineNote.mockRejectedValue(
+      new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
+    );
     await press(
       await screen.findByLabelText('Add note for Diaphragmatic breathing'),
     );
@@ -518,23 +411,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(screen.getByDisplayValue('Tired')).toBeOnTheScreen();
   });
 
-  it('a GraphQL error with another code (a server fault) says to try again, not refused', async () => {
-    await renderScreen([
+  it('an internal error says to try again, not refused', async () => {
+    const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
-      {
-        request: {
-          query: SET_CARE_ROUTINE_NOTE_MUTATION,
-          variables: () => true,
-        },
-        result: {
-          errors: [
-            new GraphQLError('Boom', {
-              extensions: { code: 'INTERNAL_SERVER_ERROR' },
-            }),
-          ],
-        },
-      },
     ]);
+    data.setRoutineNote.mockRejectedValue(
+      new LocalDataError('INTERNAL', 'Boom'),
+    );
     await press(
       await screen.findByLabelText('Add note for Diaphragmatic breathing'),
     );

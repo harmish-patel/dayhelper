@@ -7,23 +7,13 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { ApolloClient, InMemoryCache } from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
-import { GraphQLError } from 'graphql';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
-import {
-  DELETE_MEDICATION_MUTATION,
-  END_MEDICATION_MUTATION,
-} from './hooks/addMedication';
-import {
-  MEDICATION_DOSES_FOR_DAY_QUERY,
-  MEDICATIONS_LIST_QUERY,
-} from './hooks/medicationQueries';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { toISODateString } from '../../shared/utils/date';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as medicationData from '../../localdb/medications';
+import { LocalDataError } from '../../localdb/errors';
 
 // The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
@@ -32,11 +22,8 @@ jest.mock('../../shared/featureFlags', () => ({
 }));
 
 // Stop taking and Remove through the Medications tab: the screen and the sheet are
-// real, the session, navigation, native date picker, the phone's dialog and the GraphQL server
+// real; navigation, the native date picker, the phone's dialog and what the data layer holds
 // are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -46,13 +33,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 const base = {
-  __typename: 'Medication',
   category: 'SLEEP',
   frequencyLabel: 'At bedtime',
   scheduleTimes: ['21:30'],
@@ -76,78 +57,36 @@ const QA_REMOVE = {
   startDate: toISODateString(new Date()),
 };
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
 let listed: (typeof MELATONIN)[];
-let ended: { id: string; today: string }[];
-let deleted: { id: string; today: string }[];
+let ended: { id: string }[];
+let deleted: { id: string }[];
 let writeFails: boolean;
 let deleteRefusal: string | null;
 let alertSpy: jest.SpyInstance;
 
-function client() {
-  const link = new MockLink([
-    {
-      request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
-      result: () => ({ data: { medications: listed } }),
-      ...forever,
-    },
-    {
-      request: {
-        query: MEDICATION_DOSES_FOR_DAY_QUERY,
-        variables: anyVariables,
-      },
-      result: { data: { medicationsForDate: [] } },
-      ...forever,
-    },
-    {
-      request: { query: END_MEDICATION_MUTATION, variables: anyVariables },
-      result: ({ id, today }: { id: string; today: string }) => {
-        if (writeFails) return { errors: [new GraphQLError('Unavailable')] };
-        ended.push({ id, today });
-        listed = listed.filter((m) => m.id !== id);
-        return {
-          data: {
-            endMedication: {
-              __typename: 'Medication',
-              id,
-              endDate: '2026-01-01',
-            },
-          },
-        };
-      },
-      ...forever,
-    },
-    {
-      request: { query: DELETE_MEDICATION_MUTATION, variables: anyVariables },
-      result: ({ id, today }: { id: string; today: string }) => {
-        if (writeFails) return { errors: [new GraphQLError('Unavailable')] };
-        if (deleteRefusal)
-          return {
-            errors: [
-              new GraphQLError(deleteRefusal, {
-                extensions: { code: 'BAD_USER_INPUT' },
-              }),
-            ],
-          };
-        deleted.push({ id, today });
-        listed = listed.filter((m) => m.id !== id);
-        return { data: { deleteMedication: true } };
-      },
-      ...forever,
-    },
-  ] as never);
-  return new ApolloClient({ cache: new InMemoryCache(), link });
+function fakeData() {
+  fake(medicationData, 'getMedications', async () => listed);
+  fake(medicationData, 'getMedicationsForDate', async () => []);
+  fake(medicationData, 'endMedication', async (_db, id: string) => {
+    if (writeFails) throw new Error('Unavailable');
+    ended.push({ id });
+    listed = listed.filter((m) => m.id !== id);
+  });
+  fake(medicationData, 'deleteMedication', async (_db, id: string) => {
+    if (writeFails) throw new Error('Unavailable');
+    if (deleteRefusal)
+      throw new LocalDataError('BAD_USER_INPUT', deleteRefusal);
+    deleted.push({ id });
+    listed = listed.filter((m) => m.id !== id);
+    return true;
+  });
 }
 
 async function renderScreen(first: string) {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <MedicationsScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <MedicationsScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText(first);
 }
@@ -176,6 +115,7 @@ beforeEach(() => {
   deleteRefusal = null;
   jest.spyOn(console, 'error').mockImplementation(() => {});
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -220,10 +160,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
     await pressDialog('Stop taking');
 
     await waitFor(() => expect(ended).toHaveLength(1));
-    expect(ended[0]).toEqual({
-      id: 'm4',
-      today: toISODateString(new Date()),
-    });
+    expect(ended[0]).toEqual({ id: 'm4' });
     expect(deleted).toHaveLength(0);
     await waitFor(() =>
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
@@ -293,12 +230,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
     );
     await pressDialog('Remove');
 
-    // Remove sends today with the id, so the service can refuse past days.
-    await waitFor(() =>
-      expect(deleted).toEqual([
-        { id: 'm9', today: toISODateString(new Date()) },
-      ]),
-    );
+    await waitFor(() => expect(deleted).toEqual([{ id: 'm9' }]));
     expect(ended).toHaveLength(0);
     await waitFor(() =>
       expect(screen.queryByText('Save changes')).not.toBeOnTheScreen(),
@@ -322,11 +254,9 @@ describe('discontinue or remove a medication (issue #8)', () => {
   it('criterion 9: with no medication left the tab shows the empty card, and its button opens the add sheet', async () => {
     listed = [];
     await render(
-      <ApolloProvider client={client()}>
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <MedicationsScreen />
-        </SafeAreaProvider>
-      </ApolloProvider>,
+      <LocalDbHarness>
+        <MedicationsScreen />
+      </LocalDbHarness>,
     );
 
     expect(await screen.findByText('No medicines yet')).toBeOnTheScreen();

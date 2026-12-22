@@ -7,30 +7,16 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { snapshotTree } from '../../shared/test-utils/snapshotTree';
-import { GET_DAY_VIEW } from '../journal/hooks/journalQueries';
-import {
-  CREATE_APPOINTMENT_MUTATION,
-  PREVIEW_APPOINTMENT_CHANGE_QUERY,
-} from './hooks/appointmentOperations';
-import {
-  PAST_APPOINTMENTS_QUERY,
-  UPCOMING_APPOINTMENTS_QUERY,
-  VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-} from './hooks/appointmentQueries';
 import { useJournalRequests } from '../journal/journalStore';
 import { toISODateString } from '../../shared/utils/date';
 import AppointmentsScreen from './AppointmentsScreen';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as appointmentData from '../../localdb/appointments';
 
-// Component-level test: the screen is real, the session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// Component-level test: the screen is real; navigation and what the data layer holds are fake.
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -60,7 +46,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 // The fixtures below are fixed days in December 2026, and the screen styles the visit on today's
 // date differently ("Today" chip, highlighted card), so on 3 or 11 December the tests failed.
 // Pin the clock to 1 December 2026, local noon. Only Date is faked; timers stay real, so
-// waitFor and Apollo's async work behave as before.
+// waitFor and async work behave as before.
 jest.useFakeTimers({
   now: new Date(2026, 11, 1, 12),
   doNotFake: [
@@ -83,7 +69,7 @@ jest.useFakeTimers({
 
 const TODAY = toISODateString(new Date());
 
-// A one-off visit and a weekly series, as the server returns them: a day and a time of day
+// A one-off visit and a weekly series, as the data layer returns them: a day and a time of day
 // apart, so the card reads the same in every zone.
 const NEUROLOGY = {
   id: 'v1',
@@ -131,39 +117,7 @@ const PHYSICAL_THERAPY = {
   },
 };
 
-function upcoming(visits: unknown[]) {
-  return {
-    request: {
-      query: UPCOMING_APPOINTMENTS_QUERY,
-      variables: { today: TODAY },
-    },
-    result: { data: { upcomingAppointments: visits } },
-  };
-}
-
-// The past list and the banner's count: asked for again after a save, so any number of times.
-function rest(past: unknown[], count: number) {
-  return [
-    {
-      request: {
-        query: PAST_APPOINTMENTS_QUERY,
-        variables: { today: TODAY },
-      },
-      result: { data: { pastAppointmentOccurrences: past } },
-      maxUsageCount: Number.POSITIVE_INFINITY,
-    },
-    {
-      request: {
-        query: VISITS_NEEDING_OUTCOME_COUNT_QUERY,
-        variables: { today: TODAY },
-      },
-      result: { data: { visitsNeedingOutcomeCount: count } },
-      maxUsageCount: Number.POSITIVE_INFINITY,
-    },
-  ];
-}
-
-// A past visit as the server sends it: Lab Work attended with a summary, Pulmonary with nothing
+// A past visit as the data layer returns it: Lab Work attended with a summary, Pulmonary with nothing
 // logged, a past Physical Therapy Friday.
 const LAB_WORK = {
   id: 'p1',
@@ -218,40 +172,42 @@ const PAST_PT = {
   },
 };
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
+// What the phone holds. `upcoming` is the list a test starts with; a failing read is set per test.
+let upcomingVisits: unknown[];
+let readPast: () => Promise<unknown[]>;
+let readUpcoming: () => Promise<unknown[]>;
 
-function renderScreen(
-  mocks: readonly unknown[],
-  past: unknown[] = [],
-  count = 0,
-) {
+function renderScreen(visits: unknown[] = [], past: unknown[] = [], count = 0) {
+  upcomingVisits = visits;
+  if (past.length > 0) readPast = async () => past;
+  fake(appointmentData, 'getVisitsNeedingOutcomeCount', async () => count);
   return render(
-    <MockedProvider mocks={[...mocks, ...rest(past, count)] as never}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <AppointmentsScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <AppointmentsScreen />
+    </LocalDbHarness>,
   );
 }
 
 beforeEach(() => {
   mockNavigate.mockClear();
   useJournalRequests.setState({ request: 0, date: null });
+  readUpcoming = async () => upcomingVisits;
+  readPast = async () => [];
+  fake(appointmentData, 'getUpcomingAppointments', () => readUpcoming());
+  fake(appointmentData, 'getPastAppointmentOccurrences', () => readPast());
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe('AppointmentsScreen', () => {
   it('shows a loading message while the query is in flight', async () => {
-    await renderScreen([upcoming([])]);
+    readUpcoming = () => new Promise(() => {});
+    await renderScreen();
 
-    // Nothing has resolved yet, so this is the loading state.
-    expect(screen.getByText('Loading appointments…')).toBeOnTheScreen();
+    expect(await screen.findByText('Loading appointments…')).toBeOnTheScreen();
   });
 
   it('lists one card per visit in the server order, each with its day and local time, and no Action Required badge', async () => {
-    await renderScreen([upcoming([PHYSICAL_THERAPY, NEUROLOGY])]);
+    await renderScreen([PHYSICAL_THERAPY, NEUROLOGY]);
     await screen.findByText('Neurology follow-up');
 
     const titles = screen
@@ -268,7 +224,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('lists the appointments once loaded', async () => {
-    await renderScreen([upcoming([NEUROLOGY, PHYSICAL_THERAPY])]);
+    await renderScreen([NEUROLOGY, PHYSICAL_THERAPY]);
 
     expect(await screen.findByText('Neurology follow-up')).toBeOnTheScreen();
     expect(screen.getByText('Dr. Rivera')).toBeOnTheScreen();
@@ -277,7 +233,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 4 (#100): a card action label wraps inside its cell instead of overflowing on a narrow phone', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
     await screen.findByText('Neurology follow-up');
 
     for (const label of ['View in Journal', 'Prep notes', 'Edit']) {
@@ -287,22 +243,15 @@ describe('AppointmentsScreen', () => {
   });
 
   it('matches the snapshot with one appointment', async () => {
-    const view = await renderScreen([upcoming([NEUROLOGY])]);
+    const view = await renderScreen([NEUROLOGY]);
     await screen.findByText('Neurology follow-up');
 
     expect(snapshotTree(view.toJSON())).toMatchSnapshot();
   });
 
   it('shows an error with a retry button when the query fails', async () => {
-    await renderScreen([
-      {
-        request: {
-          query: UPCOMING_APPOINTMENTS_QUERY,
-          variables: { today: TODAY },
-        },
-        error: new Error('Network request failed'),
-      },
-    ]);
+    readUpcoming = () => Promise.reject(new Error('Unavailable'));
+    await renderScreen();
 
     expect(
       await screen.findByText("Couldn't load appointments."),
@@ -311,7 +260,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('opens the edit sheet, filled in, from an appointment card', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
 
     await fireEvent.press(await screen.findByText('Edit'));
 
@@ -323,14 +272,14 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 1: Add appointment is the primary button and opens the New appointment sheet', async () => {
-    await renderScreen([upcoming([])]);
+    await renderScreen();
     await screen.findByText('Add appointment');
     await fireEvent.press(expectPrimaryAddButton('Add appointment'));
     expect(screen.getByText('New appointment')).toBeOnTheScreen();
   });
 
   it('opens the add sheet from the Add button', async () => {
-    await renderScreen([upcoming([])]);
+    await renderScreen();
 
     await fireEvent.press(await screen.findByText('Add appointment'));
 
@@ -340,7 +289,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('opening Physical Therapy shows its series filled in, with Save changes', async () => {
-    await renderScreen([upcoming([PHYSICAL_THERAPY])]);
+    await renderScreen([PHYSICAL_THERAPY]);
 
     await fireEvent.press(await screen.findByText('Edit'));
 
@@ -350,22 +299,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Repeat every')).toBeOnTheScreen();
   });
 
-  it('after a save the list is read again before the sheet closes, and the cached Journal days are dropped (criteria 5-7)', async () => {
-    const cache = new InMemoryCache();
-    cache.writeQuery({
-      query: GET_DAY_VIEW,
-      variables: { date: '2026-12-08' },
-      data: {
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: null,
-          medications: [],
-          appointments: [],
-        },
-      } as never,
-    });
-    expect(JSON.stringify(cache.extract())).toContain('journalDayView');
-
+  it('after a save the list is read again before the sheet closes (criteria 5-7)', async () => {
     const QA = {
       ...NEUROLOGY,
       id: 'v9',
@@ -373,75 +307,17 @@ describe('AppointmentsScreen', () => {
       timeOfDay: '10:00',
       appointment: { ...NEUROLOGY.appointment, id: 'a9', title: 'QA one-off' },
     };
-    const created = jest.fn(() => ({
-      data: {
-        createAppointment: {
-          __typename: 'Appointment',
-          id: 'a9',
-          title: 'QA one-off',
-          notes: null,
-          scheduleFrom: '2026-12-08',
-          timeOfDay: '10:00',
-          providerName: '',
-          location: '',
-          modality: 'IN_PERSON',
-        },
-      },
+    fake(appointmentData, 'previewAppointmentChange', async () => ({
+      firstChangedDate: '2026-12-08',
+      backfillFrom: null,
+      nextOccurrence: null,
+      today: null,
+      prepNotesMoves: [],
     }));
-    await render(
-      <MockedProvider
-        cache={cache}
-        mocks={
-          [
-            upcoming([]),
-            {
-              request: {
-                query: PREVIEW_APPOINTMENT_CHANGE_QUERY,
-                variables: () => true,
-              },
-              result: {
-                data: {
-                  previewAppointmentChange: {
-                    __typename: 'AppointmentChangePreview',
-                    firstChangedDate: '2026-12-08',
-                    backfillFrom: null,
-                    nextOccurrence: null,
-                    today: null,
-                    prepNotesMoves: [],
-                  },
-                },
-              },
-              maxUsageCount: Number.POSITIVE_INFINITY,
-            },
-            {
-              request: {
-                query: CREATE_APPOINTMENT_MUTATION,
-                variables: {
-                  today: TODAY,
-                  input: {
-                    title: 'QA one-off',
-                    providerName: '',
-                    modality: 'IN_PERSON',
-                    scheduleFrom: '2026-12-08',
-                    timeOfDay: '09:00',
-                    location: '',
-                    notes: null,
-                    repeat: null,
-                  },
-                },
-              },
-              result: created,
-            },
-            upcoming([QA]),
-            ...rest([], 0),
-          ] as never
-        }
-      >
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <AppointmentsScreen />
-        </SafeAreaProvider>
-      </MockedProvider>,
-    );
+    const created = fake(appointmentData, 'createAppointment', async () => {
+      upcomingVisits = [QA];
+    });
+    await renderScreen();
 
     await fireEvent.press(await screen.findByText('Add appointment'));
     await fireEvent.changeText(
@@ -464,16 +340,21 @@ describe('AppointmentsScreen', () => {
       expect(screen.queryByText('New appointment')).not.toBeOnTheScreen(),
     );
     expect(created).toHaveBeenCalledTimes(1);
+    expect(created).toHaveBeenCalledWith(expect.anything(), {
+      title: 'QA one-off',
+      providerName: '',
+      modality: 'IN_PERSON',
+      scheduleFrom: '2026-12-08',
+      timeOfDay: '09:00',
+      location: '',
+      notes: null,
+      repeat: null,
+    });
     expect(screen.getByText('QA one-off')).toBeOnTheScreen();
-    expect(JSON.stringify(cache.extract())).not.toContain('journalDayView');
   });
 
   it('criterion 1: shows the title, subtitle, Add appointment, the banner and the switch with both counts, Upcoming selected', async () => {
-    await renderScreen(
-      [upcoming([NEUROLOGY, PHYSICAL_THERAPY])],
-      [LAB_WORK],
-      1,
-    );
+    await renderScreen([NEUROLOGY, PHYSICAL_THERAPY], [LAB_WORK], 1);
     await screen.findByText('Neurology follow-up');
 
     expect(screen.getByText('Appointments')).toBeOnTheScreen();
@@ -497,7 +378,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 3: the Neurology card shows its chip, provider, date and time, location, notes and the three actions', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
     await screen.findByText('Neurology follow-up');
 
     expect(screen.getByText('In-person')).toBeOnTheScreen();
@@ -515,7 +396,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 4: the Physical Therapy card shows Telehealth, Recurring, NEXT OCCURRENCE and the repeat line', async () => {
-    await renderScreen([upcoming([PHYSICAL_THERAPY])]);
+    await renderScreen([PHYSICAL_THERAPY]);
     await screen.findByText('Physical Therapy');
 
     expect(screen.getByText('Telehealth')).toBeOnTheScreen();
@@ -535,14 +416,14 @@ describe('AppointmentsScreen', () => {
       date: TODAY,
       appointment: { ...NEUROLOGY.appointment, id: 'a7', title: 'QA today' },
     };
-    await renderScreen([upcoming([todayVisit, PHYSICAL_THERAPY])]);
+    await renderScreen([todayVisit, PHYSICAL_THERAPY]);
     await screen.findByText('QA today');
 
     expect(screen.getAllByText('Today')).toHaveLength(1);
   });
 
   it('criterion 6: View in Journal opens the Journal on the visit date', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
 
     await fireEvent.press(await screen.findByText('View in Journal'));
 
@@ -551,7 +432,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 7: Prep notes and Edit each open the edit sheet for that appointment', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
 
     await fireEvent.press(await screen.findByText('Prep notes'));
     expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
@@ -559,7 +440,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 7: Edit on the second card opens the edit sheet for that appointment', async () => {
-    await renderScreen([upcoming([NEUROLOGY, PHYSICAL_THERAPY])]);
+    await renderScreen([NEUROLOGY, PHYSICAL_THERAPY]);
     await screen.findByText('Physical Therapy');
 
     const editButtons = screen.getAllByText('Edit');
@@ -574,7 +455,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 7: Prep notes on the second card opens the sheet for that appointment', async () => {
-    await renderScreen([upcoming([NEUROLOGY, PHYSICAL_THERAPY])]);
+    await renderScreen([NEUROLOGY, PHYSICAL_THERAPY]);
     await screen.findByText('Physical Therapy');
 
     await fireEvent.press(screen.getAllByText('Prep notes')[1]);
@@ -583,11 +464,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 8: Past appointments lists the past visits as the server gives them, newest first', async () => {
-    await renderScreen(
-      [upcoming([NEUROLOGY])],
-      [LAB_WORK, PULMONARY, PAST_PT],
-      1,
-    );
+    await renderScreen([NEUROLOGY], [LAB_WORK, PULMONARY, PAST_PT], 1);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
     const titles = screen
@@ -602,7 +479,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 9: the Lab Work card shows Attended, its boxes, notes, summary, the lock line and the Journal link', async () => {
-    await renderScreen([upcoming([])], [LAB_WORK], 0);
+    await renderScreen([], [LAB_WORK], 0);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
     expect(screen.getByText('Attended')).toBeOnTheScreen();
@@ -622,7 +499,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 10: the Pulmonary card shows Needs outcome log and the dashed empty summary', async () => {
-    await renderScreen([upcoming([])], [PULMONARY], 1);
+    await renderScreen([], [PULMONARY], 1);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
     expect(screen.getByText('Needs outcome log')).toBeOnTheScreen();
@@ -634,14 +511,14 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 11: a past Physical Therapy visit shows Series occurrence and a one-off does not', async () => {
-    await renderScreen([upcoming([])], [PAST_PT, LAB_WORK], 0);
+    await renderScreen([], [PAST_PT, LAB_WORK], 0);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
     expect(screen.getAllByText('Series occurrence')).toHaveLength(1);
   });
 
   it('criterion 12: View day in Journal opens the Journal on that day', async () => {
-    await renderScreen([upcoming([])], [LAB_WORK], 0);
+    await renderScreen([], [LAB_WORK], 0);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
     await fireEvent.press(screen.getByText('View day in Journal'));
@@ -651,7 +528,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 13: the banner counts visits needing a summary, and Review past visits switches to the Past list', async () => {
-    await renderScreen([upcoming([NEUROLOGY])], [PULMONARY], 1);
+    await renderScreen([NEUROLOGY], [PULMONARY], 1);
 
     expect(await screen.findByText('1 visit needs summary')).toBeOnTheScreen();
     expect(
@@ -666,13 +543,13 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 13: more than one visit says visits', async () => {
-    await renderScreen([upcoming([])], [PULMONARY], 2);
+    await renderScreen([], [PULMONARY], 2);
 
     expect(await screen.findByText('2 visits need summary')).toBeOnTheScreen();
   });
 
   it('criterion 13: with nothing to summarise the tag and the link are hidden', async () => {
-    await renderScreen([upcoming([])], [], 0);
+    await renderScreen([], [], 0);
     await screen.findByText('Appointments');
 
     expect(screen.queryByText(/need.* summary/)).not.toBeOnTheScreen();
@@ -680,17 +557,8 @@ describe('AppointmentsScreen', () => {
   });
 
   it('criterion 14: when any of the three reads fails the screen says it could not load, and Try again reads them again', async () => {
-    await renderScreen([
-      upcoming([NEUROLOGY]),
-      {
-        request: {
-          query: PAST_APPOINTMENTS_QUERY,
-          variables: { today: TODAY },
-        },
-        error: new Error('Network request failed'),
-      },
-      rest([], 0)[1],
-    ]);
+    readPast = () => Promise.reject(new Error('Unavailable'));
+    await renderScreen([NEUROLOGY]);
 
     expect(
       await screen.findByText("Couldn't load appointments."),
@@ -699,7 +567,7 @@ describe('AppointmentsScreen', () => {
   });
 
   it('shows the empty states for each list', async () => {
-    await renderScreen([upcoming([])], [], 0);
+    await renderScreen([], [], 0);
     expect(
       await screen.findByText('No upcoming appointments scheduled.'),
     ).toBeOnTheScreen();
@@ -713,7 +581,7 @@ describe('AppointmentsScreen', () => {
 
 describe('visible form labels (issue #65)', () => {
   it('criterion 4: the add sheet labels the title, provider, location and notes fields', async () => {
-    await renderScreen([upcoming([])]);
+    await renderScreen();
     await fireEvent.press(await screen.findByText('Add appointment'));
 
     for (const label of [
@@ -728,7 +596,7 @@ describe('visible form labels (issue #65)', () => {
   });
 
   it('criterion 5: the edit sheet shows the same labels', async () => {
-    await renderScreen([upcoming([NEUROLOGY])]);
+    await renderScreen([NEUROLOGY]);
     await fireEvent.press(await screen.findByText('Edit'));
 
     expect(screen.getByText('APPOINTMENT TITLE')).toBeOnTheScreen();

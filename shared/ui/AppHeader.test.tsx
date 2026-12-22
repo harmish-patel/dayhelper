@@ -10,53 +10,35 @@ const METRICS = {
 };
 
 async function renderHeader(
-  onSignOut: (() => void) | null = jest.fn(),
   extra: Partial<React.ComponentProps<typeof AppHeader>> = {},
 ) {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <AppHeader initials="MC" onSignOut={onSignOut ?? undefined} {...extra} />
+      <AppHeader initials="MC" {...extra} />
     </SafeAreaProvider>,
   );
-  return onSignOut;
 }
 
 describe('AppHeader', () => {
   it('criterion 7: the bar grows with large text instead of clipping it', async () => {
     await renderHeader();
-    const row = screen.getByText('ALS Ally Cloud').parent?.parent?.parent;
+    const row = screen.getByText('DayHelper').parent?.parent?.parent;
     const flat = StyleSheet.flatten(row?.props.style);
     expect(flat.height).toBeUndefined();
     expect(flat.minHeight).toBe(56);
-    expect(screen.getByText('ALS Ally Cloud').props.maxFontSizeMultiplier).toBe(
-      1.5,
-    );
+    expect(screen.getByText('DayHelper').props.maxFontSizeMultiplier).toBe(1.5);
   });
 
-  it('shows the brand, the sign-out icon and the initials', async () => {
+  it('shows the brand and the initials, with no sign-out icon', async () => {
     await renderHeader();
-    expect(screen.getByText('ALS Ally Cloud')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Sign out')).toBeOnTheScreen();
-    expect(screen.getByText('MC')).toBeOnTheScreen();
-  });
-
-  it('draws no sign-out icon when there is no sign-out (the local app)', async () => {
-    await renderHeader(null);
+    expect(screen.getByText('DayHelper')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Sign out')).toBeNull();
     expect(screen.getByText('MC')).toBeOnTheScreen();
   });
 
-  it('signs out only through the icon, not the badge', async () => {
-    const onSignOut = await renderHeader();
-    await fireEvent.press(screen.getByText('MC'));
-    expect(onSignOut).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByLabelText('Sign out'));
-    expect(onSignOut).toHaveBeenCalledTimes(1);
-  });
-
   it('criterion 2: the avatar is a button labelled "Open profile" with a 44 pt target', async () => {
     const onOpenProfile = jest.fn();
-    await renderHeader(null, { onOpenProfile });
+    await renderHeader({ onOpenProfile });
     const button = screen.getByRole('button', { name: 'Open profile' });
     const flat = StyleSheet.flatten(button.props.style);
     expect(flat.minWidth).toBeGreaterThanOrEqual(44);
@@ -66,7 +48,7 @@ describe('AppHeader', () => {
   });
 
   it('criterion 2: the label carries the name once it is known', async () => {
-    await renderHeader(null, {
+    await renderHeader({
       onOpenProfile: jest.fn(),
       personName: 'Margaret Chen',
     });
@@ -76,7 +58,7 @@ describe('AppHeader', () => {
   });
 
   it('is display only when no onOpenProfile is given', async () => {
-    await renderHeader(null);
+    await renderHeader();
     expect(screen.queryByLabelText(/Open profile/)).toBeNull();
   });
 });

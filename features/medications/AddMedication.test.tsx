@@ -6,29 +6,14 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import {
-  ApolloClient,
-  ApolloLink,
-  InMemoryCache,
-  Observable,
-} from '@apollo/client';
-import { ApolloProvider } from '@apollo/client/react';
-import { MockLink } from '@apollo/client/testing';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import MedicationsScreen from './MedicationsScreen';
-import {
-  CREATE_MEDICATION_MUTATION,
-  PHYSICIAN_QUERY,
-  PREVIEW_MEDICATION_CHANGE_QUERY,
-} from './hooks/addMedication';
-import {
-  MEDICATION_DOSES_FOR_DAY_QUERY,
-  MEDICATIONS_LIST_QUERY,
-} from './hooks/medicationQueries';
 import { toISODateString } from '../../shared/utils/date';
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as medicationData from '../../localdb/medications';
+import * as profileData from '../../localdb/profile';
 
 // The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
@@ -37,10 +22,7 @@ jest.mock('../../shared/featureFlags', () => ({
 }));
 
 // The add-medication flow through the Medications tab: the screen and the sheet are
-// real, the session, navigation, native date picker and GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// real; navigation, the native date picker and what the data layer holds are fake.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -64,11 +46,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 const TODAY = toISODateString(new Date());
 const dateFromToday = (n: number) => addDays(TODAY, n);
 const localDate = (iso: string) => {
@@ -89,7 +66,6 @@ type Input = {
 };
 
 const BACLOFEN = {
-  __typename: 'Medication',
   id: 'm3',
   name: 'Baclofen',
   category: 'SYMPTOM_MANAGEMENT',
@@ -102,122 +78,64 @@ const BACLOFEN = {
   prescriber: 'Dr. Osei-Bonsu',
 };
 
-// The fake server: the stored list, the saves it received and the dry runs it was asked for.
+// The fake data: the stored list, the saves it received and the dry runs it was asked for.
 let medications: unknown[];
 let saved: Input[];
 let previews: Input[];
-let failNetwork: boolean;
+let failWrites: boolean;
 
-const anyVariables = () => true;
-const forever = { maxUsageCount: Number.POSITIVE_INFINITY };
-
-function mocks() {
-  return [
-    {
-      request: { query: MEDICATIONS_LIST_QUERY, variables: anyVariables },
-      result: () => ({ data: { medications } }),
-      ...forever,
+function fakeData() {
+  // While this is set the dry run and the save fail.
+  const check = () => {
+    if (failWrites) throw new Error('Unavailable');
+  };
+  fake(medicationData, 'getMedications', async () => medications);
+  fake(medicationData, 'getMedicationsForDate', async () => []);
+  fake(profileData, 'getPatient', async () => ({
+    id: 'p1',
+    physicianName: 'Dr. Amara Osei-Bonsu',
+  }));
+  fake(
+    medicationData,
+    'previewMedicationChange',
+    async (_db, _id, input: Input) => {
+      check();
+      previews.push(input);
+      const planned = input.startDate === TODAY;
+      return {
+        firstChangedDate: input.startDate,
+        today: planned
+          ? [
+              {
+                timeOfDay: input.scheduleTimes[0],
+                dosage: input.dosage,
+                taken: false,
+                change: 'ADDED',
+              },
+            ]
+          : [],
+        backfillFrom: input.startDate < TODAY ? input.startDate : null,
+      };
     },
-    {
-      request: {
-        query: MEDICATION_DOSES_FOR_DAY_QUERY,
-        variables: anyVariables,
-      },
-      result: { data: { medicationsForDate: [] } },
-      ...forever,
-    },
-    {
-      request: { query: PHYSICIAN_QUERY },
-      result: {
-        data: {
-          myPatient: {
-            __typename: 'Patient',
-            id: 'p1',
-            physicianName: 'Dr. Amara Osei-Bonsu',
-          },
-        },
-      },
-      ...forever,
-    },
-    {
-      request: {
-        query: PREVIEW_MEDICATION_CHANGE_QUERY,
-        variables: anyVariables,
-      },
-      result: ({ input }: { input: Input }) => {
-        previews.push(input);
-        const planned = input.startDate === TODAY;
-        return {
-          data: {
-            previewMedicationChange: {
-              __typename: 'MedicationChangePreview',
-              firstChangedDate: input.startDate,
-              today: planned
-                ? [
-                    {
-                      __typename: 'PlannedDose',
-                      timeOfDay: input.scheduleTimes[0],
-                      dosage: input.dosage,
-                      taken: false,
-                      change: 'ADDED',
-                    },
-                  ]
-                : [],
-              backfillFrom: input.startDate < TODAY ? input.startDate : null,
-            },
-          },
-        };
-      },
-      ...forever,
-    },
-    {
-      request: { query: CREATE_MEDICATION_MUTATION, variables: anyVariables },
-      result: ({ input }: { input: Input }) => {
-        saved.push(input);
-        const created = {
-          __typename: 'Medication',
-          id: `new${saved.length}`,
-          name: input.name,
-          category: input.category,
-          dosage: input.dosage,
-          frequencyLabel: input.frequencyLabel,
-          scheduleTimes: [...input.scheduleTimes].sort(),
-          startDate: input.startDate,
-          instructions: input.instructions,
-          refillDate: input.refillDate,
-          prescriber: input.prescriber,
-        };
-        medications = [...medications, created];
-        return { data: { createMedication: created } };
-      },
-      ...forever,
-    },
-  ];
-}
-
-// The mock server behind a link that loses the connection for the dry run and the save while
-// `failNetwork` is set (airplane mode), as no response at all, not a GraphQL error.
-function client() {
-  const mockLink = new MockLink(mocks() as never);
-  const link = new ApolloLink((operation) => {
-    const flaky = ['PreviewMedicationChange', 'CreateMedication'];
-    if (failNetwork && flaky.includes(operation.operationName ?? '')) {
-      return new Observable((observer) => {
-        observer.error(new Error('Network request failed'));
-      });
-    }
-    return mockLink.request(operation);
+  );
+  fake(medicationData, 'createMedication', async (_db, input: Input) => {
+    check();
+    saved.push(input);
+    const created = {
+      ...input,
+      id: `new${saved.length}`,
+      scheduleTimes: [...input.scheduleTimes].sort(),
+    };
+    medications = [...medications, created];
+    return created;
   });
-  return new ApolloClient({ cache: new InMemoryCache(), link });
 }
 
 async function renderScreen() {
   await render(
-    <ApolloProvider client={client()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <MedicationsScreen />
-      </SafeAreaProvider>
-    </ApolloProvider>,
+    <LocalDbHarness>
+      <MedicationsScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText('Baclofen');
 }
@@ -251,8 +169,9 @@ beforeEach(() => {
   medications = [BACLOFEN];
   saved = [];
   previews = [];
-  failNetwork = false;
+  failWrites = false;
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  fakeData();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -568,7 +487,7 @@ describe('add medication (issue #6)', () => {
     await fireEvent.changeText(nameField(), 'QA Offline');
     await screen.findByText(/^Starts today/);
 
-    failNetwork = true;
+    failWrites = true;
     await fireEvent.changeText(
       screen.getByPlaceholderText('e.g. 20 mg'),
       '1 mg',

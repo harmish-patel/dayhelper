@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 
 import { tabBarOptions } from './tabBar';
 
-// The bottom tabs both apps show, in order. Each app supplies its own header and screens.
+// The bottom tabs in order. App.tsx supplies the header and screens.
 // The tab bar labels are 14 sp, which does not fit "Medications" or "Appointments" in a fifth of
 // the screen width, so those two use a shorter word; the full name stays the accessibility label.
 const TAB_LABELS: Record<string, string> = {

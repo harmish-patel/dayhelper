@@ -21,7 +21,7 @@ export type NewAssessment = {
 // 'duplicate': an entry for that day exists. 'failed': anything else, a lost network included.
 export type SaveAssessmentResult = 'saved' | 'duplicate' | 'failed';
 
-// The entry as the server takes it, cleaned by the shared normalizer (the server runs the same
+// The entry as the data layer takes it, cleaned by the shared normalizer (the data layer runs the same
 // one). Throws when the entry cannot be sent. A label over the cap is cut to fit.
 export function toAssessmentInput(entry: NewAssessment) {
   return normalizeFunctionalAssessmentInput({

@@ -4,23 +4,15 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 import { Alert, Linking } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import {
-  LOAD_PROFILE_QUERY,
-  UPDATE_PATIENT_PROFILE_MUTATION,
-} from './hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: editing the profile, care team and care partner. The screen is
-// real; the session and the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// The Profile tab: editing the profile, care team and care partner. The screen is real; the data
+// layer's reads and writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 
 // The native picker cannot run in Jest: this stand-in "picks" 14 March 1958. It records the
@@ -49,16 +41,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
 type Patient = Record<string, unknown>;
 const SEED: Patient = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Margaret Chen',
   avatarUrl: null,
@@ -75,53 +59,25 @@ const SEED: Patient = {
 
 type Sent = { input: Record<string, unknown> };
 
-// The fake server keeps the patient: a save replaces it, and the profile query reads it.
+// The patient is kept: a save replaces it, and the profile read reads it back.
 async function renderScreen(
   options: { start?: Patient; sent?: Sent[]; network?: boolean } = {},
 ) {
   const { start = SEED, sent = [], network = false } = options;
-  let stored = start;
-  const mocks = [
-    {
-      request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: {
-          patient: stored,
-          functionalAssessments: [],
-          upcomingAppointments: [
-            {
-              __typename: 'AppointmentOccurrence',
-              id: 'v1',
-              date: '2026-12-04',
-            },
-          ],
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: UPDATE_PATIENT_PROFILE_MUTATION,
-        variables: () => true,
-      },
-      ...(network
-        ? { error: new Error('Network request failed') }
-        : {
-            result: (variables: Sent) => {
-              sent.push(variables);
-              stored = { ...stored, ...variables.input };
-              return { data: { updatePatientProfile: stored } };
-            },
-          }),
-      maxUsageCount: FOREVER,
-    },
-  ];
+  const data = fakeProfile({
+    patient: start,
+    upcoming: [{ id: 'v1', date: '2026-12-04' }],
+  });
+  const keep = data.savePatient.getMockImplementation()!;
+  data.savePatient.mockImplementation(async (db, files, input, photo) => {
+    if (network) throw new Error('Unavailable');
+    sent.push({ input });
+    await keep(db, files, input, photo);
+  });
   return await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -135,6 +91,8 @@ async function save() {
 }
 
 const field = (label: string) => screen.getByLabelText(label);
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, edit the profile (issue #21)', () => {
   it('criterion 2: the sheet shows every section, field and button, filled in', async () => {
@@ -202,13 +160,6 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       screen.getByText('Edit patient & care team details'),
     ).toBeOnTheScreen();
     expect(sent).toHaveLength(0);
-  });
-
-  it('the connected sheet has no photo controls', async () => {
-    await renderScreen();
-    await openSheet();
-    expect(screen.queryByLabelText('Choose photo')).toBeNull();
-    expect(screen.queryByLabelText('Remove photo')).toBeNull();
   });
 
   it('criterion 3: clearing the full name disables "Save profile"', async () => {

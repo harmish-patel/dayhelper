@@ -5,19 +5,14 @@ import {
   screen,
   within,
 } from '@testing-library/react-native';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
 
-import { CARE_ROUTINES_QUERY } from './hooks/careRoutineQueries';
 import { useJournalRequests } from '../journal/journalStore';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { toISODateString } from '../../shared/utils/date';
 import TasksScreen from './TasksScreen';
-
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+import { LocalDbHarness, fake } from '../../localdb/testing/localDbTestUtils';
+import * as routineData from '../../localdb/careRoutines';
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -80,39 +75,44 @@ const SELF_CARE = {
   repeat: { frequency: 'DAILY', interval: 1, weekdays: [] },
 };
 
+// What the phone holds: the routines, the ids with a session today and the banner's counts.
+type Held = {
+  routines: unknown[];
+  todayIds: string[];
+  logged: number;
+  scheduled: number;
+};
 function result(
   routines: unknown[],
   todayIds: string[],
   logged: number,
   scheduled = todayIds.length,
-) {
-  return {
-    request: { query: CARE_ROUTINES_QUERY, variables: { today: TODAY } },
-    result: {
-      data: {
-        careRoutines: routines,
-        careRoutinesForDate: todayIds.map((id) => ({
-          id: `s-${id}`,
-          routine: { id },
-        })),
-        careRoutineDaySummary: { date: TODAY, scheduled, logged },
-      },
-    },
-  };
+): Held {
+  return { routines, todayIds, logged, scheduled };
 }
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
-
-function renderScreen(mocks: readonly unknown[]) {
+// One entry per read of the list, the last one for every read after it. An Error fails that read.
+function renderScreen(reads: readonly (Held | Error)[]) {
+  let next = 0;
+  let held: Held;
+  fake(routineData, 'getCareRoutines', async () => {
+    const read = reads[Math.min(next++, reads.length - 1)];
+    if (read instanceof Error) throw read;
+    held = read;
+    return held.routines;
+  });
+  fake(routineData, 'getCareRoutinesForDate', async () =>
+    held.todayIds.map((id) => ({ id: `s-${id}`, routine: { id } })),
+  );
+  fake(routineData, 'summarizeSessions', () => ({
+    date: TODAY,
+    scheduled: held.scheduled,
+    logged: held.logged,
+  }));
   return render(
-    <MockedProvider mocks={mocks as never}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <TasksScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <TasksScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -127,11 +127,18 @@ beforeEach(() => {
   mockNavigate.mockClear();
   useJournalRequests.setState({ request: 0, date: null });
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe('TasksScreen', () => {
   it('shows a loading message while the query is in flight', async () => {
-    await renderScreen([result([], [], 0)]);
-    expect(screen.getByText('Loading routines…')).toBeOnTheScreen();
+    fake(routineData, 'getCareRoutinesForDate', async () => []);
+    fake(routineData, 'getCareRoutines', () => new Promise(() => {}));
+    await render(
+      <LocalDbHarness>
+        <TasksScreen />
+      </LocalDbHarness>,
+    );
+    expect(await screen.findByText('Loading routines…')).toBeOnTheScreen();
   });
 
   it('criterion 1: shows the title, its line, the banner and the cards in the server order', async () => {
@@ -188,7 +195,7 @@ describe('TasksScreen', () => {
     expect(speech.getByText('Every Tue, Thu')).toBeOnTheScreen();
   });
 
-  it('criterion 4: only routines the server has a session for today get the Scheduled today chip', async () => {
+  it('criterion 4: only routines the data layer has a session for today get the Scheduled today chip', async () => {
     await renderScreen([
       result([BREATHING, PHYSIO, SPEECH, CALF], ['r1', 'r3', 'r4'], 0),
     ]);
@@ -206,7 +213,7 @@ describe('TasksScreen', () => {
     ).not.toBeOnTheScreen();
   });
 
-  it('criterion 5: the banner shows the server count, its line and the Open Journal button', async () => {
+  it('criterion 5: the banner shows the data layer count, its line and the Open Journal button', async () => {
     await renderScreen([
       result([BREATHING, SPEECH, CALF], ['r1', 'r3', 'r4'], 0),
     ]);
@@ -233,10 +240,7 @@ describe('TasksScreen', () => {
 
   it('criterion 7: a failed load says it could not load, and Try again shows the list', async () => {
     await renderScreen([
-      {
-        request: { query: CARE_ROUTINES_QUERY, variables: { today: TODAY } },
-        error: new Error('Network request failed'),
-      },
+      new Error('Unavailable'),
       result([BREATHING], ['r1'], 0),
     ]);
 
@@ -265,10 +269,7 @@ describe('TasksScreen', () => {
   });
 
   it('stops the pull-to-refresh spinner when the refresh fails', async () => {
-    const failure = {
-      request: { query: CARE_ROUTINES_QUERY, variables: { today: TODAY } },
-      error: new Error('Network request failed'),
-    };
+    const failure = new Error('Unavailable');
     await renderScreen([
       result([BREATHING], ['r1'], 0),
       failure,

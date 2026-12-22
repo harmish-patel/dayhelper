@@ -1,11 +1,11 @@
 import type {
   AppointmentInput,
-  PreviewAppointmentChangeQuery,
-} from '../../../gql/graphql';
+  AppointmentChangeData,
+} from '../../../shared/types';
 import { formatDate, formatTimeOfDay } from '../../../shared/utils/date';
 import { WEEKDAYS, type AppointmentForm } from './appointmentForm';
 
-type Preview = PreviewAppointmentChangeQuery['previewAppointmentChange'];
+type Preview = AppointmentChangeData['previewAppointmentChange'];
 
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 export const NO_CHANGE_YET =
@@ -59,7 +59,7 @@ function repeatPhrase(form: AppointmentForm, weekdays: string[]): string {
 
 // The add sheet's live line: when the series starts and what it repeats ("Starts Tue, Dec 1:
 // weekly on Tuesday until Jan 26."), or the one visit of a one-off. The words are the app's, the
-// first date is the server's dry run of the same rule the save uses. Null until it has answered.
+// first date is the data layer's dry run of the same rule the save uses. Null until it has answered.
 export function addLine(
   form: AppointmentForm,
   weekdays: string[],
@@ -73,8 +73,8 @@ export function addLine(
   return `Starts ${day(first)}: ${repeatPhrase(form, weekdays)}.`;
 }
 
-// The edit sheet's live line: what saving now would do, from the server's dry run of the same
-// planner the save uses (the words are the app's, the decision is the server's). `original` is
+// The edit sheet's live line: what saving now would do, from the data layer's dry run of the same
+// planner the save uses (the words are the app's, the decision is the data layer's). `original` is
 // the appointment as stored, in the same shape as `input`; null until the dry run has answered.
 export function editLine(
   input: AppointmentInput,

@@ -13,8 +13,7 @@ import { newId } from './ids';
 import type { PhotoChange, PhotoFiles } from './photoFiles';
 import type { LocalDb, SqlParam } from './sqlite';
 
-// The patient as the data layer hands it out: GraphQL field names, like the connected app's
-// `myPatient`.
+// The patient as the data layer hands it out: the field names the screens read.
 export type PatientRecord = {
   id: string;
   name: string;
@@ -90,7 +89,7 @@ const PROFILE_SET = `name = ?, date_of_birth = ?, diagnosis_year_month = ?,
   under_evaluation = ?, physician_name = ?, care_center_name = ?, physician_phone = ?,
   care_partner_name = ?, care_partner_relation = ?`;
 
-// Replaces every profile field of the one patient (the service's updatePatientProfile resolver).
+// Replaces every profile field of the one patient.
 // The rules are shared's and run first, so a refusal (BAD_USER_INPUT, shared's own message) writes
 // nothing. No patient row is NOT_FOUND. The photo is not touched: see savePatientProfile.
 export async function updatePatientProfile(

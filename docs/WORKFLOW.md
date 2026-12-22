@@ -126,14 +126,14 @@ Everyone posts through the owner's GitHub account, so every comment starts with 
 
 The app was copied from ALS Ally and still carries its names. **This is the only place that lists them**, so a story that changes one updates this table.
 
-| Fact                               | Today                                  | After the strip and rename stories |
-| ---------------------------------- | -------------------------------------- | ---------------------------------- |
-| App to build                       | the `local` flavor; ignore `connected` | one app, no flavors                |
-| Build and install on the simulator | `npm run ios:local`                    | `npm run ios`                      |
-| Start Metro                        | `npm run start:local` (port 8083)      | `npm start`                        |
-| Tests                              | `npm test` and `npm run test:local`    | `npm test`                         |
-| Development app ID                 | `com.harmishpatel.dayhelper.dev`       | `com.harmishpatel.dayhelper.dev`   |
-| Link scheme                        | `dayhelper://`                         | `dayhelper://`                     |
-| Demo data                          | open `dayhelper://dev/seed`            | `dayhelper://dev/seed`             |
-| Maestro start flow                 | `e2e/subflows/start-local-ios.yaml`    | same, or renamed                   |
-| Leftover ALS wording               | expected                               | a failure anywhere in the app      |
+| Fact                               | Today                               | After the strip and rename stories |
+| ---------------------------------- | ----------------------------------- | ---------------------------------- |
+| App to build                       | one app, no flavors                 | one app, no flavors                |
+| Build and install on the simulator | `npm run ios`                       | `npm run ios`                      |
+| Start Metro                        | `npm start` (port 8083)             | `npm start`                        |
+| Tests                              | `npm test`                          | `npm test`                         |
+| Development app ID                 | `com.harmishpatel.dayhelper.dev`    | `com.harmishpatel.dayhelper.dev`   |
+| Link scheme                        | `dayhelper://`                      | `dayhelper://`                     |
+| Demo data                          | open `dayhelper://dev/seed`         | `dayhelper://dev/seed`             |
+| Maestro start flow                 | `e2e/subflows/start-local-ios.yaml` | same, or renamed                   |
+| Leftover ALS wording               | expected                            | a failure anywhere in the app      |

@@ -76,7 +76,7 @@ export function formatShortMonthYear(value: string): string {
 
 // Local calendar date -> "YYYY-MM-DD", reading local getFullYear/getMonth/getDate rather than
 // Date#toISOString() (which converts to UTC first and can silently shift the date by a day
-// near local midnight, depending on timezone). To turn a server date-only string (e.g.
+// near local midnight, depending on timezone). To turn a stored date-only string (e.g.
 // `entryDate`) into a local Date first, use `parseDate`, not `new Date(value)`, which reads
 // it as UTC midnight.
 export function toISODateString(date: Date): string {
@@ -93,7 +93,7 @@ export function startOfWeek(date: Date): Date {
   return result;
 }
 
-// A schedule time from the server -> the label shown on a dose chip:
+// A schedule time from the data layer -> the label shown on a dose chip:
 // "07:00" -> "7:00 AM", "13:00" -> "1:00 PM", "00:30" -> "12:30 AM". Anything that is not
 // "HH:MM" (or "HH:MM:SS") is returned unchanged.
 export function formatTimeOfDay(value: string): string {
@@ -104,8 +104,8 @@ export function formatTimeOfDay(value: string): string {
   return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${suffix}`;
 }
 
-// A visit's day and local time of day from the server ("2026-12-08", "14:00") -> the Date the
-// form's picker holds, in the phone's zone. The two parts stay apart on the server so that a
+// A visit's day and local time of day from the data layer ("2026-12-08", "14:00") -> the Date the
+// form's picker holds, in the phone's zone. The two parts stay apart on the data layer so that a
 // visit at 2:00 PM stays at 2:00 PM; this only joins them for the picker.
 export function combineDateAndTime(date: string, timeOfDay: string): Date {
   const result = parseDate(date);
@@ -170,7 +170,7 @@ export function parseDoseTimes(text: string): DoseTimesResult {
 }
 
 // True when the "YYYY-MM-DD" `date` is after the "YYYY-MM-DD" `today` (both the phone's local
-// dates). The same rule the server applies to a save (`assertNotAfter`).
+// dates). The same rule the data layer applies to a save (`assertNotAfter`).
 export function isAfterToday(date: string, today: string): boolean {
   return date > today;
 }

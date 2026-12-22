@@ -1,6 +1,6 @@
 # Issue #3: the app calls itself DayHelper and answers dayhelper:// links. From a first launch,
 # loads the demo data by link and opens About. Run with APP_ID: com.harmishpatel.dayhelper.dev
-# and Metro from `npm run start:local` (port 8083).
+# and Metro from `npm start` (port 8083).
 appId: ${APP_ID}
 ---
 - runFlow: subflows/start-local-ios.yaml

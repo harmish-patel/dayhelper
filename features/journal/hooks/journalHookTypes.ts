@@ -1,7 +1,4 @@
-// What both halves of the Journal hooks share (the Apollo ones, *.connected.ts, and the SQLite
-// ones, *.local.ts), so neither half imports the other and the screens import from one place.
-// No data code lives here.
-// The reflection rules only (not the package index, which pulls in Node-only code).
+// What the Journal hooks and the screens share.
 import {
   normalizeJournalEntryInput,
   parseTopics,

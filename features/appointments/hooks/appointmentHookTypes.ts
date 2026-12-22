@@ -1,7 +1,5 @@
-// What both halves of the appointment hooks share (the Apollo ones, *.connected.ts, and the
-// SQLite ones, *.local.ts), so neither half imports the other and the screens import from one
-// place.
-import type { VisitOutcome } from '../../../gql/graphql';
+// What the appointment hooks and the screens share.
+import type { VisitOutcome } from '../../../shared/types';
 
 export const VISIT_SAVE_ERROR = 'Could not save this visit. Try again.';
 

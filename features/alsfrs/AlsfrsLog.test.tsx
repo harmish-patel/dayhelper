@@ -6,23 +6,14 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import {
-  ALSFRS_VISITS_QUERY,
-  UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-} from './hooks/alsfrsOperations';
-import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: the post-visit ALSFRS-R log. The screen is real, the session and
-// the GraphQL server are fake.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
+// The Profile tab: the post-visit ALSFRS-R log. The screen is real, the data layer's reads and
+// writes are fake.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -30,14 +21,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn() },
 }));
 
-const TODAY = toISODateString(new Date());
-const FOREVER = Number.POSITIVE_INFINITY;
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 const PATIENT = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Maya Ellison',
   avatarUrl: null,
@@ -52,12 +36,11 @@ const PATIENT = {
   carePartnerRelation: null,
 };
 
-// Five entries, oldest first (as the server returns them). Entry 5 has a note and a long label.
+// Five entries, oldest first (as the data layer returns them). Entry 5 has a note and a long label.
 const LONG_LABEL =
   'Multidisciplinary ALS clinic follow-up · Dr. Alexandra Osei-Bonsu';
 function entry(n: number, extra: Record<string, unknown> = {}) {
   return {
-    __typename: 'FunctionalAssessment',
     id: `fa${n}`,
     assessmentDate: `2026-0${n}-0${n}`,
     bulbar: 12 - n,
@@ -87,52 +70,15 @@ async function renderScreen(
   sent: Sent[] = [],
   failToSave = false,
 ) {
-  const mocks = [
-    {
-      request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-      result: () => ({
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      }),
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: { query: ALSFRS_VISITS_QUERY, variables: { today: TODAY } },
-      result: { data: { todayVisits: [], pastVisits: [] } },
-      maxUsageCount: FOREVER,
-    },
-    {
-      request: {
-        query: UPDATE_FUNCTIONAL_ASSESSMENT_MUTATION,
-        variables: () => true,
-      },
-      ...(failToSave
-        ? { error: new Error('Network request failed') }
-        : {
-            result: (variables: Sent) => {
-              sent.push(variables);
-              return {
-                data: {
-                  updateFunctionalAssessment: {
-                    ...assessments.find((a) => a.id === variables.id),
-                    ...(variables.input as object),
-                  },
-                },
-              };
-            },
-          }),
-      maxUsageCount: FOREVER,
-    },
-  ];
+  const data = fakeProfile({ patient: PATIENT, assessments });
+  data.update.mockImplementation(async (_db, id, input) => {
+    if (failToSave) throw new Error('Unavailable');
+    sent.push({ id, input });
+  });
   return await render(
-    <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
 }
 
@@ -144,6 +90,8 @@ beforeEach(() => {
   alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 afterEach(() => alertSpy.mockRestore());
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, ALSFRS-R log (issue #24)', () => {
   it('criterion 1: the title counts the entries, three show newest first, and "View all <n>" is offered', async () => {
@@ -233,20 +181,12 @@ describe('Profile tab, ALSFRS-R log (issue #24)', () => {
   });
 
   it('shows the profile error view when the read fails', async () => {
+    const data = fakeProfile({ patient: PATIENT });
+    data.getPatient.mockRejectedValue(new Error('Unavailable'));
     await render(
-      <MockedProvider
-        mocks={[
-          {
-            request: { query: LOAD_PROFILE_QUERY, variables: { today: TODAY } },
-            error: new Error('boom'),
-          },
-        ]}
-        cache={new InMemoryCache()}
-      >
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <ProfileScreen />
-        </SafeAreaProvider>
-      </MockedProvider>,
+      <LocalDbHarness>
+        <ProfileScreen />
+      </LocalDbHarness>,
     );
     expect(
       await screen.findByText("Couldn't load your profile."),

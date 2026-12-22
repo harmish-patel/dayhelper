@@ -11,42 +11,22 @@ step() { printf '\npre-push: %s\n' "$1"; }
 step 'lint'
 npm run -s lint
 
-step 'gql/ matches codegen'
-npm run -s codegen >/dev/null
-if [ -n "$(git status --porcelain gql/)" ]; then
-  echo "gql/ is out of date. 'npm run codegen' has updated it; commit the result, then push again."
-  git status --short gql/
-  exit 1
-fi
-
-step 'flavor pairs'
-npm run -s check:flavors
-
 step 'format'
 npm run -s format:check
 
-step 'typecheck (both flavors)'
+step 'typecheck'
 npm run -s typecheck
 
-# The full suite in UTC (as CI runs it), then the date-sensitive tests (jest.tz.config.js) west and
+# The full suite in UTC, then the date-sensitive tests (jest.tz.config.js) west and
 # east of UTC: a date without a time must not shift with the phone's zone, and UTC is the one
 # zone where that fault can't show. These two runs take about 13 seconds each.
 step 'tests (TZ=UTC)'
 TZ=UTC npm test -- --silent
-
-step 'local flavor tests (TZ=UTC)'
-TZ=UTC npm run -s test:local -- --silent
 
 step 'date-sensitive tests (TZ=America/Chicago)'
 TZ=America/Chicago npm run -s test:tz -- --silent
 
 step 'date-sensitive tests (TZ=Pacific/Auckland)'
 TZ=Pacific/Auckland npm run -s test:tz -- --silent
-
-# Every local-flavor test in both zones too: the local app does its own date handling (no server
-# to fix a shifted date), and the suite is small.
-step 'local flavor tests (TZ=America/Chicago, TZ=Pacific/Auckland)'
-TZ=America/Chicago npm run -s test:tz:local -- --silent
-TZ=Pacific/Auckland npm run -s test:tz:local -- --silent
 
 printf '\npre-push: all checks passed\n'

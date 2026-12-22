@@ -4,17 +4,12 @@ import {
   screen,
   within,
 } from '@testing-library/react-native';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LOAD_PROFILE_QUERY } from './hooks/profileQueries';
-import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
 // The Profile tab: the change since the prior visit and the chart point details.
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 // The real chart ships untranspiled ES modules and draws SVG. This stand-in keeps what the screen
 // hands it: one pressable per point (calling the point's own onPress, as the library does), its
 // highlight colour, and the background press.
@@ -53,12 +48,7 @@ jest.mock('react-native-gifted-charts', () => {
   };
 });
 
-const METRICS = {
-  frame: { x: 0, y: 0, width: 360, height: 640 },
-  insets: { top: 0, left: 0, right: 0, bottom: 0 },
-};
 const PATIENT = {
-  __typename: 'Patient',
   id: 'p1',
   name: 'Maya Ellison',
   avatarUrl: null,
@@ -80,7 +70,6 @@ function entry(
   visitLabel: string,
 ) {
   return {
-    __typename: 'FunctionalAssessment',
     id,
     assessmentDate,
     bulbar,
@@ -101,27 +90,11 @@ const PRIOR = entry('a2', '2026-04-10', [7, 6, 6, 5], 'Follow-up');
 const NEWEST = entry('a3', '2026-07-10', [7, 5, 6, 4], NEUROLOGY);
 
 async function renderScreen(assessments: ReturnType<typeof entry>[]) {
-  const mocks = [
-    {
-      request: {
-        query: LOAD_PROFILE_QUERY,
-        variables: { today: toISODateString(new Date()) },
-      },
-      result: {
-        data: {
-          patient: PATIENT,
-          functionalAssessments: assessments,
-          upcomingAppointments: [],
-        },
-      },
-    },
-  ];
+  fakeProfile({ patient: PATIENT, assessments });
   await render(
-    <MockedProvider mocks={mocks as never}>
-      <SafeAreaProvider initialMetrics={METRICS}>
-        <ProfileScreen />
-      </SafeAreaProvider>
-    </MockedProvider>,
+    <LocalDbHarness>
+      <ProfileScreen />
+    </LocalDbHarness>,
   );
   await screen.findByText('Function by Domain');
 }
@@ -129,6 +102,8 @@ async function renderScreen(assessments: ReturnType<typeof entry>[]) {
 function domainRow(label: string) {
   return screen.getByText(label).parent!.parent!;
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('ProfileScreen change since the prior visit', () => {
   it('criterion 3: a drop shows a plain "−2 vs prior visit" in neutral colour, no red or green', async () => {

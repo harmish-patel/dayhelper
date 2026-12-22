@@ -1,15 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { InMemoryCache } from '@apollo/client';
-import { MockedProvider } from '@apollo/client/testing/react';
 
 import { colors } from '../../shared/ui/theme';
 import JournalScreen from './JournalScreen';
-import { GET_CALENDAR_STRIP, GET_DAY_VIEW } from './hooks/journalQueries';
+import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
+import { emptyDay, fakeJournal } from '../../localdb/testing/fakeJournal';
 
-jest.mock('../session/SessionContext', () => ({
-  useSession: () => ({ patientId: 'p1' }),
-}));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -39,46 +35,23 @@ beforeAll(() => {
   });
 });
 afterAll(() => jest.useRealTimers());
+afterEach(() => jest.restoreAllMocks());
 
-const mocks = [
-  {
-    request: { query: GET_CALENDAR_STRIP, variables: () => true },
-    result: { data: { calendarStrip: [], stripVisits: [], stripRoutines: [] } },
-    maxUsageCount: Number.POSITIVE_INFINITY,
-  },
-  {
-    request: { query: GET_DAY_VIEW, variables: { date: TODAY } },
-    result: {
-      data: {
-        dayView: {
-          __typename: 'JournalDayView',
-          journalEntry: null,
-          medications: [],
-          appointments: [],
-          careRoutines: [],
-        },
-        appointmentSummary: {
-          __typename: 'AppointmentDaySummary',
-          date: TODAY,
-          scheduled: 0,
-          logged: 0,
-        },
-      },
-    },
-    maxUsageCount: Number.POSITIVE_INFINITY,
-  },
-];
+const renderScreen = () => {
+  fakeJournal({ [TODAY]: emptyDay() });
+  return render(
+    <LocalDbHarness>
+      <JournalScreen />
+    </LocalDbHarness>,
+  );
+};
 
 const styleOf = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
 describe('Journal colours (#62)', () => {
   it('criterion 2: the Manage medications link and the selected week-strip day use the accent', async () => {
-    await render(
-      <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-        <JournalScreen />
-      </MockedProvider>,
-    );
+    await renderScreen();
     const link = await screen.findByText('Manage medications');
     expect(styleOf(link).color).toBe(colors.accent);
     // Today (28) is selected on open; its cell is the text's parent view.
@@ -87,11 +60,7 @@ describe('Journal colours (#62)', () => {
   });
 
   it('criterion 3: tinted-chip and tint-box borders are at 60 percent of their tint', async () => {
-    await render(
-      <MockedProvider mocks={mocks as never} cache={new InMemoryCache()}>
-        <JournalScreen />
-      </MockedProvider>,
-    );
+    await renderScreen();
     await screen.findByText('Manage medications');
     const borders: string[] = [];
     const walk = (n: unknown) => {
@@ -122,8 +91,7 @@ describe('Journal colours (#62)', () => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, e.name);
         if (e.isDirectory()) {
-          if (['node_modules', '__snapshots__', 'gql'].includes(e.name))
-            continue;
+          if (['node_modules', '__snapshots__'].includes(e.name)) continue;
           walk(p);
         } else if (/\.tsx?$/.test(e.name) && !/\.test\./.test(e.name)) {
           files.push(p);

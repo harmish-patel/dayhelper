@@ -19,7 +19,7 @@ export type LogEntry = {
 };
 
 type Props<T extends LogEntry> = {
-  // Oldest first, as the server returns them.
+  // Oldest first, as the data layer returns them.
   assessments: T[];
   onEdit: (entry: T) => void;
 };
