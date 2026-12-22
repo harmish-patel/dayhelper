@@ -12,6 +12,10 @@ Checks, in order:
   3. no other app on it answers the same links, or iOS stops to ask which one to open
   4. Metro runs from THIS checkout and its bundle builds
   5. the Maestro driver answers
+  6. Claude Code's Maestro connection (the MCP server in .mcp.json) is approved and starts
+
+Run it before the first use of the Maestro connection, never in between: check 5 uses the `maestro`
+command, which cuts off a connection that is already talking to the simulator.
 
 The last line is `READY (<simulator>, iOS <version>, <UDID>)`, or `NOT READY: <what failed>`. Pass the
 UDID to Maestro as the device id. Exits 0 when ready, 1 otherwise.
@@ -206,6 +210,15 @@ def metro():
         return f"the bundle doesn't build (HTTP {code}); see .agent-logs/metro.log"
 
 
+def connection():
+    """What is wrong with Claude Code's Maestro connection, or None. Without it QA is many times slower."""
+    rc, out, err = run(["claude", "mcp", "get", "maestro"], 45)
+    status = re.search(r"Status:\s*(.+)", out)
+    if rc == 0 and status and re.fullmatch(r"\W*connected\W*", status.group(1), re.I):
+        return None
+    return status.group(1).strip() if status else last_line(out, err)
+
+
 # --- the check --------------------------------------------------------------------------------
 
 def main():
@@ -229,10 +242,10 @@ def main():
         rc, out, err = run(["maestro", "--device", udid, "hierarchy"], 120)
         return None if rc == 0 and "{" in out else last_line(out, err)
 
-    # The two slow checks don't depend on each other.
+    # The slow checks don't depend on each other.
     with ThreadPoolExecutor() as pool:
-        bundle, maestro = pool.submit(metro), pool.submit(driver)
-        bundle, maestro = bundle.result(), maestro.result()
+        bundle, maestro, mcp = pool.submit(metro), pool.submit(driver), pool.submit(connection)
+        bundle, maestro, mcp = bundle.result(), maestro.result(), mcp.result()
 
     if bundle and FIX and not foreign():
         print(f"fixing: restarting Metro ({bundle})", flush=True)
@@ -249,6 +262,7 @@ def main():
         time.sleep(2)
         maestro = driver()
     report("Maestro answers", not maestro, maestro or "")
+    report("Claude Code's Maestro connection works", not mcp, mcp or "")
     finish(f"{SIM_NAME}, iOS {sim['ios']}, {udid}")
 
 
