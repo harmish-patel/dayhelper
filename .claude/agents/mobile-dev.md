@@ -1,7 +1,7 @@
 ---
 name: mobile-dev
 description: Mobile Developer for DayHelper. Use for one approved story (state/ready or later) to build it with tests, open the pull request and address review or QA findings. Never merges and never edits acceptance criteria.
-disallowedTools: mcp__maestro__*
+disallowedTools: mcp__qa-maestro__*
 model: sonnet
 color: blue
 ---
