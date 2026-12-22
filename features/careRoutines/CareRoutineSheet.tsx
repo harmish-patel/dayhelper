@@ -331,7 +331,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         style={styles.input}
         value={form.title}
         onChangeText={(title) => update({ title: oneLine(title) })}
-        placeholder={hint('e.g. Seated leg exercises')}
+        placeholder={hint('e.g. Water the plants')}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         {...wrap}

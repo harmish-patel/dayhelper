@@ -5,6 +5,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Alert } from 'react-native';
@@ -28,6 +29,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import { SAVE_ERROR } from './CareRoutineSheet';
 import TasksScreen from './TasksScreen';
+import JournalScreen from '../journal/JournalScreen';
 import { CARE_ROUTINE_SAVE_ERROR } from './hooks/careRoutineHookTypes';
 import { useCanLoadCareRoutines } from './hooks/useCanLoadCareRoutines';
 import { useCareRoutines } from './hooks/useCareRoutines';
@@ -106,8 +108,7 @@ async function openEdit(title: string) {
   await screen.findByText('Edit care routine');
 }
 
-const titleField = () =>
-  screen.getByPlaceholderText('e.g. Seated leg exercises');
+const titleField = () => screen.getByPlaceholderText('e.g. Water the plants');
 const isDisabled = (el: unknown) =>
   (el as { props: { accessibilityState?: { disabled?: boolean } } }).props
     .accessibilityState?.disabled === true;
@@ -252,10 +253,10 @@ describe('Local Tasks tab (the dev seed)', () => {
     await renderScreen();
 
     const titles = [
-      'Diaphragmatic breathing',
-      'Physiotherapy home program',
-      'Speech and voice exercises',
-      'Evening calf stretch',
+      'Morning walk',
+      'Tidy the kitchen',
+      'Pick up groceries',
+      'Read for a while',
     ];
     for (const title of titles) {
       expect(await screen.findByText(title)).toBeOnTheScreen();
@@ -271,9 +272,9 @@ describe('Local Tasks tab (the dev seed)', () => {
   it('criterion 7: editing the time says the session moves, and saving keeps the logged past sessions', async () => {
     const db = await seededDb();
     await renderScreen();
-    await openEdit('Evening calf stretch');
+    await openEdit('Read for a while');
     const id = (await db.get<{ id: string }>(
-      "SELECT id FROM care_routines WHERE title = 'Evening calf stretch'",
+      "SELECT id FROM care_routines WHERE title = 'Read for a while'",
     ))!.id;
     const past = await db.all(
       'SELECT * FROM care_routine_occurrences WHERE routine_id = ? AND date < ? ORDER BY date',
@@ -307,19 +308,19 @@ describe('Local Tasks tab (the dev seed)', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const db = await seededDb();
     await renderScreen();
-    await openEdit('Evening calf stretch');
+    await openEdit('Read for a while');
 
     await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
-    expect(alert.mock.calls[0]![0]).toBe('End Evening calf stretch?');
+    expect(alert.mock.calls[0]![0]).toBe('End Read for a while?');
     pressDialog(alert, 'End routine');
 
     await waitFor(() =>
-      expect(screen.queryByText('Evening calf stretch')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Read for a while')).not.toBeOnTheScreen(),
     );
     expect(screen.getByText('0/1 logged today')).toBeOnTheScreen();
     const past = await db.get<{ n: number }>(
       `SELECT count(*) AS n FROM care_routine_occurrences o JOIN care_routines r ON r.id = o.routine_id
-        WHERE r.title = 'Evening calf stretch' AND o.date < ?`,
+        WHERE r.title = 'Read for a while' AND o.date < ?`,
       [TODAY],
     );
     expect(past!.n).toBeGreaterThan(0);
@@ -332,7 +333,7 @@ describe('Local Tasks tab (a routine with no history)', () => {
     const db = await openDb();
     await createCareRoutine(db, {
       title: 'QA Remove',
-      category: 'SPEECH',
+      category: 'ERRANDS',
       scheduleFrom: day(3),
       timeOfDay: '10:00',
       durationMinutes: 15,
@@ -360,7 +361,7 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
     const db = await openDb();
     await createCareRoutine(db, {
       title,
-      category: 'SPEECH',
+      category: 'ERRANDS',
       scheduleFrom: TODAY,
       timeOfDay: '10:00',
       durationMinutes: 15,
@@ -466,7 +467,7 @@ describe('Local care routine hooks', () => {
       const row = (await db.get<{ id: string; routine_id: string }>(
         `SELECT o.id, o.routine_id FROM care_routine_occurrences o
           JOIN care_routines r ON r.id = o.routine_id
-         WHERE r.title = 'Diaphragmatic breathing' AND o.date = ?`,
+         WHERE r.title = 'Morning walk' AND o.date = ?`,
         [date],
       ))!;
       return {
@@ -475,8 +476,8 @@ describe('Local care routine hooks', () => {
         timeOfDay: '09:00',
         routine: {
           id: row.routine_id,
-          title: 'Diaphragmatic breathing',
-          category: 'BREATHING' as const,
+          title: 'Morning walk',
+          category: 'HEALTH' as const,
         },
       };
     };
@@ -588,7 +589,7 @@ describe('Local care routine hooks', () => {
     await ready({ result });
     const form = {
       title: 'Once',
-      category: 'SPEECH' as const,
+      category: 'ERRANDS' as const,
       scheduleFrom: TODAY,
       timeOfDay: '10:00',
       durationMinutes: 15,
@@ -609,11 +610,11 @@ describe('Local care routine hooks', () => {
   it('usePreviewCareRoutineChange answers for the form, asks nothing for null, and says gone for a removed routine', async () => {
     const db = await seededDb();
     const id = (await db.get<{ id: string }>(
-      "SELECT id FROM care_routines WHERE title = 'Evening calf stretch'",
+      "SELECT id FROM care_routines WHERE title = 'Read for a while'",
     ))!.id;
     const form = {
-      title: 'Evening calf stretch',
-      category: 'MOBILITY' as const,
+      title: 'Read for a while',
+      category: 'HOME' as const,
       scheduleFrom: day(-60),
       timeOfDay: '20:30',
       durationMinutes: 10,
@@ -665,7 +666,7 @@ describe('Local care routine hooks', () => {
     await act(async () => {
       await result.current.update.updateCareRoutine(unknown, {
         title: 'Gone',
-        category: 'SPEECH',
+        category: 'ERRANDS',
         scheduleFrom: TODAY,
         timeOfDay: '10:00',
         durationMinutes: 15,
@@ -675,5 +676,54 @@ describe('Local care routine hooks', () => {
       await result.current.stop.stopCareRoutine(unknown, true);
       await result.current.stop.stopCareRoutine(unknown, false);
     });
+  });
+});
+
+describe('task categories', () => {
+  const CATEGORIES = ['Health', 'Home', 'Errands', 'Personal'];
+
+  it('criterion 3: the form offers Health, Home, Errands and Personal with Personal preselected, and each saved task shows its category on Tasks and in the Journal', async () => {
+    const db = await openDb();
+    await renderScreen();
+
+    for (const category of CATEGORIES) {
+      await openAdd();
+      expect(
+        screen
+          .getAllByRole('button', { name: /^(Health|Home|Errands|Personal)$/ })
+          .map((option) => option.props.accessibilityState.selected),
+      ).toEqual([false, false, false, true]);
+      await fireEvent.changeText(titleField(), `${category} task`);
+      await fireEvent.press(screen.getByRole('button', { name: category }));
+      await pressSave();
+      await screen.findByText(`${category} task`);
+      await waitFor(() =>
+        expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      );
+    }
+
+    const sessions = await getCareRoutinesForDate(db, TODAY);
+    expect(sessions).toHaveLength(4);
+    for (const { routine } of sessions) {
+      const label = routine.title.replace(' task', '');
+      expect(routine.category).toBe(label.toUpperCase());
+      expect(
+        within(screen.getByTestId(`category-chip-${routine.id}`)).getByText(
+          label,
+        ),
+      ).toBeOnTheScreen();
+    }
+
+    await screen.unmount();
+    await render(
+      <LocalDbHarness>
+        <JournalScreen />
+      </LocalDbHarness>,
+    );
+    for (const category of CATEGORIES) {
+      expect(
+        await screen.findByText(`10:00 AM · 15 min · ${category}`),
+      ).toBeOnTheScreen();
+    }
   });
 });

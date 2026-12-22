@@ -11,10 +11,10 @@ import { parseDate } from '../../../shared/utils/date';
 
 export const CATEGORY_OPTIONS: { value: CareRoutineCategory; label: string }[] =
   [
-    { value: 'MOBILITY', label: 'Mobility' },
-    { value: 'BREATHING', label: 'Breathing' },
-    { value: 'SPEECH', label: 'Speech' },
-    { value: 'SELF_CARE', label: 'Self-care' },
+    { value: 'HEALTH', label: 'Health' },
+    { value: 'HOME', label: 'Home' },
+    { value: 'ERRANDS', label: 'Errands' },
+    { value: 'PERSONAL', label: 'Personal' },
   ];
 
 // The unit after "Every" for a frequency the buttons do not offer.
@@ -60,7 +60,7 @@ export type CareRoutineForm = {
 export function initialForm(today: string): CareRoutineForm {
   return {
     title: '',
-    category: 'MOBILITY',
+    category: 'PERSONAL',
     startDate: today,
     time: '10:00',
     duration: '15',

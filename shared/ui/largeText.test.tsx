@@ -135,8 +135,8 @@ describe('large text layouts (issue #117)', () => {
     done: false,
     routine: {
       id: 'r1',
-      title: 'Diaphragmatic breathing',
-      category: 'BREATHING',
+      title: 'Morning walk',
+      category: 'HEALTH',
     },
   };
 
@@ -151,19 +151,17 @@ describe('large text layouts (issue #117)', () => {
         onManageRoutines={jest.fn()}
       />,
     );
-    return screen.getByLabelText('Add note for Diaphragmatic breathing');
+    return screen.getByLabelText('Add note for Morning walk');
   }
 
   it('criterion 1: at the largest text a care task title gets the row width below its circle and note button', async () => {
     setScale(3);
     const button = await renderCareTasks();
-    const circle = screen.getByLabelText(
-      'Mark Diaphragmatic breathing complete',
-    );
+    const circle = screen.getByLabelText('Mark Morning walk complete');
     // The circle and the note button share the top line ...
     expect(button.parent).toBe(circle.parent);
     // ... and the title is not on it.
-    const title = screen.getByText('Diaphragmatic breathing');
+    const title = screen.getByText('Morning walk');
     let node = title.parent;
     while (node && node !== button.parent) node = node.parent;
     expect(node).toBeNull();

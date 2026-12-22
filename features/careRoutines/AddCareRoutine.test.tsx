@@ -124,8 +124,7 @@ async function openSheet() {
   await screen.findByText('Save routine');
 }
 
-const titleField = () =>
-  screen.getByPlaceholderText('e.g. Seated leg exercises');
+const titleField = () => screen.getByPlaceholderText('e.g. Water the plants');
 const saveButton = () => screen.getByRole('button', { name: 'Save routine' });
 const isDisabled = (el: unknown) =>
   (el as { props: { accessibilityState?: { disabled?: boolean } } }).props
@@ -162,11 +161,11 @@ describe('add care routine (issue #14)', () => {
     expect(screen.getByText('Add a care routine')).toBeOnTheScreen();
     expect(titleField().props.value).toBe('');
     expect(screen.getByText('CATEGORY')).toBeOnTheScreen();
-    for (const label of ['Mobility', 'Breathing', 'Speech', 'Self-care']) {
+    for (const label of ['Health', 'Home', 'Errands', 'Personal']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(
-      screen.getByRole('button', { name: 'Mobility', selected: true }),
+      screen.getByRole('button', { name: 'Personal', selected: true }),
     ).toBeOnTheScreen();
     expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByLabelText('Start date')).toBeOnTheScreen();
@@ -242,7 +241,7 @@ describe('add care routine (issue #14)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toMatchObject({
       title: 'QA Daily',
-      category: 'MOBILITY',
+      category: 'PERSONAL',
       scheduleFrom: TODAY,
       timeOfDay: '10:00',
       durationMinutes: 15,

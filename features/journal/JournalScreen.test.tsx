@@ -599,10 +599,10 @@ function reflectionDay(date: string, store: { entry: Entry | null }): Fixture {
 
 const SAVED: Entry = {
   overallFeeling: 'DIFFICULT',
-  notes: 'Cramps after lunch',
+  notes: 'Nausea after lunch',
   energyLevel: 2,
-  symptoms: ['Fatigue', 'Cramping'],
-  topics: ['Family', 'nutrition', 'breathing'],
+  symptoms: ['Fatigue', 'Nausea'],
+  topics: ['Family', 'nutrition', 'sleep'],
 };
 
 async function openReflectionDay(
@@ -665,11 +665,11 @@ describe('JournalScreen reflection (issue #10)', () => {
       '3 / 5',
       'SYMPTOMS NOTICED',
       '+ Fatigue',
-      '+ Hand weakness',
-      '+ Cramping',
-      '+ Dysphagia',
-      '+ Breathlessness',
+      '+ Headache',
       '+ Pain',
+      '+ Poor sleep',
+      '+ Stress',
+      '+ Nausea',
       'Saved to your private care timeline',
       'Save entry',
     ]) {
@@ -686,7 +686,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(screen.getByText(/TOPICS/)).toBeOnTheScreen();
     expect(screen.getByText('(separate with commas)')).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText('Family, nutrition, breathing'),
+      screen.getByPlaceholderText('Family, work, sleep'),
     ).toBeOnTheScreen();
   });
 
@@ -746,14 +746,14 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(button('Difficult'));
     await press(screen.getByLabelText('Energy level 2'));
     await press(button('+ Fatigue'));
-    await press(button('+ Cramping'));
+    await press(button('+ Nausea'));
     await type(
       screen.getByPlaceholderText(/Start writing/),
-      'Cramps after lunch',
+      'Nausea after lunch',
     );
     await type(
-      screen.getByPlaceholderText('Family, nutrition, breathing'),
-      'Family, nutrition , , breathing',
+      screen.getByPlaceholderText('Family, work, sleep'),
+      'Family, nutrition , , sleep',
     );
     await press(button('Save entry'));
 
@@ -762,21 +762,21 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
       entryDate: YESTERDAY,
       overallFeeling: 'DIFFICULT',
-      notes: 'Cramps after lunch',
+      notes: 'Nausea after lunch',
       energyLevel: 2,
-      symptoms: ['Fatigue', 'Cramping'],
-      topics: ['Family', 'nutrition', 'breathing'],
+      symptoms: ['Fatigue', 'Nausea'],
+      topics: ['Family', 'nutrition', 'sleep'],
     });
     expect(screen.getByText('Daily log')).toBeOnTheScreen();
     expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Edit entry')).toBeOnTheScreen();
     expect(screen.getByText('SYMPTOMS')).toBeOnTheScreen();
     expect(screen.getByText('Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('Cramping')).toBeOnTheScreen();
-    expect(screen.getByText('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('Nausea')).toBeOnTheScreen();
+    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
     expect(screen.getByText('#Family')).toBeOnTheScreen();
     expect(screen.getByText('#nutrition')).toBeOnTheScreen();
-    expect(screen.getByText('#breathing')).toBeOnTheScreen();
+    expect(screen.getByText('#sleep')).toBeOnTheScreen();
     expect(screen.queryByText('#')).toBeNull();
     expect(screen.queryByText('NEW REFLECTION')).toBeNull();
   });
@@ -789,11 +789,11 @@ describe('JournalScreen reflection (issue #10)', () => {
     selected(button('Difficult'));
     expect(screen.getByText('2 / 5')).toBeOnTheScreen();
     expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Cramping')).toBeOnTheScreen();
+    expect(screen.getByText('✓ Nausea')).toBeOnTheScreen();
     expect(screen.getByText('+ Pain')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Nausea after lunch')).toBeOnTheScreen();
     expect(
-      screen.getByDisplayValue('Family, nutrition, breathing'),
+      screen.getByDisplayValue('Family, nutrition, sleep'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Update entry')).toBeOnTheScreen();
@@ -804,13 +804,13 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
     await type(
-      screen.getByDisplayValue('Cramps after lunch'),
+      screen.getByDisplayValue('Nausea after lunch'),
       'Something else',
     );
     await press(button('Cancel'));
 
     expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
-    expect(screen.getByText('Cramps after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
     expect(screen.queryByText('Something else')).toBeNull();
   });
 
@@ -828,7 +828,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
     await press(screen.getByLabelText('Energy level 3'));
-    await press(button('✓ Cramping'));
+    await press(button('✓ Nausea'));
     await press(button('Update entry'));
 
     expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
@@ -836,14 +836,14 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
       entryDate: YESTERDAY,
       overallFeeling: 'DIFFICULT',
-      notes: 'Cramps after lunch',
+      notes: 'Nausea after lunch',
       energyLevel: 3,
       symptoms: ['Fatigue'],
-      topics: ['Family', 'nutrition', 'breathing'],
+      topics: ['Family', 'nutrition', 'sleep'],
     });
     expect(screen.getByText('Difficult · Energy 3 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Fatigue')).toBeOnTheScreen();
-    expect(screen.queryByText('Cramping')).toBeNull();
+    expect(screen.queryByText('Nausea')).toBeNull();
   });
 
   it('criterion 9: on today the form title reads "How was today?"', async () => {
@@ -1134,10 +1134,10 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await openToday();
     await press(riluzoleButton('Add note'));
 
-    expect(screen.getByText('DOSE OR TOLERANCE NOTE')).toBeOnTheScreen();
+    expect(screen.getByText('DOSE NOTE')).toBeOnTheScreen();
     expect(
       screen.getByPlaceholderText(
-        'Note late dose, held dose, swallowing difficulty, or side effects...',
+        'Note a late or skipped dose, or when to refill...',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -1148,15 +1148,15 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('the note input is limited to the shared cap', async () => {
     await openToday();
     await press(riluzoleButton('Add note'));
-    expect(
-      screen.getByLabelText('Dose or tolerance note').props.maxLength,
-    ).toBe(MEDICATION_NOTE_MAX_LENGTH);
+    expect(screen.getByLabelText('Dose note').props.maxLength).toBe(
+      MEDICATION_NOTE_MAX_LENGTH,
+    );
   });
 
   it('criterion 3: saving sends the note with the day and today, closes the editor, shows the note and "Edit note"', async () => {
     const data = await openToday();
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
@@ -1166,7 +1166,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       TODAY,
       NOTE,
     );
-    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.queryByText('DOSE NOTE')).toBeNull();
     expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
   });
 
@@ -1203,10 +1203,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       StyleSheet.flatten(screen.getByText('Clear note').props.style),
     ).toEqual(expect.objectContaining({ color: '#C0392B' }));
 
-    await type(
-      screen.getByLabelText('Dose or tolerance note'),
-      'Held the evening dose',
-    );
+    await type(screen.getByLabelText('Dose note'), 'Held the evening dose');
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText('Held the evening dose')).toBeOnTheScreen();
@@ -1224,9 +1221,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await press(riluzoleButton('Edit note'));
     await press(screen.getByText('Clear note'));
 
-    await waitFor(() =>
-      expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText('DOSE NOTE')).toBeNull());
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
       'm-ril',
@@ -1241,13 +1236,10 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 7: "Cancel" closes the editor and the card shows what it showed before', async () => {
     await openToday({ riluzole: NOTE });
     await press(riluzoleButton('Edit note'));
-    await type(
-      screen.getByLabelText('Dose or tolerance note'),
-      'Something else',
-    );
+    await type(screen.getByLabelText('Dose note'), 'Something else');
     await press(screen.getByText('Cancel'));
 
-    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.queryByText('DOSE NOTE')).toBeNull();
     expect(screen.getByText(NOTE)).toBeOnTheScreen();
     expect(screen.queryByText('Something else')).toBeNull();
     expect(screen.getByLabelText('Edit note for Riluzole')).toBeOnTheScreen();
@@ -1256,7 +1248,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 7: "Cancel" on an empty note leaves "Add note" and no note text', async () => {
     await openToday();
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), 'Typed');
+    await type(screen.getByLabelText('Dose note'), 'Typed');
     await press(screen.getByText('Cancel'));
 
     expect(screen.queryByText('Typed')).toBeNull();
@@ -1267,7 +1259,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await openToday();
     expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
@@ -1284,7 +1276,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await press(screen.getByText('27'));
     await screen.findByText('0/5 taken');
     await press(screen.getByLabelText('Add note for Baclofen'));
-    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
     expect(data.setMedicationNote).toHaveBeenCalledWith(
@@ -1319,7 +1311,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     const data = await openToday();
     data.setMedicationNote.mockRejectedValue(new Error('Unavailable'));
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(
@@ -1335,7 +1327,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
     );
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), NOTE);
+    await type(screen.getByLabelText('Dose note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(
@@ -1355,14 +1347,14 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ]);
     await screen.findByText('0/5 taken');
     await press(riluzoleButton('Add note'));
-    await type(screen.getByLabelText('Dose or tolerance note'), 'Draft');
+    await type(screen.getByLabelText('Dose note'), 'Draft');
 
     await press(screen.getByText('27'));
     await screen.findByText('0/5 taken');
     await press(screen.getByText('28'));
     await screen.findByText('0/5 taken');
 
-    expect(screen.queryByText('DOSE OR TOLERANCE NOTE')).toBeNull();
+    expect(screen.queryByText('DOSE NOTE')).toBeNull();
     expect(screen.queryByDisplayValue('Draft')).toBeNull();
   });
 });

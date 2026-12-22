@@ -44,8 +44,8 @@ async function seededDb(): Promise<LocalDb> {
 
 function input(overrides: Partial<CareRoutineInput> = {}): CareRoutineInput {
   return {
-    title: 'Evening calf stretch',
-    category: 'MOBILITY',
+    title: 'Read for a while',
+    category: 'HOME',
     scheduleFrom: TODAY,
     timeOfDay: '19:00',
     durationMinutes: 10,
@@ -194,8 +194,8 @@ describe('adding routines', () => {
 
     const saved = await createCareRoutine(db, form);
     expect(saved).toMatchObject({
-      title: 'Evening calf stretch',
-      category: 'MOBILITY',
+      title: 'Read for a while',
+      category: 'HOME',
       startDate: TODAY,
       endDate: null,
       scheduleFrom: TODAY,
@@ -237,7 +237,7 @@ describe('adding routines', () => {
     await createCareRoutine(
       db,
       input({
-        title: 'Speech',
+        title: 'Errands',
         scheduleFrom: day(2),
         repeat: {
           frequency: 'WEEKLY',
@@ -340,14 +340,14 @@ describe('the list (the dev seed)', () => {
     expect(
       (await getCareRoutines(db, TODAY)).map((r) => [r.timeOfDay, r.title]),
     ).toEqual([
-      ['09:00', 'Diaphragmatic breathing'],
-      ['10:30', 'Physiotherapy home program'],
-      ['14:00', 'Speech and voice exercises'],
-      ['19:00', 'Evening calf stretch'],
+      ['09:00', 'Morning walk'],
+      ['10:30', 'Tidy the kitchen'],
+      ['14:00', 'Pick up groceries'],
+      ['19:00', 'Read for a while'],
     ]);
     expect(
       (await getCareRoutinesForDate(db, TODAY)).map((s) => s.routine.title),
-    ).toEqual(['Diaphragmatic breathing', 'Evening calf stretch']);
+    ).toEqual(['Morning walk', 'Read for a while']);
     expect(await getCareRoutineDaySummary(db, TODAY)).toMatchObject({
       scheduled: 2,
       logged: 0,
@@ -372,23 +372,23 @@ describe('the list (the dev seed)', () => {
 
   it('criterion 10: a routine that ended before today is not listed, and one that ended today or later still is (R-L23)', async () => {
     const db = await seededDb();
-    const id = await idOfTitle(db, 'Evening calf stretch');
+    const id = await idOfTitle(db, 'Read for a while');
     await db.run('UPDATE care_routines SET end_date = ? WHERE id = ?', [
       day(-1),
       id,
     ]);
     expect(
       (await getCareRoutines(db, TODAY)).map((r) => r.title),
-    ).not.toContain('Evening calf stretch');
+    ).not.toContain('Read for a while');
     expect((await getCareRoutines(db, day(-1))).map((r) => r.title)).toContain(
-      'Evening calf stretch',
+      'Read for a while',
     );
     // Without a date, every routine is returned.
     expect(await getCareRoutines(db)).toHaveLength(4);
     // Past days keep their sessions.
     expect(
       (await getCareRoutinesForDate(db, day(-2))).map((s) => s.routine.title),
-    ).toContain('Evening calf stretch');
+    ).toContain('Read for a while');
   });
 
   it('criterion 10: an impossible date is refused as BAD_USER_INPUT', async () => {
@@ -406,7 +406,7 @@ describe('the list (the dev seed)', () => {
 describe('ticking and noting a session', () => {
   it('criterion 10: ticking sets done in that column only and survives a re-read; unticking keeps the note (R-L17)', async () => {
     const db = await seededDb();
-    const id = await sessionIdOn(db, 'Diaphragmatic breathing', TODAY);
+    const id = await sessionIdOn(db, 'Morning walk', TODAY);
 
     expect(await setCareRoutineNote(db, id, 'Felt easier')).toMatchObject({
       done: false,
@@ -435,7 +435,7 @@ describe('ticking and noting a session', () => {
 
   it('criterion 10: a note is trimmed, a blank or null note clears it, and done is not changed (R-L17)', async () => {
     const db = await seededDb();
-    const id = await sessionIdOn(db, 'Diaphragmatic breathing', TODAY);
+    const id = await sessionIdOn(db, 'Morning walk', TODAY);
     await setCareRoutineDone(db, id, true);
 
     expect(await setCareRoutineNote(db, id, '  Slow day  ')).toMatchObject({
@@ -457,7 +457,7 @@ describe('ticking and noting a session', () => {
 
   it("criterion 10: a note over 1000 characters is refused with shared's message and nothing is stored (R-L17)", async () => {
     const db = await seededDb();
-    const id = await sessionIdOn(db, 'Diaphragmatic breathing', TODAY);
+    const id = await sessionIdOn(db, 'Morning walk', TODAY);
     await setCareRoutineNote(db, id, 'kept');
 
     const error = await refusal(setCareRoutineNote(db, id, 'x'.repeat(1001)));
@@ -471,8 +471,8 @@ describe('ticking and noting a session', () => {
 
   it('criterion 10: any past day stays editable, and a session on a future day cannot be ticked or noted (R-L1)', async () => {
     const db = await seededDb();
-    const past = await sessionIdOn(db, 'Diaphragmatic breathing', day(-21));
-    const future = await sessionIdOn(db, 'Diaphragmatic breathing', day(1));
+    const past = await sessionIdOn(db, 'Morning walk', day(-21));
+    const future = await sessionIdOn(db, 'Morning walk', day(1));
 
     expect(await setCareRoutineDone(db, past, true)).toMatchObject({
       done: true,
@@ -493,8 +493,8 @@ describe('ticking and noting a session', () => {
 
   it('criterion 10: a malformed id is NOT_FOUND, and so is a session that was removed (already gone)', async () => {
     const db = await seededDb();
-    const id = await sessionIdOn(db, 'Evening calf stretch', TODAY);
-    const routineId = await idOfTitle(db, 'Evening calf stretch');
+    const id = await sessionIdOn(db, 'Read for a while', TODAY);
+    const routineId = await idOfTitle(db, 'Read for a while');
     await db.run('DELETE FROM care_routines WHERE id = ?', [routineId]);
 
     for (const bad of ['not-an-id', '', id]) {
@@ -509,10 +509,10 @@ describe('ticking and noting a session', () => {
 });
 
 describe('editing a routine (the dev seed)', () => {
-  // The seed's Evening calf stretch: daily at 19:00 from sixty days back, with done and skipped
+  // The seed's Read for a while: daily at 19:00 from sixty days back, with done and skipped
   // past sessions.
-  async function calfStretch(db: LocalDb) {
-    const id = await idOfTitle(db, 'Evening calf stretch');
+  async function eveningReading(db: LocalDb) {
+    const id = await idOfTitle(db, 'Read for a while');
     const row = (await db.get<{ schedule_from: string }>(
       'SELECT schedule_from FROM care_routines WHERE id = ?',
       [id],
@@ -521,14 +521,14 @@ describe('editing a routine (the dev seed)', () => {
       id,
       form: input({
         scheduleFrom: row.schedule_from,
-        instructions: 'Caregiver-assisted; hold each stretch for 20 seconds.',
+        instructions: 'A chapter or a few pages, whatever suits.',
       }),
     };
   }
 
   it('criterion 10: a new time keeps logged past sessions, moves today and later, and the preview names the first changed day (R-L6, R-L11)', async () => {
     const db = await seededDb();
-    const { id, form } = await calfStretch(db);
+    const { id, form } = await eveningReading(db);
     const pastBefore = await sessionsOf(db, id, `date < '${TODAY}'`);
     expect(pastBefore.some((s) => s.done === 1)).toBe(true);
 
@@ -555,8 +555,8 @@ describe('editing a routine (the dev seed)', () => {
 
   it('criterion 10: a session done today stays, and the new time starts tomorrow', async () => {
     const db = await seededDb();
-    const { id, form } = await calfStretch(db);
-    const todays = await sessionIdOn(db, 'Evening calf stretch', TODAY);
+    const { id, form } = await eveningReading(db);
+    const todays = await sessionIdOn(db, 'Read for a while', TODAY);
     await setCareRoutineDone(db, todays, true);
 
     const changed = { ...form, timeOfDay: '20:30' };
@@ -574,26 +574,26 @@ describe('editing a routine (the dev seed)', () => {
 
   it('criterion 10: a new title is a label: every day shows it and no session changes (R-L6)', async () => {
     const db = await seededDb();
-    const { id, form } = await calfStretch(db);
+    const { id, form } = await eveningReading(db);
     const before = await sessionsOf(db, id);
 
     expect(
       await previewCareRoutineChange(db, id, {
         ...form,
-        title: 'Calf stretch',
+        title: 'Evening reading',
       }),
     ).toMatchObject({ firstChangedDate: null });
-    await updateCareRoutine(db, id, { ...form, title: 'Calf stretch' });
+    await updateCareRoutine(db, id, { ...form, title: 'Evening reading' });
 
     expect(await sessionsOf(db, id)).toEqual(before);
     expect(
       (await getCareRoutinesForDate(db, day(-5))).map((s) => s.routine.title),
-    ).toContain('Calf stretch');
+    ).toContain('Evening reading');
   });
 
   it('criterion 10: with history, a start before today that is not the stored one is refused, and a stored one sent back is accepted (R-L11)', async () => {
     const db = await seededDb();
-    const { id, form } = await calfStretch(db);
+    const { id, form } = await eveningReading(db);
 
     const error = await refusal(
       updateCareRoutine(db, id, { ...form, scheduleFrom: day(-5) }),
@@ -606,8 +606,8 @@ describe('editing a routine (the dev seed)', () => {
 describe('ending and removing', () => {
   it("criterion 10: ending keeps past days and a session done today, drops the unlogged ones from tomorrow, and the routine leaves today's list (R-L12)", async () => {
     const db = await seededDb();
-    const id = await idOfTitle(db, 'Evening calf stretch');
-    const todays = await sessionIdOn(db, 'Evening calf stretch', TODAY);
+    const id = await idOfTitle(db, 'Read for a while');
+    const todays = await sessionIdOn(db, 'Read for a while', TODAY);
     await setCareRoutineDone(db, todays, true);
     await getCareRoutinesForDate(db, day(3));
     const pastBefore = await sessionsOf(db, id, `date < '${TODAY}'`);
@@ -620,20 +620,20 @@ describe('ending and removing', () => {
     ).toEqual([todays]);
     expect(
       (await getCareRoutines(db, TODAY)).map((r) => r.title),
-    ).not.toContain('Evening calf stretch');
+    ).not.toContain('Read for a while');
     expect(
       (await getCareRoutinesForDate(db, day(3))).map((s) => s.routine.title),
-    ).not.toContain('Evening calf stretch');
+    ).not.toContain('Read for a while');
     // Past days still show it.
     expect(
       (await getCareRoutinesForDate(db, day(-4))).map((s) => s.routine.title),
-    ).toContain('Evening calf stretch');
+    ).toContain('Read for a while');
   });
 
   it('criterion 10: ending twice keeps the first end date, and a session with a note but not done stays too', async () => {
     const db = await seededDb();
-    const id = await idOfTitle(db, 'Evening calf stretch');
-    const todays = await sessionIdOn(db, 'Evening calf stretch', TODAY);
+    const id = await idOfTitle(db, 'Read for a while');
+    const todays = await sessionIdOn(db, 'Read for a while', TODAY);
     await setCareRoutineNote(db, todays, 'Skipped, tired');
 
     await endCareRoutine(db, id);
@@ -723,7 +723,7 @@ describe('rollback', () => {
     );
     expect(await everything(db)).toEqual(before);
 
-    const id = await idOfTitle(db, 'Evening calf stretch');
+    const id = await idOfTitle(db, 'Read for a while');
     const row = (await db.get<{ schedule_from: string }>(
       'SELECT schedule_from FROM care_routines WHERE id = ?',
       [id],
@@ -757,8 +757,8 @@ describe('rollback', () => {
 
   it('criterion 10: a failing end or tick changes nothing', async () => {
     const db = await seededDb();
-    const id = await idOfTitle(db, 'Evening calf stretch');
-    const session = await sessionIdOn(db, 'Evening calf stretch', TODAY);
+    const id = await idOfTitle(db, 'Read for a while');
+    const session = await sessionIdOn(db, 'Read for a while', TODAY);
     const before = await everything(db);
 
     await refusal(endCareRoutine(failingOn(db, /UPDATE care_routines/), id));

@@ -11,7 +11,7 @@ import type {
   SetMedicationNoteResult,
 } from './medicationHookTypes';
 
-// Saves the dose or tolerance note of one medication on one day (today or a past day); the data
+// Saves the dose note of one medication on one day (today or a past day); the data
 // layer cleans it with the shared rule. Resolves to 'saved' (a blank note counts: it clears),
 // 'failed' (anything else, try again: MEDICATION_NOTE_SAVE_ERROR) or 'refused' (the data layer
 // said no: MEDICATION_NOTE_REFUSED_ERROR); the caller keeps its editor open on both failures.

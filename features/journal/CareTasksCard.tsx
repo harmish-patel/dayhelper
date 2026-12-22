@@ -27,13 +27,13 @@ export type CareSession = CareSessionRow & { done: boolean };
 export const NO_CARE_TASKS = 'No care tasks scheduled.';
 
 const CATEGORY_LABELS: Record<string, string> = {
-  BREATHING: 'Breathing',
-  MOBILITY: 'Mobility',
-  SPEECH: 'Speech',
-  SELF_CARE: 'Self-care',
+  HEALTH: 'Health',
+  HOME: 'Home',
+  ERRANDS: 'Errands',
+  PERSONAL: 'Personal',
 };
 
-// "9:00 AM · 10 min · Breathing"; a routine with no duration leaves that part out.
+// "9:00 AM · 10 min · Health"; a routine with no duration leaves that part out.
 function detailLine(session: CareSession): string {
   return [
     formatTimeOfDay(session.timeOfDay),
@@ -45,8 +45,8 @@ function detailLine(session: CareSession): string {
 }
 
 const CARE_NOTE_PRESETS = [
-  'Completed with assistance',
-  'Fatigue - modified',
+  'Completed with help',
+  'Changed today',
   'Skipped today',
 ] as const;
 
@@ -60,8 +60,8 @@ function noteCopy(done: boolean, isPast: boolean): NoteEditorCopy {
         ? 'REASON SKIPPED'
         : 'SESSION OR STATUS NOTE',
     placeholder: done
-      ? 'Note tolerance, modifications, fatigue, or caregiver assistance...'
-      : 'Note cramping, fatigue, or why this routine was skipped...',
+      ? 'Note what changed, or who helped...'
+      : 'Note why this routine was skipped, or what changed...',
     accessibilityLabel: 'Session note',
     maxLength: SESSION_NOTE_MAX_LENGTH,
     saveError: CARE_ROUTINE_NOTE_SAVE_ERROR,

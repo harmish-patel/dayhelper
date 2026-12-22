@@ -45,7 +45,7 @@ VALUES ('88888888-8888-4888-8888-888888888888', '77777777-7777-4777-8777-7777777
 INSERT INTO care_routines (id, title, category, start_date, end_date, schedule_from, time_of_day,
   duration_minutes, instructions, repeat_frequency, repeat_interval, repeat_weekdays, generated_through,
   created_at, updated_at)
-VALUES ('99999999-9999-4999-8999-999999999999', 'Morning stretches', 'mobility', '2026-01-01', NULL,
+VALUES ('99999999-9999-4999-8999-999999999999', 'Morning stretches', 'health', '2026-01-01', NULL,
   '2026-01-01', '09:00', 15, 'Gentle, seated.', 'weekly', 1, 62, '2026-03-31',
   '2026-01-01T08:00:00.000Z', '2026-01-01T08:00:00.000Z');
 
