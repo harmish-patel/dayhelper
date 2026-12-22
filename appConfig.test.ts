@@ -57,7 +57,7 @@ describe('production identity', () => {
     const splash = local.plugins.find(
       (p) => Array.isArray(p) && p[0] === 'expo-splash-screen',
     ) as [string, { image: string; backgroundColor: string }];
-    expect(splash[1].image).toBe('./assets/splash-icon.png');
+    expect(splash[1].image).toBe('./assets/splash-icon.store.png');
     // A dark or white background would flash before the artwork.
     expect(splash[1].backgroundColor).toBe('#f4f1ec');
   });

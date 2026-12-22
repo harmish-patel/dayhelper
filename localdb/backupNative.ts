@@ -1,6 +1,6 @@
 // The iOS backup-exclusion flag: the local Expo module modules/backup-exclusion behind a small
 // interface. The only file importing the module; Jest maps it to testing/fakeBackupNative.ts
-// (jest.config.js). `native` is null off iOS (Android keeps what it backs up through the
+// (jest.setup.ts). `native` is null off iOS (Android keeps what it backs up through the
 // include rules of plugins/withAndroidBackup.js).
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';

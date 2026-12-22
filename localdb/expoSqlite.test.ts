@@ -10,6 +10,8 @@ jest.mock('expo-sqlite', () => ({
 }));
 
 // The iOS backup flag: the in-memory fake (a flag per path).
+// This file tests the real adapter, so the stand-in from jest.setup.ts comes off.
+jest.unmock('./expoSqlite');
 jest.mock('./backupNative', () => require('./testing/fakeBackupNative'));
 
 jest.mock('expo-file-system', () => {

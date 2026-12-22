@@ -1,4 +1,4 @@
-// The Jest stand-in for the iOS backup flag (jest.config.js maps ./backupNative here): an
+// The Jest stand-in for the iOS backup flag (jest.setup.ts maps ./backupNative here): an
 // in-memory folder tree with a flag per path. Never imported by app code.
 import type { BackupNative } from '../backupNative';
 

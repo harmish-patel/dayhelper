@@ -1,4 +1,4 @@
-// The Jest photo files: an in-memory folder behind FileAdapter (jest.config.js maps
+// The Jest photo files: an in-memory folder behind FileAdapter (jest.setup.ts maps
 // ./expoFiles here). Never imported by app code.
 import {
   PENDING_FILE,

@@ -1,5 +1,5 @@
 // The phone's database: expo-sqlite behind LocalDb. The only file that imports expo-sqlite (lint).
-// Jest maps this module to testing/nodeSqlite.ts (jest.config.js).
+// Jest maps this module to testing/nodeSqlite.ts (jest.setup.ts).
 import * as SQLite from 'expo-sqlite';
 import { Directory, File } from 'expo-file-system';
 
