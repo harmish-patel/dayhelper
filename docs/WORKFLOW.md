@@ -112,6 +112,7 @@ Everyone posts through the owner's GitHub account, so every comment starts with 
 - **The loop:** `tools/loop/start-panes.sh [stories]`, inside tmux. Each approved story gets a fresh session. It stops when nothing approved is left or the owner is needed. `touch tools/loop/PAUSE` stops it after the current story.
 - **What agents did:** `tools/loop/watch-log.py [issue]` follows `.agent-logs/events.jsonl`, which the hooks in `.claude/settings.json` write. It records commands, never their output.
 - **Is the simulator ready:** `tools/qa-ready.py --fix`.
+- **Maestro connection:** `.mcp.json` lets QA drive the simulator through one open Maestro session. Claude Code asks once to approve it; without it QA stops as blocked.
 
 ## Conventions
 
