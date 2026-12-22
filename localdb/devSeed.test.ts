@@ -459,7 +459,7 @@ describe('demo data about everyday life (issue #13)', () => {
     );
     const text = JSON.stringify((await dumpDatabase(db)).tables);
     expect(text).not.toMatch(
-      /\bALS\b|neurolog|sclerosis|diagnos|disease|symptom log|infusion|riluzole|edaravone|baclofen/i,
+      /neurolog|sclerosis|diagnos|disease|symptom log|infusion|riluzole|edaravone|baclofen/i,
     );
   });
 

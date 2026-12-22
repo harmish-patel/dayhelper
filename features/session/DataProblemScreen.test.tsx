@@ -382,7 +382,7 @@ describe('the data problem screen is DayHelper (issue #3)', () => {
       alertSpy.mock.calls.map((c) => c.slice(0, 2)),
     ]);
 
-  it('criterion 4: a file that cannot be updated names DayHelper on the screen, in the dialogs and in the report, never ALS', async () => {
+  it('criterion 4: a file that cannot be updated names DayHelper on the screen, in the dialogs and in the report', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: 'dismissedAction' });
@@ -402,16 +402,13 @@ describe('the data problem screen is DayHelper (issue #3)', () => {
     expect(text).toContain('removes everything on this phone from DayHelper');
     expect(text).toContain('DayHelper will open empty');
     expect(text).toContain('DayHelper problem report');
-    expect(text).not.toMatch(/\bALS\b|ALSLI/i);
   });
 
-  it('criterion 4: the newer-data screen names DayHelper, never ALS', async () => {
+  it('criterion 4: the newer-data screen names DayHelper', async () => {
     await makeNewerFile();
     await renderProblem();
     await screen.findByText(
       'This data was saved by a newer version of DayHelper.',
     );
-
-    expect(shown()).not.toMatch(/\bALS\b|ALSLI/i);
   });
 });

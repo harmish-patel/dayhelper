@@ -35,6 +35,8 @@ xcrun simctl openurl booted dayhelper://dev/seed
 ```sh
 npm test              # Jest
 npm run lint
+npm run check:names   # no leftover name of the app DayHelper was copied from
+npm run check:ipa -- <file.ipa>   # the same for a built app
 ```
 
 `git push` runs these and more (formatting, types, time zones) from `.githooks/pre-push`, which also

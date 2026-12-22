@@ -25,6 +25,7 @@ jobs:
       # --ignore-scripts: otherwise better-sqlite3 is compiled from source, although the package
       # already ships a Linux binary.
       - run: npm ci --ignore-scripts
+      - run: npm run check:names
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

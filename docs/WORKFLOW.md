@@ -140,4 +140,4 @@ The app was copied from ALS Ally and still carries its names. **This is the only
 | Link scheme                        | `dayhelper://`                      | `dayhelper://`                     |
 | Demo data                          | open `dayhelper://dev/seed`         | `dayhelper://dev/seed`             |
 | Maestro start flow                 | `e2e/subflows/start-local-ios.yaml` | same, or renamed                   |
-| Leftover ALS wording               | expected                            | a failure anywhere in the app      |
+| Leftover ALS wording               | `npm run check:names` fails on it   | same (the check enforces it)       |
