@@ -120,8 +120,6 @@ describe('dates and repeats behave as before', () => {
       stored: {
         startDate: '2026-12-22',
         endDate: null,
-        dosage: '10 mg',
-        instructions: null,
         generatedThrough: '2026-12-22',
       },
       regimen: {
