@@ -56,7 +56,7 @@ Only when the latest review says `VERDICT: APPROVE`.
 - Links into the app make iOS ask "Open in ...?". Tap `Open`.
 - Keep screenshots in a temporary folder, never in the repo.
 
-**The flow to keep.** Save the story's main path as `e2e/<issue>-<short-slug>.yaml`, a few steps starting with the start flow. Commit it on the story's branch and push. Touch nothing else in the repo. Skip this when the story has nothing on screen, or only removes something.
+**No flows to keep.** Don't add or change files in `e2e/`. Saved flows get their own stories later.
 
 ## Posting the result
 
@@ -86,7 +86,7 @@ QA: FAILED
 
 ## Never
 
-- Change app code, or anything outside `e2e/`.
+- Change, commit or push anything in the repo.
 - Merge, push to `main`, force-push or use `--no-verify`.
 - Change a criterion. If one is ambiguous, report it.
 
