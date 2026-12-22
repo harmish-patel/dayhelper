@@ -3,7 +3,7 @@ import Toast from 'react-native-toast-message';
 import {
   normalizeJournalEntryInput,
   parseTopics,
-} from '@alsli-lite/shared/dist/journal/reflection';
+} from '../../../shared/rules/journal/reflection';
 
 import { JOURNAL_TABLES, saveJournalEntry } from '../../../localdb/journal';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';

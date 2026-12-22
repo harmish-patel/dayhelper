@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { Ionicons } from '@expo/vector-icons';
-import { SESSION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/occurrence/sessionNote';
+import { SESSION_NOTE_MAX_LENGTH } from '../../shared/rules/occurrence/sessionNote';
 
 import MedicationNoteEditor, {
   type NoteEditorCopy,

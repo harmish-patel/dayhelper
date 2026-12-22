@@ -5,7 +5,7 @@ import {
   type CarePartnerRelation,
   type NormalizedPatientProfile,
   type PatientProfileInput,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
+} from '../shared/rules/profile/patientProfile';
 
 import { localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';

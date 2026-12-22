@@ -14,11 +14,11 @@ import DateTimePicker, {
   DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { earliestStartDate } from '@alsli-lite/shared/dist/date/limits';
+import { earliestStartDate } from '../../shared/rules/date/limits';
 import {
   hasHistory,
   stopAction,
-} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+} from '../../shared/rules/occurrence/occurrencePlan';
 
 import {
   CATEGORY_OPTIONS,

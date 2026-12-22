@@ -1,5 +1,5 @@
 // Used by appName.test.ts: walks the app's source files and reports any that say the old product
-// name "ALSLI" or "ALSLI-Lite" as a word. The lowercase ids (`@alsli-lite/shared`) never match.
+// name "ALSLI" or "ALSLI-Lite" as a word. Lowercase ids never match.
 // It lives in scripts/ so the scan skips it and Metro never sees it.
 import fs from 'fs';
 import path from 'path';

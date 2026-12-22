@@ -1,4 +1,4 @@
-import { CARE_PARTNER_RELATIONS } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { CARE_PARTNER_RELATIONS } from '../../shared/rules/profile/patientProfile';
 
 import type { CarePartnerRelation } from '../../shared/types';
 
@@ -12,7 +12,7 @@ export const RELATION_LABELS: Record<CarePartnerRelation, string> = {
 };
 
 // "Care professional" is no longer offered. It stays a valid stored value (the
-// database CHECK and the save rule in @alsli-lite/shared accept it), so a patient saved with it
+// database CHECK and the save rule in shared/rules accept it), so a patient saved with it
 // keeps seeing it as the selected choice.
 const RETIRED: readonly CarePartnerRelation[] = ['CARE_PROFESSIONAL'];
 

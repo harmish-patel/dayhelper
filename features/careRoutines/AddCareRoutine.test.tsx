@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../../shared/rules/date/calendar';
 
 import TasksScreen from './TasksScreen';
 import { toISODateString } from '../../shared/utils/date';

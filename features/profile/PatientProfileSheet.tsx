@@ -14,8 +14,8 @@ import {
   assertPatientProfileDates,
   PATIENT_PROFILE_PHONE_MAX_LENGTH,
   PATIENT_PROFILE_TEXT_MAX_LENGTH,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
-import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
+} from '../../shared/rules/profile/patientProfile';
+import { InvalidInputError } from '../../shared/rules/date/errors';
 
 import { useSavePatientProfile } from './hooks/useSavePatientProfile';
 import {

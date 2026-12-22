@@ -1,4 +1,4 @@
-import { assertPlausibleToday } from '@alsli-lite/shared/dist/date/today';
+import { assertPlausibleToday } from '../../../shared/rules/date/today';
 
 import { currentDate } from '../../../localdb/clock';
 import {

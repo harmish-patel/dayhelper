@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { PATIENT_PROFILE_TEXT_MAX_LENGTH } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { PATIENT_PROFILE_TEXT_MAX_LENGTH } from '../../shared/rules/profile/patientProfile';
 
 import {
   useCreatePatient,

@@ -1,8 +1,8 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { isRealCalendarDate } from '@alsli-lite/shared/dist/date/calendar';
+import { isRealCalendarDate } from '../../shared/rules/date/calendar';
 import { EARLIEST_PICKER_DATE } from '../../shared/utils/date';
-import { InvalidInputError } from '@alsli-lite/shared/dist/date/errors';
-import { assertPatientProfileDates } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { InvalidInputError } from '../../shared/rules/date/errors';
+import { assertPatientProfileDates } from '../../shared/rules/profile/patientProfile';
 
 export type DobParts = { month: string; day: string; year: string };
 

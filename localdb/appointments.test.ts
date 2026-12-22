@@ -1,4 +1,4 @@
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../shared/rules/date/calendar';
 
 import type { AppointmentInput } from '../shared/types';
 import {

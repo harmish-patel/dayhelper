@@ -1,42 +1,38 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import {
-  addDays,
-  toDayNumber,
-  weekdayOf,
-} from '@alsli-lite/shared/dist/date/calendar';
+import { addDays, toDayNumber, weekdayOf } from '../shared/rules/date/calendar';
 import {
   normalizeJournalEntryInput,
   type JournalEntryInput,
-} from '@alsli-lite/shared/dist/journal/reflection';
-import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayNote';
+} from '../shared/rules/journal/reflection';
+import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
 import {
   planMedicationSave,
   type MedicationSaveInput,
-} from '@alsli-lite/shared/dist/medication/planSave';
+} from '../shared/rules/medication/planSave';
 import {
   generationHorizon,
   nextDoseDate,
-} from '@alsli-lite/shared/dist/occurrence/generation';
-import type { ExistingDose } from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
-import { normalizePrepNotes } from '@alsli-lite/shared/dist/occurrence/prepNotes';
+} from '../shared/rules/occurrence/generation';
+import type { ExistingDose } from '../shared/rules/occurrence/occurrencePlan';
+import { normalizePrepNotes } from '../shared/rules/occurrence/prepNotes';
 import {
   planAppointmentSave,
   planCareRoutineSave,
   routineRuleOf,
   type AppointmentSaveInput,
   type CareRoutineSaveInput,
-} from '@alsli-lite/shared/dist/occurrence/planSave';
-import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/sessionNote';
+} from '../shared/rules/occurrence/planSave';
+import { normalizeSessionNote } from '../shared/rules/occurrence/sessionNote';
 import {
   planAppointmentTopUp,
   planCareRoutineTopUp,
   planDoseTopUp,
-} from '@alsli-lite/shared/dist/occurrence/topUp';
-import { normalizeVisitSummary } from '@alsli-lite/shared/dist/occurrence/visitSummary';
+} from '../shared/rules/occurrence/topUp';
+import { normalizeVisitSummary } from '../shared/rules/occurrence/visitSummary';
 import {
   assertPatientProfileDates,
   normalizePatientProfileInput,
-} from '@alsli-lite/shared/dist/profile/patientProfile';
+} from '../shared/rules/profile/patientProfile';
 
 import { currentDate, nowIso } from './clock';
 import { newId } from './ids';

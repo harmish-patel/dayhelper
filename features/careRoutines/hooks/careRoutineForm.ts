@@ -1,5 +1,5 @@
-import { editScheduleFrom } from '@alsli-lite/shared/dist/occurrence/editScheduleFrom';
-import { normalizeCareRoutineInput } from '@alsli-lite/shared/dist/occurrence/careRoutineInput';
+import { editScheduleFrom } from '../../../shared/rules/occurrence/editScheduleFrom';
+import { normalizeCareRoutineInput } from '../../../shared/rules/occurrence/careRoutineInput';
 
 import type {
   CareRoutineCategory,

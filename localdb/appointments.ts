@@ -1,33 +1,33 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { assertReadRange } from '@alsli-lite/shared/dist/date/limits';
-import { assertNotAfter } from '@alsli-lite/shared/dist/date/today';
+import { addDays } from '../shared/rules/date/calendar';
+import { assertReadRange } from '../shared/rules/date/limits';
+import { assertNotAfter } from '../shared/rules/date/today';
 import {
   isVisitLogged,
   splitVisits,
   visitNeedsOutcome,
   type VisitOutcome as StoredOutcome,
-} from '@alsli-lite/shared/dist/occurrence/logged';
+} from '../shared/rules/occurrence/logged';
 import {
   upcomingAppointments,
   visitsRemaining,
-} from '@alsli-lite/shared/dist/occurrence/nextVisit';
+} from '../shared/rules/occurrence/nextVisit';
 import {
   type ExistingVisit,
   type NewVisit,
   type VisitEditPlan,
-} from '@alsli-lite/shared/dist/occurrence/occurrencePlan';
+} from '../shared/rules/occurrence/occurrencePlan';
 import {
   planAppointmentSave,
   ruleOf,
   type AppointmentSaveInput,
-} from '@alsli-lite/shared/dist/occurrence/planSave';
-import { summarizeOccurrencePlan } from '@alsli-lite/shared/dist/occurrence/planSummary';
-import { normalizePrepNotes } from '@alsli-lite/shared/dist/occurrence/prepNotes';
-import { maskToWeekdays } from '@alsli-lite/shared/dist/occurrence/recurrence';
-import { planAppointmentTopUp } from '@alsli-lite/shared/dist/occurrence/topUp';
-import { normalizeVisitSummary } from '@alsli-lite/shared/dist/occurrence/visitSummary';
-import { orderVisits } from '@alsli-lite/shared/dist/occurrence/visitOrder';
+} from '../shared/rules/occurrence/planSave';
+import { summarizeOccurrencePlan } from '../shared/rules/occurrence/planSummary';
+import { normalizePrepNotes } from '../shared/rules/occurrence/prepNotes';
+import { maskToWeekdays } from '../shared/rules/occurrence/recurrence';
+import { planAppointmentTopUp } from '../shared/rules/occurrence/topUp';
+import { normalizeVisitSummary } from '../shared/rules/occurrence/visitSummary';
+import { orderVisits } from '../shared/rules/occurrence/visitOrder';
 
 import type {
   AppointmentInput,
@@ -43,7 +43,7 @@ import { isUuid, newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 
 // The appointments domain of the phone's database: one function per operation, with the
-// rules from `@alsli-lite/shared`. Records carry the
+// rules from shared/rules. Records carry the
 //  field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is always the phone's own date (`localToday()`, never
 // input) and `now` for shared's rules is `currentDate()`, so a test that fixes the

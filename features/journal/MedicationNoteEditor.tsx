@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 // The cap, from the shared rule (not the package index, which pulls in Node-only code).
-import { MEDICATION_NOTE_MAX_LENGTH } from '@alsli-lite/shared/dist/medication/dayNote';
+import { MEDICATION_NOTE_MAX_LENGTH } from '../../shared/rules/medication/dayNote';
 
 import {
   MEDICATION_NOTE_REFUSED_ERROR,

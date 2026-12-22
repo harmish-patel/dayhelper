@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react-native';
 import { TextInput } from 'react-native';
 import type { ReactNode } from 'react';
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
+import { addDays } from '../../shared/rules/date/calendar';
 
 import {
   createAppointment,

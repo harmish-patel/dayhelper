@@ -1,10 +1,10 @@
-import { addDays } from '@alsli-lite/shared/dist/date/calendar';
-import { normalizeJournalEntryInput } from '@alsli-lite/shared/dist/journal/reflection';
-import { normalizeMedicationNote } from '@alsli-lite/shared/dist/medication/dayNote';
-import { normalizePrepNotes } from '@alsli-lite/shared/dist/occurrence/prepNotes';
-import { normalizeSessionNote } from '@alsli-lite/shared/dist/occurrence/sessionNote';
-import { normalizeVisitSummary } from '@alsli-lite/shared/dist/occurrence/visitSummary';
-import { normalizePatientProfileInput } from '@alsli-lite/shared/dist/profile/patientProfile';
+import { addDays } from '../shared/rules/date/calendar';
+import { normalizeJournalEntryInput } from '../shared/rules/journal/reflection';
+import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
+import { normalizePrepNotes } from '../shared/rules/occurrence/prepNotes';
+import { normalizeSessionNote } from '../shared/rules/occurrence/sessionNote';
+import { normalizeVisitSummary } from '../shared/rules/occurrence/visitSummary';
+import { normalizePatientProfileInput } from '../shared/rules/profile/patientProfile';
 
 import { setNowForTests } from './clock';
 import { openDatabase } from './expoSqlite';

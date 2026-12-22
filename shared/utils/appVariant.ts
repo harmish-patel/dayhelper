@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 // Which build of the app this is (`dev`, `preview` or `production`; APP_VARIANT in app.config.js
-// puts it in `extra.variant`). Not a data rule, so it lives here and not in @alsli-lite/shared.
+// puts it in `extra.variant`). Not a data rule, so it lives here and not in shared/rules.
 export function appVariant(): string | undefined {
   const variant: unknown = Constants.expoConfig?.extra?.variant;
   return typeof variant === 'string' ? variant : undefined;

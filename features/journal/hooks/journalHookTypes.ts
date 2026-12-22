@@ -2,12 +2,12 @@
 import {
   normalizeJournalEntryInput,
   parseTopics,
-} from '@alsli-lite/shared/dist/journal/reflection';
+} from '../../../shared/rules/journal/reflection';
 // The one-tap preset rule, also by its own file path.
 import {
   QUICK_CHECK_IN_PRESETS,
   type QuickCheckInPreset,
-} from '@alsli-lite/shared/dist/journal/quickCheckIn';
+} from '../../../shared/rules/journal/quickCheckIn';
 
 export type Feeling = 'GOOD' | 'MODERATE' | 'DIFFICULT';
 
