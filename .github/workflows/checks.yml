@@ -1,0 +1,34 @@
+# The checks, run on GitHub by hand only: the "Run workflow" button, or
+# `gh workflow run checks.yml --ref <branch>`. Nothing starts it on a push, pull request or
+# schedule, because runner minutes on a private repo are limited. Every push already ran these
+# checks on the Mac (.githooks/pre-push). checks.test.ts keeps it that way.
+name: Checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # --ignore-scripts: otherwise better-sqlite3 is compiled from source, although the package
+      # already ships a Linux binary.
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      # Only UTC here. The other time zones run in the pre-push hook, which saves runner minutes.
+      - run: npm test
+        env:
+          TZ: UTC

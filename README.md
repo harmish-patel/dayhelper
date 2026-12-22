@@ -37,7 +37,15 @@ npm test              # Jest
 npm run lint
 ```
 
-`git push` runs these and more (formatting, types, time zones) from `.githooks/pre-push`.
+`git push` runs these and more (formatting, types, time zones) from `.githooks/pre-push`, which also
+refuses a push to `main`.
+
+Nothing runs on GitHub on its own. To run lint, formatting, types and tests there, use the
+"Run workflow" button on the "Checks" workflow, or:
+
+```sh
+gh workflow run checks.yml --ref main   # or a story branch
+```
 
 The [Maestro](https://maestro.mobile.dev) flow in `e2e/` drives the installed app. It clears the
 app's data first. It needs Maestro, a booted simulator and Metro from `npm start`:
