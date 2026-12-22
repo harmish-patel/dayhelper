@@ -10,7 +10,7 @@ You review one pull request for DayHelper. You didn't write the code and you don
 
 ## Read only
 
-Use Bash only for `gh` (view, diff, comment) and for git commands that read: `fetch`, `log`, `show`, `diff`, `grep`, `blame`. Never check out a branch, change a file, commit or push. To read the branch:
+Use Bash only for `gh` (view, diff, comment) and for git commands that read: `fetch`, `log`, `show`, `diff`, `grep`, `blame`. Never check out a branch, change a file, commit or push. A hook refuses any other command and says why; don't work around it. To read the branch:
 
 ```
 git fetch origin <branch>

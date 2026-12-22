@@ -106,6 +106,13 @@ The main session decides the next step from these lines. Each stands alone as th
 
 Everyone posts through the owner's GitHub account, so every comment starts with the role in bold, for example `**Reviewer**`. For the same reason GitHub's own "Approve" button can't be used: it refuses approvals of your own pull request.
 
+## Running it
+
+- **One story by hand:** start Claude Code in this folder and ask for the story by number.
+- **The loop:** `tools/loop/start-panes.sh [stories]`, inside tmux. Each approved story gets a fresh session. It stops when nothing approved is left or the owner is needed. `touch tools/loop/PAUSE` stops it after the current story.
+- **What agents did:** `tools/loop/watch-log.py [issue]` follows `.agent-logs/events.jsonl`, which the hooks in `.claude/settings.json` write. It records commands, never their output.
+- **Is the simulator ready:** `tools/qa-ready.py --fix`.
+
 ## Conventions
 
 - **Branches:** `<issue>-<short-slug>`, from an up-to-date `main`.
