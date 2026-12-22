@@ -81,7 +81,7 @@ export type DayViewData = {
 };
 
 export type MedicationInput = {
-  frequencyLabel: string;
+  frequencyLabel: string | null;
   instructions?: string | null | undefined;
   name: string;
   prescriber?: string | null | undefined;
@@ -94,7 +94,7 @@ export type MedicationListData = {
   medications: {
     id: string;
     name: string;
-    frequencyLabel: string;
+    frequencyLabel: string | null;
     scheduleTimes: string[];
     startDate: string;
     hasLoggedDose: boolean;

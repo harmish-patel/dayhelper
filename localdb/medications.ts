@@ -50,7 +50,7 @@ export const MEDICATION_TABLES = [
 export type Medication = {
   id: string;
   name: string;
-  frequencyLabel: string;
+  frequencyLabel: string | null;
   scheduleTimes: string[];
   startDate: string;
   endDate: string | null;
@@ -96,7 +96,7 @@ export type MedicationChangePreview = {
 type MedicationRow = {
   id: string;
   name: string;
-  frequency_label: string;
+  frequency_label: string | null;
   instructions: string | null;
   refill_date: string | null;
   prescriber: string | null;

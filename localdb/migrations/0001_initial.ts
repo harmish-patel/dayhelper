@@ -24,7 +24,7 @@ CREATE TABLE profile (
 CREATE TABLE medications (
   id                TEXT PRIMARY KEY,
   name              TEXT NOT NULL CHECK (trim(name, ' ' || char(9) || char(10)) <> ''),
-  frequency_label   TEXT NOT NULL CHECK (trim(frequency_label, ' ' || char(9) || char(10)) <> ''),
+  frequency_label   TEXT CHECK (trim(frequency_label, ' ' || char(9) || char(10)) <> ''),
   instructions      TEXT,
   refill_date       TEXT CHECK (refill_date IS date(refill_date)),
   prescriber        TEXT,
