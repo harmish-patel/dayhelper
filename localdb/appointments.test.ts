@@ -635,7 +635,7 @@ describe('prep notes', () => {
 describe('editing a series (the dev seed)', () => {
   // The seed's weekly Yoga Class: Fridays at 14:00 from five weeks back; logged past visits;
   // prep notes on the next two Fridays.
-  async function physicalTherapy(db: LocalDb) {
+  async function yogaClass(db: LocalDb) {
     const id = await idOfTitle(db, 'Yoga Class');
     const row = (await db.get<{
       schedule_from: string;
@@ -661,7 +661,7 @@ describe('editing a series (the dev seed)', () => {
 
   it('criterion 7: a new time keeps logged past visits and their notes, moves future unlogged visits, and the preview names the first changed day', async () => {
     const db = await seededDb();
-    const { id, form } = await physicalTherapy(db);
+    const { id, form } = await yogaClass(db);
     const pastBefore = await visitsOf(db, id, `date < '${TODAY}'`);
     const notedBefore = (await visitsOf(db, id)).filter((v) => v.prep_notes);
     expect(notedBefore).toHaveLength(2);

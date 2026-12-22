@@ -220,10 +220,10 @@ describe('reading the day (the dev seed)', () => {
 describe('ticking a dose', () => {
   it('criterion 4: today ticked reads taken, ticked again off reads not taken, and a reopened database agrees', async () => {
     const db = await seededDb();
-    const [baclofen] = (await getMedicationsForDate(db, TODAY)).filter(
+    const [calcium] = (await getMedicationsForDate(db, TODAY)).filter(
       (d) => d.medication.name === 'Calcium',
     );
-    const dose = baclofen.doses[0];
+    const dose = calcium.doses[0];
     expect(dose.taken).toBe(false);
 
     expect(await setDoseTaken(db, dose.id, true)).toMatchObject({
