@@ -39,7 +39,7 @@ async function renderDemoProfile() {
       <ProfileScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Margaret Chen');
+  await screen.findByText('Juniper Fernsby');
   return db;
 }
 
@@ -50,11 +50,11 @@ describe('Profile with the demo data (issue #6)', () => {
     for (const text of [
       /^Born March 14, 1958/,
       'Edit profile',
-      /^Care partner: James Chen/,
+      /^Care partner: Rowan Fernsby/,
       'PHYSICIAN',
       'CENTER',
       'NEXT VISIT',
-      '+1 (555) 010-0142',
+      '+1 (555) 555-0142',
       'Your data',
       'About',
     ]) {
@@ -115,8 +115,8 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
     expectNoneOfIt();
     for (const text of [
       /^Born March 14, 1958/,
-      '+1 (555) 010-0142',
-      /^Care partner: James Chen/,
+      '+1 (555) 555-0142',
+      /^Care partner: Rowan Fernsby/,
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
@@ -167,11 +167,11 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
 
     expect(await getPatient(db)).toEqual(before);
     await openSheet();
-    expect(field('Full name').props.value).toBe('Margaret Chen');
+    expect(field('Full name').props.value).toBe('Juniper Fernsby');
     expect(field('Date of birth year').props.value).toBe('1958');
     expect(field('Clinic / center').props.value).toBe(
       'Quillmoor Health Center',
     );
-    expect(field('Care partner name').props.value).toBe('James Chen');
+    expect(field('Care partner name').props.value).toBe('Rowan Fernsby');
   });
 });

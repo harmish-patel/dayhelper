@@ -39,14 +39,16 @@ import { newId } from './ids';
 import type { LocalDb, SqlParam } from './sqlite';
 import type { TableName } from './store';
 
-// The dev seed: the design's demo patient (Margaret Chen) with her history, loaded into an EMPTY
+// The dev seed: a made-up person (Juniper Fernsby) and her everyday life, loaded into an EMPTY
 // app by the link dayhelper://dev/seed in the dev and preview builds (users never
 // get it). It writes the way the app would have: every rule is shared's
 // (the normalisers, the save plans, the top-up), and only the LOGS (taken, attended, done,
 // skipped, notes) are written straight onto rows, all dated before today. Everything is dated
 // relative to `today`.
 //
-// The demo content is written here as data.
+// The demo content is written here as data. It is also what the store screenshots show, so keep it
+// everyday life: invented names and places, 555-01XX phone numbers, no illness and no prescription
+// medicine (vitamins, supplements and over-the-counter items only).
 
 export type DevSeedResult = { status: 'loaded' } | { status: 'refused' };
 
@@ -86,12 +88,12 @@ async function insertRows(
 // ---- patient ----
 
 const PATIENT = {
-  name: 'Margaret Chen',
+  name: 'Juniper Fernsby',
   dateOfBirth: '1958-03-14',
   physicianName: 'Dr. Marlow Ashby',
   careCenterName: 'Quillmoor Health Center',
-  physicianPhone: '+1 (555) 010-0142',
-  carePartnerName: 'James Chen',
+  physicianPhone: '+1 (555) 555-0142',
+  carePartnerName: 'Rowan Fernsby',
   carePartnerRelation: 'SPOUSE_PARTNER',
 };
 
@@ -147,8 +149,8 @@ type DemoMedication = {
 
 export const DEMO_MEDICATIONS: DemoMedication[] = [
   {
-    name: 'Riluzole',
-    prescriber: 'Dr. Ashby',
+    name: 'Fish Oil',
+    prescriber: 'OTC',
     frequencyLabel: 'Twice daily',
     instructions: null,
     scheduleTimes: ['08:00', '20:00'],
@@ -156,17 +158,17 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
     refillOffset: 17,
   },
   {
-    name: 'Edaravone',
-    prescriber: 'Dr. Ashby',
-    frequencyLabel: 'IV infusion, 10-day cycles',
+    name: 'Vitamin D3',
+    prescriber: 'OTC',
+    frequencyLabel: 'Once daily',
     instructions: null,
     scheduleTimes: ['09:00'],
     startOffset: -182,
     refillOffset: 30,
   },
   {
-    name: 'Baclofen',
-    prescriber: 'Dr. Ashby',
+    name: 'Calcium',
+    prescriber: 'OTC',
     frequencyLabel: 'Three times daily',
     instructions: null,
     scheduleTimes: ['07:00', '13:00', '19:00'],
@@ -186,16 +188,16 @@ export const DEMO_MEDICATIONS: DemoMedication[] = [
 
 // Doses left unticked in the last two weeks: [name, offset, time].
 export const MISSED_DOSES: [string, number, string][] = [
-  ['Baclofen', -2, '13:00'],
-  ['Riluzole', -4, '20:00'],
+  ['Calcium', -2, '13:00'],
+  ['Fish Oil', -4, '20:00'],
   ['Melatonin', -6, '21:30'],
-  ['Baclofen', -9, '19:00'],
-  ['Edaravone', -12, '09:00'],
+  ['Calcium', -9, '19:00'],
+  ['Vitamin D3', -12, '09:00'],
 ];
 
 // A day note written on a past dose day: [name, offset, note].
 export const DEMO_DAY_NOTES: [string, number, string][] = [
-  ['Baclofen', -3, 'Took it with lunch.'],
+  ['Calcium', -3, 'Took it with lunch.'],
 ];
 
 // A save replayed on a past day: the planner checks `today` against the clock it is given, so it is
@@ -371,7 +373,7 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Nutrition Check-in',
       timeOfDay: '11:30',
       modality: 'telehealth',
-      providerName: 'Elena Rostova, RD',
+      providerName: 'Maple Thornberry, RD',
       location: 'Telehealth — Quillmoor Video Visit',
       notes: 'Talk through dinner ideas and snacks for busy days.',
     },
@@ -379,12 +381,12 @@ const ONE_OFFS: DemoVisit[] = [
   {
     offset: 13,
     input: {
-      title: 'Neurology — ALS Clinic',
+      title: 'Haircut',
       timeOfDay: '14:00',
       modality: 'in_person',
-      providerName: 'Dr. Marlow Ashby',
-      location: 'Quillmoor Health, Lane 4B',
-      notes: 'Bring the updated symptom log and a list of questions.',
+      providerName: 'Clover Pennywhistle',
+      location: 'Pennywhistle Salon, Juniper Lane',
+      notes: 'Just a trim this time.',
     },
   },
   {
@@ -404,7 +406,7 @@ const ONE_OFFS: DemoVisit[] = [
       title: 'Eye Exam',
       timeOfDay: '15:00',
       modality: 'in_person',
-      providerName: 'Mark Herrera, OD',
+      providerName: 'Dr. Fennel Marsh',
       location: 'Quillmoor Health, East Wing',
       notes: 'Bring current glasses.',
     },
@@ -435,9 +437,8 @@ const ONE_OFFS: DemoVisit[] = [
 
 const LAB_SUMMARY =
   'All results within normal limits; repeat the panel in 3 months.';
-const PT_SUMMARY =
-  'Reviewed the home exercise plan and agreed to keep the same schedule.';
-const PT_PREP = 'Have the exercise log ready.';
+const YOGA_SUMMARY = 'Tried the new stretches and signed up for next month.';
+const YOGA_PREP = 'Roll out the mat beforehand.';
 const FRIDAY = 5;
 
 function fridayOnOrBefore(date: string): string {
@@ -598,12 +599,12 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
     tx,
     today,
     {
-      title: 'Physical Therapy',
+      title: 'Yoga Class',
       timeOfDay: '14:00',
       modality: 'telehealth',
-      providerName: 'Sarah Kim, PT, DPT',
-      location: 'Telehealth',
-      notes: 'Home exercise program review.',
+      providerName: 'Tansy Brightwater',
+      location: 'Brightwater Yoga, online',
+      notes: 'A gentle class from the living room.',
       scheduleFrom: addDays(today, -35),
       repeat: {
         frequency: 'weekly',
@@ -617,10 +618,10 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
       const past = visits.filter((visit) => visit.date < today);
       for (const visit of past) visit.outcome = 'attended';
       const latest = past[past.length - 1];
-      if (latest) latest.summary = normalizeVisitSummary(PT_SUMMARY);
+      if (latest) latest.summary = normalizeVisitSummary(YOGA_SUMMARY);
       const upcoming = visits.filter((visit) => visit.date >= today);
       for (const visit of upcoming.slice(0, 2)) {
-        visit.prepNotes = normalizePrepNotes(PT_PREP);
+        visit.prepNotes = normalizePrepNotes(YOGA_PREP);
       }
     },
   );
@@ -674,7 +675,7 @@ const ROUTINES: DemoRoutine[] = [
 
 const STARTED_DAYS_BEFORE = 60;
 const SKIP_REASONS = [
-  'Too tired after the clinic visit.',
+  'Sleepy after a long afternoon out.',
   'Ran out of time, will do it tomorrow.',
 ];
 
@@ -825,7 +826,7 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
         feeling: 'GOOD',
         note: 'A calm day. Kept to the morning routine and sat in the garden.',
         energy: 4,
-        symptoms: ['Good energy'],
+        symptoms: [],
         topics: ['Routine', 'Garden'],
       },
     },
@@ -833,17 +834,17 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
       offset: -4,
       entry: {
         feeling: 'MODERATE',
-        note: 'Tired after the clinic visit, rested most of the afternoon.',
+        note: 'Long day of errands, so put my feet up after lunch.',
         energy: 3,
         symptoms: ['Fatigue'],
-        topics: ['Clinic visit'],
+        topics: ['Errands'],
       },
     },
     {
       offset: -9,
       entry: {
         feeling: 'DIFFICULT',
-        note: 'Woke often and had a headache. James helped around the house.',
+        note: 'Woke often and had a headache. Rowan helped around the house.',
         energy: 2,
         symptoms: ['Poor sleep', 'Headache'],
         topics: ['Sleep', 'Home'],

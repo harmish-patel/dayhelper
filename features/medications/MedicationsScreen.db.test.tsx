@@ -121,7 +121,7 @@ describe('Local Medications tab', () => {
   it('criterion 10: the prescriber box starts as the profile physician', async () => {
     const db = await openDb();
     await createPatientProfile(db, photoFiles, {
-      name: 'Margaret Chen',
+      name: 'Juniper Fernsby',
       physicianName: 'Dr. Amara Osei-Bonsu',
     });
 

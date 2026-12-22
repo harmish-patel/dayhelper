@@ -6,6 +6,7 @@ import { migrate } from '../../../localdb/migrate';
 import { createPatientProfile } from '../../../localdb/profile';
 import { photoFiles } from '../../../localdb/expoFiles';
 import { DATABASE_FILE } from '../../../localdb/sqlite';
+import { dumpDatabase } from '../../../localdb/dump';
 import {
   resetLocalDataForTests,
   restoreLocalClock,
@@ -73,7 +74,7 @@ describe('dev seed link (local App)', () => {
     await act(async () => handlers.forEach((handler) => handler({ url })));
   }
 
-  it('criterion 1: the link on a first launch shows the Profile of Margaret Chen', async () => {
+  it('criterion 1: the link on a first launch shows the Profile of Juniper Fernsby', async () => {
     await render(<App />);
     expect(
       await screen.findByText('Create your care profile'),
@@ -82,7 +83,7 @@ describe('dev seed link (local App)', () => {
     await openLink(SEED_URL);
 
     expect(
-      (await screen.findAllByText('Margaret Chen')).length,
+      (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText('Create your care profile')).toBeNull();
   });
@@ -93,11 +94,11 @@ describe('dev seed link (local App)', () => {
     await render(<App />);
 
     expect(
-      (await screen.findAllByText('Margaret Chen')).length,
+      (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
   });
 
-  it('criterion 3: with a profile the link shows the plain message and changes nothing', async () => {
+  it('criterion 4: with a profile the link shows the plain message and changes nothing', async () => {
     const db = await openDatabase(DATABASE_FILE);
     await migrate(db);
     await createPatientProfile(db, photoFiles, { name: 'David Morales' });
@@ -114,7 +115,7 @@ describe('dev seed link (local App)', () => {
         expect.any(Array),
       ),
     );
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
     expect(
       (await db.get<{ n: number }>('SELECT count(*) AS n FROM patient'))!.n,
     ).toBe(1);
@@ -131,13 +132,16 @@ describe('dev seed link (local App)', () => {
     await openLink(SEED_URL);
 
     expect(
-      (await screen.findAllByText('Margaret Chen')).length,
+      (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
   });
 
-  it('criterion 4: the production build ignores the link', async () => {
+  it('criterion 4: the production build ignores the link and writes nothing to an empty app', async () => {
     mockVariant = 'production';
     initialUrl = SEED_URL;
+    const db = await openDatabase(DATABASE_FILE);
+    await migrate(db);
+    const before = await dumpDatabase(db);
     const alert = jest.spyOn(Alert, 'alert');
 
     await render(<App />);
@@ -150,7 +154,8 @@ describe('dev seed link (local App)', () => {
     expect(Linking.getInitialURL).not.toHaveBeenCalled();
     expect(alert).not.toHaveBeenCalled();
     expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
+    expect(await dumpDatabase(db)).toEqual(before);
   });
 
   it('criterion 4 (#144): a build without the dev-seed constant (production bundle) never loads the seed module', async () => {
@@ -163,7 +168,7 @@ describe('dev seed link (local App)', () => {
 
       await openLink(SEED_URL);
 
-      expect(screen.queryByText('Margaret Chen')).toBeNull();
+      expect(screen.queryByText('Juniper Fernsby')).toBeNull();
       expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
       expect(load).not.toHaveBeenCalled();
     } finally {
@@ -179,14 +184,14 @@ describe('dev seed link (local App)', () => {
     await openLink('dayhelper://somewhere/seed');
 
     expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });
 
   it('the launch link is handled once per process, not again when the app re-enters ready', async () => {
     initialUrl = SEED_URL;
     const { unmount } = await render(<App />);
     expect(
-      (await screen.findAllByText('Margaret Chen')).length,
+      (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
     expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
 
@@ -198,6 +203,6 @@ describe('dev seed link (local App)', () => {
       await screen.findByText('Create your care profile'),
     ).toBeOnTheScreen();
     expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Margaret Chen')).toBeNull();
+    expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });
 });

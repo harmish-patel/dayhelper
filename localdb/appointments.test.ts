@@ -633,20 +633,20 @@ describe('prep notes', () => {
 });
 
 describe('editing a series (the dev seed)', () => {
-  // The seed's weekly Physical Therapy: Fridays at 14:00 from five weeks back; logged past visits;
+  // The seed's weekly Yoga Class: Fridays at 14:00 from five weeks back; logged past visits;
   // prep notes on the next two Fridays.
-  async function physicalTherapy(db: LocalDb) {
-    const id = await idOfTitle(db, 'Physical Therapy');
+  async function yogaClass(db: LocalDb) {
+    const id = await idOfTitle(db, 'Yoga Class');
     const row = (await db.get<{
       schedule_from: string;
       repeat_ends_on: string;
     }>('SELECT * FROM appointments WHERE id = ?', [id]))!;
     const form = input({
-      title: 'Physical Therapy',
+      title: 'Yoga Class',
       notes: 'Home exercise program review.',
       scheduleFrom: row.schedule_from,
       timeOfDay: '14:00',
-      providerName: 'Sarah Kim, PT, DPT',
+      providerName: 'Tansy Brightwater',
       location: 'Telehealth',
       modality: 'TELEHEALTH',
       repeat: {
@@ -661,7 +661,7 @@ describe('editing a series (the dev seed)', () => {
 
   it('criterion 7: a new time keeps logged past visits and their notes, moves future unlogged visits, and the preview names the first changed day', async () => {
     const db = await seededDb();
-    const { id, form } = await physicalTherapy(db);
+    const { id, form } = await yogaClass(db);
     const pastBefore = await visitsOf(db, id, `date < '${TODAY}'`);
     const notedBefore = (await visitsOf(db, id)).filter((v) => v.prep_notes);
     expect(notedBefore).toHaveLength(2);
@@ -860,9 +860,9 @@ describe('failure and refusal', () => {
     ).toBe('INTERNAL');
     expect(await everything(db)).toEqual(before);
 
-    const id = await idOfTitle(db, 'Physical Therapy');
+    const id = await idOfTitle(db, 'Yoga Class');
     const form = input({
-      title: 'Physical Therapy',
+      title: 'Yoga Class',
       scheduleFrom: (await db.get<{ schedule_from: string }>(
         'SELECT schedule_from FROM appointments WHERE id = ?',
         [id],

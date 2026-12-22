@@ -219,16 +219,16 @@ describe('the Journal day view', () => {
     const view = await getJournalDayView(db, TODAY);
 
     expect(view.medications.map((m) => m.medication.name)).toEqual([
-      'Riluzole',
-      'Edaravone',
-      'Baclofen',
+      'Fish Oil',
+      'Vitamin D3',
+      'Calcium',
       'Melatonin',
       'Same day B',
     ]);
-    const baclofen = view.medications.find(
-      (m) => m.medication.name === 'Baclofen',
+    const calcium = view.medications.find(
+      (m) => m.medication.name === 'Calcium',
     )!;
-    expect(baclofen.doses.map((d) => d.timeOfDay)).toEqual([
+    expect(calcium.doses.map((d) => d.timeOfDay)).toEqual([
       '07:00',
       '13:00',
       '19:00',
@@ -294,10 +294,10 @@ describe('the day view ties to the other tabs', () => {
 
   it('criterion 6: a medication note of 1000 characters shows on the day, a blank note clears it, 1001 is refused', async () => {
     const db = await seededDb();
-    const baclofen = (await getJournalDayView(db, TODAY)).medications.find(
-      (m) => m.medication.name === 'Baclofen',
+    const calcium = (await getJournalDayView(db, TODAY)).medications.find(
+      (m) => m.medication.name === 'Calcium',
     )!;
-    const id = baclofen.medication.id;
+    const id = calcium.medication.id;
 
     await setMedicationNote(db, id, TODAY, 'n'.repeat(1000));
     expect(
@@ -517,7 +517,7 @@ describe('the week strip reads', () => {
     const visits = await getAppointmentOccurrencesInRange(db, from, to);
     const routines = await getCareRoutineOccurrencesInRange(db, from, to);
 
-    // Physical Therapy is weekly on Fridays, and day(34) is one.
+    // Yoga Class is weekly on Fridays, and day(34) is one.
     expect(visits.map((v) => v.date)).toEqual([day(34)]);
     expect(routines.length).toBeGreaterThan(0);
     expect(routines.every((r) => r.date >= from && r.date <= to)).toBe(true);
@@ -542,7 +542,7 @@ describe('the week strip reads', () => {
     expect(await count(db, 'care_routine_occurrences')).toBeGreaterThan(
       sessionsBefore,
     );
-    // Four routines: daily breathing and calf stretch (7 each), three physio days, two speech days.
+    // Four tasks: a daily walk and daily reading (7 each), three kitchen days, two grocery days.
     expect(routines).toHaveLength(7 + 7 + 3 + 2);
   });
 });

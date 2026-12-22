@@ -208,7 +208,7 @@ describe('Local Journal tab', () => {
       (await getMedicationsForDate(db, TODAY)).flatMap((m) => m.doses);
     const before = (await todayDoses()).filter((d) => d.taken).length;
     const chip = () =>
-      screen.getAllByLabelText(/^Mark Riluzole .* dose taken$/)[0]!;
+      screen.getAllByLabelText(/^Mark Fish Oil .* dose taken$/)[0]!;
 
     await press(chip());
     await waitFor(async () =>
@@ -217,7 +217,7 @@ describe('Local Journal tab', () => {
       ),
     );
     await press(
-      screen.getAllByLabelText(/^Mark Riluzole .* dose not taken$/)[0]!,
+      screen.getAllByLabelText(/^Mark Fish Oil .* dose not taken$/)[0]!,
     );
     await waitFor(async () =>
       expect((await todayDoses()).filter((d) => d.taken)).toHaveLength(before),
@@ -377,7 +377,7 @@ describe('Local Journal tab', () => {
     const db = await seededDb();
     await renderJournal();
 
-    await press(screen.getByLabelText('Add note for Riluzole'));
+    await press(screen.getByLabelText('Add note for Fish Oil'));
     await fireEvent.changeText(
       screen.getByLabelText('Dose note'),
       'Took with breakfast.',
@@ -386,11 +386,11 @@ describe('Local Journal tab', () => {
     expect(await screen.findByText('Took with breakfast.')).toBeOnTheScreen();
     expect(
       (await getMedicationsForDate(db, TODAY)).find(
-        (m) => m.medication.name === 'Riluzole',
+        (m) => m.medication.name === 'Fish Oil',
       )!.note,
     ).toBe('Took with breakfast.');
 
-    await press(screen.getByLabelText('Edit note for Riluzole'));
+    await press(screen.getByLabelText('Edit note for Fish Oil'));
     await fireEvent.changeText(screen.getByLabelText('Dose note'), '   ');
     await press(screen.getByText('Clear note'));
     await waitFor(() =>
