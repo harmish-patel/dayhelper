@@ -77,7 +77,7 @@ function dayMock(date: string, store: Store) {
       journalEntry: store[date] ? { id: `e-${date}`, ...store[date] } : null,
       medications: [
         {
-          medication: { id: 'm1', name: 'Riluzole' },
+          medication: { id: 'm1', name: 'Fish Oil' },
           note: null,
           doses: [],
         },
@@ -392,7 +392,7 @@ describe('JournalScreen one-tap check-in (issue #68)', () => {
     const store: Store = {};
     await renderScreen([dayMock(TODAY, store)]);
     const groups = [
-      ['Add note for Riluzole', ['Skipped', 'Took late', 'Need refill']],
+      ['Add note for Fish Oil', ['Skipped', 'Took late', 'Need refill']],
       [
         'Add note for Morning walk',
         ['Completed with help', 'Changed today', 'Skipped today'],
@@ -418,7 +418,7 @@ describe('JournalScreen preset notes (issue #68)', () => {
     const store: Store = {};
     const save = saveMock();
     await renderScreen([dayMock(TODAY, store)], save);
-    await press(await screen.findByLabelText('Add note for Riluzole'));
+    await press(await screen.findByLabelText('Add note for Fish Oil'));
 
     for (const label of ['Skipped', 'Took late', 'Need refill']) {
       expect(button(label)).toBeOnTheScreen();
@@ -515,7 +515,7 @@ describe('JournalScreen everyday choices', () => {
   it.each([
     [
       'medication',
-      'Add note for Riluzole',
+      'Add note for Fish Oil',
       ['Skipped', 'Took late', 'Need refill'],
     ],
     [

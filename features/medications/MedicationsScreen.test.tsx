@@ -12,13 +12,13 @@ jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
-const BACLOFEN = {
+const CALCIUM = {
   id: 'm3',
-  name: 'Baclofen',
+  name: 'Calcium',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
-  instructions: 'For spasticity. Do not stop suddenly.',
+  instructions: 'For bone health. Do not stop suddenly.',
   refillDate: '2026-12-22',
   prescriber: 'Dr. Osei-Bonsu',
 };
@@ -101,14 +101,14 @@ describe('MedicationsScreen', () => {
   });
 
   it('criterion 1: shows the title and the subtitle', async () => {
-    await renderScreen([BACLOFEN]);
+    await renderScreen([CALCIUM]);
 
     expect(await screen.findByText('Medications')).toBeOnTheScreen();
     expect(screen.getByText('The medicines you take')).toBeOnTheScreen();
   });
 
   it('criterion 2: shows the banner with the logged count of the dose rows returned for today and an Open Journal button', async () => {
-    await renderScreen([BACLOFEN], todayDoses(2));
+    await renderScreen([CALCIUM], todayDoses(2));
 
     expect(
       await screen.findByText('Ticking off your medicines lives in Journal'),
@@ -132,7 +132,7 @@ describe('MedicationsScreen', () => {
     fake(medicationData, 'setDoseTaken', async () => {
       doses = todayDoses(3);
     });
-    await renderScreen([BACLOFEN], todayDoses(2), <Journal />);
+    await renderScreen([CALCIUM], todayDoses(2), <Journal />);
     expect(await screen.findByText('2/7 logged today')).toBeOnTheScreen();
 
     // What the Journal's tick does: writes the dose row by id.
@@ -151,7 +151,7 @@ describe('MedicationsScreen', () => {
   });
 
   it('criterion 4: "Open Journal →" asks the Journal for today and switches to its tab', async () => {
-    await renderScreen([BACLOFEN], todayDoses(0));
+    await renderScreen([CALCIUM], todayDoses(0));
 
     fireEvent.press(await screen.findByText('Open Journal →'));
 
@@ -159,17 +159,17 @@ describe('MedicationsScreen', () => {
     expect(useJournalRequests.getState().request).toBe(1);
   });
 
-  it('criterion 5: the Baclofen card shows its name, schedule, times, instructions, refill and prescriber', async () => {
-    await renderScreen([BACLOFEN, MELATONIN]);
+  it('criterion 5: the Calcium card shows its name, schedule, times, instructions, refill and prescriber', async () => {
+    await renderScreen([CALCIUM, MELATONIN]);
 
-    expect(await screen.findByText('Baclofen')).toBeOnTheScreen();
+    expect(await screen.findByText('Calcium')).toBeOnTheScreen();
     expect(screen.getByText('Three times daily')).toBeOnTheScreen();
     expect(screen.getAllByText('Scheduled times').length).toBe(2);
     expect(screen.getByText('7:00 AM')).toBeOnTheScreen();
     expect(screen.getByText('1:00 PM')).toBeOnTheScreen();
     expect(screen.getByText('7:00 PM')).toBeOnTheScreen();
     expect(
-      screen.getByText('For spasticity. Do not stop suddenly.'),
+      screen.getByText('For bone health. Do not stop suddenly.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('instructions-box')).toBeOnTheScreen();
     expect(screen.getByText('Refill: December 22, 2026')).toBeOnTheScreen();
@@ -183,36 +183,36 @@ describe('MedicationsScreen', () => {
     expect(screen.getByText('9:30 PM')).toBeOnTheScreen();
     expect(screen.getByText('Prescriber: OTC')).toBeOnTheScreen();
     expect(
-      screen.queryByText('For spasticity. Do not stop suddenly.'),
+      screen.queryByText('For bone health. Do not stop suddenly.'),
     ).toBeNull();
     expect(screen.queryByTestId('instructions-box')).toBeNull();
   });
 
   it('criterion 7: no card has a "Mark Taken" button or a "Taken today" section', async () => {
-    await renderScreen([BACLOFEN, MELATONIN], todayDoses(2));
+    await renderScreen([CALCIUM, MELATONIN], todayDoses(2));
 
-    await screen.findByText('Baclofen');
+    await screen.findByText('Calcium');
     expect(screen.queryByText('Mark Taken')).toBeNull();
     expect(screen.queryByText('Taken today')).toBeNull();
     expect(screen.queryByText('Taken')).toBeNull();
   });
 
   it('criterion 8: lists the cards in the order the service returns them', async () => {
-    await renderScreen([BACLOFEN, MELATONIN]);
+    await renderScreen([CALCIUM, MELATONIN]);
 
-    await screen.findByText('Baclofen');
+    await screen.findByText('Calcium');
     const names = screen
-      .getAllByText(/^(Baclofen|Melatonin)$/)
+      .getAllByText(/^(Calcium|Melatonin)$/)
       .map((n) => n.props.children);
-    expect(names).toEqual(['Baclofen', 'Melatonin']);
+    expect(names).toEqual(['Calcium', 'Melatonin']);
   });
 
   it('pull-to-refresh: when a refetch fails the spinner stops', async () => {
-    await renderScreen([BACLOFEN], todayDoses(1));
+    await renderScreen([CALCIUM], todayDoses(1));
     // On refresh the list loads again and the doses request fails.
     await screen.findByText('1/7 logged today');
     dosesRead = () => Promise.reject(new Error('x'));
-    await screen.findByText('Baclofen');
+    await screen.findByText('Calcium');
     const refresh = () =>
       screen.getByTestId('medications-list').props.refreshControl.props;
 
@@ -224,12 +224,12 @@ describe('MedicationsScreen', () => {
   });
 
   it('shows no logged-today tag when today has no dose rows', async () => {
-    await renderScreen([BACLOFEN]);
+    await renderScreen([CALCIUM]);
 
     expect(
       await screen.findByText('Ticking off your medicines lives in Journal'),
     ).toBeOnTheScreen();
-    await screen.findByText('Baclofen');
+    await screen.findByText('Calcium');
     expect(screen.queryByText(/logged today/)).toBeNull();
   });
 });

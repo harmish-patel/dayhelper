@@ -28,13 +28,13 @@ type Input = {
   startDate: string;
 };
 
-const BACLOFEN = {
+const CALCIUM = {
   id: 'm3',
-  name: 'Baclofen',
+  name: 'Calcium',
   frequencyLabel: 'Three times daily',
   scheduleTimes: ['07:00', '13:00', '19:00'],
   startDate: '2026-01-05',
-  instructions: 'For spasticity.',
+  instructions: 'For bone health.',
   refillDate: '2026-12-22',
   prescriber: 'Dr. Osei-Bonsu',
 };
@@ -45,7 +45,7 @@ let previews: { id: string | null; input: Input }[];
 // The data layer's dry run, as far as these tests need: different instructions replace all three of
 // today's doses; anything else changes no doses.
 function plan(input: Input) {
-  const replaced = input.instructions !== BACLOFEN.instructions;
+  const replaced = input.instructions !== CALCIUM.instructions;
   return {
     firstChangedDate: null,
     backfillFrom: null,
@@ -58,7 +58,7 @@ function plan(input: Input) {
 }
 
 function fakeData() {
-  fake(medicationData, 'getMedications', async () => [BACLOFEN]);
+  fake(medicationData, 'getMedications', async () => [CALCIUM]);
   fake(medicationData, 'getMedicationsForDate', async () => []);
   fake(
     medicationData,
@@ -73,7 +73,7 @@ function fakeData() {
     'updateMedication',
     async (_db, id: string, input: Input) => {
       saved.push({ id, input });
-      return { ...BACLOFEN, ...input };
+      return { ...CALCIUM, ...input };
     },
   );
 }
@@ -84,15 +84,15 @@ async function renderScreen() {
       <MedicationsScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Baclofen');
+  await screen.findByText('Calcium');
 }
 
 async function openSheet() {
-  await fireEvent.press(screen.getByRole('button', { name: 'Edit Baclofen' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Calcium' }));
   await screen.findByText('Save changes');
 }
 
-const instructionsField = () => screen.getByDisplayValue('For spasticity.');
+const instructionsField = () => screen.getByDisplayValue('For bone health.');
 const timesField = () => screen.getByDisplayValue('7:00 AM, 1:00 PM, 7:00 PM');
 const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
 const isDisabled = (el: unknown) =>
@@ -117,13 +117,13 @@ describe('edit medication (issue #7)', () => {
 
     expect(screen.getByText('MEDICATION')).toBeOnTheScreen();
     expect(screen.getByText('Edit medication')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Baclofen')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Calcium')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Three times daily')).toBeOnTheScreen();
     expect(timesField()).toBeOnTheScreen();
     expect(screen.getByText('Dec 22, 2026')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Dr. Osei-Bonsu')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('For spasticity.')).toBeOnTheScreen();
-    // Baclofen started before today: a fixed label, no start date picker.
+    expect(screen.getByDisplayValue('For bone health.')).toBeOnTheScreen();
+    // Calcium started before today: a fixed label, no start date picker.
     expect(screen.getByText('From today')).toBeOnTheScreen();
     expect(screen.queryByText('STARTS')).not.toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -169,7 +169,7 @@ describe('edit medication (issue #7)', () => {
 
     await fireEvent.changeText(
       screen.getByDisplayValue('With food'),
-      'For spasticity.',
+      'For bone health.',
     );
 
     expect(screen.getByTestId('start-line')).toHaveTextContent(NO_CHANGE_YET);
@@ -196,11 +196,11 @@ describe('edit medication (issue #7)', () => {
     await renderScreen();
     await openSheet();
 
-    await fireEvent.changeText(screen.getByDisplayValue('Baclofen'), '');
+    await fireEvent.changeText(screen.getByDisplayValue('Calcium'), '');
     expect(isDisabled(saveButton())).toBe(true);
     await fireEvent.changeText(
       screen.getByPlaceholderText(/the name on the label/),
-      'Baclofen',
+      'Calcium',
     );
 
     await fireEvent.changeText(timesField(), '');
@@ -228,7 +228,7 @@ describe('edit medication (issue #7)', () => {
         <MedicationsScreen />
       </LocalDbHarness>,
     );
-    await screen.findByText('Baclofen');
+    await screen.findByText('Calcium');
     await openSheet();
     await fireEvent.changeText(instructionsField(), 'With food');
 
@@ -252,6 +252,6 @@ describe('visible form labels (issue #65)', () => {
 
     expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
     expect(screen.getByText('INSTRUCTIONS')).toBeOnTheScreen();
-    expect(isBox(screen.getByDisplayValue('Baclofen'))).toBe(true);
+    expect(isBox(screen.getByDisplayValue('Calcium'))).toBe(true);
   });
 });

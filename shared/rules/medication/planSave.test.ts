@@ -11,7 +11,7 @@ const now = new Date('2026-12-05T12:00:00Z');
 const today = '2026-12-05';
 
 const input: MedicationSaveInput = {
-  name: 'Riluzole',
+  name: 'Fish Oil',
   prescriber: 'Dr. Lee',
   refillDate: null,
   frequencyLabel: 'Twice daily',
@@ -54,7 +54,7 @@ describe('planMedicationSave', () => {
     const { template } = planMedicationSave({
       input: {
         ...input,
-        name: '  Riluzole ',
+        name: '  Fish Oil ',
         frequencyLabel: ' Twice daily\t',
         prescriber: '   ',
         instructions: '',
@@ -63,7 +63,7 @@ describe('planMedicationSave', () => {
       today,
       now,
     });
-    expect(template.name).toBe('Riluzole');
+    expect(template.name).toBe('Fish Oil');
     expect(template.frequencyLabel).toBe('Twice daily');
     expect(template.prescriber).toBeNull();
     expect(template.instructions).toBeNull();

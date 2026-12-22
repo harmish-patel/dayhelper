@@ -21,7 +21,12 @@ const EXEMPT = [
 // punctuation end a word, and so does a camelCase step (`isALS`, `ALSClinic`).
 const WORD = /(?<!\p{Lu})ALS(?!\p{Ll}|\p{Lu}(?!\p{Ll}))/gu;
 // The longer terms, in any capitals, anywhere.
-const LONG = /alsli|als[ _-]*ally|alsfrs|amyotrophic/gi;
+const LONG =
+  /alsli|als[ _-]*ally|alsfrs|amyotrophic|riluzole|rilutek|edaravone|radicava/gi;
+// The old app's medical examples, for the tests that keep them out of the demo data and the
+// fixtures. They are spelled here because this file is exempt. The check itself fails only on the
+// drug names in LONG: the general words may be needed by an everyday health app.
+const OLD_MEDICAL_EXAMPLES = /neurolog|riluzole|edaravone|baclofen/i;
 
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|icns|ico)$/i;
 
@@ -236,4 +241,11 @@ function main(args) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { EXEMPT, termsIn, checkRepo, checkIpa, envWithoutGit };
+module.exports = {
+  EXEMPT,
+  OLD_MEDICAL_EXAMPLES,
+  termsIn,
+  checkRepo,
+  checkIpa,
+  envWithoutGit,
+};

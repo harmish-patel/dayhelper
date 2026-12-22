@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
+import { OLD_MEDICAL_EXAMPLES } from '../scripts/check-names';
+
 import { exportFiles, photoFiles } from './expoFiles';
 import { openDatabase } from './expoSqlite';
 import { buildExport, serializeExport, EXPORT_FORMAT } from './exportData';
@@ -417,8 +419,9 @@ describe('DayHelper fixtures (issue #12)', () => {
     expect(names.sort()).toEqual(['export-v1.dayhelper.json', 'v1.sql']);
     for (const name of names) {
       expect(read(name)).not.toMatch(
-        /ARCHITECTURE|Stanford|Margaret|Riluzole|neurolog|breathing/i,
+        /ARCHITECTURE|Stanford|Margaret|breathing/i,
       );
+      expect(read(name)).not.toMatch(OLD_MEDICAL_EXAMPLES);
     }
   });
 });

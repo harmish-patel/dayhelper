@@ -3,8 +3,8 @@ import { normalizePrepNotes, PREP_NOTES_MAX_LENGTH } from './prepNotes';
 
 describe('normalizePrepNotes', () => {
   it('trims the prep note', () => {
-    expect(normalizePrepNotes('  Ask about feeding tube timing  ')).toBe(
-      'Ask about feeding tube timing',
+    expect(normalizePrepNotes('  Ask about flu shot timing  ')).toBe(
+      'Ask about flu shot timing',
     );
   });
 

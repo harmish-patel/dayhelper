@@ -128,14 +128,14 @@ describe('Journal, prep notes of a visit (issue #19)', () => {
     await fireEvent.press(await screen.findByText('Add prep'));
     await fireEvent.changeText(
       screen.getByLabelText('Prep notes'),
-      'Ask about feeding tube timing',
+      'Ask about flu shot timing',
     );
     await fireEvent.press(screen.getByText('Save prep notes'));
 
     expect(await screen.findByText('Edit prep')).toBeOnTheScreen();
-    expect(screen.getByText(/Ask about feeding tube timing/)).toBeOnTheScreen();
+    expect(screen.getByText(/Ask about flu shot timing/)).toBeOnTheScreen();
     expect(calls).toEqual([
-      { occurrenceId: 'v1', prepNotes: 'Ask about feeding tube timing' },
+      { occurrenceId: 'v1', prepNotes: 'Ask about flu shot timing' },
     ]);
   });
 

@@ -74,10 +74,10 @@ function hostParent(node: { parent: unknown }) {
   return parent;
 }
 
-const RILUZOLE = {
+const FISH_OIL = {
   __typename: 'Medication',
   id: 'm1',
-  name: 'Riluzole',
+  name: 'Fish Oil',
   frequencyLabel: 'Twice daily',
   scheduleTimes: ['08:00', '20:00'],
   startDate: '2026-01-05',
@@ -90,10 +90,10 @@ const RILUZOLE = {
 async function renderEditMedication() {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
-      <MedicationSheet visible onClose={jest.fn()} medication={RILUZOLE} />
+      <MedicationSheet visible onClose={jest.fn()} medication={FISH_OIL} />
     </SafeAreaProvider>,
   );
-  return screen.getByDisplayValue(RILUZOLE.instructions as string);
+  return screen.getByDisplayValue(FISH_OIL.instructions as string);
 }
 
 describe('iOS large text, QA round 3 (issue #138)', () => {
@@ -121,7 +121,7 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     expect(style(field).maxHeight).toBe(360);
     await fireEvent(field, 'focus');
     expect(style(field).maxHeight).toBe(360);
-    await fireEvent.changeText(field, `${RILUZOLE.instructions} Store cool.`);
+    await fireEvent.changeText(field, `${FISH_OIL.instructions} Store cool.`);
     expect(style(field).maxHeight).toBe(360);
   });
 
