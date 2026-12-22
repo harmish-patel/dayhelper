@@ -1,4 +1,4 @@
-// What Android's backup puts back (issue #86): the database file, its journal and the photo
+// What Android's backup puts back: the database file, its journal and the photo
 // folder, restored before the first launch. There is no restore code in the app: the provider's
 // runner opens whatever file is there, so these tests build the restored files and launch.
 import { act, render, screen } from '@testing-library/react-native';

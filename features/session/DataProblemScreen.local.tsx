@@ -14,7 +14,7 @@ import { useDataStatus } from './hooks/useDataStatus';
 import Touchable from '../../shared/ui/Touchable';
 import { colors, fonts, radii } from '../../shared/ui';
 
-// Shown in place of the whole app when the phone's data cannot be opened (L-D11): nothing else is
+// Shown in place of the whole app when the phone's data cannot be opened: nothing else is
 // reachable. Built from the app's full-screen error look (ErrorView) and its dialogs. Two states:
 // `failed` (a migration could not finish; the records are unchanged) and `newer` (the file was
 // saved by a newer app; nothing is written). "Start over" never runs by itself: it offers a copy

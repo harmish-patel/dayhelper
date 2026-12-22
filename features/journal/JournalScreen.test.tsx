@@ -24,7 +24,7 @@ import {
 import { SET_MEDICATION_NOTE_MUTATION } from '../medications/hooks/setMedicationNote';
 import { SET_DOSE_TAKEN_MUTATION } from '../medications/hooks/setDoseTaken';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,
@@ -437,7 +437,7 @@ describe('JournalScreen medications card', () => {
   });
 });
 
-// Issue #3: each day lists its own stored dose rows; ticking is by the row's id.
+// Each day lists its own stored dose rows; ticking is by the row's id.
 const THREE_WEEKS_AGO = '2026-11-07';
 
 function setDoseMock(
@@ -656,7 +656,7 @@ describe('JournalScreen appointments card (issue #4)', () => {
   });
 });
 
-// Issue #10: the daily reflection form and read view.
+// The daily reflection form and read view.
 type Entry = {
   overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
   notes: string | null;

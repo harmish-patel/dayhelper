@@ -33,7 +33,7 @@ import {
   toISODateString,
 } from '../../shared/utils/date';
 
-// Recurring appointments (issue #20) through the Appointments tab: the screen and the sheet are
+// Recurring appointments through the Appointments tab: the screen and the sheet are
 // real; the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
@@ -168,7 +168,7 @@ const NEUROLOGY = visit(
   addDays(TODAY, 10),
   {
     id: 'a1',
-    title: 'Neurology — ALS Clinic',
+    title: 'Neurology Clinic',
     scheduleFrom: addDays(TODAY, 10),
     startDate: addDays(TODAY, 10),
     repeat: null,
@@ -893,7 +893,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     await renderScreen();
     await openEdit(1);
     await fireEvent.changeText(
-      screen.getByDisplayValue('Neurology — ALS Clinic'),
+      screen.getByDisplayValue('Neurology Clinic'),
       'Neurology — Renamed',
     );
 
@@ -955,7 +955,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     await openEdit(1);
     failNetwork = true;
     await fireEvent.changeText(
-      screen.getByDisplayValue('Neurology — ALS Clinic'),
+      screen.getByDisplayValue('Neurology Clinic'),
       'Neurology — Offline',
     );
 

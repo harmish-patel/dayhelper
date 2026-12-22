@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import JournalReflection from './JournalReflection';
 
-// Issue #139: at large text the Topics field wraps (no "..." cut-off) and keeps no line breaks.
+// At large text the Topics field wraps (no "..." cut-off) and keeps no line breaks.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(),

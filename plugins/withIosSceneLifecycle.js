@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { withInfoPlist, withDangerousMod } = require('expo/config-plugins');
 
-// Issue #116: iOS 27 stops an app at launch (EXC_BREAKPOINT in UIKit) unless it has adopted the
+// iOS 27 stops an app at launch (EXC_BREAKPOINT in UIKit) unless it has adopted the
 // UIScene life cycle. Expo SDK 57 ships the pieces (ExpoAppSceneDelegate, which creates the window
 // and starts React Native, and ExpoReactNativeFactoryProvider), but the generated project still
 // uses the old life cycle. This plugin makes two changes:
@@ -46,7 +46,7 @@ function patchAppDelegate(source) {
     .replace(CLASS_DECL, CLASS_DECL_NEW)
     .replace(
       WINDOW_BLOCK,
-      '    // The window is created by ExpoAppSceneDelegate (UIScene life cycle, issue #116).\n\n',
+      '    // The window is created by ExpoAppSceneDelegate (UIScene life cycle).\n\n',
     );
 }
 

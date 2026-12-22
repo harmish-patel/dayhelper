@@ -11,9 +11,8 @@ import { toLocalDataError } from './errors';
 import { newId } from './ids';
 import type { LocalDb } from './sqlite';
 
-// The journal domain of the phone's database: one function per operation of the journal service
-// (queries.ts, mutations.ts), with the service's rules from `@alsli-lite/shared` and the
-// service's messages. Records carry the GraphQL field names and enum spellings the screens
+// The journal domain of the phone's database: one function per operation, with the
+// rules from `@alsli-lite/shared`. Records carry the GraphQL field names and enum spellings the screens
 // already use; SQLite stores the feeling in lowercase and the two lists as JSON text. `today` is
 // always the phone's own date (`localToday()`, never input). Every failure leaves as a
 // LocalDataError.

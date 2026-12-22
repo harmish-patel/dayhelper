@@ -54,7 +54,7 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
-// Issue #87, criteria 1 to 5 on the whole local app: the Profile tab's "Your data" sheet, the two
+// Delete all my data on the whole local app: the Profile tab's "Your data" sheet, the two
 // Android dialogs, and what the app shows after the delete.
 
 const FIRST_TITLE = 'Delete all your data?';

@@ -34,7 +34,7 @@ import {
   TERMS_OF_USE_URL,
 } from '../../shared/privacyPolicy';
 
-// Issue #141: the medical notice, the About sheet, the support contact in the problem report.
+// The medical notice, the About sheet, the support contact in the problem report.
 jest.mock('react-native-gifted-charts', () => ({ LineChart: () => null }));
 jest.mock('expo-constants', () => ({
   __esModule: true,

@@ -11,7 +11,7 @@ const FLAVORED = ['connected', 'local'].flatMap((flavor) =>
   ['.ts', '.tsx', '.js', '.jsx'].map((ext) => `.${flavor}${ext}`),
 );
 
-// The local data layer (ARCHITECTURE.md section 8.3): `localdb/` and
+// The local data layer: `localdb/` and
 // `expo-sqlite` are reached only from `*.local.*` files, so the connected bundle never holds them.
 // Inside `localdb/` only expoSqlite.ts imports `expo-sqlite`, and nothing there reads
 // `readToday` (the phone's today is localToday(), never input). The local app also never imports
@@ -113,15 +113,5 @@ module.exports = defineConfig([
         console: 'readonly',
       },
     },
-  },
-  {
-    // Maestro helper scripts run in Maestro's GraalJS engine, not in the app: they use `var`
-    // and the engine's global `output`. Only these files get the exceptions.
-    files: ['e2e/subflows/*.js'],
-    languageOptions: {
-      sourceType: 'script',
-      globals: { output: 'writable' },
-    },
-    rules: { 'no-var': 'off' },
   },
 ]);

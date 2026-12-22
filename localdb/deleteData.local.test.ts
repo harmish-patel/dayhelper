@@ -37,7 +37,7 @@ import {
   pendingRecordText,
 } from './testing/nodeFiles';
 
-// Issue #87: Delete all my data's data layer, on Node databases and an in-memory folder. A failure
+// Delete all my data's data layer, on Node databases and an in-memory folder. A failure
 // is injected at a named step ("deleteDatabase:dayhelper.db", "removeProfile", ...); the "next
 // launch" is finishInterruptedDelete, repairInterruptedSwap, then opening the file.
 

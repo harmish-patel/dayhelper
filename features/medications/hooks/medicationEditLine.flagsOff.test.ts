@@ -1,7 +1,7 @@
 import type { MedicationInput } from '../../../gql/graphql';
 import { editLine } from './medicationEditLine';
 
-// The release configuration (issue #142): no mock, so the dose flag is off. A stored dose never
+// The release configuration: no mock, so the dose flag is off. A stored dose never
 // reaches the message, also when the rows of a day carry a dose that differs from the template.
 const TODAY = '2026-11-29';
 const ORIGINAL: MedicationInput = {

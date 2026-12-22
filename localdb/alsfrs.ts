@@ -18,8 +18,8 @@ import { LocalDataError, toLocalDataError } from './errors';
 import { newId } from './ids';
 import type { LocalDb } from './sqlite';
 
-// The ALSFRS-R domain of the phone's database: one function per operation of the profile service
-// (alsli-profile-service mutations.ts), with its rules from `@alsli-lite/shared` and its messages.
+// The ALSFRS-R domain of the phone's database: one function per operation, with
+// its rules from `@alsli-lite/shared`.
 // `today` is always the phone's own date. Every failure leaves as a LocalDataError.
 
 export const ASSESSMENT_TABLES = ['functional_assessments'] as const;

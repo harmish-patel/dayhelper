@@ -36,7 +36,7 @@ export function isComplete(parts: DobParts): boolean {
 }
 
 // What the boxes mean: the ISO date (null while empty or wrong) and the reason it is wrong.
-// Nothing here knows a calendar rule: the real-date and not-in-the-future rules are shared's (R37);
+// Nothing here knows a calendar rule: the real-date and not-in-the-future rules are shared's;
 // this only assembles the string (month and day zero-padded, the year exactly 4 digits).
 export function readDob(
   parts: DobParts,

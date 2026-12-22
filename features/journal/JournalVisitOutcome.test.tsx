@@ -12,7 +12,7 @@ import { useJournalRequests } from './journalStore';
 import { LOG_APPOINTMENT_OUTCOME_MUTATION } from '../appointments/hooks/appointmentOperations';
 import { GET_CALENDAR_STRIP, GET_DAY_VIEW } from './hooks/journalQueries';
 
-// Issue #18, the Journal: a visit's outcome buttons and summary editor. The screen is real, the
+// The Journal: a visit's outcome buttons and summary editor. The screen is real, the
 // session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

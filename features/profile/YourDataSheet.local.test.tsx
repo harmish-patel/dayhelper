@@ -26,7 +26,7 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(),
 }));
 
-// Issue #84, criteria 1, 2 and 6 and the share sheet's file: the Profile tab's "Your data" row
+// The Profile tab's "Your data" row
 // and its sheet, over the real provider and a Node database.
 
 async function renderProfile() {

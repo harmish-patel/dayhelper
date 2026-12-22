@@ -30,13 +30,13 @@ import {
 } from './hooks/medicationQueries';
 import { toISODateString } from '../../shared/utils/date';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,
 }));
 
-// The add-medication flow (issue #6) through the Medications tab: the screen and the sheet are
+// The add-medication flow through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker and GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
@@ -324,7 +324,7 @@ describe('add medication (issue #6)', () => {
     expect(
       screen.getByRole('button', { name: 'Sleep', selected: false }),
     ).toBeOnTheScreen();
-    // The schedule starts empty: "Once daily" is not text the person typed (issue #142).
+    // The schedule starts empty: "Once daily" is not text the person typed.
     expect(screen.queryByDisplayValue('Once daily')).toBeNull();
     expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('8:00 AM')).toBeOnTheScreen();

@@ -5,7 +5,7 @@ import { appVariant } from './appVariant';
 // later be plugged in right here without touching any caller.
 // Greppable on a device: `adb logcat | grep DayHelper`.
 //
-// A production build logs the context and the kind of error only (issue #107): a message or a
+// A production build logs the context and the kind of error only: a message or a
 // stack can quote what the person typed (a medication name, a SQLite constraint with row values),
 // and logcat is readable by anyone with the phone cabled up. Dev and preview keep the detail.
 export function reportError(error: unknown, context: string): void {

@@ -7,7 +7,7 @@ import PrimaryAddButton from './PrimaryAddButton';
 import BottomSheet, { SheetButton } from './BottomSheet';
 import { oneLine, useWrapInput } from './useLargeText';
 
-// Issue #138: at the largest iOS text size buttons and chips broke mid-word, fields were cut off with
+// At the largest iOS text size buttons and chips broke mid-word, fields were cut off with
 // "..." and the energy row overlapped the label below. Layout cannot be measured here, so these tests pin
 // the styles that fix each case; QA checks the rendered screens on the iOS Simulator.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({

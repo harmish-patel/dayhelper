@@ -8,7 +8,7 @@ import MedicationSheet, {
   type EditableMedication,
 } from '../../features/medications/MedicationSheet';
 
-// Issue #138, QA round 3 (iOS, Accessibility XXXL, iPhone SE): typing in a long Instructions note left the
+// At iOS Accessibility XXXL: typing in a long Instructions note left the
 // field under the keyboard with the sheet back at Prescriber. The cause: the edit sheet's summary line
 // appears at the top on the first change, about 420 pt tall at that size, and pushed the field down. Layout
 // cannot be measured in Jest, so these tests pin the props the fix depends on; QA checks the Simulator.

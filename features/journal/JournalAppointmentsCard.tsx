@@ -466,8 +466,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   // At large text the visit reaches into the outer card's padding and keeps less of its own, so a word
-  // such as "modifications" that fits the screen's content width is not broken by the nested card
-  // (issue #138, QA round 1).
+  // such as "modifications" that fits the screen's content width is not broken by the nested card.
   visitLarge: { marginHorizontal: -14, paddingHorizontal: 8 },
   visit: {
     marginTop: 12,

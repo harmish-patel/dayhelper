@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   outcomeTextSelected: { color: colors.primary },
   input: {
     minHeight: 120,
-    // iOS: bounded height, scrolls inside itself (issue #136), so the caret stays above the keyboard.
+    // iOS: bounded height, scrolls inside itself, so the caret stays above the keyboard.
     maxHeight: 200,
     backgroundColor: colors.inputBackground,
     borderRadius: radii.lg,

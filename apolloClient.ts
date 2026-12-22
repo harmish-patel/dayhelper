@@ -99,9 +99,9 @@ const authLink = new SetContextLink(async (prevContext) => {
   };
 });
 
-// identity-service issues long-lived (7-day) JWTs with no refresh flow, so an expired/invalid
+// The server issues long-lived (7-day) JWTs with no refresh flow, so an expired/invalid
 // token showing up mid-session is a real, expected path. When the gateway responds with a
-// GraphQL error carrying `extensions.code === 'UNAUTHENTICATED'` (see alsli-gateway/src/auth.ts),
+// GraphQL error carrying `extensions.code === 'UNAUTHENTICATED'`,
 // this clears the stale token from SecureStore and signals the session to log out — graceful
 // expiry, not silent renewal, since there's no refresh token to renew with. Every other failure
 // is only logged via reportError — after the early return, so expected logouts aren't logged

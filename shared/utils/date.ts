@@ -170,12 +170,12 @@ export function parseDoseTimes(text: string): DoseTimesResult {
 }
 
 // True when the "YYYY-MM-DD" `date` is after the "YYYY-MM-DD" `today` (both the phone's local
-// dates). The same rule the server applies to a save (`assertNotAfter`, issue #11).
+// dates). The same rule the server applies to a save (`assertNotAfter`).
 export function isAfterToday(date: string, today: string): boolean {
   return date > today;
 }
 
 // The earliest date a birth or check-in calendar offers. Android's date dialog treats a missing
 // minimumDate as 1970-01-01 (when only maximumDate is given) and moves any earlier pick to
-// 1969-12-31, so every picker with a maximumDate passes this too (#120).
+// 1969-12-31, so every picker with a maximumDate passes this too.
 export const EARLIEST_PICKER_DATE = new Date(1900, 0, 1);

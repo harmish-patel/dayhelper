@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import DateOfBirthField from './DateOfBirthField';
 
-// Issue #123: at the largest font the MONTH label wrapped ("MON/TH") and the YYYY hint was clipped.
+// At the largest font the MONTH label wrapped ("MON/TH") and the YYYY hint was clipped.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(),

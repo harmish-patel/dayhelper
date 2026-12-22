@@ -20,7 +20,7 @@ import {
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
 
-// Issue #74, criteria 9 and 10: what the app shows when it cannot open the data. QA cannot make
+// What the app shows when it cannot open the data. QA cannot make
 // a failed or newer database on a phone, so these run the real provider and runner on a Node
 // database made that way.
 

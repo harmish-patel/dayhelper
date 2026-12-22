@@ -18,7 +18,7 @@ import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
 
-// Issue #24, the Profile tab: the post-visit ALSFRS-R log. The screen is real, the session and
+// The Profile tab: the post-visit ALSFRS-R log. The screen is real, the session and
 // the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

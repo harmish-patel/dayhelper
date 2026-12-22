@@ -1,8 +1,0 @@
-# Story #98: the local app's first-launch smoke flow on the iOS Simulator, from cleared app data:
-# the iOS start subflow, then story #97's walk (create a profile, add a medication, tick its dose,
-# close and reopen). Run with APP_ID: com.harmishpatel.alsally.dev, e.g.
-#   alsli-lite-docs/tools/qa-ready/run_flow.py --platform ios e2e/98-ios-first-launch-smoke.yaml
-appId: ${APP_ID}
----
-- runFlow: subflows/start-local-ios.yaml
-- runFlow: 97-ios-local-smoke.yaml

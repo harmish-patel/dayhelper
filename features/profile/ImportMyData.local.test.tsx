@@ -48,7 +48,7 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(),
 }));
 
-// Issue #85: "Import from a file" on the Your data sheet, over the real provider, the real hooks
+// "Import from a file" on the Your data sheet, over the real provider, the real hooks
 // and Node databases.
 
 async function exportOfDemoPhone(): Promise<string> {
@@ -84,7 +84,7 @@ async function renderOtherPhone(extra?: React.ReactNode) {
   await screen.findByText('Someone Else');
 }
 
-// Mounted next to the screen: a live read of a tab's data (criterion 8).
+// Mounted next to the screen: a live read of a tab's data.
 function MedicationsProbe() {
   const { data } = useLiveQuery('probe', ['medications'], (db) =>
     db.get<{ n: number }>('SELECT count(*) AS n FROM medications'),

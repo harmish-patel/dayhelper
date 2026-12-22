@@ -18,7 +18,7 @@ import { LOAD_PROFILE_QUERY } from '../profile/hooks/profileQueries';
 import { EARLIEST_PICKER_DATE, toISODateString } from '../../shared/utils/date';
 import ProfileScreen from '../profile/ProfileScreen';
 
-// Issue #22, the Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real,
+// The Profile tab: recording ALSFRS-R scores after a clinic visit. The screen is real,
 // the session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),

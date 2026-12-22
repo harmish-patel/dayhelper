@@ -127,7 +127,7 @@ describe('BottomSheet', () => {
         </SafeAreaProvider>,
       );
       const style = StyleSheet.flatten(screen.getByTestId('sheet').props.style);
-      // 92% of the window; before #137 it was cut to height - 300 (keyboard) - 24 (top inset).
+      // 92% of the window; it was once cut to height - 300 (keyboard) - 24 (top inset).
       const { height } = Dimensions.get('window');
       expect(style.maxHeight).toBeCloseTo(Math.min(height * 0.92, height - 24));
       expect(style.maxHeight).toBeGreaterThan(height - 300 - 24);

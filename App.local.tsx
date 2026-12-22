@@ -27,8 +27,8 @@ import TabHeader from './shared/components/TabHeader';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 
-// The local flavor's app: everything stays on the phone, no accounts, no backend (decision
-// 2026-12-04). The database opens (and migrates) before anything reads it; then the gate is "a
+// The local flavor's app: everything stays on the phone, no accounts, no backend.
+// The database opens (and migrates) before anything reads it; then the gate is "a
 // patient exists": none shows first launch's setup, one shows the start screen. The tabs join one
 // domain at a time, each with its `.local` hooks (until then a tab shows "Coming to this app soon"). The connected app is App.connected.tsx.
 function Loading() {

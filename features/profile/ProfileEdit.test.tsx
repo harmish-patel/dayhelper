@@ -16,7 +16,7 @@ import {
 import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
 
-// Issue #21, the Profile tab: editing the profile, care team and care partner. The screen is
+// The Profile tab: editing the profile, care team and care partner. The screen is
 // real; the session and the GraphQL server are fake.
 jest.mock('../session/SessionContext', () => ({
   useSession: () => ({ patientId: 'p1' }),
@@ -67,7 +67,7 @@ const SEED: Patient = {
   diagnosisYearMonth: '2025-05',
   underEvaluation: false,
   physicianName: 'Dr. Amara Osei-Bonsu',
-  careCenterName: 'Stanford ALS Center',
+  careCenterName: 'Stanford Medical Center',
   physicianPhone: '+1 (650) 723-4000',
   carePartnerName: 'James Chen',
   carePartnerRelation: 'SPOUSE_PARTNER',
@@ -170,7 +170,9 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(field('Lead neurologist / clinician').props.value).toBe(
       'Dr. Amara Osei-Bonsu',
     );
-    expect(field('Clinic / center').props.value).toBe('Stanford ALS Center');
+    expect(field('Clinic / center').props.value).toBe(
+      'Stanford Medical Center',
+    );
     expect(field('Clinic phone').props.value).toBe('+1 (650) 723-4000');
     expect(field('Care partner name').props.value).toBe('James Chen');
     expect(

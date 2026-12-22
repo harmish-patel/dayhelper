@@ -14,7 +14,7 @@ import JournalAppointmentsCard, {
 import MedicationNoteEditor from '../../features/journal/MedicationNoteEditor';
 import AlsfrsLog, { type LogEntry } from '../../features/alsfrs/AlsfrsLog';
 
-// Issue #117: at the largest text size the sheet header and footer filled the whole screen and the
+// At the largest text size the sheet header and footer filled the whole screen and the
 // header back link broke mid-word.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -126,7 +126,7 @@ describe('large text layouts (issue #117)', () => {
     expect(StyleSheet.flatten(energy.props.style).minWidth).not.toBe(56);
   });
 
-  // QA round 1 on #117: the routine name was squeezed next to its note button and broke mid-word.
+  // Guards a fault seen on a phone: the routine name was squeezed next to its note button and broke mid-word.
   const SESSION: CareSession = {
     id: 's1',
     date: '2026-12-07',
@@ -178,7 +178,7 @@ describe('large text layouts (issue #117)', () => {
     );
   });
 
-  // QA round 1 on #117: the appointment title was laid out one letter per line next to its time.
+  // Guards a fault seen on a phone: the appointment title was laid out one letter per line next to its time.
   it('criterion 1: at the largest text a Journal visit puts its time under the title', async () => {
     setScale(3);
     const visit = {
@@ -217,7 +217,7 @@ describe('large text layouts (issue #117)', () => {
     expect(StyleSheet.flatten(header.props.style).flexDirection).toBe('column');
   });
 
-  // QA round 1 on #117: the visit label ended in "…" and the score overlapped the CURRENT tag.
+  // Guards a fault seen on a phone: the visit label ended in "…" and the score overlapped the CURRENT tag.
   const ENTRY: LogEntry = {
     id: 'f1',
     assessmentDate: '2026-11-11',
@@ -226,7 +226,7 @@ describe('large text layouts (issue #117)', () => {
     grossMotor: 6,
     respiratory: 5,
     total: 22,
-    visitLabel: 'Multidisciplinary — ALS Clinic · Dr. Amara Osei-Bonsu',
+    visitLabel: 'Multidisciplinary Clinic · Dr. Amara Osei-Bonsu',
   };
 
   it('criterion 1: at the largest text the ALSFRS-R log shows the whole visit label and stacks the score', async () => {
@@ -244,7 +244,7 @@ describe('large text layouts (issue #117)', () => {
     expect(screen.getByText(ENTRY.visitLabel).props.numberOfLines).toBe(1);
   });
 
-  // QA round 1 on #117: a field's example text was cut off at large text.
+  // Guards a fault seen on a phone: a field's example text was cut off at large text.
   it('criterion 3: at the largest text a labelled field leaves its example text out', async () => {
     setScale(3);
     await render(

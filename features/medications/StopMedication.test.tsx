@@ -25,13 +25,13 @@ import {
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { toISODateString } from '../../shared/utils/date';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,
 }));
 
-// Stop taking and Remove (issue #8) through the Medications tab: the screen and the sheet are
+// Stop taking and Remove through the Medications tab: the screen and the sheet are
 // real, the session, navigation, native date picker, the phone's dialog and the GraphQL server
 // are fake.
 jest.mock('../session/SessionContext', () => ({
@@ -293,7 +293,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
     );
     await pressDialog('Remove');
 
-    // Issue #38 criterion 3: Remove sends today with the id, so the service can refuse past days.
+    // Remove sends today with the id, so the service can refuse past days.
     await waitFor(() =>
       expect(deleted).toEqual([
         { id: 'm9', today: toISODateString(new Date()) },
@@ -335,7 +335,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
         'Add the medicines you take to tick them off in your Journal.',
       ),
     ).toBeOnTheScreen();
-    // criterion 4: the empty-state button has the shared primary look.
+    // The empty-state button has the shared primary look.
     expectPrimaryAddButton('Add first medication');
     await fireEvent.press(
       screen.getByRole('button', { name: 'Add first medication' }),

@@ -10,7 +10,7 @@ import {
 import { useJournalRequests } from '../journal/journalStore';
 import { colors } from '../../shared/ui';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,

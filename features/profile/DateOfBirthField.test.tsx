@@ -5,7 +5,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import DateOfBirthField from './DateOfBirthField';
 import { EARLIEST_PICKER_DATE } from '../../shared/utils/date';
 
-// Android: the calendar dialog (issue #120). Jest has no native dialog; the open call is faked.
+// Android: the calendar dialog. Jest has no native dialog; the open call is faked.
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
   default: () => null,

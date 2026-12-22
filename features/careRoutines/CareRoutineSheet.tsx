@@ -118,7 +118,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
 
   // A routine with past sessions keeps its start date: its "EFFECTIVE FROM" offers today or later.
   const history = routine ? hasHistory(routine.startDate, today) : false;
-  // End or Remove (shared's stopAction, §7.1): a routine with past days or a logged session can
+  // End or Remove (shared's stopAction): a routine with past days or a logged session can
   // only be ended, so exactly one of the two is ever offered and allowed.
   const ending = routine
     ? stopAction(routine.startDate, today, routine.hasLoggedSession) === 'end'
@@ -406,7 +406,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           mode={pickerFor === 'startDate' ? 'date' : 'time'}
           // iOS: time uses wheels that stay open until "Close picker" (the inline time pill reports
           // every wheel turn, so closing on change makes it vanish); a date closes on the tap.
-          // At large text a date is on wheels too (the calendar is wider than the screen, #138).
+          // At large text a date is on wheels too (the calendar is wider than the screen).
           display={pickerFor === 'time' ? 'spinner' : dateDisplay.display}
           minimumDate={pickerFor === 'startDate' ? minimumStart() : undefined}
           onValueChange={(_event, date) => {
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
   },
   instructionsInput: {
     minHeight: 80,
-    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself, so the caret
     // stays above the keyboard and the sheet's Save button stays reachable.
     maxHeight: 160,
     textAlignVertical: 'top',

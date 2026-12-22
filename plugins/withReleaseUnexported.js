@@ -1,6 +1,6 @@
 const { withAndroidManifest } = require('expo/config-plugins');
 
-// Issue #107, criterion 2: in the store build only the main activity is exported (for the app's
+// In the store build only the main activity is exported (for the app's
 // link). androidx.profileinstaller's ProfileInstallReceiver arrives through the manifest merge
 // as exported="true" (guarded by the DUMP permission, which only adb holds); it is only there
 // for `adb shell am broadcast` profile tooling, so the release says exported="false".

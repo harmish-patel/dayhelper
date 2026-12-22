@@ -1,7 +1,7 @@
 import type { MedicationInput } from '../../../gql/graphql';
 import { editLine, LABELS_ONLY } from './medicationEditLine';
 
-// The release build hides the dose and the category (issue #142); this file covers the behaviour with them on.
+// The release build hides the dose and the category; this file covers the behaviour with them on.
 jest.mock('../../../shared/featureFlags', () => ({
   SHOW_MEDICATION_DOSE: true,
   SHOW_MEDICATION_CATEGORY: true,

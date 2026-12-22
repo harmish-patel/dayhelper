@@ -236,7 +236,7 @@ function Form({
   const largeText = useLargeText();
   // The note grows at large text (useLongField).
   const longField = useLongField();
-  // The single-line Topics field wraps at large text so the whole value shows (issue #139).
+  // The single-line Topics field wraps at large text so the whole value shows.
   const wrap = useWrapInput();
   const [feeling, setFeeling] = useState<Feeling | null>(
     entry?.overallFeeling ?? null,
@@ -425,7 +425,7 @@ function Form({
                   >
                     {/* A plain space: when "+ Breathlessness" is wider than the chip, the + stays on the
                         first line and the word moves whole to the next (a no-break space made iOS break
-                        the word itself, issue #138 QA round 1). */}
+                        the word itself). */}
                     {`${active ? '✓' : '+'} ${symptom}`}
                   </Text>
                 </Touchable>
@@ -548,8 +548,8 @@ const styles = StyleSheet.create({
   },
   headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
   // At the largest iOS size "REFLECTION" (about 325 pt) is narrower than the iPhone SE's full-width
-  // card (343 pt) but not than the card minus its 16 pt padding, so it broke as "REFLECTIO / N" (issue
-  // #138, QA round 3). At large text the saved card keeps only a little side padding.
+  // card (343 pt) but not than the card minus its 16 pt padding, so it broke as "REFLECTIO / N".
+  // At large text the saved card keeps only a little side padding.
   readCardLarge: { paddingHorizontal: 4 },
   kicker: { ...labelText, fontSize: 14, color: colors.accent },
   title: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
@@ -581,17 +581,18 @@ const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 8 },
   labelHint: { textTransform: 'none', letterSpacing: 0 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // At large text each chip has its own row at the full content width (the PO's ruling on #138): the row
+  // At large text each chip has its own row at the full content width (a word is never broken
+  // by a narrow container): the row
   // reaches through the card's 16 padding and 1 border, so a chip may be as wide as the screen's content
   // width. The label stops growing at LABEL_MAX_SCALE, so "Breathlessness" (about 353 pt at the full
-  // 3.57x, one letter too wide on an iPhone 17 in QA round 2) is about 316 pt: whole on both phone sizes.
+  // 3.57x, one letter too wide on an iPhone 17) is about 316 pt: whole on both phone sizes.
   chipRowLarge: {
     flexDirection: 'column',
     alignItems: 'flex-start',
     marginHorizontal: -17,
   },
   // The saved card has only 4 pt side padding at large text (readCardLarge), so its rows reach through
-  // 4 + 1 (border), not 16 + 1, or the chips would start outside the card (#138 review round 4).
+  // 4 + 1 (border), not 16 + 1, or the chips would start outside the card.
   readChipRowLarge: { marginHorizontal: -5 },
   // Almost no side padding (and a smaller radius, so the rounded ends do not cut into a wrapped line).
   chipLarge: { maxWidth: '100%', paddingHorizontal: 1, borderRadius: radii.lg },
@@ -650,7 +651,7 @@ const styles = StyleSheet.create({
   // At large text the digits are wider than five buttons fit in a row, so they wrap.
   energyRowWrap: { flexWrap: 'wrap', alignItems: 'flex-start' },
   // Fixed-size buttons (no flex: 1), so the second line of a wrapped row counts in the row's height and
-  // the 5 does not land on the label below (issue #138).
+  // the 5 does not land on the label below.
   energyButtonLarge: {
     flex: 0,
     flexGrow: 0,
@@ -697,7 +698,7 @@ const styles = StyleSheet.create({
   noteInputLarge: { lineHeight: undefined },
   noteInput: {
     minHeight: 160,
-    // iOS: a multi-line field keeps a bounded height and scrolls inside itself (issue #136), so the caret
+    // iOS: a multi-line field keeps a bounded height and scrolls inside itself, so the caret
     // stays above the keyboard and the sheet's Save button stays reachable.
     maxHeight: 160,
     backgroundColor: `${colors.inputBackground}99`,

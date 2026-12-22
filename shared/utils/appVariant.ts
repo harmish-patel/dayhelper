@@ -8,7 +8,7 @@ export function appVariant(): string | undefined {
 }
 
 // The dev seed link works in the dev and preview builds only; production and anything unknown
-// ignore it (decision L-D3: users never get sample data).
+// ignore it (users never get sample data).
 export function isDevSeedEnabled(variant: string | undefined): boolean {
   return variant === 'dev' || variant === 'preview';
 }

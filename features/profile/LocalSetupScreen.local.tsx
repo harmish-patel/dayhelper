@@ -59,14 +59,14 @@ const NAME_HINT = 'Please enter a name to continue';
 
 type Role = 'myself' | 'someone';
 
-// First launch of the local app: "Create your care profile" instead of a login (decisions L-D1 and
-// L-D2). Writes the patient and nothing else; the app's gate then shows the start screen. "For
+// First launch of the local app: "Create your care profile" instead of a login.
+// Writes the patient and nothing else; the app's gate then shows the start screen. "For
 // myself" or "With or for someone" is not stored, it only shows the care partner boxes.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
 
 export default function LocalSetupScreen() {
   const hint = usePlaceholder();
-  // A name field wraps at large text instead of ending in "..." (issue #138).
+  // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();

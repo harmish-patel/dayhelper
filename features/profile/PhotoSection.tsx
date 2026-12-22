@@ -36,7 +36,7 @@ export default function PhotoSection({
   onRemove,
 }: Props) {
   const supported = usePhotoSupported();
-  // At large text the three buttons go one under the other, each at the full width (issue #138).
+  // At large text the three buttons go one under the other, each at the full width.
   const largeText = useLargeText();
   const { pick, discard, picking } = usePickPhoto();
   const [message, setMessage] = useState<string | null>(null);

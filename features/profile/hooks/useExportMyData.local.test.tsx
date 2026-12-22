@@ -19,7 +19,7 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(),
 }));
 
-// Issue #84, criterion 6: the hook's own single-flight guard, called directly (not through the
+// The hook's own single-flight guard, called directly (not through the
 // disabled button).
 
 afterAll(restoreLocalClock);

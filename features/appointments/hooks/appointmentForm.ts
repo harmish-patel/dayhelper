@@ -264,7 +264,7 @@ function schedule(
       today,
       todayLogged: edit.todayLogged,
       // A one-off has no anchor to keep: its date is the form's. A one-off that is made to repeat
-      // keeps its future visit's date as the first occurrence (alsli-lite-docs#56) rather than
+      // keeps its future visit's date as the first occurrence rather than
       // restarting today; "changes start today" applies to a series whose repeat changes.
       pickedDate:
         form.frequency === 'NEVER'

@@ -36,7 +36,7 @@ import { migrate, readUserVersion } from './migrate';
 import { createStore, type LocalStore } from './store';
 import { DATABASE_FILE, type LocalDb } from './sqlite';
 
-// What the app knows about its data before any screen reads (ARCHITECTURE.md section 8.2).
+// What the app knows about its data before any screen reads.
 export type DataStatus =
   | { status: 'loading' }
   | { status: 'ready' }
