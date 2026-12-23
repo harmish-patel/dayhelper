@@ -116,7 +116,7 @@ function renderScreen(install: () => void) {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Appointments tab, logging a visit outcome (issue #18)', () => {
-  it('criterion 1: the card of a visit today with nothing logged says "Log visit outcome" first, not "View in Journal"', async () => {
+  it('criterion 1: the card of a visit today with nothing logged says "Add outcome" first, not "View in Journal"', async () => {
     await renderScreen(
       phone({
         upcoming: [QA_OUTCOME],
@@ -125,10 +125,10 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       }),
     );
 
-    expect(await screen.findByText('Log visit outcome')).toBeOnTheScreen();
+    expect(await screen.findByText('Add outcome')).toBeOnTheScreen();
     expect(screen.queryByText('View in Journal')).not.toBeOnTheScreen();
     // The other two buttons stay.
-    expect(screen.getByText('Prep notes')).toBeOnTheScreen();
+    expect(screen.getByText('Notes')).toBeOnTheScreen();
     expect(screen.getByText('Edit')).toBeOnTheScreen();
   });
 
@@ -142,7 +142,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     );
 
     expect(await screen.findByText('View in Journal')).toBeOnTheScreen();
-    expect(screen.queryByText('Log visit outcome')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Add outcome')).not.toBeOnTheScreen();
   });
 
   it('issue #52: opening the outcome sheet after the Edit sheet does not warn about duplicate keys', async () => {
@@ -157,9 +157,9 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
 
     // Both sheets count their opens from 1, so their keys must not collide in the same parent.
     await fireEvent.press(await screen.findByText('Edit'));
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
 
-    expect(screen.getByText('Update visit summary')).toBeOnTheScreen();
+    expect(screen.getByText('Update summary')).toBeOnTheScreen();
     const duplicateKeyWarnings = errors.mock.calls.filter((call) =>
       String(call[0]).includes('two children with the same key'),
     );
@@ -167,7 +167,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(duplicateKeyWarnings).toEqual([]);
   });
 
-  it('criterion 2: "Log visit outcome" opens the sheet with the locked details, Attended selected, the summary field and both buttons', async () => {
+  it('criterion 2: "Add outcome" opens the sheet with the locked details, Attended selected, the summary field and both buttons', async () => {
     await renderScreen(
       phone({
         upcoming: [QA_OUTCOME],
@@ -176,39 +176,39 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       }),
     );
 
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
 
-    expect(screen.getByText('COMPLETED VISIT RECORD')).toBeOnTheScreen();
-    expect(screen.getByText('Update visit summary')).toBeOnTheScreen();
+    expect(screen.getByText('PAST APPOINTMENT')).toBeOnTheScreen();
+    expect(screen.getByText('Update summary')).toBeOnTheScreen();
     expect(screen.getByText('LOCKED APPOINTMENT DETAILS')).toBeOnTheScreen();
     expect(screen.getAllByText('In-person').length).toBeGreaterThan(1);
     expect(screen.getAllByText('QA outcome').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Dr. Rivera').length).toBeGreaterThan(0);
     expect(screen.getByText('Occurred')).toBeOnTheScreen();
     expect(screen.getByText(/ · 9:30 AM$/)).toBeOnTheScreen();
-    expect(screen.getByText('Original pre-visit prep notes')).toBeOnTheScreen();
-    expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
+    expect(screen.getByText('Notes beforehand')).toBeOnTheScreen();
+    expect(screen.getByText('DID IT HAPPEN?')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', {
-        name: 'Visit outcome: Attended',
+        name: 'Outcome: Attended',
         selected: true,
       }),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole('button', {
-        name: 'Visit outcome: Cancelled',
+        name: 'Outcome: Cancelled',
         selected: false,
       }),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole('button', {
-        name: 'Visit outcome: Missed',
+        name: 'Outcome: Missed',
         selected: false,
       }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
+    expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
-    expect(screen.getByText('Save visit summary')).toBeOnTheScreen();
+    expect(screen.getByText('Save summary')).toBeOnTheScreen();
   });
 
   it('criterion 6: the visit-outcome sheet labels its attendance and summary fields, also when the visit was not held', async () => {
@@ -219,14 +219,14 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
         calls: [],
       }),
     );
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
-    expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
-    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByText('Add outcome'));
+    expect(screen.getByText('DID IT HAPPEN?')).toBeOnTheScreen();
+    expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
 
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Visit outcome: Cancelled' }),
+      screen.getByRole('button', { name: 'Outcome: Cancelled' }),
     );
-    expect(screen.getByText('ATTENDANCE STATUS')).toBeOnTheScreen();
+    expect(screen.getByText('DID IT HAPPEN?')).toBeOnTheScreen();
     expect(screen.getByText('REASON OR FOLLOW-UP PLAN')).toBeOnTheScreen();
   });
 
@@ -238,15 +238,15 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
         calls: [],
       }),
     );
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
     const attendedPlaceholder =
-      'Notes: what I want to remember from this visit...';
+      'Notes: what I want to remember from this appointment...';
     const notHeldPlaceholder =
-      'Note why the visit did not occur and whether it needs to be rebooked...';
+      'Note why the appointment did not occur and whether it needs to be rebooked...';
     expect(screen.getByPlaceholderText(attendedPlaceholder)).toBeOnTheScreen();
 
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Visit outcome: Cancelled' }),
+      screen.getByRole('button', { name: 'Outcome: Cancelled' }),
     );
     expect(screen.getByPlaceholderText(notHeldPlaceholder)).toBeOnTheScreen();
     expect(
@@ -254,17 +254,17 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     ).not.toBeOnTheScreen();
 
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Visit outcome: Attended' }),
+      screen.getByRole('button', { name: 'Outcome: Attended' }),
     );
     expect(screen.getByPlaceholderText(attendedPlaceholder)).toBeOnTheScreen();
 
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Visit outcome: Missed' }),
+      screen.getByRole('button', { name: 'Outcome: Missed' }),
     );
     expect(screen.getByPlaceholderText(notHeldPlaceholder)).toBeOnTheScreen();
   });
 
-  it('criterion 6: "Edit visit log" opens filled in, and saving a changed summary shows it on the card', async () => {
+  it('criterion 6: "Edit outcome" opens filled in, and saving a changed summary shows it on the card', async () => {
     const calls: Saved[] = [];
     await renderScreen(
       phone({
@@ -276,16 +276,16 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     await fireEvent.press(await screen.findByText('Past appointments'));
     expect(screen.getByText('Liver enzymes normal.')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('Edit visit log'));
+    await fireEvent.press(screen.getByText('Edit outcome'));
     expect(screen.getByDisplayValue('Liver enzymes normal.')).toBeOnTheScreen();
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Repeat the panel in March.',
     );
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
 
     await waitFor(() =>
-      expect(screen.queryByText('Update visit summary')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Update summary')).not.toBeOnTheScreen(),
     );
     expect(calls).toEqual([
       {
@@ -310,16 +310,16 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       }),
     );
     await fireEvent.press(await screen.findByText('Past appointments'));
-    await fireEvent.press(screen.getByText('Edit visit log'));
+    await fireEvent.press(screen.getByText('Edit outcome'));
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Something else entirely',
     );
 
     await fireEvent.press(screen.getByText('Cancel'));
 
     await waitFor(() =>
-      expect(screen.queryByText('Update visit summary')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Update summary')).not.toBeOnTheScreen(),
     );
     expect(calls).toEqual([]);
     expect(screen.getByText('Liver enzymes normal.')).toBeOnTheScreen();
@@ -335,13 +335,13 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       }),
     );
     await fireEvent.press(await screen.findByText('Past appointments'));
-    await fireEvent.press(screen.getByText('Edit visit log'));
+    await fireEvent.press(screen.getByText('Edit outcome'));
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'A longer note.',
     );
 
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual(
@@ -352,7 +352,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     );
   });
 
-  it('criterion 5: a past visit with nothing logged says "Log outcome & summary", and Missed shows a Missed chip, drops "Needs outcome log" and reads "Edit visit log"', async () => {
+  it('criterion 5: a past visit with nothing logged says "Add outcome", and Missed shows a Missed chip, drops "Not filled in yet" and reads "Edit outcome"', async () => {
     const calls: Saved[] = [];
     await renderScreen(
       phone({
@@ -362,24 +362,24 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
       }),
     );
     await fireEvent.press(await screen.findByText('Past appointments'));
-    expect(screen.getByText('Needs outcome log')).toBeOnTheScreen();
+    expect(screen.getByText('Not filled in yet')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('Log outcome & summary'));
+    await fireEvent.press(screen.getByText('Add outcome'));
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Visit outcome: Missed' }),
+      screen.getByRole('button', { name: 'Outcome: Missed' }),
     );
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
 
     expect(await screen.findByText('Missed')).toBeOnTheScreen();
-    expect(screen.queryByText('Needs outcome log')).not.toBeOnTheScreen();
-    expect(screen.getByText('Edit visit log')).toBeOnTheScreen();
+    expect(screen.queryByText('Not filled in yet')).not.toBeOnTheScreen();
+    expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
     expect(calls[0]).toEqual(
       // The sheet hands over an empty box; the data layer stores none.
       expect.objectContaining({ outcome: 'MISSED', visitSummary: '' }),
     );
   });
 
-  it('criterion 13: a failed save keeps the sheet open with what was typed and says "Could not save this visit. Try again."', async () => {
+  it('criterion 13: a failed save keeps the sheet open with what was typed and says "Could not save this appointment. Try again."', async () => {
     const calls: Saved[] = [];
     await renderScreen(
       phone({
@@ -389,19 +389,19 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
         fail: true,
       }),
     );
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Swallow study booked',
     );
 
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
 
     expect(
-      await screen.findByText('Could not save this visit. Try again.'),
+      await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
-    expect(screen.getByText('Save visit summary')).toBeOnTheScreen();
+    expect(screen.getByText('Save summary')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
   });
 
@@ -414,20 +414,20 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
         fail: true,
       }),
     );
-    await fireEvent.press(await screen.findByText('Log visit outcome'));
-    const field = () => screen.getByLabelText('Visit summary');
+    await fireEvent.press(await screen.findByText('Add outcome'));
+    const field = () => screen.getByLabelText('Summary and notes');
     await fireEvent.changeText(field(), 'Swallow study booked');
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
     const header = () => within(screen.getByTestId('sheet-header'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not save this visit. Try again.',
+      'Could not save this appointment. Try again.',
     );
     expect(header().getByRole('alert')).toBeOnTheScreen();
-    expect(header().queryByText('Update visit summary')).not.toBeOnTheScreen();
+    expect(header().queryByText('Update summary')).not.toBeOnTheScreen();
     expect(field().props.value).toBe('Swallow study booked');
 
     await fireEvent.changeText(field(), 'Swallow study booked for May');
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
-    expect(header().getByText('Update visit summary')).toBeOnTheScreen();
+    expect(header().getByText('Update summary')).toBeOnTheScreen();
   });
 });

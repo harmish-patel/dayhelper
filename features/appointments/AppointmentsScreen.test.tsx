@@ -236,7 +236,7 @@ describe('AppointmentsScreen', () => {
     await renderScreen([DENTAL]);
     await screen.findByText('Dental follow-up');
 
-    for (const label of ['View in Journal', 'Prep notes', 'Edit']) {
+    for (const label of ['View in Journal', 'Notes', 'Edit']) {
       const style = StyleSheet.flatten(screen.getByText(label).props.style);
       expect(style.flexShrink).toBe(1);
     }
@@ -264,7 +264,7 @@ describe('AppointmentsScreen', () => {
 
     await fireEvent.press(await screen.findByText('Edit'));
 
-    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('APPOINTMENT')).toBeOnTheScreen();
     expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Dental follow-up')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -283,7 +283,7 @@ describe('AppointmentsScreen', () => {
 
     await fireEvent.press(await screen.findByText('Add appointment'));
 
-    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('APPOINTMENT')).toBeOnTheScreen();
     expect(screen.getByText('New appointment')).toBeOnTheScreen();
     expect(screen.getByText('Save appointment')).toBeOnTheScreen();
   });
@@ -360,14 +360,12 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Appointments')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Schedule upcoming visits and look back at your notes from past visits',
+        "Plan what's coming up and look back at past appointments",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Add appointment')).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        'Log visit outcomes here or directly from your daily Journal',
-      ),
+      screen.getByText('Add outcomes here or directly from your daily Journal'),
     ).toBeOnTheScreen();
     const upcomingTab = screen.getByRole('button', { name: /Upcoming/ });
     const pastTab = screen.getByRole('button', { name: /Past appointments/ });
@@ -391,15 +389,15 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('City Clinic, Room 4')).toBeOnTheScreen();
     expect(screen.getByText('Bring the symptom log')).toBeOnTheScreen();
     expect(screen.getByText('View in Journal')).toBeOnTheScreen();
-    expect(screen.getByText('Prep notes')).toBeOnTheScreen();
+    expect(screen.getByText('Notes')).toBeOnTheScreen();
     expect(screen.getByText('Edit')).toBeOnTheScreen();
   });
 
-  it('criterion 4: the Physical Therapy card shows Telehealth, Recurring, NEXT OCCURRENCE and the repeat line', async () => {
+  it('criterion 4: the Physical Therapy card shows Online, Recurring, NEXT OCCURRENCE and the repeat line', async () => {
     await renderScreen([PHYSICAL_THERAPY]);
     await screen.findByText('Physical Therapy');
 
-    expect(screen.getByText('Telehealth')).toBeOnTheScreen();
+    expect(screen.getByText('Online')).toBeOnTheScreen();
     expect(screen.getByText('Recurring')).toBeOnTheScreen();
     expect(screen.getByText('NEXT OCCURRENCE')).toBeOnTheScreen();
     expect(screen.queryByText('DATE & TIME')).not.toBeOnTheScreen();
@@ -431,10 +429,10 @@ describe('AppointmentsScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Journal');
   });
 
-  it('criterion 7: Prep notes and Edit each open the edit sheet for that appointment', async () => {
+  it('criterion 7: Notes and Edit each open the edit sheet for that appointment', async () => {
     await renderScreen([DENTAL]);
 
-    await fireEvent.press(await screen.findByText('Prep notes'));
+    await fireEvent.press(await screen.findByText('Notes'));
     expect(screen.getByText('Edit appointment')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Dental follow-up')).toBeOnTheScreen();
   });
@@ -454,11 +452,11 @@ describe('AppointmentsScreen', () => {
     ).not.toBeOnTheScreen();
   });
 
-  it('criterion 7: Prep notes on the second card opens the sheet for that appointment', async () => {
+  it('criterion 7: Notes on the second card opens the sheet for that appointment', async () => {
     await renderScreen([DENTAL, PHYSICAL_THERAPY]);
     await screen.findByText('Physical Therapy');
 
-    await fireEvent.press(screen.getAllByText('Prep notes')[1]);
+    await fireEvent.press(screen.getAllByText('Notes')[1]);
 
     expect(screen.getByDisplayValue('Physical Therapy')).toBeOnTheScreen();
   });
@@ -487,25 +485,25 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Quest Diagnostics')).toBeOnTheScreen();
     expect(screen.getByText('DATE & TIME')).toBeOnTheScreen();
     expect(screen.getByText('LOCATION')).toBeOnTheScreen();
-    expect(screen.getByText('PRE-VISIT PREP NOTES')).toBeOnTheScreen();
+    expect(screen.getByText('NOTES BEFOREHAND')).toBeOnTheScreen();
     expect(screen.getByText('Fast for 8 hours')).toBeOnTheScreen();
-    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
+    expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Liver enzymes normal.')).toBeOnTheScreen();
     expect(
       screen.getByText('Single occurrence · Schedule locked'),
     ).toBeOnTheScreen();
     expect(screen.getByText('View day in Journal')).toBeOnTheScreen();
-    expect(screen.queryByText('Needs outcome log')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Not filled in yet')).not.toBeOnTheScreen();
   });
 
-  it('criterion 10: the Eye Exam card shows Needs outcome log and the dashed empty summary', async () => {
+  it('criterion 10: the Eye Exam card shows Not filled in yet and the dashed empty summary', async () => {
     await renderScreen([], [EYE_EXAM], 1);
     await fireEvent.press(await screen.findByText('Past appointments'));
 
-    expect(screen.getByText('Needs outcome log')).toBeOnTheScreen();
+    expect(screen.getByText('Not filled in yet')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        /No notes recorded yet — add what you want to remember from this\s+visit\./,
+        /No notes recorded yet — add what you want to remember from this\s+appointment\./,
       ),
     ).toBeOnTheScreen();
   });
@@ -527,31 +525,32 @@ describe('AppointmentsScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Journal');
   });
 
-  it('criterion 13: the banner counts visits needing a summary, and Review past visits switches to the Past list', async () => {
+  it('criterion 13: the banner counts appointments needing a note, and its link switches to the Past list', async () => {
     await renderScreen([DENTAL], [EYE_EXAM], 1);
 
-    expect(await screen.findByText('1 visit needs summary')).toBeOnTheScreen();
     expect(
-      screen.getByText(/Prep notes help before your visit;/),
+      await screen.findByText('1 appointment needs a note'),
     ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Review past visits →'));
+    await fireEvent.press(screen.getByText('See past appointments →'));
 
     expect(screen.getByText('Eye Exam & Glasses Fitting')).toBeOnTheScreen();
-    expect(screen.queryByText('Review past visits →')).not.toBeOnTheScreen();
+    expect(screen.queryByText('See past appointments →')).not.toBeOnTheScreen();
   });
 
-  it('criterion 13: more than one visit says visits', async () => {
+  it('criterion 13: more than one appointment says appointments', async () => {
     await renderScreen([], [EYE_EXAM], 2);
 
-    expect(await screen.findByText('2 visits need summary')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('2 appointments need a note'),
+    ).toBeOnTheScreen();
   });
 
   it('criterion 13: with nothing to summarise the tag and the link are hidden', async () => {
     await renderScreen([], [], 0);
     await screen.findByText('Appointments');
 
-    expect(screen.queryByText(/need.* summary/)).not.toBeOnTheScreen();
-    expect(screen.queryByText('Review past visits →')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/needs? a note/)).not.toBeOnTheScreen();
+    expect(screen.queryByText('See past appointments →')).not.toBeOnTheScreen();
   });
 
   it('criterion 14: when any of the three reads fails the screen says it could not load, and Try again reads them again', async () => {
@@ -578,16 +577,11 @@ describe('AppointmentsScreen', () => {
 });
 
 describe('visible form labels (issue #65)', () => {
-  it('criterion 4: the add sheet labels the title, provider, location and notes fields', async () => {
+  it('criterion 4: the add sheet labels the title, with, location and notes fields', async () => {
     await renderScreen();
     await fireEvent.press(await screen.findByText('Add appointment'));
 
-    for (const label of [
-      'APPOINTMENT TITLE',
-      'PROVIDER',
-      'LOCATION',
-      'NOTES',
-    ]) {
+    for (const label of ['APPOINTMENT TITLE', 'WITH', 'LOCATION', 'NOTES']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(isBox(screen.getByPlaceholderText('Appointment title'))).toBe(true);
@@ -598,6 +592,6 @@ describe('visible form labels (issue #65)', () => {
     await fireEvent.press(await screen.findByText('Edit'));
 
     expect(screen.getByText('APPOINTMENT TITLE')).toBeOnTheScreen();
-    expect(screen.getByText('PROVIDER')).toBeOnTheScreen();
+    expect(screen.getByText('WITH')).toBeOnTheScreen();
   });
 });

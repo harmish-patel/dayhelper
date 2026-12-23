@@ -52,7 +52,7 @@ describe('useSetDoseTaken', () => {
     expect(save).toHaveBeenCalledWith(expect.anything(), 'dose-1', true);
   });
 
-  it('shows "Could not save this dose. Try again." and returns false when the request fails', async () => {
+  it('shows "Could not save this time. Try again." and returns false when the request fails', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     fake(medicationData, 'setDoseTaken', async () => {
       throw new Error('Unavailable');
@@ -67,7 +67,7 @@ describe('useSetDoseTaken', () => {
     expect(saved).toBe(false);
     expect(Toast.show).toHaveBeenCalledWith({
       type: 'error',
-      text1: 'Could not save this dose. Try again.',
+      text1: 'Could not save this time. Try again.',
     });
   });
 

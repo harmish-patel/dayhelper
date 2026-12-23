@@ -51,13 +51,13 @@ export type LoggableVisit = {
 
 const MODALITY_LABELS: Record<Modality, string> = {
   IN_PERSON: 'In-person',
-  TELEHEALTH: 'Telehealth',
+  TELEHEALTH: 'Online',
 };
 
 const PLACEHOLDER_ATTENDED =
-  'Notes: what I want to remember from this visit...';
+  'Notes: what I want to remember from this appointment...';
 const PLACEHOLDER_NOT_HELD =
-  'Note why the visit did not occur and whether it needs to be rebooked...';
+  'Note why the appointment did not occur and whether it needs to be rebooked...';
 
 type Props = {
   visible: boolean;
@@ -65,7 +65,7 @@ type Props = {
   onClose: () => void;
 };
 
-// "Update visit summary": logs the outcome and summary of one visit from the Appointments tab. The
+// "Update summary": saves the outcome and summary of one appointment from the Appointments tab. The
 // caller gives it a fresh `key` each time it opens, so the fields start from the visit's log
 // ("Attended" when it has no outcome yet). A failed save keeps the sheet open with what was
 // entered.
@@ -112,14 +112,14 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      eyebrow="COMPLETED VISIT RECORD"
-      title="Update visit summary"
+      eyebrow="PAST APPOINTMENT"
+      title="Update summary"
       error={error}
       footer={
         <>
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
-            label="Save visit summary"
+            label="Save summary"
             variant="primary"
             onPress={handleSave}
             disabled={saving}
@@ -170,13 +170,13 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
         </View>
         {prepNotes ? (
           <View style={styles.prep}>
-            <Text style={styles.cellLabel}>Original pre-visit prep notes</Text>
+            <Text style={styles.cellLabel}>Notes beforehand</Text>
             <Text style={styles.prepText}>{prepNotes}</Text>
           </View>
         ) : null}
       </View>
 
-      <Text style={styles.label}>ATTENDANCE STATUS</Text>
+      <Text style={styles.label}>DID IT HAPPEN?</Text>
       <View style={[styles.outcomeRow, largeText && styles.stackColumn]}>
         {VISIT_OUTCOMES.map((value) => (
           <Touchable
@@ -192,7 +192,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
             }}
             hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
-            accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
+            accessibilityLabel={`Outcome: ${VISIT_OUTCOME_LABELS[value]}`}
             accessibilityState={{ selected: outcome === value }}
           >
             <Text
@@ -208,7 +208,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       </View>
 
       <Text style={styles.label}>
-        {notHeld ? 'REASON OR FOLLOW-UP PLAN' : 'POST-VISIT SUMMARY & NOTES'}
+        {notHeld ? 'REASON OR FOLLOW-UP PLAN' : 'SUMMARY AND NOTES'}
       </Text>
       <TextInput
         style={styles.input}
@@ -223,7 +223,7 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
           notHeld ? PLACEHOLDER_NOT_HELD : PLACEHOLDER_ATTENDED,
         )}
         placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Visit summary"
+        accessibilityLabel="Summary and notes"
       />
     </BottomSheet>
   );

@@ -118,7 +118,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     }
                   }
                 >
-                  Schedule upcoming visits and look back at your notes from past visits
+                  Plan what's coming up and look back at past appointments
                 </Text>
               </View>
               <View
@@ -217,7 +217,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
               >
                 <Ionicons
                   color="#2D5A6B"
-                  name="medkit-outline"
+                  name="calendar-outline"
                   size={16}
                 />
               </View>
@@ -237,20 +237,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     }
                   }
                 >
-                  Log visit outcomes here or directly from your daily Journal
-                </Text>
-                <Text
-                  style={
-                    {
-                      "color": "#525866",
-                      "fontFamily": "Inter_400Regular",
-                      "fontSize": 14,
-                      "lineHeight": 18,
-                      "marginTop": 6,
-                    }
-                  }
-                >
-                  Prep notes help before your visit; attendance and your notes show in both Past appointments and that day's Journal entry.
+                  Add outcomes here or directly from your daily Journal
                 </Text>
               </View>
             </View>
@@ -826,7 +813,7 @@ exports[`AppointmentsScreen matches the snapshot with one appointment 1`] = `
                     ]
                   }
                 >
-                  Prep notes
+                  Notes
                 </Text>
               </View>
               <View

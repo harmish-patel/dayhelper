@@ -1,7 +1,7 @@
 // What the appointment hooks and the screens share.
 import type { VisitOutcome } from '../../../shared/types';
 
-export const VISIT_SAVE_ERROR = 'Could not save this visit. Try again.';
+export const VISIT_SAVE_ERROR = 'Could not save this appointment. Try again.';
 
 // The longest visit summary the data layer takes. Mirrors VISIT_SUMMARY_MAX_LENGTH in
 // shared/rules (the screens do not import it); the rule there checks it anyway.
@@ -21,8 +21,7 @@ export type LogVisitOutcomeArgs = {
 // is read again when opened), because their "<n>/<n> logged" would be stale.
 export type LogVisitOutcomeFrom = 'journal' | 'appointments';
 
-export const PREP_NOTES_SAVE_ERROR =
-  'Could not save these prep notes. Try again.';
+export const PREP_NOTES_SAVE_ERROR = 'Could not save these notes. Try again.';
 
 // The longest prep note the data layer takes (the editor caps typing at it). The screens do not
 // import the shared rule; it is checked anyway.

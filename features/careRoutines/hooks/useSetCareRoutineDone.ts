@@ -28,7 +28,7 @@ export function useSetCareRoutineDone() {
         );
         return true;
       } catch (error) {
-        reportError(error, 'save a care routine session');
+        reportError(error, 'save a task');
         Toast.show({ type: 'error', text1: CARE_ROUTINE_SAVE_ERROR });
         return false;
       }

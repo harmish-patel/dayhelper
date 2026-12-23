@@ -165,7 +165,7 @@ async function renderScreen(title = 'Read for a while') {
 
 async function openSheet(title = 'Read for a while') {
   await fireEvent.press(screen.getByRole('button', { name: `Edit ${title}` }));
-  await screen.findByText('Edit care routine');
+  await screen.findByText('Edit task');
 }
 
 const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
@@ -175,7 +175,7 @@ const isDisabled = (el: unknown) =>
 const line = () => screen.getByTestId('start-line');
 
 const NO_CHANGE_YET =
-  'No change to times or days yet. Past sessions keep their old times.';
+  'No change to times or days yet. Past tasks keep their old times.';
 
 // Presses the named button of the open confirmation dialog.
 function pressDialog(alert: jest.SpyInstance, label: string) {
@@ -206,13 +206,13 @@ describe('edit care routine (issue #15)', () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('RECURRING CARE')).toBeOnTheScreen();
-    expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
+    expect(screen.getByText('REPEATING TASK')).toBeOnTheScreen();
+    expect(screen.getByText('Edit task')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Read for a while')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Home', selected: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByText('EFFECTIVE FROM')).toBeOnTheScreen();
+    expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByLabelText('Start date')).toHaveTextContent(
       new RegExp(String(new Date().getFullYear())),
     );
@@ -227,7 +227,7 @@ describe('edit care routine (issue #15)', () => {
       screen.getByDisplayValue('Hold each stretch for 20 seconds.'),
     ).toBeOnTheScreen();
     expect(line()).toBeOnTheScreen();
-    expect(screen.getByText('End routine')).toBeOnTheScreen();
+    expect(screen.getByText('End task')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
   });
@@ -283,7 +283,7 @@ describe('edit care routine (issue #15)', () => {
 
     expect(
       await screen.findByText(
-        /^Today's session is already logged, so changes start with the next one: \w{3}, \w{3} \d+\.$/,
+        /^Today's task is already filled in, so changes start with the next one: \w{3}, \w{3} \d+\.$/,
       ),
     ).toBeOnTheScreen();
   });
@@ -333,29 +333,29 @@ describe('edit care routine (issue #15)', () => {
     expect(toISODateString(mockPickerProps.minimumDate!)).toBe(TODAY);
   });
 
-  it('criterion 9: "End routine" asks first, with the dialog wording, and Cancel changes nothing', async () => {
+  it('criterion 9: "End task" asks first, with the dialog wording, and Cancel changes nothing', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderScreen();
     await openSheet();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'End task' }));
 
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls[0][0]).toBe('End Read for a while?');
     expect(alert.mock.calls[0][1]).toBe(
-      'It stops from today. Past sessions stay in your Journal.',
+      'It stops from today. Past tasks stay in your Journal.',
     );
     const labels = (alert.mock.calls[0][2] as { text: string }[]).map(
       (b) => b.text,
     );
-    expect(labels).toEqual(['Cancel', 'End routine']);
+    expect(labels).toEqual(['Cancel', 'End task']);
     expect(ended).toHaveLength(0);
-    expect(screen.getByText('Edit care routine')).toBeOnTheScreen();
+    expect(screen.getByText('Edit task')).toBeOnTheScreen();
 
-    pressDialog(alert, 'End routine');
+    pressDialog(alert, 'End task');
     await waitFor(() => expect(ended).toEqual(['r4']));
     await waitFor(() =>
-      expect(screen.queryByText('Edit care routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Edit task')).not.toBeOnTheScreen(),
     );
     await waitFor(() =>
       expect(screen.queryByText('Read for a while')).not.toBeOnTheScreen(),
@@ -368,27 +368,27 @@ describe('edit care routine (issue #15)', () => {
     await renderScreen('QA Remove');
     await openSheet('QA Remove');
 
-    expect(screen.queryByText('End routine')).not.toBeOnTheScreen();
+    expect(screen.queryByText('End task')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
 
     expect(alert.mock.calls[0][0]).toBe('Remove QA Remove?');
     expect(alert.mock.calls[0][1]).toBe(
-      'It has no past sessions and will be deleted.',
+      'It has no past tasks and will be deleted.',
     );
     pressDialog(alert, 'Remove');
     await waitFor(() => expect(removed).toEqual(['r9']));
     expect(ended).toHaveLength(0);
   });
 
-  it('criterion 11: a routine that starts today with a logged session shows "End routine", not "Remove", and ends it', async () => {
+  it('criterion 11: a routine that starts today with a logged session shows "End task", not "Remove", and ends it', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     routines = [{ ...FUTURE, startDate: TODAY, hasLoggedSession: true }];
     await renderScreen('QA Remove');
     await openSheet('QA Remove');
 
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
-    pressDialog(alert, 'End routine');
+    await fireEvent.press(screen.getByRole('button', { name: 'End task' }));
+    pressDialog(alert, 'End task');
     await waitFor(() => expect(ended).toEqual(['r9']));
     expect(removed).toHaveLength(0);
   });
@@ -447,35 +447,35 @@ describe('edit care routine (issue #15)', () => {
     // The dry run failed but Save is still tappable: it fails the same way, and the sheet stays.
     await fireEvent.press(saveButton());
     expect(
-      await screen.findByText('Could not save this routine. Try again.'),
+      await screen.findByText('Could not save this task. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
 
-    // "End routine" still tries and fails the same way.
+    // "End task" still tries and fails the same way.
     await fireEvent.changeText(
       screen.getByLabelText('Duration in minutes'),
       '13',
     );
     expect(
-      screen.queryByText('Could not save this routine. Try again.'),
+      screen.queryByText('Could not save this task. Try again.'),
     ).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
-    pressDialog(alert, 'End routine');
+    await fireEvent.press(screen.getByRole('button', { name: 'End task' }));
+    pressDialog(alert, 'End task');
     expect(
-      await screen.findByText('Could not save this routine. Try again.'),
+      await screen.findByText('Could not save this task. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('sheet-header')).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
     expect(ended).toHaveLength(0);
   });
 
-  it('a double tap on "End routine" opens one confirmation', async () => {
+  it('a double tap on "End task" opens one confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderScreen();
     await openSheet();
-    const end = screen.getByRole('button', { name: 'End routine' });
+    const end = screen.getByRole('button', { name: 'End task' });
     await fireEvent.press(end);
     await fireEvent.press(end);
     expect(alert).toHaveBeenCalledTimes(1);
@@ -533,7 +533,7 @@ describe('editLine', () => {
   it('says the session moves only when the time changed', () => {
     const moved = { ...(base as object), timeOfDay: '07:00' } as never;
     expect(editLine(moved, base, TODAY, replaced, opts)).toBe(
-      "Takes effect today: today's session moves to 7:00 AM.",
+      "Takes effect today: today's task moves to 7:00 AM.",
     );
     expect(editLine(base, base, TODAY, replaced, opts)).toBe(
       'Takes effect today.',
@@ -542,11 +542,11 @@ describe('editLine', () => {
 });
 
 describe('visible form labels (issue #65)', () => {
-  it('criterion 5: the edit sheet shows the ROUTINE TITLE label over the title', async () => {
+  it('criterion 5: the edit sheet shows the TASK NAME label over the title', async () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
+    expect(screen.getByText('TASK NAME')).toBeOnTheScreen();
     expect(isBox(screen.getByDisplayValue('Read for a while'))).toBe(true);
   });
 });

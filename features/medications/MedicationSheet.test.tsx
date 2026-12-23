@@ -47,7 +47,6 @@ const FORM: MedicationInput = {
   frequencyLabel: 'Once daily',
   scheduleTimes: ['08:00'],
   startDate: TODAY,
-  prescriber: null,
   instructions: null,
   refillDate: null,
 };
@@ -146,7 +145,7 @@ describe('Local medication sheet: Remove or Stop taking', () => {
 
     expect(
       await screen.findByText(
-        'A medication with a logged dose cannot be removed.',
+        'A medication with a time ticked off cannot be removed.',
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByText(STOP_ERROR)).not.toBeOnTheScreen();

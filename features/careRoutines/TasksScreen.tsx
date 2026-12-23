@@ -95,7 +95,7 @@ export default function TasksScreen() {
   if (loading || !canLoad) {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
-        <LoadingView label="Loading routines…" />
+        <LoadingView label="Loading tasks…" />
       </SafeAreaView>
     );
   }
@@ -103,7 +103,7 @@ export default function TasksScreen() {
     return (
       <SafeAreaView style={styles.screen} edges={[]}>
         <ErrorView
-          message="Couldn't load your routines."
+          message="Couldn't load your tasks."
           onRetry={() => refetch()}
         />
       </SafeAreaView>
@@ -121,10 +121,10 @@ export default function TasksScreen() {
         }
       >
         <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
-          Care routines
+          Tasks
         </Text>
         <Text style={styles.subtitle}>Your everyday tasks and routines.</Text>
-        <PrimaryAddButton label="Add routine" onPress={() => openSheet()} />
+        <PrimaryAddButton label="Add task" onPress={() => openSheet()} />
 
         <View style={[styles.banner, largeText && styles.stacked]}>
           <View style={styles.bannerIcon}>
@@ -132,16 +132,16 @@ export default function TasksScreen() {
           </View>
           <View style={largeText ? undefined : styles.flex}>
             <Text style={styles.bannerTitle}>
-              Daily check-offs & session notes live in Journal
+              Ticking off your tasks lives in Journal
             </Text>
             <View style={styles.bannerTag}>
               <Text style={styles.bannerTagText}>
-                {loggedToday}/{scheduledToday} logged today
+                {loggedToday}/{scheduledToday} filled in today
               </Text>
             </View>
             <Text style={styles.bannerBody}>
-              Mark routines complete or skipped and record session notes for
-              today or any past date from your daily timeline.
+              Tick off your tasks, or add a note, for today or any past date
+              from your daily timeline.
             </Text>
             <Touchable
               style={styles.bannerLink}
@@ -165,9 +165,7 @@ export default function TasksScreen() {
                 color={colors.mutedForeground}
               />
             </View>
-            <Text style={styles.emptyTitle}>
-              No care routines scheduled yet
-            </Text>
+            <Text style={styles.emptyTitle}>No tasks yet</Text>
             <Text style={styles.emptyBody}>
               Create recurring health, home, errand, or personal routines to
               check off from your daily Journal.

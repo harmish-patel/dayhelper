@@ -29,7 +29,6 @@ import {
 import { useCreateMedication } from './hooks/useCreateMedication';
 import { useStopMedication } from './hooks/useStopMedication';
 import { useUpdateMedication } from './hooks/useUpdateMedication';
-import { usePhysicianName } from './hooks/usePhysicianName';
 import { usePreviewMedicationChange } from './hooks/usePreviewMedicationChange';
 import { reportError } from '../../shared/utils/reportError';
 import { badUserInputMessage } from '../../shared/utils/dataErrors';
@@ -86,7 +85,6 @@ export default function MedicationSheet({
   const wrap = useWrapInput();
   const today = toISODateString(new Date());
   const editing = medication !== undefined;
-  const physicianName = usePhysicianName(!visible || editing);
   const { createMedication, saving: creating } = useCreateMedication();
   const { updateMedication, saving: updating } = useUpdateMedication();
   const { stopMedication, stopping } = useStopMedication();
@@ -94,7 +92,6 @@ export default function MedicationSheet({
 
   const scheduleRef = useRef<TextInput>(null);
   const timesRef = useRef<TextInput>(null);
-  const prescriberRef = useRef<TextInput>(null);
   const instructionsRef = useRef<TextInput>(null);
   const [form, setForm] = useState<MedicationForm>(() =>
     medication
@@ -105,20 +102,14 @@ export default function MedicationSheet({
           startDate: today,
           times: '8:00 AM',
           refillDate: '',
-          prescriber: '',
           instructions: '',
         },
   );
-  // The prescriber of a new medication starts as the profile's physician; once the user types,
-  // their text wins (an empty field stays empty and is saved as no prescriber). An edit starts from
-  // the medication's own.
-  const [prescriberEdited, setPrescriberEdited] = useState(editing);
-  const prescriber = prescriberEdited ? form.prescriber : physicianName;
   const [pickerFor, setPickerFor] = useState<DateField | null>(null);
   const [error, setError] = useFormError();
 
   const timesError = parseDoseTimes(form.times).error;
-  const input = toMedicationInput({ ...form, prescriber });
+  const input = toMedicationInput(form);
   // An edit of a medication with past days keeps its start date, shown as "From today".
   const fromToday = medication
     ? hasHistory(medication.startDate, today)
@@ -192,8 +183,8 @@ export default function MedicationSheet({
         ? `Remove ${medication.name}?`
         : `Stop taking ${medication.name}?`,
       removing
-        ? 'It has no past doses and will be deleted.'
-        : 'It stops from today. Doses already taken today and past days stay in your Journal.',
+        ? 'It has no past times and will be deleted.'
+        : 'It stops from today. Times already ticked off today and past days stay in your Journal.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: verb, style: 'destructive', onPress: handleStop },
@@ -307,7 +298,7 @@ export default function MedicationSheet({
 
       {fromToday ? (
         <>
-          <Text style={styles.label}>EFFECTIVE FROM</Text>
+          <Text style={styles.label}>STARTS</Text>
           <View style={styles.input}>
             <Text style={styles.valueText}>From today</Text>
           </View>
@@ -338,7 +329,7 @@ export default function MedicationSheet({
         autoCapitalize="none"
         {...NEXT_KEY}
         {...wrap}
-        onSubmitEditing={() => prescriberRef.current?.focus()}
+        onSubmitEditing={() => instructionsRef.current?.focus()}
       />
       {timesError ? <Text style={styles.error}>{timesError}</Text> : null}
 
@@ -388,22 +379,7 @@ export default function MedicationSheet({
         />
       ) : null}
 
-      <Text style={styles.label}>PRESCRIBER</Text>
-      <TextInput
-        ref={prescriberRef}
-        style={styles.input}
-        value={prescriber}
-        onChangeText={(text) => {
-          setPrescriberEdited(true);
-          update({ prescriber: oneLine(text) });
-        }}
-        placeholder={hint('Prescriber name')}
-        {...NEXT_KEY}
-        {...wrap}
-        onSubmitEditing={() => instructionsRef.current?.focus()}
-      />
-
-      <Text style={styles.label}>INSTRUCTIONS</Text>
+      <Text style={styles.label}>NOTES</Text>
       <TextInput
         ref={instructionsRef}
         style={[styles.input, styles.instructionsInput, longField.style]}
@@ -411,6 +387,7 @@ export default function MedicationSheet({
         onChangeText={(instructions) => update({ instructions })}
         multiline
         placeholder={hint('Anything you want to remember...')}
+        accessibilityLabel="Notes"
       />
     </BottomSheet>
   );

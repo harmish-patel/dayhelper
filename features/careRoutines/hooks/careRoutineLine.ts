@@ -26,19 +26,19 @@ export function startLine(
   if (!preview) return null;
   if (startDate === today) {
     return preview.today
-      ? `Starts today: the first session is today at ${formatTimeOfDay(preview.today.timeOfDay)}.`
+      ? `Starts today: the first task is today at ${formatTimeOfDay(preview.today.timeOfDay)}.`
       : 'Starts today.';
   }
   const start = `Starts ${formatDate(startDate, WEEKDAY_DATE)}.`;
   if (startDate > today) return `${start} Nothing changes before then.`;
   if (preview.backfillFrom) {
-    return `${start} Sessions from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as skipped until you tick them.`;
+    return `${start} Tasks from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as skipped until you tick them.`;
   }
   return start;
 }
 
 export const NO_CHANGE_YET =
-  'No change to times or days yet. Past sessions keep their old times.';
+  'No change to times or days yet. Past tasks keep their old times.';
 export const LABELS_ONLY =
   'No change to times or days. The new title shows on every day, past days included.';
 
@@ -65,13 +65,13 @@ export function editLine(
   }
   const row = preview.today;
   if (row?.logged && row.change === 'KEPT_LOGGED') {
-    return `Today's session is already logged, so changes start with the next one: ${formatDate(first, WEEKDAY_DATE)}.`;
+    return `Today's task is already filled in, so changes start with the next one: ${formatDate(first, WEEKDAY_DATE)}.`;
   }
   if (row?.change === 'REPLACED') {
     // Only a new time is a move; a change to duration or instructions just takes effect.
     return input.timeOfDay === original.timeOfDay
       ? 'Takes effect today.'
-      : `Takes effect today: today's session moves to ${formatTimeOfDay(row.timeOfDay)}.`;
+      : `Takes effect today: today's task moves to ${formatTimeOfDay(row.timeOfDay)}.`;
   }
   return `Changes start ${formatDate(first, WEEKDAY_DATE)}.`;
 }

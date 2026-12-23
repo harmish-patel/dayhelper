@@ -138,7 +138,7 @@ describe('TasksScreen', () => {
         <TasksScreen />
       </LocalDbHarness>,
     );
-    expect(await screen.findByText('Loading routines…')).toBeOnTheScreen();
+    expect(await screen.findByText('Loading tasks…')).toBeOnTheScreen();
   });
 
   it('criterion 1: shows the title, its line, the banner and the cards in the server order', async () => {
@@ -147,12 +147,12 @@ describe('TasksScreen', () => {
     ]);
     await screen.findByText('Morning walk');
 
-    expect(screen.getByText('Care routines')).toBeOnTheScreen();
+    expect(screen.getByText('Tasks')).toBeOnTheScreen();
     expect(
       screen.getByText('Your everyday tasks and routines.'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('Daily check-offs & session notes live in Journal'),
+      screen.getByText('Ticking off your tasks lives in Journal'),
     ).toBeOnTheScreen();
     const titles = screen
       .getAllByText(
@@ -216,10 +216,10 @@ describe('TasksScreen', () => {
       result([BREATHING, SPEECH, CALF], ['r1', 'r3', 'r4'], 0),
     ]);
 
-    expect(await screen.findByText('0/3 logged today')).toBeOnTheScreen();
+    expect(await screen.findByText('0/3 filled in today')).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Mark routines complete or skipped and record session notes for today or any past date from your daily timeline.',
+        'Tick off your tasks, or add a note, for today or any past date from your daily timeline.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Open Journal →')).toBeOnTheScreen();
@@ -243,7 +243,7 @@ describe('TasksScreen', () => {
     ]);
 
     expect(
-      await screen.findByText("Couldn't load your routines."),
+      await screen.findByText("Couldn't load your tasks."),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Try again'));
 
@@ -278,7 +278,7 @@ describe('TasksScreen', () => {
         .getByTestId('routines-scroll')
         .props.refreshControl.props.onRefresh();
     });
-    await screen.findByText("Couldn't load your routines.");
+    await screen.findByText("Couldn't load your tasks.");
     await fireEvent.press(screen.getByText('Try again'));
     await screen.findByText('Morning walk');
 
@@ -291,14 +291,14 @@ describe('TasksScreen', () => {
   it('criterion 3: Add routine is the primary button and opens the new routine sheet', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
     await screen.findByText('Morning walk');
-    await fireEvent.press(expectPrimaryAddButton('Add routine'));
-    expect(await screen.findByText('Save routine')).toBeOnTheScreen();
+    await fireEvent.press(expectPrimaryAddButton('Add task'));
+    expect(await screen.findByText('Save task')).toBeOnTheScreen();
   });
 
   it('has an Add routine button and an Edit button on each card', async () => {
     await renderScreen([result([BREATHING], ['r1'], 0)]);
     await screen.findByText('Morning walk');
-    expect(screen.getByText('Add routine')).toBeOnTheScreen();
+    expect(screen.getByText('Add task')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Edit Morning walk' }),
     ).toBeOnTheScreen();

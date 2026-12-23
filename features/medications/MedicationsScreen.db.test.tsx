@@ -36,7 +36,6 @@ import { DOSE_SAVE_ERROR } from './hooks/medicationHookTypes';
 import { useCreateMedication } from './hooks/useCreateMedication';
 import { useMedications } from './hooks/useMedications';
 import { useMedicationsForDay } from './hooks/useMedicationsForDay';
-import { usePhysicianName } from './hooks/usePhysicianName';
 import { usePreviewMedicationChange } from './hooks/usePreviewMedicationChange';
 import { useSetDoseTaken } from './hooks/useSetDoseTaken';
 import { useSetMedicationNote } from './hooks/useSetMedicationNote';
@@ -62,7 +61,6 @@ function form(overrides: Partial<MedicationInput> = {}): MedicationInput {
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
-    prescriber: null,
     instructions: null,
     refillDate: null,
     ...overrides,
@@ -121,20 +119,6 @@ describe('Local Medications tab', () => {
     );
     expect(await screen.findByText('Gabapentin')).toBeOnTheScreen();
     expect(screen.getByText('0/2 logged today')).toBeOnTheScreen();
-  });
-
-  it('criterion 10: the prescriber box starts as the profile physician', async () => {
-    const db = await openDb();
-    await createPatientProfile(db, photoFiles, {
-      name: 'Juniper Fernsby',
-      physicianName: 'Dr. Amara Osei-Bonsu',
-    });
-
-    const { result } = await renderHook(() => usePhysicianName(false), {
-      wrapper,
-    });
-
-    await waitFor(() => expect(result.current).toBe('Dr. Amara Osei-Bonsu'));
   });
 });
 
@@ -491,97 +475,5 @@ describe('the schedule as typed (issue #41)', () => {
 
     const imported = await openDb();
     expect(await storedSchedules(imported)).toEqual(expected);
-  });
-});
-
-describe('the prescriber as typed (issue #43)', () => {
-  const tab = () =>
-    render(
-      <LocalDbHarness>
-        <MedicationsScreen />
-      </LocalDbHarness>,
-    );
-
-  const prescriberField = () => screen.getByPlaceholderText('Prescriber name');
-
-  async function save(button: string) {
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: button }).props.accessibilityState
-          ?.disabled,
-      ).not.toBe(true),
-    );
-    await fireEvent.press(screen.getByRole('button', { name: button }));
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: button })).toBeNull(),
-    );
-  }
-
-  // Adds the first medication; without a profile the prescriber field starts empty.
-  async function addFirst(name: string, prescriber: string) {
-    await fireEvent.press(await screen.findByText('Add first medication'));
-    await screen.findByText('Save medication');
-    await fireEvent.changeText(
-      screen.getByPlaceholderText('e.g. the name on the label'),
-      name,
-    );
-    await fireEvent.changeText(prescriberField(), prescriber);
-    await save('Save medication');
-    await screen.findByText(name);
-  }
-
-  async function openEditSheet(name: string) {
-    await fireEvent.press(
-      await screen.findByRole('button', { name: `Edit ${name}` }),
-    );
-    await screen.findByText('Save changes');
-  }
-
-  async function closeEditSheet() {
-    await fireEvent.press(screen.getByText('Cancel'));
-    await waitFor(() => expect(screen.queryByText('Save changes')).toBeNull());
-  }
-
-  const storedPrescribers = async (db: LocalDb) =>
-    (await getMedications(db, TODAY)).map((m) => m.prescriber);
-
-  it('criterion 1: the prescriber "Care team" shows on the card and in the edit sheet, after saving again and after a relaunch', async () => {
-    const db = await openDb();
-    const first = await tab();
-    await addFirst('Ibuprofen', 'Care team');
-
-    expect(screen.getByText('Prescriber: Care team')).toBeOnTheScreen();
-    await openEditSheet('Ibuprofen');
-    expect(prescriberField().props.value).toBe('Care team');
-    // Nothing to save as opened; a save of another field must keep the prescriber.
-    expect(
-      screen.getByRole('button', { name: 'Save changes' }).props
-        .accessibilityState?.disabled,
-    ).toBe(true);
-    await fireEvent.changeText(
-      screen.getByPlaceholderText('Anything you want to remember...'),
-      'With food',
-    );
-    await save('Save changes');
-    expect(await storedPrescribers(db)).toEqual(['Care team']);
-
-    await first.unmount();
-    await tab();
-    expect(await screen.findByText('Prescriber: Care team')).toBeOnTheScreen();
-    await openEditSheet('Ibuprofen');
-    expect(prescriberField().props.value).toBe('Care team');
-    await closeEditSheet();
-  });
-
-  it('criterion 2: a medication saved with no prescriber has none on its card and an empty field in its edit sheet', async () => {
-    const db = await openDb();
-    await tab();
-    await addFirst('Vitamin D3', '');
-
-    expect(await storedPrescribers(db)).toEqual([null]);
-    expect(screen.queryByText(/Prescriber:|Care team/)).toBeNull();
-    await openEditSheet('Vitamin D3');
-    expect(prescriberField().props.value).toBe('');
-    await closeEditSheet();
   });
 });

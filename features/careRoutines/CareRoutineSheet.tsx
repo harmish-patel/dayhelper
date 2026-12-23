@@ -72,7 +72,7 @@ import {
   NumberInput,
 } from '../../shared/ui';
 
-export const SAVE_ERROR = 'Could not save this routine. Try again.';
+export const SAVE_ERROR = 'Could not save this task. Try again.';
 
 const FIELD_DATE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
@@ -111,14 +111,14 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const [form, setForm] = useState<CareRoutineForm>(() =>
     routine ? formFromRoutine(routine, today) : initialForm(today),
   );
-  // The date the user chose for "EFFECTIVE FROM" in an edit; null until they do.
+  // The date the user chose for "STARTS" in an edit; null until they do.
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [pickerFor, setPickerFor] = useState<PickerField | null>(null);
   const [error, setError] = useFormError();
   // True while the End/Remove confirmation is open, so a double tap opens one.
   const confirming = useRef(false);
 
-  // A routine with past sessions keeps its start date: its "EFFECTIVE FROM" offers today or later.
+  // A routine with past sessions keeps its start date: its "STARTS" offers today or later.
   const history = routine ? hasHistory(routine.startDate, today) : false;
   // End or Remove (shared's stopAction): a routine with past days or a logged session can
   // only be ended, so exactly one of the two is ever offered and allowed.
@@ -198,7 +198,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       onClose();
     } catch (err) {
       const refusal = badUserInputMessage(err);
-      if (!refusal) reportError(err, 'save a care routine');
+      if (!refusal) reportError(err, 'save a task');
       setError(refusal ?? SAVE_ERROR);
     }
   }
@@ -208,12 +208,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     if (!routine || saving || confirming.current) return;
     confirming.current = true;
     const removing = !ending;
-    const verb = removing ? 'Remove' : 'End routine';
+    const verb = removing ? 'Remove' : 'End task';
     Alert.alert(
       removing ? `Remove ${routine.title}?` : `End ${routine.title}?`,
       removing
-        ? 'It has no past sessions and will be deleted.'
-        : 'It stops from today. Past sessions stay in your Journal.',
+        ? 'It has no past tasks and will be deleted.'
+        : 'It stops from today. Past tasks stay in your Journal.',
       [
         {
           text: 'Cancel',
@@ -242,7 +242,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       // The service's refusal ("A care routine with a logged session cannot be removed.") shows as
       // is and is not reported as an error; anything else is the generic line.
       const refusal = badUserInputMessage(err);
-      if (!refusal) reportError(err, 'stop a care routine');
+      if (!refusal) reportError(err, 'stop a task');
       setError(refusal ?? SAVE_ERROR);
     } finally {
       confirming.current = false;
@@ -293,14 +293,14 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      eyebrow="RECURRING CARE"
-      title={editing ? 'Edit care routine' : 'Add a care routine'}
+      eyebrow="REPEATING TASK"
+      title={editing ? 'Edit task' : 'Add a task'}
       error={error}
       footer={
         <>
           {editing ? (
             <SheetButton
-              label={ending ? 'End routine' : 'Remove'}
+              label={ending ? 'End task' : 'Remove'}
               variant="danger"
               onPress={confirmStop}
               disabled={saving}
@@ -308,7 +308,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
           ) : null}
           <SheetButton label="Cancel" onPress={handleClose} disabled={saving} />
           <SheetButton
-            label={editing ? 'Save changes' : 'Save routine'}
+            label={editing ? 'Save changes' : 'Save task'}
             variant="primary"
             onPress={handleSubmit}
             disabled={!canSave}
@@ -329,7 +329,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         </Text>
       ) : null}
 
-      <Text style={[styles.label, styles.firstLabel]}>ROUTINE TITLE</Text>
+      <Text style={[styles.label, styles.firstLabel]}>TASK NAME</Text>
       <TextInput
         style={styles.input}
         value={form.title}
@@ -371,7 +371,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         })}
       </View>
 
-      <Text style={styles.label}>{editing ? 'EFFECTIVE FROM' : 'STARTS'}</Text>
+      <Text style={styles.label}>STARTS</Text>
       <Touchable
         style={styles.input}
         accessibilityRole="button"

@@ -260,7 +260,7 @@ export default function AppointmentSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      eyebrow="CARE CALENDAR"
+      eyebrow="APPOINTMENT"
       title={editing ? 'Edit appointment' : 'New appointment'}
       error={error}
       footer={
@@ -295,12 +295,13 @@ export default function AppointmentSheet({
         value={form.title}
         onChangeText={(title) => update({ title: oneLine(title) })}
         placeholder={hint('Appointment title')}
+        accessibilityLabel="Appointment title"
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
         {...wrap}
         onSubmitEditing={() => providerRef.current?.focus()}
       />
-      <Text style={styles.label}>PROVIDER</Text>
+      <Text style={styles.label}>WITH</Text>
       <TextInput
         ref={providerRef}
         style={styles.input}
@@ -308,8 +309,9 @@ export default function AppointmentSheet({
         onChangeText={(providerName) =>
           update({ providerName: oneLine(providerName) })
         }
-        placeholder={hint('Provider or care team')}
+        placeholder={hint("Who it's with")}
         placeholderTextColor={colors.mutedForeground}
+        accessibilityLabel="With"
         {...NEXT_KEY}
         {...wrap}
         onSubmitEditing={() => locationRef.current?.focus()}
@@ -412,7 +414,7 @@ export default function AppointmentSheet({
         placeholder={hint(
           form.modality === 'TELEHEALTH'
             ? 'Meeting link or platform'
-            : 'Clinic or address',
+            : 'Place or address',
         )}
         placeholderTextColor={colors.mutedForeground}
         {...NEXT_KEY}
@@ -425,9 +427,7 @@ export default function AppointmentSheet({
           <Ionicons name="repeat" size={16} color={colors.primary} />
           <View style={styles.repeatHeaderText}>
             <Text style={styles.repeatTitle}>Repeat</Text>
-            <Text style={styles.repeatSubtitle}>
-              Create a recurring care schedule
-            </Text>
+            <Text style={styles.repeatSubtitle}>Repeat this appointment</Text>
           </View>
         </View>
         <View

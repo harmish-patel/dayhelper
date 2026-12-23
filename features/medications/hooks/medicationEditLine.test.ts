@@ -4,7 +4,6 @@ import { editLine, LABELS_ONLY } from './medicationEditLine';
 const TODAY = '2026-11-29';
 const ORIGINAL: MedicationInput = {
   name: 'Calcium',
-  prescriber: 'Care team',
   refillDate: null,
   frequencyLabel: 'Three times daily',
   instructions: null,
@@ -87,7 +86,7 @@ describe('editLine', () => {
       ),
     );
     expect(line).toBe(
-      "2 doses already taken today, so the new schedule starts tomorrow, Mon, Nov 30. Today's 7:00 PM dose is removed.",
+      "2 times already ticked off today, so the new schedule starts tomorrow, Mon, Nov 30. Today's 7:00 PM time is removed.",
     );
   });
 
@@ -111,7 +110,7 @@ describe('editLine', () => {
       ),
     );
     expect(line).toBe(
-      "2 doses already taken today, so the new schedule starts tomorrow, Mon, Nov 30. Today's 7:00 PM dose is removed.",
+      "2 times already ticked off today, so the new schedule starts tomorrow, Mon, Nov 30. Today's 7:00 PM time is removed.",
     );
   });
 
@@ -160,7 +159,7 @@ describe('editLine', () => {
     const input = { ...original, startDate: '2026-11-25' };
     const p = preview([['07:00', false, 'ADDED']], '2026-11-25', '2026-11-25');
     expect(editLine(input, original, TODAY, p)).toBe(
-      'Starts Wed, Nov 25. Doses from Nov 25 to yesterday will show as not taken until you tick them.',
+      'Starts Wed, Nov 25. Times from Nov 25 to yesterday will show as not taken until you tick them.',
     );
   });
 
@@ -180,7 +179,7 @@ describe('editLine', () => {
       ),
     );
     expect(line).toBe(
-      'Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow, Mon, Nov 30.',
+      'Nothing changes today: the times already ticked off stay as they were, and the changes start tomorrow, Mon, Nov 30.',
     );
   });
 

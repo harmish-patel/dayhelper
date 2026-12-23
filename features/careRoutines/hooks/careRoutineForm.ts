@@ -156,7 +156,7 @@ export type StoredRoutine = {
   };
 };
 
-// The edit sheet's starting fields: the routine's own, with "EFFECTIVE FROM" (`startDate`) set to
+// The edit sheet's starting fields: the routine's own, with "STARTS" (`startDate`) set to
 // today. A frequency the buttons cannot show (yearly) is kept as stored, with none selected.
 export function formFromRoutine(
   routine: StoredRoutine,

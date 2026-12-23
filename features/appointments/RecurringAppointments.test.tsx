@@ -322,25 +322,19 @@ describe('add a recurring appointment (issue #20)', () => {
     await renderScreen();
     await openAdd();
 
-    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('APPOINTMENT')).toBeOnTheScreen();
     expect(screen.getByText('New appointment')).toBeOnTheScreen();
     expect(titleField()).toBeOnTheScreen();
-    expect(
-      screen.getByPlaceholderText('Provider or care team'),
-    ).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText("Who it's with")).toBeOnTheScreen();
     expect(screen.getByText('DATE')).toBeOnTheScreen();
     expect(screen.getByText('TIME')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'In-person', selected: true }),
     ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Telehealth' }),
-    ).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText('Clinic or address')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Online' })).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText('Place or address')).toBeOnTheScreen();
     expect(screen.getByText('Repeat')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Create a recurring care schedule'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Repeat this appointment')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Repeat Never', selected: true }),
     ).toBeOnTheScreen();
@@ -506,7 +500,7 @@ describe('add a recurring appointment (issue #20)', () => {
     await pickTime(14);
 
     expect(await screen.findByTestId('start-line')).toHaveTextContent(
-      `One visit on ${day(NEXT_TUESDAY)} at 2:00 PM.`,
+      `One appointment on ${day(NEXT_TUESDAY)} at 2:00 PM.`,
     );
 
     const until = addDays(NEXT_TUESDAY, 56);
@@ -534,7 +528,7 @@ describe('add a recurring appointment (issue #20)', () => {
     await fireEvent.press(repeatChoice('Never'));
     await waitFor(() =>
       expect(line()).toHaveTextContent(
-        `One visit on ${day(NEXT_TUESDAY)} at 2:00 PM.`,
+        `One appointment on ${day(NEXT_TUESDAY)} at 2:00 PM.`,
       ),
     );
   });
@@ -655,7 +649,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     expect(endsRadio('Never').props.accessibilityState.selected).toBe(true);
     // Nothing has changed yet: the sheet says so and asks the data layer nothing.
     expect(line()).toHaveTextContent(
-      'No change to dates or times yet. Past visits keep their details and outcomes.',
+      'No change to dates or times yet. Past appointments keep their details and outcomes.',
     );
     expect(previews).toHaveLength(0);
     expect(isDisabled(saveButton('Save changes'))).toBe(true);
@@ -680,7 +674,7 @@ describe('edit a recurring appointment (issue #20)', () => {
 
     await waitFor(() =>
       expect(line()).toHaveTextContent(
-        `Changes start ${day(NEXT_FRIDAY)}: visits from then on are at 3:00 PM.`,
+        `Changes start ${day(NEXT_FRIDAY)}: appointments from then on are at 3:00 PM.`,
       ),
     );
     await pressSave('Save changes');
@@ -716,7 +710,7 @@ describe('edit a recurring appointment (issue #20)', () => {
     await waitFor(() =>
       expect(line()).toHaveTextContent(
         new RegExp(
-          `Prep notes for ${day(NEXT_FRIDAY)} move to ${day(NEXT_THURSDAY)}\\.`,
+          `Notes for ${day(NEXT_FRIDAY)} move to ${day(NEXT_THURSDAY)}\\.`,
         ),
       ),
     );
@@ -747,7 +741,7 @@ describe('edit a recurring appointment (issue #20)', () => {
 
     await waitFor(() =>
       expect(line()).toHaveTextContent(
-        `No visit is left in this series, so the prep notes for ${day(NEXT_FRIDAY)} will be deleted when you save.`,
+        `No appointment is left in this series, so the notes for ${day(NEXT_FRIDAY)} will be deleted when you save.`,
       ),
     );
     await pressSave('Save changes');
@@ -793,7 +787,7 @@ describe('edit a recurring appointment (issue #20)', () => {
 
     await waitFor(() =>
       expect(line()).toHaveTextContent(
-        `Today's visit is already logged, so changes start with the next one: ${day(TOMORROW)}.`,
+        `Today's appointment is already filled in, so changes start with the next one: ${day(TOMORROW)}.`,
       ),
     );
 
@@ -814,7 +808,7 @@ describe('edit a recurring appointment (issue #20)', () => {
 
     await waitFor(() =>
       expect(line()).toHaveTextContent(
-        'No change to dates or times. The new title shows on every visit, past ones included.',
+        'No change to dates or times. The new title shows on every appointment, past ones included.',
       ),
     );
     await pressSave('Save changes');

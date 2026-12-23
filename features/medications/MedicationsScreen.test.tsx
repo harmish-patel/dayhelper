@@ -20,7 +20,6 @@ const CALCIUM = {
   startDate: '2026-01-05',
   instructions: 'For bone health. Do not stop suddenly.',
   refillDate: '2026-12-22',
-  prescriber: 'Dr. Osei-Bonsu',
 };
 const MELATONIN = {
   id: 'm4',
@@ -30,7 +29,6 @@ const MELATONIN = {
   startDate: '2026-01-05',
   instructions: null,
   refillDate: '2026-12-20',
-  prescriber: 'OTC',
 };
 
 function dose(id: string, taken: boolean) {
@@ -159,7 +157,7 @@ describe('MedicationsScreen', () => {
     expect(useJournalRequests.getState().request).toBe(1);
   });
 
-  it('criterion 5: the Calcium card shows its name, schedule, times, instructions, refill and prescriber', async () => {
+  it('criterion 5: the Calcium card shows its name, schedule, times, notes and refill', async () => {
     await renderScreen([CALCIUM, MELATONIN]);
 
     expect(await screen.findByText('Calcium')).toBeOnTheScreen();
@@ -173,15 +171,13 @@ describe('MedicationsScreen', () => {
     ).toBeOnTheScreen();
     expect(screen.getByTestId('instructions-box')).toBeOnTheScreen();
     expect(screen.getByText('Refill: December 22, 2026')).toBeOnTheScreen();
-    expect(screen.getByText('Prescriber: Dr. Osei-Bonsu')).toBeOnTheScreen();
   });
 
-  it('criterion 6: the Melatonin card has no instructions box and shows "Prescriber: OTC"', async () => {
+  it('criterion 6: the Melatonin card has no notes box', async () => {
     await renderScreen([MELATONIN]);
 
     expect(await screen.findByText('Melatonin')).toBeOnTheScreen();
     expect(screen.getByText('9:30 PM')).toBeOnTheScreen();
-    expect(screen.getByText('Prescriber: OTC')).toBeOnTheScreen();
     expect(
       screen.queryByText('For bone health. Do not stop suddenly.'),
     ).toBeNull();

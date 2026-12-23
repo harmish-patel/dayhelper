@@ -107,23 +107,16 @@ function MedicationCard({
         </View>
       ) : null}
 
-      {medication.refillDate != null || medication.prescriber ? (
+      {medication.refillDate != null ? (
         <View style={styles.cardFooter}>
-          {medication.refillDate != null ? (
-            <Text style={styles.footerText}>
-              Refill:{' '}
-              {formatDate(medication.refillDate, {
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </Text>
-          ) : null}
-          {medication.prescriber ? (
-            <Text style={styles.footerText}>
-              Prescriber: {medication.prescriber}
-            </Text>
-          ) : null}
+          <Text style={styles.footerText}>
+            Refill:{' '}
+            {formatDate(medication.refillDate, {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </Text>
         </View>
       ) : null}
     </View>
