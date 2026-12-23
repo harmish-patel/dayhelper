@@ -1,0 +1,107 @@
+# App Store listing
+
+## Name
+
+Count: 9 of 30 characters
+
+```text
+DayHelper
+```
+
+## Subtitle
+
+Count: 30 of 30 characters
+
+```text
+Journal, meds and appointments
+```
+
+## Promotional text
+
+Count: 145 of 170 characters
+
+```text
+A journal, medicines, appointments and tasks in one place, for yourself or someone you help. No account, and what you record stays on your phone.
+```
+
+## Description
+
+Count: 1964 of 4000 characters
+
+```text
+One place for the day: a journal, medicines, appointments and tasks, for yourself or for someone you help look after.
+
+No account and no server. What you record stays on your phone.
+
+THE JOURNAL
+Pick a day to see its medicines, appointments and tasks together. Write down how today or a past day went: how it felt, your energy, any symptoms you noticed, topics and a note. A one-tap check-in such as "Tired today" or "Slept badly" gets the entry started.
+
+MEDICINES
+Keep each medicine with its times, prescriber, instructions and refill date. Tick off each dose as it is taken, and add a note about the day when you need to.
+
+APPOINTMENTS
+Note who the visit is with, when and where, in person or telehealth, including visits that repeat. Write prep notes beforehand, then record how it went. Past appointments stay listed with your notes.
+
+TASKS
+Set up repeating tasks for health, home, errands and personal things. Check them off in the journal, with a note if something changed.
+
+PROFILE
+Keep a name, photo and date of birth alongside the doctor, the clinic and a care partner. You can call the clinic from the profile.
+
+FOR YOURSELF OR SOMEONE ELSE
+Helping a parent, partner or friend keep track? Choose "With or for someone" when you set up. DayHelper holds one person's profile.
+
+YOUR DATA
+We cannot see your records. The app has no ads, no tracking, no analytics and no crash reporting service, and it does not send your records to us or anyone else.
+
+Your records can leave your phone if you export them, or through your phone's own backup.
+
+Export everything to one file to keep a copy or move to a new phone. The file is not encrypted, so keep it somewhere private.
+
+Delete all my data removes everything DayHelper holds on your phone. Files you exported and older phone backups are not removed.
+
+PLEASE KNOW
+A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care.
+```
+
+## Keywords
+
+Count: 95 of 100 bytes
+
+```text
+medication,medicine,pill,tracker,diary,caregiver,family,symptom,doctor,visit,routine,log,health
+```
+
+## Category
+
+No length limit
+
+```text
+Primary: Productivity
+Secondary: Health & Fitness
+```
+
+## Countries
+
+No length limit
+
+```text
+United States
+Canada
+```
+
+## Support URL
+
+No length limit
+
+```text
+https://profile.harmishpatel.com/dayhelper-privacy/support/
+```
+
+## Privacy policy URL
+
+No length limit
+
+```text
+https://profile.harmishpatel.com/dayhelper-privacy/
+```
