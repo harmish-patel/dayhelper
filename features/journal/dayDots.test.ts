@@ -2,6 +2,7 @@ import { dayDots } from './dayDots';
 
 const base = {
   today: '2026-11-28',
+  hasEntry: false,
   hasAppointment: false,
   hasRoutine: false,
   selected: false,
@@ -10,19 +11,19 @@ const base = {
 const keys = (dots: { key: string }[]) => dots.map((d) => d.key);
 
 describe('dayDots', () => {
-  it('criterion 1: a day with all three shows feeling, appointment, routine in order', () => {
+  it('criterion 1: a day with all three shows entry, appointment, routine in order', () => {
     const dots = dayDots({
       ...base,
       date: '2026-11-27',
-      feelingColor: '#2f7a5c',
+      hasEntry: true,
       hasAppointment: true,
       hasRoutine: true,
     });
-    expect(keys(dots)).toEqual(['feeling', 'appointment', 'routine']);
+    expect(keys(dots)).toEqual(['entry', 'appointment', 'routine']);
     expect(dots[0]?.color).toBe('#2f7a5c');
   });
 
-  it('criterion 2: no feeling dot when there is no reflection', () => {
+  it('criterion 2: no entry dot when there is no entry', () => {
     const dots = dayDots({
       ...base,
       date: '2026-11-30',
@@ -52,7 +53,7 @@ describe('dayDots', () => {
     const args = {
       ...base,
       date: '2026-11-27',
-      feelingColor: '#2f7a5c',
+      hasEntry: true,
       hasAppointment: true,
       hasRoutine: true,
     };

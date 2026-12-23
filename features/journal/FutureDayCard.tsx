@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../shared/ui';
 
-// Shown in place of the reflection form on a day after today.
+// Shown in place of the journal entry form on a day after today.
 export const FUTURE_DAY_MESSAGE =
   'Journal entries can only be made for today or past dates.';
 

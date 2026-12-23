@@ -25,7 +25,7 @@ import { formatTimeOfDay } from '../../shared/utils/date';
 
 export type CareSession = CareSessionRow & { done: boolean };
 
-export const NO_CARE_TASKS = 'No care tasks scheduled.';
+export const NO_CARE_TASKS = 'No tasks scheduled.';
 
 const CATEGORY_LABELS: Record<string, string> = {
   HEALTH: 'Health',
@@ -51,19 +51,19 @@ const CARE_NOTE_PRESETS = [
   'Skipped today',
 ] as const;
 
-// The note editor's wording: a done session has a "session note", a past one nobody ticked a
+// The note editor's wording: a done task has a "task note", a past one nobody ticked a
 // "reason skipped", today's untouched one a "session or status note".
 function noteCopy(done: boolean, isPast: boolean): NoteEditorCopy {
   return {
     label: done
-      ? 'SESSION NOTE'
+      ? 'TASK NOTE'
       : isPast
         ? 'REASON SKIPPED'
-        : 'SESSION OR STATUS NOTE',
+        : 'TASK OR STATUS NOTE',
     placeholder: done
       ? 'Note what changed, or who helped...'
-      : 'Note why this routine was skipped, or what changed...',
-    accessibilityLabel: 'Session note',
+      : 'Note why this task was skipped, or what changed...',
+    accessibilityLabel: 'Task note',
     maxLength: SESSION_NOTE_MAX_LENGTH,
     saveError: CARE_ROUTINE_NOTE_SAVE_ERROR,
     refusedError: CARE_ROUTINE_NOTE_REFUSED_ERROR,
@@ -83,7 +83,7 @@ type Props = {
   onManageRoutines: () => void;
 };
 
-// The Journal's "Care tasks" card for the selected day. Mount it with `key` set to the day, so
+// The Journal's "Tasks" card for the selected day. Mount it with `key` set to the day, so
 // switching day closes an open editor and drops its draft.
 export default function CareTasksCard({
   sessions,
@@ -103,7 +103,7 @@ export default function CareTasksCard({
         <View style={styles.titleRow}>
           <Ionicons name="clipboard-outline" size={16} color={colors.primary} />
           <Text maxFontSizeMultiplier={HEADING_MAX_SCALE} style={styles.title}>
-            Care tasks
+            Tasks
           </Text>
         </View>
         <View style={styles.headerRight}>
@@ -119,7 +119,7 @@ export default function CareTasksCard({
             hitSlop={8}
             accessibilityRole="button"
           >
-            <Text style={styles.manage}>Manage routines</Text>
+            <Text style={styles.manage}>Manage tasks</Text>
           </Touchable>
         </View>
       </View>

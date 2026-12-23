@@ -13,10 +13,7 @@ const setScale = (fontScale: number) =>
   mockDims.mockReturnValue({ width: 375, height: 667, scale: 2, fontScale });
 
 const ENTRY = {
-  overallFeeling: 'GOOD' as const,
-  energyLevel: 4,
-  notes: '',
-  symptoms: [],
+  notes: 'A calm day.',
   topics: ['Family', 'Gardening', 'Physio'],
 };
 

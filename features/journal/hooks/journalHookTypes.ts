@@ -3,21 +3,11 @@ import {
   normalizeJournalEntryInput,
   parseTopics,
 } from '../../../shared/rules/journal/reflection';
-// The one-tap preset rule, also by its own file path.
-import {
-  QUICK_CHECK_IN_PRESETS,
-  type QuickCheckInPreset,
-} from '../../../shared/rules/journal/quickCheckIn';
 
-export type Feeling = 'GOOD' | 'MODERATE' | 'DIFFICULT';
+export const JOURNAL_SAVE_ERROR = 'Could not save your entry. Try again.';
 
-export const JOURNAL_SAVE_ERROR = 'Could not save your reflection. Try again.';
-
-// What the reflection form holds. `topicsLine` is the topics text field as typed.
+// What the entry form holds. `topicsLine` is the topics text field as typed.
 export type ReflectionDraft = {
-  feeling: Feeling;
-  energy: number;
-  symptoms: string[];
   note: string;
   topicsLine: string;
 };
@@ -27,10 +17,7 @@ export type ReflectionDraft = {
 export function reflectionDraftError(draft: ReflectionDraft): string | null {
   try {
     normalizeJournalEntryInput({
-      feeling: draft.feeling,
       note: draft.note,
-      energy: draft.energy,
-      symptoms: draft.symptoms,
       topics: parseTopics(draft.topicsLine),
     });
     return null;
@@ -38,5 +25,3 @@ export function reflectionDraftError(draft: ReflectionDraft): string | null {
     return error instanceof Error ? error.message : JOURNAL_SAVE_ERROR;
   }
 }
-
-export { QUICK_CHECK_IN_PRESETS, type QuickCheckInPreset };

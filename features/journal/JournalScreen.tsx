@@ -30,12 +30,8 @@ import { useSetCareRoutineDone } from '../careRoutines/hooks/useSetCareRoutineDo
 import { useSetCareRoutineNote } from '../careRoutines/hooks/useSetCareRoutineNote';
 import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import { useSetMedicationNote } from '../medications/hooks/useSetMedicationNote';
-import JournalReflection, {
-  FEELING_COLORS,
-  type PresetRequest,
-} from './JournalReflection';
+import JournalReflection from './JournalReflection';
 import FutureDayCard from './FutureDayCard';
-import QuickCheckInCard from './QuickCheckInCard';
 import DoseChip, {
   DOSE_CHIP_COLUMN_GAP,
   DOSE_CHIP_ROW_GAP,
@@ -47,8 +43,6 @@ import MedicationNoteEditor from './MedicationNoteEditor';
 import { colors, fonts, HEADING_MAX_SCALE, radii } from '../../shared/ui';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
-
-export { FEELING_COLORS };
 
 function addDays(base: Date, offset: number): Date {
   const result = new Date(base);
@@ -131,15 +125,10 @@ export default function JournalScreen() {
     !canLoad,
   );
 
-  // entryDate -> overallFeeling, so each day cell can look up its own dot color.
-  const feelingByDate = useMemo(() => {
-    const lookup: Partial<Record<string, 'GOOD' | 'MODERATE' | 'DIFFICULT'>> =
-      {};
-    for (const entry of stripEntries) {
-      lookup[entry.entryDate] = entry.overallFeeling;
-    }
-    return lookup;
-  }, [stripEntries]);
+  const entryDates = useMemo(
+    () => new Set(stripEntries.map((entry) => entry.entryDate)),
+    [stripEntries],
+  );
 
   const {
     day,
@@ -149,13 +138,6 @@ export default function JournalScreen() {
     refetch: refetchDay,
   } = useJournalDay(selectedISO, !canLoad);
   const [refreshing, setRefreshing] = useState(false);
-  // True while the day's reflection is being saved; the presets wait (a tap would be lost).
-  const [savingReflection, setSavingReflection] = useState(false);
-  // The preset the person tapped, until the reflection form has added it to its draft.
-  const [presetRequest, setPresetRequest] = useState<PresetRequest | null>(
-    null,
-  );
-
   async function handleRefresh() {
     setRefreshing(true);
     await Promise.all([refetchStrip(), refetchDay()]);
@@ -275,11 +257,10 @@ export default function JournalScreen() {
               const isSelected =
                 toISODateString(date) === toISODateString(selectedDate);
               const iso = toISODateString(date);
-              const feelingForDate = feelingByDate[iso];
               const dots = dayDots({
                 date: iso,
                 today: todayISO,
-                feelingColor: feelingForDate && FEELING_COLORS[feelingForDate],
+                hasEntry: entryDates.has(iso),
                 hasAppointment: visitDateSet.has(iso),
                 hasRoutine: routineDateSet.has(iso),
                 selected: isSelected,
@@ -474,7 +455,7 @@ export default function JournalScreen() {
                             key={dose.id}
                             label={formatTimeOfDay(dose.timeOfDay)}
                             state={doseState(dose.taken)}
-                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} dose ${dose.taken ? 'not taken' : 'taken'}`}
+                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} ${dose.taken ? 'not taken' : 'taken'}`}
                             onPress={() =>
                               setDoseTaken({ dose, taken: !dose.taken })
                             }
@@ -514,8 +495,6 @@ export default function JournalScreen() {
               onLog={(args) => logVisitOutcome(args, 'journal')}
               onSavePrep={setPrepNotes}
               onManageAppointments={() => jumpTo('Appointments')}
-              onUpdateMedications={() => jumpTo('Medications')}
-              onUpdateRoutines={() => jumpTo('Tasks')}
             />
 
             <CareTasksCard
@@ -535,30 +514,13 @@ export default function JournalScreen() {
             {isFuture ? (
               <FutureDayCard />
             ) : (
-              <>
-                <QuickCheckInCard
-                  key={`quick-${selectedISO}`}
-                  note={journalEntry?.notes}
-                  disabled={savingReflection}
-                  onApply={(id) => setPresetRequest({ id })}
-                />
-                <JournalReflection
-                  key={selectedISO}
-                  date={selectedISO}
-                  isToday={isToday}
-                  entry={journalEntry}
-                  presetRequest={presetRequest}
-                  onPresetHandled={() => setPresetRequest(null)}
-                  onSave={async (draft) => {
-                    setSavingReflection(true);
-                    try {
-                      return await saveEntry(selectedISO, draft);
-                    } finally {
-                      setSavingReflection(false);
-                    }
-                  }}
-                />
-              </>
+              <JournalReflection
+                key={selectedISO}
+                date={selectedISO}
+                isToday={isToday}
+                entry={journalEntry}
+                onSave={(draft) => saveEntry(selectedISO, draft)}
+              />
             )}
           </>
         )}

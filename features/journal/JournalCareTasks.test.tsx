@@ -144,9 +144,9 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       ]),
     ]);
 
-    expect(await screen.findByText('Care tasks')).toBeOnTheScreen();
+    expect(await screen.findByText('Tasks')).toBeOnTheScreen();
     expect(screen.getByText('1/2 complete')).toBeOnTheScreen();
-    expect(screen.getByText('Manage routines')).toBeOnTheScreen();
+    expect(screen.getByText('Manage tasks')).toBeOnTheScreen();
     expect(screen.getByText('Morning walk')).toBeOnTheScreen();
     expect(screen.getByText('9:00 AM · 10 min · Health')).toBeOnTheScreen();
     // A routine with no duration leaves that part out.
@@ -181,7 +181,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       dayMock(TODAY, []),
       dayMock(YESTERDAY, [session(CALF, YESTERDAY, { done: false })]),
     ]);
-    await screen.findByText('No care tasks scheduled.');
+    await screen.findByText('No tasks scheduled.');
     await press(screen.getByText('27'));
 
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
@@ -202,7 +202,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
         session(BREATHING, THREE_WEEKS_AGO, { done: false }),
       ]),
     ]);
-    await screen.findByText('No care tasks scheduled.');
+    await screen.findByText('No tasks scheduled.');
     await goBackThreeWeeks();
     await screen.findByText('Skipped');
 
@@ -220,13 +220,13 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(await screen.findByText('Skipped')).toBeOnTheScreen();
   });
 
-  it('criterion 5: on a done session "Add note" opens the "SESSION NOTE" editor, and saving shows the note and "Edit note"', async () => {
+  it('criterion 5: on a done session "Add note" opens the "TASK NOTE" editor, and saving shows the note and "Edit note"', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [session(BREATHING, TODAY, { done: true })]),
     ]);
     await press(await screen.findByLabelText('Add note for Morning walk'));
 
-    expect(screen.getByText('SESSION NOTE')).toBeOnTheScreen();
+    expect(screen.getByText('TASK NOTE')).toBeOnTheScreen();
     const input = screen.getByPlaceholderText(
       'Note what changed, or who helped...',
     );
@@ -252,7 +252,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       dayMock(YESTERDAY, [session(CALF, YESTERDAY, { done: false })]),
     ]);
     await press(await screen.findByLabelText('Add note for Morning walk'));
-    expect(screen.getByText('SESSION OR STATUS NOTE')).toBeOnTheScreen();
+    expect(screen.getByText('TASK OR STATUS NOTE')).toBeOnTheScreen();
 
     await press(screen.getByText('27'));
     await screen.findByText('Read for a while');
@@ -260,7 +260,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(screen.getByText('REASON SKIPPED')).toBeOnTheScreen();
     expect(
       screen.getByPlaceholderText(
-        'Note why this routine was skipped, or what changed...',
+        'Note why this task was skipped, or what changed...',
       ),
     ).toBeOnTheScreen();
   });
@@ -297,7 +297,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
         session(CALF, '2026-11-29', { done: false }),
       ]),
     ]);
-    await screen.findByText('No care tasks scheduled.');
+    await screen.findByText('No tasks scheduled.');
     fireEvent.press(screen.getByLabelText('Next week'));
     await press(await screen.findByText('29'));
 
@@ -312,16 +312,14 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     expect(screen.queryByText('Skipped')).toBeNull();
   });
 
-  it('criterion 9: a day with no sessions says "No care tasks scheduled."', async () => {
+  it('criterion 9: a day with no sessions says "No tasks scheduled."', async () => {
     await renderScreen([dayMock(TODAY, [])]);
-    expect(
-      await screen.findByText('No care tasks scheduled.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No tasks scheduled.')).toBeOnTheScreen();
   });
 
-  it('criterion 10: "Manage routines" opens the Tasks tab', async () => {
+  it('criterion 10: "Manage tasks" opens the Tasks tab', async () => {
     await renderScreen([dayMock(TODAY, [])]);
-    await press(await screen.findByText('Manage routines'));
+    await press(await screen.findByText('Manage tasks'));
     expect(mockNavigate).toHaveBeenCalledWith('Tasks');
   });
 
@@ -358,7 +356,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     await waitFor(() =>
       expect(Toast.show).toHaveBeenCalledWith({
         type: 'error',
-        text1: 'Could not save this routine. Try again.',
+        text1: 'Could not save this task. Try again.',
       }),
     );
     expect(screen.getByText('0/1 complete')).toBeOnTheScreen();
@@ -371,11 +369,11 @@ describe('JournalScreen care tasks card (issue #13)', () => {
     ]);
     data.setRoutineNote.mockRejectedValue(new Error('Unavailable'));
     await press(await screen.findByLabelText('Add note for Morning walk'));
-    await type(screen.getByLabelText('Session note'), 'Tired');
+    await type(screen.getByLabelText('Task note'), 'Tired');
     await press(screen.getByText('Save note'));
 
     expect(
-      await screen.findByText('Could not save this routine. Try again.'),
+      await screen.findByText('Could not save this task. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Tired')).toBeOnTheScreen();
     expect(screen.getByText('Save note')).toBeOnTheScreen();
@@ -389,7 +387,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
     );
     await press(await screen.findByLabelText('Add note for Morning walk'));
-    await type(screen.getByLabelText('Session note'), 'Tired');
+    await type(screen.getByLabelText('Task note'), 'Tired');
     await press(screen.getByText('Save note'));
 
     expect(
@@ -406,11 +404,11 @@ describe('JournalScreen care tasks card (issue #13)', () => {
       new LocalDataError('INTERNAL', 'Boom'),
     );
     await press(await screen.findByLabelText('Add note for Morning walk'));
-    await type(screen.getByLabelText('Session note'), 'Tired');
+    await type(screen.getByLabelText('Task note'), 'Tired');
     await press(screen.getByText('Save note'));
 
     expect(
-      await screen.findByText('Could not save this routine. Try again.'),
+      await screen.findByText('Could not save this task. Try again.'),
     ).toBeOnTheScreen();
   });
 
@@ -426,7 +424,7 @@ describe('JournalScreen care tasks card (issue #13)', () => {
 
   it('a day with no sessions shows no "0/0 complete" count', async () => {
     await renderScreen([dayMock(TODAY, [])]);
-    await screen.findByText('No care tasks scheduled.');
+    await screen.findByText('No tasks scheduled.');
     expect(screen.queryByText(/complete/)).toBeNull();
   });
 });

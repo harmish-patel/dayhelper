@@ -100,66 +100,64 @@ function renderDay(
 const PLACEHOLDER = 'Questions to ask, things to bring, or what to prepare...';
 
 describe('Journal, prep notes of a visit (issue #19)', () => {
-  it('criterion 1: a future visit with no notes has "Add prep" and no "PREP:" line', async () => {
+  it('criterion 1: a future visit with no notes has "Add notes" and no "PREP:" line', async () => {
     await renderDay(FUTURE, { prepNotes: null });
 
-    expect(await screen.findByText('Add prep')).toBeOnTheScreen();
+    expect(await screen.findByText('Add notes')).toBeOnTheScreen();
     expect(screen.queryByText(/PREP:/)).not.toBeOnTheScreen();
-    expect(screen.queryByText('Edit prep')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Edit notes')).not.toBeOnTheScreen();
   });
 
-  it('criterion 2: "Add prep" opens the editor with the design label, placeholder, Cancel and Save prep notes', async () => {
+  it('criterion 2: "Add notes" opens the editor with the design label, placeholder, Cancel and Save notes', async () => {
     await renderDay(FUTURE, { prepNotes: null });
 
-    await fireEvent.press(await screen.findByText('Add prep'));
+    await fireEvent.press(await screen.findByText('Add notes'));
 
-    expect(
-      screen.getByText('PRE-VISIT PREP NOTES & QUESTIONS'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('NOTES BEFOREHAND')).toBeOnTheScreen();
     expect(screen.getByPlaceholderText(PLACEHOLDER)).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
-    expect(screen.getByText('Save prep notes')).toBeOnTheScreen();
+    expect(screen.getByText('Save notes')).toBeOnTheScreen();
   });
 
-  it('criterion 3: saving shows "PREP: <text>", the button reads "Edit prep", and the visit id and text were sent', async () => {
+  it('criterion 3: saving shows "NOTES: <text>", the button reads "Edit notes", and the visit id and text were sent', async () => {
     const calls: Saved[] = [];
     await renderDay(FUTURE, { prepNotes: null }, {}, calls);
 
-    await fireEvent.press(await screen.findByText('Add prep'));
+    await fireEvent.press(await screen.findByText('Add notes'));
     await fireEvent.changeText(
-      screen.getByLabelText('Prep notes'),
+      screen.getByLabelText('Notes'),
       'Ask about flu shot timing',
     );
-    await fireEvent.press(screen.getByText('Save prep notes'));
+    await fireEvent.press(screen.getByText('Save notes'));
 
-    expect(await screen.findByText('Edit prep')).toBeOnTheScreen();
+    expect(await screen.findByText('Edit notes')).toBeOnTheScreen();
     expect(screen.getByText(/Ask about flu shot timing/)).toBeOnTheScreen();
     expect(calls).toEqual([
       { occurrenceId: 'v1', prepNotes: 'Ask about flu shot timing' },
     ]);
   });
 
-  it('criterion 4: "Edit prep" starts from the saved text and saving replaces it; "Cancel" keeps the old text', async () => {
+  it('criterion 4: "Edit notes" starts from the saved text and saving replaces it; "Cancel" keeps the old text', async () => {
     const stored = { prepNotes: 'Old note' };
     const calls: Saved[] = [];
     await renderDay(FUTURE, stored, {}, calls);
 
-    await fireEvent.press(await screen.findByText('Edit prep'));
+    await fireEvent.press(await screen.findByText('Edit notes'));
     expect(screen.getByDisplayValue('Old note')).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Prep notes'), 'New note');
+    await fireEvent.changeText(screen.getByLabelText('Notes'), 'New note');
     await fireEvent.press(screen.getByText('Cancel'));
     expect(screen.getByText(/Old note/)).toBeOnTheScreen();
     expect(calls).toEqual([]);
 
-    await fireEvent.press(screen.getByText('Edit prep'));
-    await fireEvent.changeText(screen.getByLabelText('Prep notes'), 'New note');
-    await fireEvent.press(screen.getByText('Save prep notes'));
+    await fireEvent.press(screen.getByText('Edit notes'));
+    await fireEvent.changeText(screen.getByLabelText('Notes'), 'New note');
+    await fireEvent.press(screen.getByText('Save notes'));
 
     await waitFor(() => expect(screen.getByText(/New note/)).toBeOnTheScreen());
     expect(screen.queryByText(/Old note/)).not.toBeOnTheScreen();
   });
 
-  it('criterion 5: a visit with no note of its own shows the series notes with "Edit prep"', async () => {
+  it('criterion 5: a visit with no note of its own shows the series notes with "Edit notes"', async () => {
     await renderDay(
       FUTURE,
       { prepNotes: null },
@@ -169,23 +167,23 @@ describe('Journal, prep notes of a visit (issue #19)', () => {
     expect(
       await screen.findByText(/Home exercise program review\./),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Edit prep')).toBeOnTheScreen();
+    expect(screen.getByText('Edit notes')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('Edit prep'));
-    expect(screen.getByLabelText('Prep notes').props.value).toBe(
+    await fireEvent.press(screen.getByText('Edit notes'));
+    expect(screen.getByLabelText('Notes').props.value).toBe(
       'Home exercise program review.',
     );
   });
 
-  it('criterion 7: today shows the prep note and has no "Add prep" or "Edit prep"', async () => {
+  it('criterion 7: today shows the prep note and has no "Add notes" or "Edit notes"', async () => {
     await renderDay(TODAY, { prepNotes: 'Bring resistance band' });
 
     expect(await screen.findByText(/Bring resistance band/)).toBeOnTheScreen();
-    expect(screen.queryByText('Add prep')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Edit prep')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Add notes')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Edit notes')).not.toBeOnTheScreen();
   });
 
-  it('criterion 7: a past day shows the series notes and has no "Add prep" or "Edit prep"', async () => {
+  it('criterion 7: a past day shows the series notes and has no "Add notes" or "Edit notes"', async () => {
     await renderDay(
       YESTERDAY,
       { prepNotes: null },
@@ -193,19 +191,19 @@ describe('Journal, prep notes of a visit (issue #19)', () => {
     );
 
     expect(await screen.findByText(/Series default/)).toBeOnTheScreen();
-    expect(screen.queryByText('Add prep')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Edit prep')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Add notes')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Edit notes')).not.toBeOnTheScreen();
   });
 
-  it('criterion 8: when saving fails the editor stays open with the text and says "Could not save these prep notes. Try again."', async () => {
+  it('criterion 8: when saving fails the editor stays open with the text and says "Could not save these notes. Try again."', async () => {
     await renderDay(FUTURE, { prepNotes: null }, { fail: true });
 
-    await fireEvent.press(await screen.findByText('Add prep'));
-    await fireEvent.changeText(screen.getByLabelText('Prep notes'), 'Draft');
-    await fireEvent.press(screen.getByText('Save prep notes'));
+    await fireEvent.press(await screen.findByText('Add notes'));
+    await fireEvent.changeText(screen.getByLabelText('Notes'), 'Draft');
+    await fireEvent.press(screen.getByText('Save notes'));
 
     expect(
-      await screen.findByText('Could not save these prep notes. Try again.'),
+      await screen.findByText('Could not save these notes. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Draft')).toBeOnTheScreen();
   });

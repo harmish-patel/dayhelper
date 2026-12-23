@@ -19,7 +19,6 @@ import {
   VISIT_OUTCOME_LABELS,
   isClosedWithoutVisit,
 } from '../appointments/visitOutcome';
-import CarePlanFollowUp from '../appointments/CarePlanFollowUp';
 import MedicationNoteEditor, {
   type NoteEditorCopy,
 } from './MedicationNoteEditor';
@@ -38,11 +37,11 @@ export type JournalVisit = DayViewData['dayView']['appointments'][number];
 // The summary editor's wording: notes after a visit, a reason when it did not take place.
 function summaryCopy(notHeld: boolean): NoteEditorCopy {
   return {
-    label: notHeld ? 'REASON OR REBOOKING NOTE' : 'POST-VISIT SUMMARY & NOTES',
+    label: notHeld ? 'REASON OR REBOOKING NOTE' : 'SUMMARY AND NOTES',
     placeholder: notHeld
-      ? 'Record why the visit did not happen and any rescheduling details...'
-      : 'Notes: what I want to remember from this visit...',
-    accessibilityLabel: 'Visit summary',
+      ? 'Record why the appointment did not happen and any rescheduling details...'
+      : 'Notes: what I want to remember from this appointment...',
+    accessibilityLabel: 'Summary and notes',
     maxLength: VISIT_SUMMARY_MAX_LENGTH,
     saveError: VISIT_SAVE_ERROR,
     refusedError: VISIT_SAVE_ERROR,
@@ -51,16 +50,16 @@ function summaryCopy(notHeld: boolean): NoteEditorCopy {
   };
 }
 
-// The prep editor's wording (the design's).
+// The editor of the notes beforehand.
 const PREP_COPY: NoteEditorCopy = {
-  label: 'PRE-VISIT PREP NOTES & QUESTIONS',
+  label: 'NOTES BEFOREHAND',
   placeholder: 'Questions to ask, things to bring, or what to prepare...',
-  accessibilityLabel: 'Prep notes',
+  accessibilityLabel: 'Notes',
   maxLength: PREP_NOTES_MAX_LENGTH,
   saveError: PREP_NOTES_SAVE_ERROR,
   refusedError: PREP_NOTES_SAVE_ERROR,
-  clearLabel: 'Clear prep',
-  saveLabel: 'Save prep notes',
+  clearLabel: 'Clear notes',
+  saveLabel: 'Save notes',
 };
 
 type Props = {
@@ -74,9 +73,6 @@ type Props = {
   // Saves one visit's prep note; resolves to false when the save failed.
   onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
   onManageAppointments: () => void;
-  // The links under a saved summary.
-  onUpdateMedications: () => void;
-  onUpdateRoutines: () => void;
 };
 
 // The Journal's "Appointments" card for the selected day. Mount it with `key` set to the day, so
@@ -90,8 +86,6 @@ export default function JournalAppointmentsCard({
   onLog,
   onSavePrep,
   onManageAppointments,
-  onUpdateMedications,
-  onUpdateRoutines,
 }: Props) {
   const allLogged = summary ? summary.logged === summary.scheduled : false;
   const pill = isFuture
@@ -114,7 +108,7 @@ export default function JournalAppointmentsCard({
               <Text style={[styles.pillText, { color: pill.color }]}>
                 {isFuture
                   ? `${visits.length} scheduled`
-                  : `${summary?.logged}/${summary?.scheduled} logged`}
+                  : `${summary?.logged}/${summary?.scheduled} filled in`}
               </Text>
             </View>
           ) : null}
@@ -141,8 +135,6 @@ export default function JournalAppointmentsCard({
             isToday={isToday}
             onLog={onLog}
             onSavePrep={onSavePrep}
-            onUpdateMedications={onUpdateMedications}
-            onUpdateRoutines={onUpdateRoutines}
           />
         ))
       )}
@@ -156,16 +148,12 @@ function VisitRow({
   isToday,
   onLog,
   onSavePrep,
-  onUpdateMedications,
-  onUpdateRoutines,
 }: {
   visit: JournalVisit;
   isFuture: boolean;
   isToday: boolean;
   onLog: (args: LogVisitOutcomeArgs) => Promise<boolean>;
   onSavePrep: (occurrenceId: string, text: string) => Promise<boolean>;
-  onUpdateMedications: () => void;
-  onUpdateRoutines: () => void;
 }) {
   // The outcome tapped while its save runs, shown at once; it goes away when the save ends, and
   // the saved outcome (or, after a failure, the old one) shows again.
@@ -248,7 +236,7 @@ function VisitRow({
                 style={[styles.chip, { backgroundColor: colors.warningTint }]}
               >
                 <Text style={[styles.chipText, { color: colors.warning }]}>
-                  {isToday ? 'Today · Log outcome' : 'Outcome unlogged'}
+                  {isToday ? 'Today · Not filled in yet' : 'Not filled in yet'}
                 </Text>
               </View>
             ) : null}
@@ -274,7 +262,7 @@ function VisitRow({
                   largeText && largeTextStyles.label,
                 ]}
               >
-                {prep ? 'Edit prep' : 'Add prep'}
+                {prep ? 'Edit notes' : 'Add notes'}
               </Text>
             </Touchable>
           ) : null}
@@ -289,7 +277,7 @@ function VisitRow({
             color={colors.mutedForeground}
           />
           <Text style={[styles.prepText, largeText && styles.prepTextStacked]}>
-            <Text style={styles.prepLabel}>PREP: </Text>
+            <Text style={styles.prepLabel}>NOTES: </Text>
             {prep}
           </Text>
         </View>
@@ -332,7 +320,7 @@ function VisitRow({
                   disabled={busy}
                   hitSlop={{ top: 4, bottom: 4 }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
+                  accessibilityLabel={`Outcome: ${VISIT_OUTCOME_LABELS[value]}`}
                   accessibilityState={{ selected: active, disabled: busy }}
                 >
                   <Text
@@ -369,7 +357,7 @@ function VisitRow({
                   largeText && largeTextStyles.label,
                 ]}
               >
-                {summary ? 'Edit summary' : 'Add summary'}
+                {summary ? 'Edit outcome' : 'Add outcome'}
               </Text>
             </Touchable>
           </View>
@@ -388,12 +376,8 @@ function VisitRow({
 
       {!isFuture && !editing && summary ? (
         <View style={styles.summaryBox}>
-          <Text style={styles.summaryLabel}>VISIT SUMMARY & NOTES</Text>
+          <Text style={styles.summaryLabel}>SUMMARY AND NOTES</Text>
           <Text style={styles.summaryText}>{summary}</Text>
-          <CarePlanFollowUp
-            onUpdateMedications={onUpdateMedications}
-            onUpdateRoutines={onUpdateRoutines}
-          />
         </View>
       ) : null}
 

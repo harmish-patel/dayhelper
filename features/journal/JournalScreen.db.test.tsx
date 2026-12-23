@@ -16,10 +16,7 @@ import { getCareRoutinesForDate } from '../../localdb/careRoutines';
 import * as dayView from '../../localdb/dayView';
 import { loadDevSeed } from '../../localdb/devSeed';
 import { openDatabase } from '../../localdb/expoSqlite';
-import {
-  getJournalEntriesInRange,
-  saveJournalEntry,
-} from '../../localdb/journal';
+import { getJournalEntriesInRange } from '../../localdb/journal';
 import { getMedicationsForDate } from '../../localdb/medications';
 import { migrate } from '../../localdb/migrate';
 import { DATABASE_FILE, type LocalDb } from '../../localdb/sqlite';
@@ -31,11 +28,8 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import { useSetDoseTaken } from '../medications/hooks/useSetDoseTaken';
 import JournalScreen from './JournalScreen';
-import { FEELING_COLORS } from './JournalReflection';
-import {
-  JOURNAL_SAVE_ERROR,
-  QUICK_CHECK_IN_PRESETS,
-} from './hooks/journalHookTypes';
+import { ENTRY_DOT_COLOR } from './dayDots';
+import { JOURNAL_SAVE_ERROR } from './hooks/journalHookTypes';
 import { useCanLoadJournal } from './hooks/useCanLoadJournal';
 import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
@@ -130,52 +124,40 @@ afterEach(() => {
 afterAll(restoreLocalClock);
 
 describe('Local Journal tab', () => {
-  it('criterion 1: the week strip shows a dot in the feeling colour on each day with a reflection, today is selected, and tapping another day shows it', async () => {
+  it('criterion 1: the week strip shows a dot on each day with a journal entry, today is selected, and tapping another day shows it', async () => {
     await seededDb();
     await renderJournal();
 
-    // Yesterday (GOOD) and the 1st (MODERATE); a day with none has no feeling dot.
+    // Yesterday and the 1st have an entry; a day with none has no entry dot.
     await waitFor(() =>
-      expect(
-        screen.getByTestId(`day-dot-${day(-1)}-feeling`),
-      ).toBeOnTheScreen(),
+      expect(screen.getByTestId(`day-dot-${day(-1)}-entry`)).toBeOnTheScreen(),
     );
-    expect(
-      screen.getByTestId(`day-dot-${day(-1)}-feeling`).props.style,
-    ).toEqual(
+    expect(screen.getByTestId(`day-dot-${day(-1)}-entry`).props.style).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: FEELING_COLORS.GOOD }),
+        expect.objectContaining({ backgroundColor: ENTRY_DOT_COLOR }),
       ]),
     );
-    expect(
-      screen.getByTestId(`day-dot-${day(-4)}-feeling`).props.style,
-    ).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: FEELING_COLORS.MODERATE }),
-      ]),
-    );
-    expect(screen.queryByTestId(`day-dot-${day(-2)}-feeling`)).toBeNull();
+    expect(screen.getByTestId(`day-dot-${day(-4)}-entry`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`day-dot-${day(-2)}-entry`)).toBeNull();
     expect(screen.getByText('How was today?')).toBeOnTheScreen();
 
-    await press(
-      screen.getByLabelText(/^Friday, December 4, feeling|^Friday, December 4/),
-    );
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    await press(screen.getByLabelText(/^Friday, December 4, journal entry/));
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(
-      screen.getByText(/A calm day\. Kept to the morning routine/),
+      screen.getByText(/A calm day\. Took the morning walk/),
     ).toBeOnTheScreen();
   });
 
-  it('criterion 2: first launch shows today with an empty reflection form and no medications, visits or tasks (the data-layer test adds a medication and a task afterwards)', async () => {
+  it('criterion 2: first launch shows today with an empty entry form and no medications, appointments or tasks (the data-layer test adds a medication and a task afterwards)', async () => {
     await openDb();
     await renderJournal();
 
     expect(screen.getByText('How was today?')).toBeOnTheScreen();
-    expect(screen.getByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('NEW ENTRY')).toBeOnTheScreen();
     expect(
       screen.getByText('No medications scheduled for this day.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('No care tasks scheduled.')).toBeOnTheScreen();
+    expect(screen.getByText('No tasks scheduled.')).toBeOnTheScreen();
     // A day with no doses has no note box (R-L16).
     expect(screen.queryByLabelText(/^Add note for /)).toBeNull();
     expect(
@@ -183,7 +165,7 @@ describe('Local Journal tab', () => {
     ).toBeNull();
   });
 
-  it('criterion 4: a future day shows the future-day card with no reflection form and nothing to tick', async () => {
+  it('criterion 4: a future day shows the future-day card with no entry form and nothing to tick', async () => {
     await seededDb();
     await renderJournal();
 
@@ -207,8 +189,7 @@ describe('Local Journal tab', () => {
     const todayDoses = async () =>
       (await getMedicationsForDate(db, TODAY)).flatMap((m) => m.doses);
     const before = (await todayDoses()).filter((d) => d.taken).length;
-    const chip = () =>
-      screen.getAllByLabelText(/^Mark Fish Oil .* dose taken$/)[0]!;
+    const chip = () => screen.getAllByLabelText(/^Mark Fish Oil .* taken$/)[0]!;
 
     await press(chip());
     await waitFor(async () =>
@@ -216,9 +197,7 @@ describe('Local Journal tab', () => {
         before + 1,
       ),
     );
-    await press(
-      screen.getAllByLabelText(/^Mark Fish Oil .* dose not taken$/)[0]!,
-    );
+    await press(screen.getAllByLabelText(/^Mark Fish Oil .* not taken$/)[0]!);
     await waitFor(async () =>
       expect((await todayDoses()).filter((d) => d.taken)).toHaveLength(before),
     );
@@ -252,26 +231,22 @@ describe('Local Journal tab', () => {
     expect(spy.mock.calls.length).toBe(opened + 1);
   });
 
-  it('criterion 8: the reflection form saves, the read view shows it, editing replaces the whole entry, and a cleared note really clears', async () => {
+  it('criterion 8: the entry form saves, the read view shows it, and editing replaces the whole entry', async () => {
     const db = await openDb();
     await renderJournal();
 
-    await press(button('Difficult'));
-    await press(screen.getByLabelText('Energy level 2'));
-    await press(button('+ Fatigue'));
     await fireEvent.changeText(
-      screen.getByPlaceholderText(/Start writing/),
-      'Nausea after lunch',
+      screen.getByLabelText('Journal entry'),
+      'Planted the herbs',
     );
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Family, work, sleep'),
+      screen.getByLabelText('Topics'),
       'Family, sleep',
     );
     await press(button('Save entry'));
 
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
-    expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
-    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
+    expect(screen.getByText('Planted the herbs')).toBeOnTheScreen();
     expect(screen.getByText('#Family')).toBeOnTheScreen();
     expect(mockToast).toHaveBeenCalledWith({
       type: 'success',
@@ -280,26 +255,25 @@ describe('Local Journal tab', () => {
 
     await press(screen.getByText('Edit entry'));
     await fireEvent.changeText(
-      screen.getByPlaceholderText(/Start writing/),
-      '',
+      screen.getByLabelText('Journal entry'),
+      'Watered them',
     );
-    await press(button('Good Day'));
+    await fireEvent.changeText(screen.getByLabelText('Topics'), '');
     await press(button('Update entry'));
 
-    await screen.findByText('Good Day · Energy 2 / 5');
-    expect(screen.queryByText('Nausea after lunch')).toBeNull();
+    expect(await screen.findByText('Watered them')).toBeOnTheScreen();
+    expect(screen.queryByText('Planted the herbs')).toBeNull();
     const entries = await getJournalEntriesInRange(db, TODAY, TODAY);
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ overallFeeling: 'GOOD', notes: null });
+    expect(entries[0]).toMatchObject({ notes: 'Watered them', topics: [] });
   });
 
   it('criterion 9: a note of 10,001 characters keeps the form open with the cap message from the shared rule, and 10,000 saves', async () => {
     const db = await openDb();
     await renderJournal();
-    await press(button('Moderate'));
 
     await fireEvent.changeText(
-      screen.getByPlaceholderText(/Start writing/),
+      screen.getByLabelText('Journal entry'),
       'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1),
     );
     await press(button('Save entry'));
@@ -309,68 +283,19 @@ describe('Local Journal tab', () => {
         'The note is too long (up to 10,000 characters).',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('NEW ENTRY')).toBeOnTheScreen();
     expect(screen.queryByText(JOURNAL_SAVE_ERROR)).toBeNull();
     expect(await getJournalEntriesInRange(db, TODAY, TODAY)).toHaveLength(0);
 
     await fireEvent.changeText(
-      screen.getByPlaceholderText(/Start writing/),
+      screen.getByLabelText('Journal entry'),
       'a'.repeat(JOURNAL_NOTE_MAX_LENGTH),
     );
     await press(button('Save entry'));
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(
       (await getJournalEntriesInRange(db, TODAY, TODAY))[0]!.notes,
     ).toHaveLength(JOURNAL_NOTE_MAX_LENGTH);
-  });
-
-  it('criterion 8: a quick check-in preset fills the form and writes nothing; the chosen feeling is what is saved', async () => {
-    const db = await openDb();
-    await renderJournal();
-    const preset = QUICK_CHECK_IN_PRESETS[2]!;
-
-    await press(screen.getByText(preset.label));
-
-    expect(await getJournalEntriesInRange(db, TODAY, TODAY)).toHaveLength(0);
-    expect(screen.getByDisplayValue(preset.noteLine)).toBeOnTheScreen();
-    expect(button('Save entry')).toBeDisabled();
-
-    await press(button('Moderate'));
-    await press(button('Save entry'));
-    await waitFor(async () =>
-      expect(await getJournalEntriesInRange(db, TODAY, TODAY)).toHaveLength(1),
-    );
-    const [entry] = await getJournalEntriesInRange(db, TODAY, TODAY);
-    expect(entry).toMatchObject({
-      overallFeeling: 'MODERATE',
-      notes: preset.noteLine,
-      energyLevel: preset.energy,
-      symptoms: [preset.symptom],
-    });
-    expect(
-      await screen.findByTestId('quick-check-in-logged'),
-    ).toBeOnTheScreen();
-  });
-
-  it('criterion 9: a check-in saved by the old one-tap card still shows its rating and note', async () => {
-    const db = await openDb();
-    const preset = QUICK_CHECK_IN_PRESETS[2]!;
-    // What the old card wrote: the preset's own feeling, energy, symptom and note line.
-    await saveJournalEntry(db, {
-      entryDate: TODAY,
-      overallFeeling: 'DIFFICULT',
-      notes: preset.noteLine,
-      energyLevel: preset.energy,
-      symptoms: [preset.symptom!],
-      topics: [],
-    });
-    await renderJournal();
-
-    expect(
-      await screen.findByText('Difficult · Energy 2 / 5'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(preset.noteLine)).toBeOnTheScreen();
-    expect(screen.getByText(preset.symptom!)).toBeOnTheScreen();
   });
 
   it('criterion 6: a medication note saves on the day, and a blank note clears it', async () => {
@@ -379,7 +304,7 @@ describe('Local Journal tab', () => {
 
     await press(screen.getByLabelText('Add note for Fish Oil'));
     await fireEvent.changeText(
-      screen.getByLabelText('Dose note'),
+      screen.getByLabelText('Note'),
       'Took with breakfast.',
     );
     await press(screen.getByText('Save note'));
@@ -391,7 +316,7 @@ describe('Local Journal tab', () => {
     ).toBe('Took with breakfast.');
 
     await press(screen.getByLabelText('Edit note for Fish Oil'));
-    await fireEvent.changeText(screen.getByLabelText('Dose note'), '   ');
+    await fireEvent.changeText(screen.getByLabelText('Note'), '   ');
     await press(screen.getByText('Clear note'));
     await waitFor(() =>
       expect(screen.queryByText('Took with breakfast.')).toBeNull(),
@@ -410,7 +335,7 @@ describe('Local Journal tab', () => {
 
     await press(screen.getByLabelText(`Add note for ${title}`));
     await fireEvent.changeText(
-      screen.getByLabelText('Session note'),
+      screen.getByLabelText('Task note'),
       'Felt steady.',
     );
     await press(screen.getByText('Save note'));
@@ -432,11 +357,11 @@ describe('Local Journal tab', () => {
     const db = await seededDb();
     await renderJournal();
     const visit = (await getAppointmentsForDate(db, TODAY))[0]!;
-    expect(await screen.findByText('0/1 logged')).toBeOnTheScreen();
+    expect(await screen.findByText('0/1 filled in')).toBeOnTheScreen();
 
-    await press(screen.getByLabelText('Visit outcome: Attended'));
+    await press(screen.getByLabelText('Outcome: Attended'));
 
-    expect(await screen.findByText('1/1 logged')).toBeOnTheScreen();
+    expect(await screen.findByText('1/1 filled in')).toBeOnTheScreen();
     expect(
       (await getAppointmentsForDate(db, TODAY)).find((v) => v.id === visit.id)!
         .outcome,
@@ -535,9 +460,6 @@ describe('the Journal hooks', () => {
     let saved = false;
     await act(async () => {
       saved = await result.current.save.saveEntry(TODAY, {
-        feeling: 'GOOD',
-        energy: 4,
-        symptoms: [],
         note: 'Fine',
         topicsLine: '',
       });
@@ -552,10 +474,7 @@ describe('the Journal hooks', () => {
     await act(async () => {
       refused = [
         await result.current.save.saveEntry(day(1), {
-          feeling: 'GOOD',
-          energy: 3,
-          symptoms: [],
-          note: '',
+          note: 'Later',
           topicsLine: '',
         }),
       ];
