@@ -99,7 +99,7 @@ describe('Medical notice and About (issue #141)', () => {
     expect(MEDICAL_NOTICE.toLowerCase()).toContain(
       'shows only what you entered',
     );
-    expect(MEDICAL_NOTICE).toContain('Check with a doctor');
+    expect(MEDICAL_NOTICE).toContain('Talk to a health professional');
   });
 
   it('criterion 3: the Medications tab shows the notice with no medicines and with a medicine', async () => {
@@ -291,7 +291,7 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
 
     expect(MEDICAL_NOTICE).toBe(
-      'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Check with a doctor in addition to using this app and before making medical decisions.',
+      'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.',
     );
     expect(screen.getByText(MEDICAL_NOTICE)).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
@@ -330,7 +330,7 @@ describe("About's links (issue #3)", () => {
 describe('the medical notice wording (issue #58)', () => {
   // Written out, not imported, so a changed constant cannot agree with itself.
   const NOTICE =
-    'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Check with a doctor in addition to using this app and before making medical decisions.';
+    'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.';
 
   it('criterion 4: the first-launch screen shows the notice', async () => {
     await render(

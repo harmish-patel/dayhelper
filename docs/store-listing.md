@@ -26,7 +26,7 @@ A journal, medications, appointments and tasks in one place, for yourself or som
 
 ## Description
 
-Count: 2123 of 4000 characters
+Count: 2119 of 4000 characters
 
 ```text
 How did the day go? Which medications are ticked off? What did you want to ask at the next visit? DayHelper gives each of those a place.
@@ -59,7 +59,7 @@ Export everything to one file to keep a copy or move to a new phone. The file is
 Delete all my data removes everything DayHelper holds on your phone. Files you exported and older phone backups are not removed.
 
 PLEASE KNOW
-A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Check with a doctor in addition to using this app and before making medical decisions.
+A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.
 ```
 
 ## Keywords
