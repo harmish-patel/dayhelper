@@ -45,7 +45,7 @@ const NAME_HINT = 'Please enter a name to continue';
 
 type Role = 'myself' | 'someone';
 
-// First launch: "Create your care profile".
+// First launch: "Create your profile".
 // Writes the patient and nothing else; the app's gate then shows the start screen. "For
 // myself" or "With or for someone" is not stored, it only shows the care partner boxes.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
@@ -116,7 +116,7 @@ export default function LocalSetupScreen() {
     >
       <Text style={styles.eyebrow}>WELCOME TO DAYHELPER</Text>
       <Text style={styles.title} accessibilityRole="header">
-        Create your care profile
+        Create your profile
       </Text>
       <Text style={styles.lead}>
         Just a few basics to get started — everything else can wait until you

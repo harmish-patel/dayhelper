@@ -43,7 +43,7 @@ async function renderSetup() {
       <LocalSetupScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Create your care profile');
+  await screen.findByText('Create your profile');
 }
 
 async function patientRows() {
@@ -78,7 +78,7 @@ describe('local setup screen (issue #74)', () => {
     await renderSetup();
 
     for (const text of [
-      'Create your care profile',
+      'Create your profile',
       'What you enter stays on your phone, unless you export it or your phone backs it up.',
       'For myself',
       'With or for someone',
@@ -127,7 +127,7 @@ describe('local setup screen (issue #74)', () => {
     expect(
       await screen.findByText('Please enter a name to continue'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Create your profile')).toBeOnTheScreen();
     expect(await totalRows()).toBe(0);
 
     // A name that is only spaces is still no name.
@@ -214,7 +214,7 @@ describe('local setup screen (issue #74)', () => {
     await create();
 
     expect(await screen.findByText(expected)).toBeOnTheScreen();
-    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Create your profile')).toBeOnTheScreen();
     expect(await totalRows()).toBe(0);
   });
 
@@ -280,7 +280,7 @@ describe('local setup screen (issue #74)', () => {
 
     await create();
 
-    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Create your profile')).toBeOnTheScreen();
     expect(await totalRows()).toBe(0);
   });
 
