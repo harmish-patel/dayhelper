@@ -143,7 +143,7 @@ function JournalBanner({
           {counts && counts.total > 0 ? (
             <View style={styles.bannerTag}>
               <Text style={styles.bannerTagText}>
-                {counts.taken}/{counts.total} logged today
+                {counts.taken}/{counts.total} ticked off today
               </Text>
             </View>
           ) : null}

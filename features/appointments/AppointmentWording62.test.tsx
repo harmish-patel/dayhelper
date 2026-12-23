@@ -137,6 +137,9 @@ describe('Appointments wording (issue #62)', () => {
     expect(screen.getByPlaceholderText("Who it's with")).toBeOnTheScreen();
     expect(screen.getByPlaceholderText('Place or address')).toBeOnTheScreen();
     expect(screen.getByText('Repeat this appointment')).toBeOnTheScreen();
+    expect(
+      screen.getByPlaceholderText('Anything to prepare or remember...'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(OLD_WORDS)).toBeNull();
     expect(screen.queryByPlaceholderText(OLD_WORDS)).toBeNull();
 

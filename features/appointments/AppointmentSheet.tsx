@@ -588,7 +588,7 @@ export default function AppointmentSheet({
         value={form.notes}
         onChangeText={(notes) => update({ notes })}
         multiline
-        placeholder={hint('Preparation notes or questions...')}
+        placeholder={hint('Anything to prepare or remember...')}
         placeholderTextColor={colors.mutedForeground}
       />
     </BottomSheet>

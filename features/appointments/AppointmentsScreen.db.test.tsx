@@ -229,7 +229,7 @@ describe('Local Appointments tab', () => {
       'Appointment title',
       "Who it's with",
       'Place or address',
-      'Preparation notes or questions...',
+      'Anything to prepare or remember...',
     ];
     await fireEvent.changeText(titleField(), '  Dental check  ');
     for (let i = 0; i < placeholders.length - 1; i++) {

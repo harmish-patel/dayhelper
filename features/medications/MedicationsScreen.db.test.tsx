@@ -118,7 +118,7 @@ describe('Local Medications tab', () => {
       </LocalDbHarness>,
     );
     expect(await screen.findByText('Gabapentin')).toBeOnTheScreen();
-    expect(screen.getByText('0/2 logged today')).toBeOnTheScreen();
+    expect(screen.getByText('0/2 ticked off today')).toBeOnTheScreen();
   });
 });
 

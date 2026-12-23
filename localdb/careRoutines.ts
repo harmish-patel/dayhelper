@@ -85,7 +85,7 @@ export type CareRoutineSession = {
   routine: CareRoutine;
 };
 
-// The banner's "<logged>/<scheduled> logged today".
+// The banner's "<done>/<scheduled> filled in today".
 export type CareRoutineDaySummary = {
   date: string;
   scheduled: number;

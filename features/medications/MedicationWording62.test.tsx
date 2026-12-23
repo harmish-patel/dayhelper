@@ -108,7 +108,6 @@ describe('the medication form and list (issue #62)', () => {
       '8:00 AM',
       'Scheduled times',
       /Refill: December 20, 2026/,
-      '0/1 logged today',
       'Open Journal →',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
@@ -169,6 +168,13 @@ describe('messages say "time" (issue #62)', () => {
     ).toBe(
       'Starts Tue, Dec 1. Times from Dec 1 to yesterday will show as not taken until you tick them.',
     );
+  });
+
+  it('criterion 13: the banner counts the times ticked off today', async () => {
+    await renderScreen(true);
+
+    expect(screen.getByText('0/1 ticked off today')).toBeOnTheScreen();
+    expect(screen.queryByText(/logged/i)).toBeNull();
   });
 
   it('criterion 13: the confirmation before a medication is removed', async () => {

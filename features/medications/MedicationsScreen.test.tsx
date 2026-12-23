@@ -112,7 +112,7 @@ describe('MedicationsScreen', () => {
       await screen.findByText('Ticking off your medicines lives in Journal'),
     ).toBeOnTheScreen();
     // The total is the 7 rows returned, whatever the medications' schedule times add up to.
-    expect(await screen.findByText('2/7 logged today')).toBeOnTheScreen();
+    expect(await screen.findByText('2/7 ticked off today')).toBeOnTheScreen();
     expect(
       screen.getByText(
         'Tick off the medicines you took, or add a note, for today or any past date from your daily timeline.',
@@ -131,7 +131,7 @@ describe('MedicationsScreen', () => {
       doses = todayDoses(3);
     });
     await renderScreen([CALCIUM], todayDoses(2), <Journal />);
-    expect(await screen.findByText('2/7 logged today')).toBeOnTheScreen();
+    expect(await screen.findByText('2/7 ticked off today')).toBeOnTheScreen();
 
     // What the Journal's tick does: writes the dose row by id.
     await act(async () => {
@@ -145,7 +145,7 @@ describe('MedicationsScreen', () => {
       });
     });
 
-    expect(await screen.findByText('3/7 logged today')).toBeOnTheScreen();
+    expect(await screen.findByText('3/7 ticked off today')).toBeOnTheScreen();
   });
 
   it('criterion 4: "Open Journal →" asks the Journal for today and switches to its tab', async () => {
@@ -206,7 +206,7 @@ describe('MedicationsScreen', () => {
   it('pull-to-refresh: when a refetch fails the spinner stops', async () => {
     await renderScreen([CALCIUM], todayDoses(1));
     // On refresh the list loads again and the doses request fails.
-    await screen.findByText('1/7 logged today');
+    await screen.findByText('1/7 ticked off today');
     dosesRead = () => Promise.reject(new Error('x'));
     await screen.findByText('Calcium');
     const refresh = () =>
@@ -226,6 +226,6 @@ describe('MedicationsScreen', () => {
       await screen.findByText('Ticking off your medicines lives in Journal'),
     ).toBeOnTheScreen();
     await screen.findByText('Calcium');
-    expect(screen.queryByText(/logged today/)).toBeNull();
+    expect(screen.queryByText(/ticked off today/)).toBeNull();
   });
 });
