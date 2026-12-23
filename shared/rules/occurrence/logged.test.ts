@@ -102,7 +102,7 @@ describe('isVisitLogged', () => {
   it('refuses an outcome that is not attended, cancelled or missed', () => {
     expectRefused(
       () => isVisitLogged({ outcome: 'late' as unknown as VisitOutcome }),
-      'The visit outcome must be attended, cancelled or missed.',
+      'The outcome must be attended, cancelled or missed.',
     );
   });
 });
@@ -150,7 +150,7 @@ describe('isVisitUpcoming', () => {
           visit('2026-11-28', { outcome: 'late' as unknown as VisitOutcome }),
           TODAY,
         ),
-      'The visit outcome must be attended, cancelled or missed.',
+      'The outcome must be attended, cancelled or missed.',
     );
   });
 });

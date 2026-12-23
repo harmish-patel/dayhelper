@@ -12,7 +12,6 @@ const today = '2026-12-05';
 
 const input: MedicationSaveInput = {
   name: 'Fish Oil',
-  prescriber: 'Dr. Lee',
   refillDate: null,
   frequencyLabel: 'Twice daily',
   instructions: 'With food',
@@ -56,7 +55,6 @@ describe('planMedicationSave', () => {
         ...input,
         name: '  Fish Oil ',
         frequencyLabel: ' Twice daily\t',
-        prescriber: '   ',
         instructions: '',
       },
       stored: null,
@@ -65,7 +63,6 @@ describe('planMedicationSave', () => {
     });
     expect(template.name).toBe('Fish Oil');
     expect(template.frequencyLabel).toBe('Twice daily');
-    expect(template.prescriber).toBeNull();
     expect(template.instructions).toBeNull();
   });
 

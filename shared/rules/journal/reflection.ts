@@ -1,38 +1,26 @@
-// The rules for a daily reflection: how a topics line is split, and how a saved reflection is
-// cleaned and checked. Pure: it throws the plain InvalidInputError.
+// The rules for a day's journal entry: how a topics line is split, and how a saved entry is cleaned
+// and checked. Pure: it throws the plain InvalidInputError.
 
 import { InvalidInputError } from '../date/errors';
 
-export type JournalFeeling = 'GOOD' | 'MODERATE' | 'DIFFICULT';
-
 export interface JournalEntryInput {
-  feeling: JournalFeeling;
   note?: string | null;
-  energy?: number | null;
-  symptoms?: readonly string[] | null;
   topics?: readonly string[] | null;
 }
 
 export interface NormalizedJournalEntry {
-  feeling: JournalFeeling;
-  note: string | null;
-  energy: number | null;
-  symptoms: string[];
+  note: string;
   topics: string[];
 }
 
-/** The longest a reflection note may be, as sent (UTF-16 units, like the other caps). */
+/** The longest a note may be, as sent (UTF-16 units, like the other caps). */
 export const JOURNAL_NOTE_MAX_LENGTH = 10000;
-
-const FEELINGS: readonly string[] = ['GOOD', 'MODERATE', 'DIFFICULT'];
-const MIN_ENERGY = 1;
-const MAX_ENERGY = 5;
 
 function cleanList(list: readonly string[] | null | undefined): string[] {
   return (list ?? [])
     .map((item) => {
       if (typeof item !== 'string') {
-        throw new InvalidInputError('Symptoms and topics must be text.');
+        throw new InvalidInputError('Topics must be text.');
       }
       return item.trim();
     })
@@ -45,41 +33,22 @@ export function parseTopics(line: string): string[] {
 }
 
 /**
- * Cleans a reflection for storing: symptoms and topics trimmed with blanks dropped (null becomes an
- * empty list), a blank note becomes null, the feeling is kept. Throws InvalidInputError unless the
- * feeling is GOOD, MODERATE or DIFFICULT, every symptom and topic is text, the energy is null,
- * left out, or a whole number from 1 to 5, and the note is at most JOURNAL_NOTE_MAX_LENGTH
- * characters. The note is counted as sent, not trimmed; a blank note becomes null first, so a note
- * of only spaces never hits the cap.
+ * Cleans an entry for storing: topics trimmed with blanks dropped (null becomes an empty list).
+ * Throws InvalidInputError unless there is a note that is not blank, the note is at most
+ * JOURNAL_NOTE_MAX_LENGTH characters and every topic is text. The note is kept and counted as
+ * sent, not trimmed.
  */
 export function normalizeJournalEntryInput(
   input: JournalEntryInput,
 ): NormalizedJournalEntry {
-  if (!FEELINGS.includes(input.feeling)) {
-    throw new InvalidInputError('Feeling must be GOOD, MODERATE or DIFFICULT.');
+  const note = input.note ?? '';
+  if (note.trim() === '') {
+    throw new InvalidInputError('Write a note before saving.');
   }
-  const energy = input.energy ?? null;
-  if (
-    energy !== null &&
-    (!Number.isInteger(energy) || energy < MIN_ENERGY || energy > MAX_ENERGY)
-  ) {
-    throw new InvalidInputError('Energy must be a whole number from 1 to 5.');
-  }
-  const note = input.note ?? null;
-  if (
-    note !== null &&
-    note.trim() !== '' &&
-    note.length > JOURNAL_NOTE_MAX_LENGTH
-  ) {
+  if (note.length > JOURNAL_NOTE_MAX_LENGTH) {
     throw new InvalidInputError(
       'The note is too long (up to 10,000 characters).',
     );
   }
-  return {
-    feeling: input.feeling,
-    note: note === null || note.trim() === '' ? null : note,
-    energy,
-    symptoms: cleanList(input.symptoms),
-    topics: cleanList(input.topics),
-  };
+  return { note, topics: cleanList(input.topics) };
 }

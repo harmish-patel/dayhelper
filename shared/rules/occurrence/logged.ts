@@ -54,7 +54,7 @@ export function isVisitLogged(visit: LoggedVisit): boolean {
   if (visit.outcome != null) {
     if (!OUTCOMES.includes(visit.outcome)) {
       throw new InvalidInputError(
-        'The visit outcome must be attended, cancelled or missed.',
+        'The outcome must be attended, cancelled or missed.',
       );
     }
     return true;

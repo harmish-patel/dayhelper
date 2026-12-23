@@ -342,7 +342,7 @@ function assertCareRoutineRule(rule: unknown): void {
     rule.occurrenceCount != null
   ) {
     throw new InvalidInputError(
-      'A care routine repeats daily, weekly or monthly and has no end.',
+      'A task repeats daily, weekly or monthly and has no end.',
     );
   }
 }
@@ -392,7 +392,7 @@ function assertStartNotPastLoggedToday<Row extends SlotRow>(
   if (newStart <= today) return;
   if (rows.some((row) => row.date === today && isLogged(row))) {
     throw new InvalidInputError(
-      'Today is already logged, so the start cannot move past today.',
+      'Today is already filled in, so the start cannot move past today.',
     );
   }
 }

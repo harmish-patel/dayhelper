@@ -9,11 +9,11 @@ export const PREP_NOTES_MAX_LENGTH = 2000;
 export function normalizePrepNotes(notes: unknown): string | null {
   if (notes === null || notes === undefined) return null;
   if (typeof notes !== 'string')
-    throw new InvalidInputError('The prep notes must be text.');
+    throw new InvalidInputError('The notes must be text.');
   const trimmed = notes.trim();
   if (trimmed === '') return null;
   if (trimmed.length > PREP_NOTES_MAX_LENGTH) {
-    throw new InvalidInputError('The prep notes are too long.');
+    throw new InvalidInputError('The notes are too long.');
   }
   return trimmed;
 }

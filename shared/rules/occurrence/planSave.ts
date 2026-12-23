@@ -207,8 +207,7 @@ export function planCareRoutineSave<T extends CareRoutineSaveInput>(args: {
   const { input, stored, today, now } = args;
   assertPlausibleToday(today, now);
   const template = normalizeCareRoutineInput(input);
-  if (!template.repeat)
-    throw new InvalidInputError('A care routine needs a repeat.');
+  if (!template.repeat) throw new InvalidInputError('A task needs a repeat.');
   const current = stored?.routine ?? null;
   const options = { currentStartDate: current?.startDate ?? null };
   assertStartDate(

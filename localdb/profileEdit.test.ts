@@ -1,7 +1,4 @@
-import {
-  PATIENT_PROFILE_PHONE_MAX_LENGTH,
-  PATIENT_PROFILE_TEXT_MAX_LENGTH,
-} from '../shared/rules/profile/patientProfile';
+import { PATIENT_PROFILE_TEXT_MAX_LENGTH } from '../shared/rules/profile/patientProfile';
 
 import { migrate } from './migrate';
 import { openDatabase } from './expoSqlite';
@@ -34,11 +31,6 @@ async function freshDb(): Promise<LocalDb> {
 const FULL = {
   name: '  Margaret Chen ',
   dateOfBirth: '1958-03-14',
-  physicianName: ' Dr. Osei ',
-  careCenterName: 'Stanford Medical Center',
-  physicianPhone: '+1 650 723 4000',
-  carePartnerName: 'James',
-  carePartnerRelation: 'SPOUSE_PARTNER',
 };
 
 afterAll(restoreLocalClock);
@@ -61,10 +53,6 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
       id: before?.id,
       name: 'Margaret Chen',
       dateOfBirth: '1958-03-14',
-      physicianName: 'Dr. Osei',
-      careCenterName: 'Stanford Medical Center',
-      carePartnerName: 'James',
-      carePartnerRelation: 'SPOUSE_PARTNER',
       photoFile: before?.photoFile,
     });
     expect(before?.photoFile).toMatch(/^photo-.*\.jpg$/);
@@ -84,30 +72,11 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
     expect((await getPatient(db))?.name).toBe('Ann');
   });
 
-  it('a relation without a care partner name is dropped', async () => {
-    const db = await freshDb();
-    await createPatientProfile(db, photoFiles, { name: 'Ann' });
-    const updated = await updatePatientProfile(db, {
-      name: 'Ann',
-      carePartnerName: '  ',
-      carePartnerRelation: 'FAMILY_MEMBER',
-    });
-    expect(updated.carePartnerName).toBeNull();
-    expect(updated.carePartnerRelation).toBeNull();
-  });
-
-  it('the length caps are the shared maximums: at the cap is stored, over it is refused with nothing written, on both write paths', async () => {
+  it('the name cap is the shared maximum: at the cap is stored, over it is refused with nothing written, on both write paths', async () => {
     const db = await freshDb();
     const created = await createPatientProfile(db, photoFiles, { name: 'Ann' });
     const text = 'x'.repeat(PATIENT_PROFILE_TEXT_MAX_LENGTH);
-    const phone = '1'.repeat(PATIENT_PROFILE_PHONE_MAX_LENGTH);
-    const atCap = {
-      name: text,
-      physicianName: text,
-      careCenterName: text,
-      carePartnerName: text,
-      physicianPhone: phone,
-    };
+    const atCap = { name: text };
 
     const updated = await updatePatientProfile(db, atCap);
     expect(updated).toMatchObject(atCap);
@@ -116,13 +85,7 @@ describe('criterion 9: updatePatientProfile follows the connected service rules 
     // One profile throughout: the same row, edited in place.
     expect(saved.id).toBe(created.id);
 
-    const over = [
-      { name: text + 'x' },
-      { name: 'Ann', physicianName: text + 'x' },
-      { name: 'Ann', careCenterName: text + 'x' },
-      { name: 'Ann', carePartnerName: text + 'x' },
-      { name: 'Ann', physicianPhone: phone + '1' },
-    ];
+    const over = [{ name: text + 'x' }];
     for (const bad of over) {
       await expect(updatePatientProfile(db, bad)).rejects.toMatchObject({
         code: 'BAD_USER_INPUT',

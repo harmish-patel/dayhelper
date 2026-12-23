@@ -2,7 +2,6 @@
 import {
   assertPatientProfileDates,
   normalizePatientProfileInput,
-  type CarePartnerRelation,
   type NormalizedPatientProfile,
   type PatientProfileInput,
 } from '../shared/rules/profile/patientProfile';
@@ -18,11 +17,6 @@ export type PatientRecord = {
   id: string;
   name: string;
   dateOfBirth: string | null;
-  physicianName: string | null;
-  careCenterName: string | null;
-  physicianPhone: string | null;
-  carePartnerName: string | null;
-  carePartnerRelation: CarePartnerRelation | null;
   // The photo's file name in the profile folder (photoFiles.ts), or null.
   photoFile: string | null;
 };
@@ -31,11 +25,6 @@ type PatientRow = {
   id: string;
   name: string;
   date_of_birth: string | null;
-  physician_name: string | null;
-  care_center_name: string | null;
-  physician_phone: string | null;
-  care_partner_name: string | null;
-  care_partner_relation: CarePartnerRelation | null;
   photo_file: string | null;
 };
 
@@ -50,11 +39,6 @@ export async function getPatient(db: LocalDb): Promise<PatientRecord | null> {
     id: row.id,
     name: row.name,
     dateOfBirth: row.date_of_birth,
-    physicianName: row.physician_name,
-    careCenterName: row.care_center_name,
-    physicianPhone: row.physician_phone,
-    carePartnerName: row.care_partner_name,
-    carePartnerRelation: row.care_partner_relation,
     photoFile: row.photo_file,
   };
 }
@@ -62,19 +46,10 @@ export async function getPatient(db: LocalDb): Promise<PatientRecord | null> {
 // The profile columns an edit writes, in the order of PROFILE_SQL's placeholders. Never
 // `photo_file` (R-L27: the avatar is kept on edit).
 function profileParams(profile: NormalizedPatientProfile): SqlParam[] {
-  return [
-    profile.name,
-    profile.dateOfBirth,
-    profile.physicianName,
-    profile.careCenterName,
-    profile.physicianPhone,
-    profile.carePartnerName,
-    profile.carePartnerRelation,
-  ];
+  return [profile.name, profile.dateOfBirth];
 }
 
-const PROFILE_SET = `name = ?, date_of_birth = ?, physician_name = ?,
-  care_center_name = ?, physician_phone = ?, care_partner_name = ?, care_partner_relation = ?`;
+const PROFILE_SET = 'name = ?, date_of_birth = ?';
 
 // Replaces every profile field of the one patient.
 // The rules are shared's and run first, so a refusal (BAD_USER_INPUT, shared's own message) writes
@@ -106,7 +81,7 @@ async function updateRow(
     'SELECT photo_file FROM profile',
   );
   if (!previous) {
-    throw new LocalDataError('NOT_FOUND', 'No care profile on this phone.');
+    throw new LocalDataError('NOT_FOUND', 'No profile on this phone.');
   }
   const photoSet = photoFile === undefined ? '' : ', photo_file = ?';
   await tx.run(`UPDATE profile SET ${PROFILE_SET}${photoSet}, updated_at = ?`, [
@@ -119,7 +94,7 @@ async function updateRow(
 
 async function readPatient(db: LocalDb): Promise<PatientRecord> {
   const patient = await getPatient(db);
-  if (!patient) throw new LocalDataError('NOT_FOUND', 'No care profile.');
+  if (!patient) throw new LocalDataError('NOT_FOUND', 'No profile.');
   return patient;
 }
 
@@ -168,8 +143,7 @@ export async function savePatientProfile(
 }
 
 // First launch's "Create profile": the single `profile` row and nothing else (no sample data). The
-// rules are shared's: the name trimmed and required, the care partner relation only with a care
-// partner name, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
+// rules are shared's: the name trimmed and required, no date after the phone's today. A refusal is a BAD_USER_INPUT with shared's message; nothing is
 // written then. `photoUri` is the picked, resized JPEG: it is stored first, and deleted again if
 // the insert fails.
 export async function createPatientProfile(
@@ -191,28 +165,14 @@ export async function createPatientProfile(
         if (await tx.get('SELECT 1 AS present FROM profile')) {
           throw new LocalDataError(
             'BAD_USER_INPUT',
-            'A care profile already exists on this phone.',
+            'A profile already exists on this phone.',
           );
         }
         await tx.run(
           `INSERT INTO profile (
-             id, name, photo_file, date_of_birth,
-             physician_name, care_center_name, physician_phone,
-             care_partner_name, care_partner_relation, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            id,
-            profile.name,
-            photoFile,
-            profile.dateOfBirth,
-            profile.physicianName,
-            profile.careCenterName,
-            profile.physicianPhone,
-            profile.carePartnerName,
-            profile.carePartnerRelation,
-            now,
-            now,
-          ],
+             id, name, photo_file, date_of_birth, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?)`,
+          [id, profile.name, photoFile, profile.dateOfBirth, now, now],
         );
       });
     } catch (error) {

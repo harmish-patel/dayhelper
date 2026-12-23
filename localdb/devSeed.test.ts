@@ -53,7 +53,7 @@ function failingOn(db: LocalDb, nth: number): LocalDb {
 afterAll(restoreLocalClock);
 
 describe('loadDevSeed', () => {
-  it('an empty app gets the demo person with her details, physician, care center and care partner', async () => {
+  it('an empty app gets the demo person with a name and a date of birth, and nothing else about them', async () => {
     const db = await freshDb();
 
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'loaded' });
@@ -61,11 +61,6 @@ describe('loadDevSeed', () => {
     expect(await db.get('SELECT * FROM profile')).toMatchObject({
       name: 'Juniper Fernsby',
       date_of_birth: '1958-03-14',
-      physician_name: 'Dr. Marlow Ashby',
-      care_center_name: 'Quillmoor Health Center',
-      physician_phone: '+1 (555) 555-0142',
-      care_partner_name: 'Rowan Fernsby',
-      care_partner_relation: 'SPOUSE_PARTNER',
       photo_file: null,
     });
     expect(await count(db, 'profile')).toBe(1);
@@ -202,15 +197,9 @@ describe('loadDevSeed', () => {
       normalizePatientProfileInput({
         name: patient.name,
         dateOfBirth: patient.date_of_birth,
-        physicianName: patient.physician_name,
-        careCenterName: patient.care_center_name,
-        physicianPhone: patient.physician_phone,
-        carePartnerName: patient.care_partner_name,
-        carePartnerRelation: patient.care_partner_relation,
       }),
     ).toMatchObject({
       name: patient.name,
-      physicianName: patient.physician_name,
     });
 
     for (const r of await db.all<{ note: string }>(
@@ -237,10 +226,7 @@ describe('loadDevSeed', () => {
       'SELECT * FROM journal_entries',
     )) {
       const input = {
-        feeling: String(r.overall_feeling).toUpperCase() as 'GOOD',
         note: r.notes,
-        energy: r.energy_level,
-        symptoms: JSON.parse(r.symptoms),
         topics: JSON.parse(r.topics),
       };
       expect(normalizeJournalEntryInput(input)).toEqual(input);
@@ -347,7 +333,7 @@ describe('loadDevSeed', () => {
   it('refuses when any seeded table has rows, not only the profile', async () => {
     const db = await freshDb();
     await db.run(
-      `INSERT INTO journal_entries (id, entry_date, overall_feeling, created_at, updated_at) VALUES ('x', '2026-01-01', 'good', 'a', 'a')`,
+      `INSERT INTO journal_entries (id, entry_date, notes, created_at, updated_at) VALUES ('x', '2026-01-01', 'n', 'a', 'a')`,
     );
     expect(await loadDevSeed(db, TODAY)).toEqual({ status: 'refused' });
     expect(await count(db, 'profile')).toBe(0);
@@ -430,21 +416,6 @@ describe('demo data about everyday life (issue #13)', () => {
     },
   );
 
-  it('criterion 2: every phone number is in the reserved fictional range 555-0100 to 555-0199', async () => {
-    const db = await freshDb();
-    await loadDevSeed(db, TODAY);
-
-    const patient = (await db.get<{ physician_phone: string }>(
-      'SELECT physician_phone FROM profile',
-    ))!;
-    expect(patient.physician_phone).toMatch(/555-01\d\d$/);
-    // Anything else shaped like a phone number, anywhere in the data.
-    const text = JSON.stringify((await dumpDatabase(db)).tables);
-    const phones = text.match(/\b\d{3}-\d{4}\b/g)!;
-    expect(phones.length).toBeGreaterThan(0);
-    for (const phone of phones) expect(phone).toMatch(/^555-01\d\d$/);
-  });
-
   it('criterion 2: the medicines are supplements and over-the-counter items, and no text names an illness', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
@@ -486,7 +457,7 @@ describe('demo data about everyday life (issue #13)', () => {
     ],
     [
       'only one journal entry',
-      `INSERT INTO journal_entries (id, entry_date, overall_feeling, created_at, updated_at) VALUES ('x', '2026-01-01', 'good', ${STAMPS})`,
+      `INSERT INTO journal_entries (id, entry_date, notes, created_at, updated_at) VALUES ('x', '2026-01-01', 'n', ${STAMPS})`,
     ],
     [
       'only one task',
@@ -561,22 +532,14 @@ describe('demo data for the screenshots (issue #18)', () => {
         [addDays(TODAY, -10)],
       ),
     ).toEqual({
-      title: 'Yearly Hearing Check',
+      title: 'Piano Tuning',
       outcome: 'attended',
-      visit_summary:
-        'A friendly visit and all was well. Booked the same time next year.',
+      visit_summary: 'All sounds well again. Booked the same time next year.',
     });
     const text = JSON.stringify((await dumpDatabase(db)).tables);
     expect(text).not.toMatch(
       /blood|\blab\b|fasting|results|normal limits|panel/i,
     );
-  });
-
-  it('no medication has a prescriber', async () => {
-    const db = await seeded();
-
-    expect(await count(db, 'medications', 'prescriber IS NOT NULL')).toBe(0);
-    expect(await count(db, 'medications')).toBe(4);
   });
 
   it('every journal entry has text', async () => {
@@ -614,5 +577,32 @@ describe('demo data for the screenshots (issue #18)', () => {
     expect(await count(db, 'journal_entries', `entry_date = '${TODAY}'`)).toBe(
       0,
     );
+  });
+});
+
+describe('demo data of a personal organizer (issue #62)', () => {
+  it('criterion 23: no doctor, clinic or prescriber anywhere, and every journal entry is a note with topics', async () => {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+
+    expect(JSON.stringify((await dumpDatabase(db)).tables)).not.toMatch(
+      /\bdr\.|doctor|clinic|prescri|physician|health (center|centre)|therap|hospital|pharmac/i,
+    );
+    const entries = await db.all<{ notes: string; topics: string }>(
+      'SELECT * FROM journal_entries',
+    );
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry.notes.trim()).not.toBe('');
+      expect(JSON.parse(entry.topics).length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(entries[0]!).sort()).toEqual([
+      'created_at',
+      'entry_date',
+      'id',
+      'notes',
+      'topics',
+      'updated_at',
+    ]);
   });
 });

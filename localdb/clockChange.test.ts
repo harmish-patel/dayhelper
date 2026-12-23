@@ -67,7 +67,6 @@ function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
-    prescriber: null,
     instructions: null,
     refillDate: null,
     ...overrides,
@@ -139,7 +138,6 @@ describe('criterion 1: the time zone moves between two days of logs', () => {
     await setCareRoutineDone(db, dayOne.careRoutines[0]!.id, true);
     await saveJournalEntry(db, {
       entryDate: TODAY,
-      overallFeeling: 'GOOD',
       notes: 'Day one',
     });
     const before = await doseSlots(db);
@@ -268,7 +266,7 @@ describe('criterion 1: the clock is set back a day', () => {
       'ATTENDED',
       'Done',
     );
-    await saveJournalEntry(db, { entryDate: TODAY, overallFeeling: 'GOOD' });
+    await saveJournalEntry(db, { entryDate: TODAY, notes: 'A good day.' });
     return db;
   }
 
@@ -300,7 +298,7 @@ describe('criterion 1: the clock is set back a day', () => {
     expect(logged.medications[0]!.doses[0]!.taken).toBe(true);
     expect(logged.careRoutines[0]!.done).toBe(true);
     expect(logged.appointments[0]!.outcome).toBe('ATTENDED');
-    expect(logged.journalEntry?.overallFeeling).toBe('GOOD');
+    expect(logged.journalEntry?.notes).toBe('A good day.');
   });
 
   it('criterion 1: set back a day, forward two, and back: the same rows and the same logged state', async () => {
@@ -350,7 +348,7 @@ describe('criterion 1: the clock is set back a day', () => {
     }
     expect(error).toBeInstanceOf(LocalDataError);
     expect((error as LocalDataError).message).toBe(
-      'A medication with a logged dose cannot be removed.',
+      'A medication with a time ticked off cannot be removed.',
     );
     expect(await rows(db, 'SELECT id FROM medications')).toHaveLength(1);
     expect(
@@ -375,7 +373,7 @@ describe('criterion 1: the clock is set back a day', () => {
     expect(error).toBeInstanceOf(LocalDataError);
     expect((error as LocalDataError).code).toBe('BAD_USER_INPUT');
     expect((error as LocalDataError).message).toBe(
-      'A care routine with a logged session cannot be removed.',
+      'A task that has been ticked off or noted cannot be removed.',
     );
     expect(await rows(db, 'SELECT id FROM care_routines')).toHaveLength(1);
     expect(
@@ -393,7 +391,7 @@ describe('criterion 1: the clock is set back a day', () => {
     await setCareRoutineNote(db, sessionId, 'Too tired');
     clockAt(at(2026, 12, 4));
     await expect(deleteCareRoutine(db, id)).rejects.toThrow(
-      'A care routine with a logged session cannot be removed.',
+      'A task that has been ticked off or noted cannot be removed.',
     );
     clockAt(NOON);
     await setCareRoutineNote(db, sessionId, '');

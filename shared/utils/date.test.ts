@@ -206,8 +206,8 @@ describe('parseDoseTimes', () => {
   });
 
   it('asks for a time when there is none', () => {
-    expect(parseDoseTimes('').error).toBe('Add at least one dose time');
-    expect(parseDoseTimes(' , ').error).toBe('Add at least one dose time');
+    expect(parseDoseTimes('').error).toBe('Add at least one time');
+    expect(parseDoseTimes(' , ').error).toBe('Add at least one time');
   });
 
   it('names the first entry that is not a time', () => {

@@ -56,7 +56,6 @@ export type Medication = {
   endDate: string | null;
   instructions: string | null;
   refillDate: string | null;
-  prescriber: string | null;
   // Any dose of it, on any date, is ticked (shared's isDoseLogged): the sheet offers Discontinue
   // instead of Remove (stopAction).
   hasLoggedDose: boolean;
@@ -99,7 +98,6 @@ type MedicationRow = {
   frequency_label: string | null;
   instructions: string | null;
   refill_date: string | null;
-  prescriber: string | null;
   start_date: string;
   end_date: string | null;
   generated_through: string;
@@ -117,7 +115,7 @@ type DoseRow = {
 };
 
 const MEDICATION_NOT_FOUND = 'Medication not found';
-const DOSE_NOT_FOUND = 'Dose not found';
+const DOSE_NOT_FOUND = 'Medication time not found';
 
 function notFound(message: string): LocalDataError {
   return new LocalDataError('NOT_FOUND', message);
@@ -137,7 +135,6 @@ function toMedication(
     endDate: row.end_date,
     instructions: row.instructions,
     refillDate: row.refill_date,
-    prescriber: row.prescriber,
     hasLoggedDose,
   };
 }
@@ -528,16 +525,15 @@ export async function createMedication(
       const now = nowIso();
       await tx.run(
         `INSERT INTO medications
-           (id, name, frequency_label, instructions, refill_date, prescriber,
+           (id, name, frequency_label, instructions, refill_date,
             start_date, end_date, generated_through, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
         [
           id,
           template.name,
           template.frequencyLabel,
           template.instructions,
           template.refillDate,
-          template.prescriber,
           plan.startDate,
           plan.generatedThrough,
           now,
@@ -575,12 +571,11 @@ export async function updateMedication(
       });
       await tx.run(
         `UPDATE medications
-            SET name = ?, prescriber = ?, refill_date = ?, frequency_label = ?,
+            SET name = ?, refill_date = ?, frequency_label = ?,
                 instructions = ?, start_date = ?, generated_through = ?, updated_at = ?
           WHERE id = ?`,
         [
           template.name,
-          template.prescriber,
           template.refillDate,
           template.frequencyLabel,
           template.instructions,

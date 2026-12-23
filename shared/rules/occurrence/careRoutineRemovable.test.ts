@@ -25,7 +25,7 @@ describe('assertCareRoutineRemovable ()', () => {
   it('refuses a skipped session with a note, and SQLite 1', () => {
     expect(() =>
       assertCareRoutineRemovable([{ done: false, note: 'Too tired' }]),
-    ).toThrow('A care routine with a logged session cannot be removed.');
+    ).toThrow('A task that has been ticked off or noted cannot be removed.');
     expect(() =>
       assertCareRoutineRemovable([{ done: 1 as unknown as boolean }]),
     ).toThrow(InvalidInputError);

@@ -141,7 +141,7 @@ export function parseDoseTimes(text: string): DoseTimesResult {
     .map((entry) => entry.trim())
     .filter((entry) => entry !== '');
   if (entries.length === 0) {
-    return { times: [], error: 'Add at least one dose time' };
+    return { times: [], error: 'Add at least one time' };
   }
   const times: string[] = [];
   for (const entry of entries) {
@@ -167,7 +167,7 @@ export function isAfterToday(date: string, today: string): boolean {
   return date > today;
 }
 
-// The earliest date a birth or check-in calendar offers. Android's date dialog treats a missing
+// The earliest date a birth calendar offers. Android's date dialog treats a missing
 // minimumDate as 1970-01-01 (when only maximumDate is given) and moves any earlier pick to
 // 1969-12-31, so every picker with a maximumDate passes this too.
 export const EARLIEST_PICKER_DATE = new Date(1900, 0, 1);

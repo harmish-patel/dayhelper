@@ -48,7 +48,6 @@ function input(overrides: Partial<MedicationInput> = {}): MedicationInput {
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
-    prescriber: 'Dr. Osei-Bonsu',
     instructions: 'With food.',
     refillDate: null,
     ...overrides,
@@ -338,7 +337,6 @@ describe('adding a medication', () => {
       name: 'Gabapentin',
       scheduleTimes: ['08:00', '20:00'],
       startDate: addDays(TODAY, -2),
-      prescriber: 'Dr. Osei-Bonsu',
       instructions: 'With food.',
     });
     expect(await dosesOf(db, saved.id, `date = '${TODAY}'`)).toHaveLength(

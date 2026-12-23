@@ -82,7 +82,6 @@ async function otherPhone() {
   await createPatientProfile(db, photoFiles, { name: 'Someone Else' });
   await saveJournalEntry(db, {
     entryDate: '2026-12-01',
-    overallFeeling: 'GOOD',
     notes: 'old note',
   });
   putProfileFile('photo-old.jpg');
@@ -150,11 +149,6 @@ describe('no condition or diagnosis in an export (issue #9)', () => {
     expect(await getPatient(await livePhone())).toMatchObject({
       name: 'Juniper Fernsby',
       dateOfBirth: '1958-03-14',
-      physicianName: 'Dr. Marlow Ashby',
-      careCenterName: 'Quillmoor Health Center',
-      physicianPhone: '+1 (555) 555-0142',
-      carePartnerName: 'Rowan Fernsby',
-      carePartnerRelation: 'SPOUSE_PARTNER',
     });
   });
 });
@@ -273,7 +267,6 @@ describe('no score or body measure in an export (issue #6)', () => {
       'profiles',
       'reflections',
       'sessions',
-      'visits',
     ]);
     await swapImport(result, swapDeps());
 
@@ -296,14 +289,15 @@ describe('import (issue #85)', () => {
     const result = await prepared(source.text);
 
     const count = (table: string) => source.dump.tables[table].length;
+    const ticked = (table: string, column: string) =>
+      source.dump.tables[table].filter((row) => Boolean(row[column])).length;
     expect(result.counts).toEqual({
       profiles: 1,
       medications: count('medications'),
-      doses: count('medication_doses'),
+      doses: ticked('medication_doses', 'taken_at'),
       appointments: count('appointments'),
-      visits: count('appointment_occurrences'),
       careRoutines: count('care_routines'),
-      sessions: count('care_routine_occurrences'),
+      sessions: ticked('care_routine_occurrences', 'done'),
       reflections: count('journal_entries'),
       hasPhoto: true,
     });
@@ -913,7 +907,7 @@ describe('import (issue #85)', () => {
   it('an oversized photo is named as such even when a row is also bad', async () => {
     const { file } = await seededExport();
     const broken = JSON.parse(JSON.stringify(file));
-    broken.tables.journal_entries[0].energy_level = 9;
+    broken.tables.journal_entries[0].notes = '';
     broken.photo = {
       ...file.photo!,
       base64: 'A'.repeat(MAX_IMPORT_PHOTO_BASE64 + 4),
@@ -950,7 +944,7 @@ describe('import (issue #85)', () => {
           id: `big-${day}-${slot}`,
           date,
           time_of_day: time,
-          taken_at: null,
+          taken_at: `${date}T10:00:00.000Z`,
         });
       }
     }

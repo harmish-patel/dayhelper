@@ -2,7 +2,6 @@ import { InvalidInputError } from '../date/errors';
 import {
   assertPatientProfileDates,
   normalizePatientProfileInput,
-  PATIENT_PROFILE_PHONE_MAX_LENGTH,
   PATIENT_PROFILE_TEXT_MAX_LENGTH,
 } from './patientProfile';
 
@@ -23,69 +22,6 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('blank optional text becomes null, other text is trimmed', () => {
-    for (const blank of [null, undefined, '', '   ']) {
-      const result = normalizePatientProfileInput({
-        ...base,
-        physicianName: blank,
-        careCenterName: blank,
-        physicianPhone: blank,
-        carePartnerName: blank,
-      });
-      expect(result.physicianName).toBeNull();
-      expect(result.careCenterName).toBeNull();
-      expect(result.physicianPhone).toBeNull();
-      expect(result.carePartnerName).toBeNull();
-    }
-    const result = normalizePatientProfileInput({
-      ...base,
-      physicianName: ' Dr. Patel ',
-      careCenterName: ' Mercy Clinic ',
-      physicianPhone: ' 555-0100 ',
-      carePartnerName: ' Ana Lopez ',
-    });
-    expect(result.physicianName).toBe('Dr. Patel');
-    expect(result.careCenterName).toBe('Mercy Clinic');
-    expect(result.physicianPhone).toBe('555-0100');
-    expect(result.carePartnerName).toBe('Ana Lopez');
-  });
-
-  it('a blank care partner name drops the relation', () => {
-    for (const carePartnerName of [null, undefined, '', '  ']) {
-      const result = normalizePatientProfileInput({
-        ...base,
-        carePartnerName,
-        carePartnerRelation: 'SPOUSE_PARTNER',
-      });
-      expect(result.carePartnerName).toBeNull();
-      expect(result.carePartnerRelation).toBeNull();
-    }
-  });
-
-  it('keeps a care partner name with its relation', () => {
-    const result = normalizePatientProfileInput({
-      ...base,
-      carePartnerName: 'Ana Lopez',
-      carePartnerRelation: 'FRIEND_ADVOCATE',
-    });
-    expect(result.carePartnerName).toBe('Ana Lopez');
-    expect(result.carePartnerRelation).toBe('FRIEND_ADVOCATE');
-  });
-
-  it('a named care partner may have no relation, but an unknown one is refused', () => {
-    expect(
-      normalizePatientProfileInput({ ...base, carePartnerName: 'Ana' })
-        .carePartnerRelation,
-    ).toBeNull();
-    expect(() =>
-      normalizePatientProfileInput({
-        ...base,
-        carePartnerName: 'Ana',
-        carePartnerRelation: 'NEIGHBOUR',
-      }),
-    ).toThrow(InvalidInputError);
-  });
-
   it('date of birth null, undefined or empty is null; a real date is kept; a fake one refused', () => {
     for (const dateOfBirth of [null, undefined, '']) {
       expect(
@@ -103,40 +39,14 @@ describe('normalizePatientProfileInput', () => {
     }
   });
 
-  it('refuses text over the limits and keeps text at them', () => {
-    const text = (n: number) => 'a'.repeat(n);
+  it('refuses a name over the limit and keeps one at it', () => {
     const max = PATIENT_PROFILE_TEXT_MAX_LENGTH;
     expect(max).toBe(200);
-    expect(PATIENT_PROFILE_PHONE_MAX_LENGTH).toBe(40);
-    const atLimit = normalizePatientProfileInput({
-      name: text(max),
-      physicianName: text(max),
-      careCenterName: text(max),
-      carePartnerName: text(max),
-      physicianPhone: text(40),
-    });
-    expect(atLimit.name).toHaveLength(max);
-    expect(atLimit.physicianPhone).toHaveLength(40);
-    for (const over of [
-      { name: text(max + 1) },
-      { physicianName: text(max + 1) },
-      { careCenterName: text(max + 1) },
-      { carePartnerName: text(max + 1) },
-      { physicianPhone: text(41) },
-    ]) {
-      expect(() => normalizePatientProfileInput({ ...base, ...over })).toThrow(
-        InvalidInputError,
-      );
-    }
-    // the limit applies after trimming
     expect(
-      normalizePatientProfileInput({ name: `  ${text(max)}  ` }).name,
+      normalizePatientProfileInput({ name: `  ${'a'.repeat(max)}  ` }).name,
     ).toHaveLength(max);
-  });
-
-  it('refuses optional text that is not text', () => {
     expect(() =>
-      normalizePatientProfileInput({ ...base, physicianName: 7 }),
+      normalizePatientProfileInput({ name: 'a'.repeat(max + 1) }),
     ).toThrow(InvalidInputError);
   });
 
@@ -144,9 +54,6 @@ describe('normalizePatientProfileInput', () => {
     const input = {
       name: '  Margaret Chen ',
       dateOfBirth: '',
-      physicianName: ' ',
-      carePartnerName: ' Ana ',
-      carePartnerRelation: 'FAMILY_MEMBER',
     };
     const copy = JSON.parse(JSON.stringify(input));
     const first = normalizePatientProfileInput(input);
