@@ -186,7 +186,10 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
               largeText && styles.flexNone,
               outcome === value && styles.outcomeOptionSelected,
             ]}
-            onPress={() => setOutcome(value)}
+            onPress={() => {
+              setError(null);
+              setOutcome(value);
+            }}
             hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
             accessibilityLabel={`Visit outcome: ${VISIT_OUTCOME_LABELS[value]}`}
@@ -210,7 +213,10 @@ export default function VisitOutcomeSheet({ visible, visit, onClose }: Props) {
       <TextInput
         style={styles.input}
         value={summary}
-        onChangeText={setSummary}
+        onChangeText={(text) => {
+          setError(null);
+          setSummary(text);
+        }}
         multiline
         maxLength={VISIT_SUMMARY_MAX_LENGTH}
         placeholder={hint(

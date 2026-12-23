@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react-native';
 import { expectPrimaryAddButton } from '../../shared/test-utils/primaryAddButton';
 import { addDays } from '../../shared/rules/date/calendar';
@@ -471,6 +472,26 @@ describe('add medication (issue #6)', () => {
     ).toBeOnTheScreen();
     expect(nameField().props.value).toBe('QA Offline');
     expect(saved).toHaveLength(0);
+  });
+
+  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.changeText(nameField(), 'QA Offline');
+    await screen.findByText(/^Starts today/);
+    failWrites = true;
+    await pressSave();
+    const header = () => within(screen.getByTestId('sheet-header'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save this medication. Try again.',
+    );
+    expect(header().getByRole('alert')).toBeOnTheScreen();
+    expect(header().queryByText('Add medication')).not.toBeOnTheScreen();
+    expect(nameField().props.value).toBe('QA Offline');
+
+    await fireEvent.changeText(nameField(), 'QA Online');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+    expect(header().getByText('Add medication')).toBeOnTheScreen();
   });
 
   it('criterion 3: two quick taps on Save store the medication once', async () => {

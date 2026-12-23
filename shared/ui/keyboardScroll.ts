@@ -24,8 +24,10 @@ import { Platform, type ScrollViewProps } from 'react-native';
 //     and grew the content, which scrolled a second time. At the largest text sizes, and where the
 //     sheet is too short for a lifted footer, the footer is always at the end of the body and is
 //     scrolled to; which of the two is decided from the layout, never by the keyboard showing.
-//   - A failed save's message goes to BottomSheet's `error`, which shows it above the body: at the
-//     end of the form it was behind the footer and the keyboard.
+//   - A failed save's message goes to BottomSheet's `error`: at the end of the form it was behind the
+//     footer and the keyboard. It takes the title's place in the header (pinned above the body it cost
+//     the focused field its room on a small phone), and the whole focused field is brought into view.
+//     At large text it is at the top of the form and is scrolled to.
 //   - The number and phone pads carry a "Done" bar (NumberInput). Its height is part of the keyboard's
 //     height, so it must be a whole number of points: see NumberInput.
 //   - On iOS only a drag down onto the keyboard closes it; on Android any drag does.

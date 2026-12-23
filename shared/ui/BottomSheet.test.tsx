@@ -12,6 +12,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -248,6 +249,9 @@ describe('BottomSheet', () => {
         </SafeAreaProvider>,
       );
       await emit('keyboardWillShow', 300);
+      // The second failure shows the field again, through the library's scroller.
+      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+      proto.assureFocusedInputVisible = jest.fn();
       const pressSave = () =>
         fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
@@ -264,36 +268,10 @@ describe('BottomSheet', () => {
       await pressSave();
       expect(screen.getByText('Could not save.')).toBeOnTheScreen();
       expect(announce).toHaveBeenCalledTimes(2);
-      expect(announce).toHaveBeenLastCalledWith('Could not save.');
-    });
-
-    it('criterion 5: the message takes room from the form, so the focused field is measured again once it is laid out', async () => {
-      const assure = jest.fn();
-      const proto = ScrollView.prototype as unknown as Record<string, unknown>;
-      proto.assureFocusedInputVisible = assure;
-      try {
-        await render(
-          <SafeAreaProvider initialMetrics={METRICS}>
-            <BottomSheet
-              visible
-              onClose={jest.fn()}
-              eyebrow="CARE CALENDAR"
-              title="New appointment"
-              error={{ message: 'Could not save.' }}
-            >
-              <Text>Body</Text>
-            </BottomSheet>
-          </SafeAreaProvider>,
-        );
-        await act(async () =>
-          fireEvent(screen.getByRole('alert'), 'layout', {
-            nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 40 } },
-          }),
-        );
-        expect(assure).toHaveBeenCalledTimes(1);
-      } finally {
-        delete proto.assureFocusedInputVisible;
-      }
+      expect(announce).toHaveBeenLastCalledWith(
+        'New appointment. Could not save.',
+      );
+      delete proto.assureFocusedInputVisible;
     });
 
     describe('a sheet too short for a lifted footer', () => {
@@ -453,5 +431,274 @@ describe('BottomSheet', () => {
         delete proto.assureFocusedInputVisible;
       }
     });
+  });
+
+  describe('a failed save keeps the focused field in view (issue #51)', () => {
+    const window = Dimensions.get('window');
+    const MESSAGE = 'Could not save. Try again.';
+    // The jest stand-in for the library's scroller is a plain ScrollView: it gets the method the real
+    // one has, and its scrollTo is watched.
+    const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+    const scrollTo = proto.scrollTo;
+    let scroll: jest.Mock;
+    let assure: jest.Mock;
+
+    beforeEach(() => {
+      fakeKeyboard();
+      scroll = jest.fn();
+      assure = jest.fn();
+      proto.scrollTo = scroll;
+      proto.assureFocusedInputVisible = assure;
+    });
+    afterEach(async () => {
+      proto.scrollTo = scrollTo;
+      delete proto.assureFocusedInputVisible;
+      jest.restoreAllMocks();
+      await act(async () => Dimensions.set({ window }));
+    });
+
+    const sheet = (error: { message: string } | null) => (
+      <SafeAreaProvider
+        initialMetrics={{
+          ...METRICS,
+          insets: { ...METRICS.insets, top: 20 },
+        }}
+      >
+        <BottomSheet
+          visible
+          onClose={jest.fn()}
+          eyebrow="MEDICATION"
+          title="Edit medication"
+          error={error}
+          footer={<SheetButton label="Save" onPress={jest.fn()} />}
+        >
+          <Text>Body</Text>
+        </BottomSheet>
+      </SafeAreaProvider>
+    );
+    // An iPhone SE at `fontScale`, with header and footer laid out and the keyboard up.
+    async function onSmallPhone(fontScale: number) {
+      Dimensions.set({ window: { ...window, height: 667, fontScale } });
+      const view = await render(sheet(null));
+      await layout(screen.getByTestId('sheet-header'), { height: 89 });
+      await layout(screen.getByTestId('sheet-footer'), { height: 128 });
+      await emit('keyboardWillShow', 260);
+      return (error: { message: string } | null) =>
+        act(async () => view.rerender(sheet(error)));
+    }
+    const layout = (
+      target: Parameters<typeof fireEvent>[0],
+      box: { y?: number; height: number },
+    ) =>
+      act(async () =>
+        fireEvent(target, 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 375, ...box } },
+        }),
+      );
+    const inside = (testID: string) =>
+      within(screen.getByTestId(testID)).queryByText(MESSAGE);
+    const headerStyle = () =>
+      StyleSheet.flatten(screen.getByTestId('sheet-header').props.style);
+
+    // What the phone would measure: the header at 53 to 142, and the focused field at `top`.
+    function focusFieldAt(top: number, height: number) {
+      type Measure = (
+        done: (x: number, y: number, w: number, h: number) => void,
+      ) => void;
+      let fiber = (
+        screen.getByTestId('sheet-header') as unknown as {
+          unstable_fiber: { ref: unknown; return: unknown };
+        }
+      ).unstable_fiber;
+      while (!fiber.ref) fiber = fiber.return as typeof fiber;
+      const header = (
+        fiber.ref as { current: { measureInWindow: jest.Mock<void, never> } }
+      ).current;
+      (header.measureInWindow as unknown as jest.Mock).mockImplementation(((
+        done,
+      ) => done(0, 53, 375, 89)) as Measure);
+      jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
+        measureInWindow: ((done) => done(20, top, 335, height)) as Measure,
+      } as unknown as ReturnType<typeof TextInput.State.currentlyFocusedInput>);
+    }
+
+    it("criterion 1: at 1.2 times text the message takes the title's place, above the form, which keeps its room", async () => {
+      const show = await onSmallPhone(1.235);
+      await show({ message: MESSAGE });
+
+      expect(inside('sheet-header')).toBeOnTheScreen();
+      expect(screen.queryByText('Edit medication')).not.toBeOnTheScreen();
+      expect(inside('sheet-body')).not.toBeOnTheScreen();
+      expect(screen.getAllByText(MESSAGE)).toHaveLength(1);
+      expect(headerStyle().minHeight).toBe(89);
+
+      await show(null);
+      expect(screen.getByText('Edit medication')).toBeOnTheScreen();
+      expect(headerStyle().minHeight).toBeUndefined();
+    });
+
+    it('criterion 1: the whole focused field comes above the footer, not only its caret', async () => {
+      const show = await onSmallPhone(1.235);
+      // The footer's top is at 667 - 260 - 128 = 279; the field ends at 298.
+      focusFieldAt(218, 80);
+      await show({ message: MESSAGE });
+      await layout(screen.getByRole('alert'), { height: 42 });
+
+      expect(scroll).toHaveBeenCalledWith({ y: 23, animated: true });
+      expect(assure).not.toHaveBeenCalled();
+    });
+
+    it('criterion 1: a field too tall to show whole is left to the library, which keeps its caret in view', async () => {
+      const show = await onSmallPhone(1.235);
+      focusFieldAt(218, 200);
+      await show({ message: MESSAGE });
+      await layout(screen.getByRole('alert'), { height: 42 });
+
+      expect(scroll).not.toHaveBeenCalled();
+      expect(assure).toHaveBeenCalledTimes(1);
+    });
+
+    it('criterion 1: the same message again, still on screen, brings the field into view again', async () => {
+      const show = await onSmallPhone(1.235);
+      focusFieldAt(218, 80);
+      await show({ message: MESSAGE });
+      expect(scroll).not.toHaveBeenCalled();
+
+      await show({ message: MESSAGE });
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it('criterion 2: at the largest text the message is in the form, where all of it can be scrolled to, and the form scrolls to it', async () => {
+      const show = await onSmallPhone(3.571);
+      await show({ message: MESSAGE });
+      expect(inside('sheet-body')).toBeOnTheScreen();
+      expect(screen.getAllByText(MESSAGE)).toHaveLength(1);
+
+      await layout(screen.getByRole('alert'), { y: 220, height: 260 });
+      expect(scroll).toHaveBeenLastCalledWith({ y: 216, animated: true });
+
+      // The message makes the form taller: that must not scroll back to the field.
+      await act(async () =>
+        fireEvent(
+          screen.getByTestId('sheet-body'),
+          'contentSizeChange',
+          375,
+          2000,
+        ),
+      );
+      expect(assure).not.toHaveBeenCalled();
+    });
+
+    it("criterion 1: the message's spoken text names the sheet, also the second time", async () => {
+      const announce = jest.spyOn(
+        AccessibilityInfo,
+        'announceForAccessibility',
+      );
+      announce.mockClear();
+      const show = await onSmallPhone(1.235);
+      const spoken = `Edit medication. ${MESSAGE}`;
+
+      await show({ message: MESSAGE });
+      expect(screen.getByRole('alert').props.accessibilityLabel).toBe(spoken);
+      expect(announce).toHaveBeenLastCalledWith(spoken);
+
+      await show({ message: MESSAGE });
+      expect(screen.getByRole('alert').props.accessibilityLabel).toBe(spoken);
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenLastCalledWith(spoken);
+    });
+
+    // At the largest text size: a failed save, with the message laid out in the form.
+    async function failedAtLargestText() {
+      const show = await onSmallPhone(3.571);
+      const resize = (height: number) =>
+        act(async () =>
+          fireEvent(
+            screen.getByTestId('sheet-body'),
+            'contentSizeChange',
+            375,
+            height,
+          ),
+        );
+      const field = {} as ReturnType<
+        typeof TextInput.State.currentlyFocusedInput
+      >;
+      jest
+        .spyOn(TextInput.State, 'currentlyFocusedInput')
+        .mockReturnValue(field);
+      // A field's change event, as it arrives at the body it bubbles to.
+      const change = (target: unknown) =>
+        act(async () =>
+          fireEvent(screen.getByTestId('sheet-body'), 'change', { target }),
+        );
+      await show({ message: MESSAGE });
+      await layout(screen.getByRole('alert'), { y: 220, height: 260 });
+      await resize(2000);
+      return { show, resize, change, field };
+    }
+
+    it('criterion 2: typing after a failed save brings the focused field into view', async () => {
+      const { show, resize, change, field } = await failedAtLargestText();
+      await change(field);
+      await show(null);
+      await resize(1700);
+      expect(assure).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a chip', false],
+      ["a date picker's change", true],
+    ])(
+      'criterion 2: when %s clears the message, the form is not scrolled',
+      async (_name, pickerChanged) => {
+        const { show, resize, change } = await failedAtLargestText();
+        scroll.mockClear();
+        if (pickerChanged) await change({});
+        await show(null);
+        await resize(1700);
+        expect(assure).not.toHaveBeenCalled();
+        expect(scroll).not.toHaveBeenCalled();
+      },
+    );
+
+    it('criterion 2: a tap that clears the message and makes the form taller leaves the form where it is', async () => {
+      const { show, resize } = await failedAtLargestText();
+      await show(null);
+      await resize(2400);
+      expect(assure).not.toHaveBeenCalled();
+    });
+
+    it('criterion 2: a second failed save ends at the new message', async () => {
+      const { show, resize } = await failedAtLargestText();
+      scroll.mockClear();
+      await show(null);
+      await resize(1700);
+      await show({ message: MESSAGE });
+      await layout(screen.getByRole('alert'), { y: 180, height: 260 });
+      await resize(2000);
+
+      expect(scroll.mock.calls).toEqual([[{ y: 176, animated: true }]]);
+      expect(assure).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 1.235, 1.353, 3.571])(
+      'criterion 3: at text scale %s the message neither replaces a button nor moves the footer elsewhere',
+      async (fontScale) => {
+        const show = await onSmallPhone(fontScale);
+        const button = screen.getByRole('button', { name: 'Save' });
+        const footerInBody = () =>
+          within(screen.getByTestId('sheet-body')).queryByTestId(
+            'sheet-footer',
+          ) !== null;
+        const before = footerInBody();
+
+        await show({ message: MESSAGE });
+        // A long message makes the header taller.
+        await layout(screen.getByTestId('sheet-header'), { height: 300 });
+
+        expect(screen.getByRole('button', { name: 'Save' })).toBe(button);
+        expect(footerInBody()).toBe(before);
+      },
+    );
   });
 });
