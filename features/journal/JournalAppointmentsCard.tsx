@@ -357,7 +357,7 @@ function VisitRow({
                   largeText && largeTextStyles.label,
                 ]}
               >
-                {summary ? 'Edit outcome' : 'Add outcome'}
+                {logged ? 'Edit outcome' : 'Add outcome'}
               </Text>
             </Touchable>
           </View>

@@ -77,8 +77,9 @@ describe('the journal entry (issue #62)', () => {
 
     expect(screen.getByText(HINT)).toBeOnTheScreen();
     expect(screen.queryByPlaceholderText(HINT)).toBeNull();
+    // It stays while typing, so the field does not jump up under the keyboard.
     await fireEvent.changeText(screen.getByLabelText('Journal entry'), 'A');
-    expect(screen.queryByText(HINT)).toBeNull();
+    expect(screen.getByText(HINT)).toBeOnTheScreen();
   });
 });
 
@@ -209,6 +210,13 @@ describe('the appointments card (issue #62)', () => {
     expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
     expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
     expect(screen.queryByText(OLD_APPOINTMENT_WORDS)).toBeNull();
+  });
+
+  it('criterion 11: a marked outcome without a summary says "Edit outcome", as the Appts tab does', async () => {
+    await appointmentsCard(visit({ outcome: 'ATTENDED', logged: true }), false);
+
+    expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
+    expect(screen.queryByText('Add outcome')).toBeNull();
   });
 
   it('criterion 19: after an outcome is saved there is no "Next steps" line', async () => {

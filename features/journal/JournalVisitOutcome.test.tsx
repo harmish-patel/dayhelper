@@ -232,13 +232,13 @@ describe('Journal, logging a visit (issue #18)', () => {
   it('criterion 9: with Cancelled or Missed the editor is labelled "REASON OR REBOOKING NOTE"', async () => {
     await renderDay(YESTERDAY, { outcome: 'CANCELLED', visitSummary: null });
 
-    await fireEvent.press(await screen.findByText('Add outcome'));
+    await fireEvent.press(await screen.findByText('Edit outcome'));
 
     expect(screen.getByText('REASON OR REBOOKING NOTE')).toBeOnTheScreen();
     expect(screen.queryByText('SUMMARY AND NOTES')).not.toBeOnTheScreen();
   });
 
-  it('criterion 9: "Clear summary" removes the summary and the button reads "Add outcome"', async () => {
+  it('criterion 9: "Clear summary" removes the summary and the button still reads "Edit outcome" while an outcome is marked', async () => {
     const calls: Saved[] = [];
     await renderDay(
       YESTERDAY,
@@ -250,8 +250,10 @@ describe('Journal, logging a visit (issue #18)', () => {
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Clear summary'));
 
-    expect(await screen.findByText('Add outcome')).toBeOnTheScreen();
-    expect(screen.queryByText('Swallow study booked')).not.toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText('Swallow study booked')).not.toBeOnTheScreen(),
+    );
+    expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
     expect(calls).toEqual([
       {
         occurrenceId: 'v1',

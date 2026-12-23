@@ -190,11 +190,9 @@ function Form({
       </View>
 
       <View style={styles.formBody}>
-        {/* At large text the hint would be cut off inside the field, so it stands above it,
-            where it wraps and can be read in full. */}
-        {largeText && note === '' ? (
-          <Text style={styles.hint}>{NOTE_HINT}</Text>
-        ) : null}
+        {/* At large text the hint would be cut off inside the field, so it stands above it, where it
+            wraps and can be read in full. It stays while typing, so the field does not move. */}
+        {largeText ? <Text style={styles.hint}>{NOTE_HINT}</Text> : null}
 
         <TextInput
           style={[
