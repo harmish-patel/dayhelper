@@ -17,6 +17,12 @@ const EXEMPT = [
   'scripts/check-names.test.ts',
 ];
 
+// The only allowed mentions elsewhere: these exact strings, each in its one file. The README says
+// which project DayHelper was copied from and links to it.
+const ALLOWED = {
+  'README.md': '[ALS Ally Mobile](https://alsally.harmishpatel.com/)',
+};
+
 // The three letters alone, in capitals and not part of a longer word. `_`, `-`, digits and
 // punctuation end a word, and so does a camelCase step (`isALS`, `ALSClinic`).
 const WORD = /(?<!\p{Lu})ALS(?!\p{Ll}|\p{Lu}(?!\p{Ll}))/gu;
@@ -110,6 +116,9 @@ function checkRepo(root) {
       return problems;
     }
     let text = fs.readFileSync(full, 'utf8');
+    if (Object.hasOwn(ALLOWED, file)) {
+      text = text.replaceAll(ALLOWED[file], '');
+    }
     // Integrity hashes are random letters.
     if (file === 'package-lock.json') {
       text = text.replace(/("integrity": )"[^"]*"/g, '$1""');
