@@ -161,7 +161,7 @@ function ReadView({
 
       {entry.symptoms.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.label}>SYMPTOMS</Text>
+          <Text style={styles.label}>NOTICED</Text>
           <View
             style={[
               styles.chipRow,
@@ -390,7 +390,7 @@ function Form({
         </View>
 
         <View>
-          <Text style={styles.label}>SYMPTOMS NOTICED</Text>
+          <Text style={styles.label}>NOTICED</Text>
           <View style={[styles.chipRow, largeText && styles.chipRowLarge]}>
             {SYMPTOM_OPTIONS.map((symptom) => {
               const active = symptoms.includes(symptom);

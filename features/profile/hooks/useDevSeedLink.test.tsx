@@ -76,16 +76,14 @@ describe('dev seed link (local App)', () => {
 
   it('criterion 1: the link on a first launch shows the Profile of Juniper Fernsby', async () => {
     await render(<App />);
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
 
     await openLink(SEED_URL);
 
     expect(
       (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
   });
 
   it('criterion 1: the link that opened the app (cold start) loads the seed too', async () => {
@@ -127,7 +125,7 @@ describe('dev seed link (local App)', () => {
   it('criterion 4: the preview variant loads the seed', async () => {
     mockVariant = 'preview';
     await render(<App />);
-    await screen.findByText('Create your care profile');
+    await screen.findByText('Create your profile');
 
     await openLink(SEED_URL);
 
@@ -146,14 +144,12 @@ describe('dev seed link (local App)', () => {
 
     await render(<App />);
 
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     // No listener at all, and the launch link is never read.
     expect(handlers).toHaveLength(0);
     expect(Linking.getInitialURL).not.toHaveBeenCalled();
     expect(alert).not.toHaveBeenCalled();
-    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
     expect(await dumpDatabase(db)).toEqual(before);
   });
@@ -164,12 +160,12 @@ describe('dev seed link (local App)', () => {
     const load = jest.spyOn(devSeed, 'loadDevSeed');
     try {
       await render(<App />);
-      await screen.findByText('Create your care profile');
+      await screen.findByText('Create your profile');
 
       await openLink(SEED_URL);
 
       expect(screen.queryByText('Juniper Fernsby')).toBeNull();
-      expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+      expect(screen.getByText('Create your profile')).toBeOnTheScreen();
       expect(load).not.toHaveBeenCalled();
     } finally {
       process.env.EXPO_PUBLIC_APP_VARIANT = saved;
@@ -178,12 +174,12 @@ describe('dev seed link (local App)', () => {
 
   it('ignores other links', async () => {
     await render(<App />);
-    await screen.findByText('Create your care profile');
+    await screen.findByText('Create your profile');
 
     await openLink('dayhelper://dev/other');
     await openLink('dayhelper://somewhere/seed');
 
-    expect(screen.getByText('Create your care profile')).toBeOnTheScreen();
+    expect(screen.getByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });
 
@@ -199,9 +195,7 @@ describe('dev seed link (local App)', () => {
     unmount();
     resetLocalDataForTests();
     await render(<App />);
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(Linking.getInitialURL).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });

@@ -603,7 +603,7 @@ describe('JournalScreen reflection (issue #10)', () => {
       'Difficult',
       'ENERGY',
       '3 / 5',
-      'SYMPTOMS NOTICED',
+      'NOTICED',
       '+ Fatigue',
       '+ Headache',
       '+ Pain',
@@ -710,7 +710,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(screen.getByText('Daily log')).toBeOnTheScreen();
     expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Edit entry')).toBeOnTheScreen();
-    expect(screen.getByText('SYMPTOMS')).toBeOnTheScreen();
+    expect(screen.getByText('NOTICED')).toBeOnTheScreen();
     expect(screen.getByText('Fatigue')).toBeOnTheScreen();
     expect(screen.getByText('Nausea')).toBeOnTheScreen();
     expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
@@ -803,7 +803,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(screen.queryByText(/voice note/i)).toBeNull();
   });
 
-  it('criterion 11: a reflection with no symptoms and no topics shows the line, with no SYMPTOMS label or tag row', async () => {
+  it('criterion 11: a reflection with no symptoms and no topics shows the line, with no NOTICED label or tag row', async () => {
     await openReflectionDay(YESTERDAY, {
       entry: {
         overallFeeling: 'GOOD',
@@ -817,7 +817,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(
       await screen.findByText('Good Day · Energy 4 / 5'),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('SYMPTOMS')).toBeNull();
+    expect(screen.queryByText('NOTICED')).toBeNull();
     expect(screen.queryByText(/^#/)).toBeNull();
   });
 
@@ -1386,5 +1386,49 @@ describe('JournalScreen after midnight (story #28)', () => {
         true,
       ),
     );
+  });
+});
+
+describe('the NOTICED label (issue #58)', () => {
+  const CHOICES = [
+    'Fatigue',
+    'Headache',
+    'Pain',
+    'Poor sleep',
+    'Stress',
+    'Nausea',
+  ];
+
+  function expectForm() {
+    expect(screen.getByText('NOTICED')).toBeOnTheScreen();
+    expect(screen.queryByText('SYMPTOMS NOTICED')).toBeNull();
+    expect(
+      screen
+        .getAllByRole('button', { name: /^\+ / })
+        .map((chip) => chip.props.accessibilityLabel),
+    ).toEqual(CHOICES.map((name) => `+ ${name}`));
+  }
+
+  it('criterion 6: the form for today has "NOTICED" above the same six choices', async () => {
+    await renderScreen([reflectionDay(TODAY, { entry: null })]);
+    await screen.findByText('NEW REFLECTION');
+
+    expectForm();
+  });
+
+  it('criterion 6: the form for a past day has "NOTICED" above the same six choices', async () => {
+    await openReflectionDay(YESTERDAY, { entry: null });
+    await screen.findByText('NEW REFLECTION');
+
+    expectForm();
+  });
+
+  it('criterion 6: a saved entry shows its choices under "NOTICED"', async () => {
+    await openReflectionDay(YESTERDAY, { entry: SAVED });
+
+    expect(await screen.findByText('NOTICED')).toBeOnTheScreen();
+    expect(screen.queryByText('SYMPTOMS')).toBeNull();
+    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
+    expect(screen.getByText('Nausea')).toBeOnTheScreen();
   });
 });

@@ -107,7 +107,7 @@ describe('the data problem screens (issue #74)', () => {
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
     }
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
   });
 
   it('criterion 9: Try again runs the update again, and shows the problem again while it still fails', async () => {

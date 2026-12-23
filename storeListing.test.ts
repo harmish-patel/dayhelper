@@ -32,10 +32,11 @@ const UNLIMITED = [
   'Countries',
   'Support URL',
   'Privacy policy URL',
+  'Copyright',
 ];
 
 describe('the App Store listing (issue #19)', () => {
-  it('criterion 1: holds all nine fields, each within its limit and with its real count', () => {
+  it('criterion 1: holds all ten fields, each within its limit and with its real count', () => {
     expect([...fields.keys()].sort()).toEqual(
       [...Object.keys(LIMITS), ...UNLIMITED].sort(),
     );

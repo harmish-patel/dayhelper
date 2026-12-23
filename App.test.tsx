@@ -50,16 +50,14 @@ describe('App', () => {
   it('first launch shows the setup screen, not a login', async () => {
     await render(<App />);
 
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText(/welcome back/i)).toBeNull();
     expect(screen.queryByText(/sign in/i)).toBeNull();
   });
 
   it('criterion 4: the first screen mentions no account, login, server, password or username', async () => {
     await render(<App />);
-    await screen.findByText('Create your care profile');
+    await screen.findByText('Create your profile');
 
     const text = JSON.stringify(screen.toJSON());
     expect(text).not.toMatch(
@@ -77,7 +75,7 @@ describe('App', () => {
     await fireEvent.press(screen.getByLabelText('Create profile'));
 
     expect(await screen.findByText('David Morales')).toBeOnTheScreen();
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
   });
 
   it('criterion 8: reopening the app on the same database does not show the setup again', async () => {
@@ -94,16 +92,14 @@ describe('App', () => {
     await render(<App />);
 
     expect(await screen.findByText('David Morales')).toBeOnTheScreen();
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
   });
 
   it('criterion 2: an empty database opens on profile setup, a reopen after setup opens the app, and neither shows a sign-in screen', async () => {
     const signIn = () => screen.queryByText(/sign ?in|log ?in|password/i);
 
     const first = await render(<App />);
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(signIn()).toBeNull();
 
     await fireEvent.changeText(
@@ -116,7 +112,7 @@ describe('App', () => {
     await render(<App />);
 
     expect(await screen.findByText('David Morales')).toBeOnTheScreen();
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
     expect(signIn()).toBeNull();
   });
 
@@ -201,7 +197,7 @@ describe('App', () => {
     expect(
       await screen.findByText("DayHelper couldn't finish updating your data."),
     ).toBeOnTheScreen();
-    expect(screen.queryByText('Create your care profile')).toBeNull();
+    expect(screen.queryByText('Create your profile')).toBeNull();
     expect(screen.queryByText('x')).toBeNull();
   });
 

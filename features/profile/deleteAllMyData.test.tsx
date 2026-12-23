@@ -197,7 +197,7 @@ describe('Delete all my data (issue #87)', () => {
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
   });
 
-  it('criterion 4: after the destructive button the app shows "Create your care profile", no old record, no photo or snapshot, and the dev seed link works again', async () => {
+  it('criterion 4: after the destructive button the app shows "Create your profile", no old record, no photo or snapshot, and the dev seed link works again', async () => {
     await setUpAndOpenSheet();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Delete all my data' }),
@@ -206,9 +206,7 @@ describe('Delete all my data (issue #87)', () => {
 
     await press(LAST_TITLE, 'Delete everything');
 
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
     expect(profileFileNames()).toEqual([]);
     expect(await listDatabases()).toEqual([DATABASE_FILE]);
@@ -229,15 +227,13 @@ describe('Delete all my data (issue #87)', () => {
     );
     await press(FIRST_TITLE, 'Continue');
     await press(LAST_TITLE, 'Delete everything');
-    await screen.findByText('Create your care profile');
+    await screen.findByText('Create your profile');
 
     // A relaunch: the screen tree goes, the files stay.
     await screen.unmount();
     await render(<App />);
 
-    expect(
-      await screen.findByText('Create your care profile'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText('Juniper Fernsby')).toBeNull();
   });
 
@@ -261,5 +257,28 @@ describe('Delete all my data (issue #87)', () => {
     });
     expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
+  });
+});
+
+describe('the setup title (issue #58)', () => {
+  it('criterion 3: a fresh install opens on "Create your profile"', async () => {
+    await render(<App />);
+
+    expect(
+      await screen.findByRole('header', { name: 'Create your profile' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('criterion 3: after "Delete all my data" the title is "Create your profile" again', async () => {
+    await setUpAndOpenSheet();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Delete all my data' }),
+    );
+    await press(FIRST_TITLE, 'Continue');
+    await press(LAST_TITLE, 'Delete everything');
+
+    expect(
+      await screen.findByRole('header', { name: 'Create your profile' }),
+    ).toBeOnTheScreen();
   });
 });
