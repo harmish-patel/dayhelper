@@ -18,29 +18,29 @@ Journal, meds and appointments
 
 ## Promotional text
 
-Count: 145 of 170 characters
+Count: 147 of 170 characters
 
 ```text
-A journal, medicines, appointments and tasks in one place, for yourself or someone you help. No account, and what you record stays on your phone.
+A journal, medications, appointments and tasks in one place, for yourself or someone you help. No account, and what you record stays on your phone.
 ```
 
 ## Description
 
-Count: 1964 of 4000 characters
+Count: 2109 of 4000 characters
 
 ```text
-One place for the day: a journal, medicines, appointments and tasks, for yourself or for someone you help look after.
-
-No account and no server. What you record stays on your phone.
+How did the day go? Which doses are ticked off? What did you want to ask at the next visit? DayHelper gives each of those a place.
 
 THE JOURNAL
-Pick a day to see its medicines, appointments and tasks together. Write down how today or a past day went: how it felt, your energy, any symptoms you noticed, topics and a note. A one-tap check-in such as "Tired today" or "Slept badly" gets the entry started.
+Pick a day to see its medications, appointments and tasks together. Write down how today or a past day went: how it felt, your energy, symptoms from a short list, topics and a note. A one-tap check-in such as "Tired today" or "Slept badly" gets the entry started.
 
-MEDICINES
-Keep each medicine with its times, prescriber, instructions and refill date. Tick off each dose as it is taken, and add a note about the day when you need to.
+MEDICATIONS
+Keep each medication with its times, prescriber, instructions and refill date. Tick off each dose as it is taken, and add a note about the day when you need to.
 
 APPOINTMENTS
 Note who the visit is with, when and where, in person or telehealth, including visits that repeat. Write prep notes beforehand, then record how it went. Past appointments stay listed with your notes.
+
+The app does not send alerts. Do not rely on it to tell you when to take a medication or go to an appointment.
 
 TASKS
 Set up repeating tasks for health, home, errands and personal things. Check them off in the journal, with a note if something changed.
@@ -52,7 +52,7 @@ FOR YOURSELF OR SOMEONE ELSE
 Helping a parent, partner or friend keep track? Choose "With or for someone" when you set up. DayHelper holds one person's profile.
 
 YOUR DATA
-We cannot see your records. The app has no ads, no tracking, no analytics and no crash reporting service, and it does not send your records to us or anyone else.
+What you record stays on your phone. There is no account and no server, and we cannot see your records. The app has no ads, no tracking, no analytics and no crash reporting service, and it does not send your records to us or anyone else.
 
 Your records can leave your phone if you export them, or through your phone's own backup.
 
