@@ -140,7 +140,7 @@ describe('loadDevSeed', () => {
     const past = visits.filter((v) => v.date < TODAY);
     expect(past.length).toBeGreaterThanOrEqual(4);
     expect(past.every((v) => v.outcome === 'attended')).toBe(true);
-    expect(past.filter((v) => v.visit_summary).length).toBe(1);
+    expect(past.filter((v) => v.visit_summary).length).toBe(3);
     expect(visits.filter((v) => v.prep_notes).length).toBe(2);
     expect(visits.filter((v) => v.date >= TODAY && v.outcome).length).toBe(0);
     expect(await count(db, 'appointments')).toBe(7);
@@ -449,15 +449,15 @@ describe('demo data about everyday life (issue #13)', () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
 
-    const medicines = await db.all<{ name: string; prescriber: string }>(
-      'SELECT name, prescriber FROM medications ORDER BY name',
+    const medicines = await db.all<{ name: string }>(
+      'SELECT name FROM medications ORDER BY name',
     );
-    expect(medicines).toEqual(
-      ['Calcium', 'Fish Oil', 'Melatonin', 'Vitamin D3'].map((name) => ({
-        name,
-        prescriber: 'OTC',
-      })),
-    );
+    expect(medicines.map((row) => row.name)).toEqual([
+      'Calcium',
+      'Fish Oil',
+      'Melatonin',
+      'Vitamin D3',
+    ]);
     const text = JSON.stringify((await dumpDatabase(db)).tables);
     expect(text).not.toMatch(/sclerosis|diagnos|disease|symptom log|infusion/i);
     expect(text).not.toMatch(OLD_MEDICAL_EXAMPLES);
@@ -504,4 +504,115 @@ describe('demo data about everyday life (issue #13)', () => {
       expect(await dumpDatabase(db)).toEqual(before);
     },
   );
+});
+
+// Issue #18: the data behind the store screenshots shows an ordinary week.
+describe('demo data for the screenshots (issue #18)', () => {
+  async function seeded() {
+    const db = await freshDb();
+    await loadDevSeed(db, TODAY);
+    return db;
+  }
+
+  it('the yoga class is in person at a studio, with a note on each of the latest three classes', async () => {
+    const db = await seeded();
+
+    const visits = await db.all<{
+      date: string;
+      modality: string;
+      location: string;
+      visit_summary: string | null;
+    }>(
+      `SELECT o.date, o.modality, o.location, o.visit_summary
+         FROM appointment_occurrences o
+         JOIN appointments a ON a.id = o.appointment_id
+        WHERE a.title = 'Yoga Class' ORDER BY o.date DESC`,
+    );
+    for (const visit of visits) {
+      expect(visit.modality).toBe('in_person');
+      expect(visit.location).toBe('Brightwater Yoga Studio, Clover Street');
+    }
+    const latest = visits.filter((v) => v.date < TODAY).slice(0, 3);
+    expect(latest).toHaveLength(3);
+    for (const visit of latest) expect(visit.visit_summary).toBeTruthy();
+    expect(new Set(latest.map((v) => v.visit_summary)).size).toBe(3);
+  });
+
+  it('no appointment is a video visit', async () => {
+    const db = await seeded();
+
+    expect(await count(db, 'appointments', "modality = 'telehealth'")).toBe(0);
+    expect(
+      await count(db, 'appointment_occurrences', "modality = 'telehealth'"),
+    ).toBe(0);
+    const text = JSON.stringify((await dumpDatabase(db)).tables);
+    expect(text).not.toMatch(/telehealth|online|video/i);
+  });
+
+  it('the past visit ten days ago is an ordinary one, attended, with no lab wording', async () => {
+    const db = await seeded();
+
+    expect(
+      await db.get(
+        `SELECT a.title, o.outcome, o.visit_summary
+           FROM appointment_occurrences o
+           JOIN appointments a ON a.id = o.appointment_id
+          WHERE o.date = ? AND a.title != 'Yoga Class'`,
+        [addDays(TODAY, -10)],
+      ),
+    ).toEqual({
+      title: 'Yearly Hearing Check',
+      outcome: 'attended',
+      visit_summary:
+        'A friendly visit and all was well. Booked the same time next year.',
+    });
+    const text = JSON.stringify((await dumpDatabase(db)).tables);
+    expect(text).not.toMatch(
+      /blood|\blab\b|fasting|results|normal limits|panel/i,
+    );
+  });
+
+  it('no medication has a prescriber', async () => {
+    const db = await seeded();
+
+    expect(await count(db, 'medications', 'prescriber IS NOT NULL')).toBe(0);
+    expect(await count(db, 'medications')).toBe(4);
+  });
+
+  it('every journal entry has text', async () => {
+    const db = await seeded();
+
+    expect(
+      await count(db, 'journal_entries', "trim(coalesce(notes, '')) = ''"),
+    ).toBe(0);
+  });
+
+  it('today has no logs', async () => {
+    const db = await seeded();
+
+    expect(
+      await count(
+        db,
+        'medication_doses',
+        `date = '${TODAY}' AND taken_at IS NOT NULL`,
+      ),
+    ).toBe(0);
+    expect(
+      await count(
+        db,
+        'care_routine_occurrences',
+        `date = '${TODAY}' AND (done = 1 OR note IS NOT NULL)`,
+      ),
+    ).toBe(0);
+    expect(
+      await count(
+        db,
+        'appointment_occurrences',
+        `date = '${TODAY}' AND (outcome IS NOT NULL OR visit_summary IS NOT NULL)`,
+      ),
+    ).toBe(0);
+    expect(await count(db, 'journal_entries', `entry_date = '${TODAY}'`)).toBe(
+      0,
+    );
+  });
 });
