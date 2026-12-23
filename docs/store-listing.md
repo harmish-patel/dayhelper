@@ -10,10 +10,10 @@ DayHelper
 
 ## Subtitle
 
-Count: 30 of 30 characters
+Count: 29 of 30 characters
 
 ```text
-Journal, meds and appointments
+Journal, tasks & appointments
 ```
 
 ## Promotional text
@@ -64,10 +64,10 @@ A record-keeping tool. Not a medical device and not medical advice. It shows onl
 
 ## Keywords
 
-Count: 97 of 100 bytes
+Count: 96 of 100 bytes
 
 ```text
-medication,organizer,diary,planner,tasks,caregiver,family,visit,routine,log,notes,checklist,daily
+medication,organizer,diary,planner,meds,caregiver,family,visit,routine,log,notes,checklist,daily
 ```
 
 ## Category
