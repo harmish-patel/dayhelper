@@ -19,7 +19,7 @@ import ProfileScreen from './ProfileScreen';
 // Issue #17: the notices and links in the app match the published pages. The wording is written
 // out here rather than imported, so a changed constant cannot agree with itself.
 const NOTICE =
-  'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care.';
+  'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Check with a doctor in addition to using this app and before making medical decisions.';
 const PURPOSE = 'A personal record of your days and your health.';
 const PRIVACY_LINE =
   'What you enter stays on your phone, unless you export it or your phone backs it up.';
