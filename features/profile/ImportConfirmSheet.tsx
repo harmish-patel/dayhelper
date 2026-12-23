@@ -45,12 +45,11 @@ export default function ImportConfirmSheet({
     ? [
         ['Profile', counts.profiles],
         ['Medications', counts.medications],
-        ['Doses taken or skipped', counts.doses],
+        ['Times ticked off', counts.doses],
         ['Appointments', counts.appointments],
-        ['Visits', counts.visits],
         ['Tasks', counts.careRoutines],
-        ['Task sessions', counts.sessions],
-        ['Journal reflections', counts.reflections],
+        ['Tasks ticked off', counts.sessions],
+        ['Journal entries', counts.reflections],
       ]
     : [];
 

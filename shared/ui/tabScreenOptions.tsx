@@ -13,11 +13,11 @@ const TAB_LABELS: Record<string, string> = {
 };
 
 const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Profile: 'person-outline',
   Journal: 'book-outline',
   Medications: 'medkit-outline',
   Tasks: 'clipboard-outline',
   Appointments: 'calendar-outline',
+  Profile: 'person-outline',
 };
 
 export function tabScreenOptions(

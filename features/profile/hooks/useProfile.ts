@@ -1,20 +1,13 @@
 import { useLiveQuery } from '../../../localdb/live';
-import { localToday } from '../../../localdb/clock';
 import { photoFiles } from '../../../localdb/expoFiles';
-import {
-  APPOINTMENT_TABLES,
-  getUpcomingAppointments,
-} from '../../../localdb/appointments';
 import { getPatient } from '../../../localdb/profile';
 import type { ProfileData } from '../../../shared/types';
 
-// The profile card and the upcoming visits, read from the phone's database. `skip` holds the read
-// back. The upcoming visits are the
-// Appointments tab's (one per appointment, soonest first; the card shows the first).
+// The profile card, read from the phone's database. `skip` holds the read back.
 export function useProfile(skip: boolean) {
   const { data, loading, error, refetch } = useLiveQuery<ProfileData>(
-    ['profile', localToday()],
-    ['profile', ...APPOINTMENT_TABLES],
+    'profile',
+    ['profile'],
     async (db) => {
       const patient = await getPatient(db);
       return {
@@ -24,13 +17,7 @@ export function useProfile(skip: boolean) {
           name: patient.name,
           avatarUrl: photoFiles.photoUri(patient.photoFile),
           dateOfBirth: patient.dateOfBirth,
-          physicianName: patient.physicianName,
-          careCenterName: patient.careCenterName,
-          physicianPhone: patient.physicianPhone,
-          carePartnerName: patient.carePartnerName,
-          carePartnerRelation: patient.carePartnerRelation,
         },
-        upcomingAppointments: await getUpcomingAppointments(db),
       } as ProfileData;
     },
     { skip },

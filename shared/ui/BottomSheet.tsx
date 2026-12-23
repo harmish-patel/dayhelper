@@ -63,7 +63,7 @@ const REVEAL_GAP = 4;
 // same amount, so what the person is looking at (and typing in) stays where it is. The edit sheets
 // show a summary line at the top once a value changes ("From today: ..."); at the largest text size
 // on an iPhone SE that line is about 420 pt tall, and the first letter typed in Instructions pushed
-// the field down under the keyboard and left the sheet showing Prescriber.
+// the field down under the keyboard and left the sheet showing the field below.
 // The anchor is the first child of the scroll content that is in view, so the form's fields are its
 // direct children (no wrapping View). Not on Android, where the large-text sheets passed as they are.
 const KEEP_VISIBLE_CONTENT = { minIndexForVisible: 0 };

@@ -172,18 +172,17 @@ describe('Import from a file (issue #85)', () => {
     expect(await screen.findByText('Replace your data?')).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        /^1 profile, \d+ medications, [\d,]+ doses, \d+ appointments, [\d,]+ visits, \d+ tasks, [\d,]+ task sessions, \d+ reflections$/,
+        /^1 profile, \d+ medications, [\d,]+ times ticked off, \d+ appointments, \d+ tasks, [\d,]+ tasks ticked off, \d+ journal entries$/,
       ),
     ).toBeOnTheScreen();
     for (const label of [
       'Profile',
       'Medications',
-      'Doses taken or skipped',
+      'Times ticked off',
       'Appointments',
-      'Visits',
       'Tasks',
-      'Task sessions',
-      'Journal reflections',
+      'Tasks ticked off',
+      'Journal entries',
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
@@ -207,7 +206,7 @@ describe('Import from a file (issue #85)', () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        /^1 profile, \d+ medications, [\d,]+ doses, \d+ appointments/,
+        /^1 profile, \d+ medications, [\d,]+ times ticked off, \d+ appointments/,
       ),
     ).toBeOnTheScreen();
     // Nothing replaced yet.

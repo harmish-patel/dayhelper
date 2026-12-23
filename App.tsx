@@ -62,11 +62,11 @@ function TabNavigator() {
             header: () => <TabHeader tab={route.name} />,
           })}
         >
-          <Tab.Screen name="Profile" component={ProfileScreen} />
           <Tab.Screen name="Journal" component={JournalScreen} />
           <Tab.Screen name="Medications" component={MedicationsScreen} />
           <Tab.Screen name="Tasks" component={TasksScreen} />
           <Tab.Screen name="Appointments" component={AppointmentsScreen} />
+          <Tab.Screen name="Profile" component={ProfileScreen} />
         </Tab.Navigator>
       </NavigationContainer>
       <Toast />

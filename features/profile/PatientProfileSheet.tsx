@@ -1,16 +1,8 @@
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import Touchable from '../../shared/ui/Touchable';
+import { ActivityIndicator, StyleSheet, Text, TextInput } from 'react-native';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   assertPatientProfileDates,
-  PATIENT_PROFILE_PHONE_MAX_LENGTH,
   PATIENT_PROFILE_TEXT_MAX_LENGTH,
 } from '../../shared/rules/profile/patientProfile';
 import { InvalidInputError } from '../../shared/rules/date/errors';
@@ -24,8 +16,6 @@ import { usePickPhoto } from './hooks/usePickPhoto';
 import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
-import type { CarePartnerRelation } from '../../shared/types';
-import { RELATION_LABELS, relationOptions } from './relations';
 import { toISODateString } from '../../shared/utils/date';
 import {
   useFormError,
@@ -35,10 +25,8 @@ import {
   fonts,
   labelText,
   radii,
-  usePlaceholder,
   useWrapInput,
   oneLine,
-  NumberInput,
 } from '../../shared/ui';
 
 const SAVE_ERROR = 'Could not save your profile. Try again.';
@@ -47,11 +35,6 @@ const SAVE_ERROR = 'Could not save your profile. Try again.';
 export type EditablePatient = {
   name: string;
   dateOfBirth: string | null;
-  physicianName: string | null;
-  careCenterName: string | null;
-  physicianPhone: string | null;
-  carePartnerName: string | null;
-  carePartnerRelation: CarePartnerRelation | null;
   // The saved photo's URI, shown in the photo section.
   avatarUrl?: string | null;
 };
@@ -62,7 +45,7 @@ type Props = {
   onClose: () => void;
 };
 
-// "Edit profile and care team": the whole profile in one sheet. The caller gives it a fresh
+// "Edit profile": the photo, name and date of birth. The caller gives it a fresh
 // `key` each time it opens, so it starts from the saved values and Cancel leaves nothing behind.
 // A failed save keeps the sheet open with what was entered.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
@@ -72,7 +55,6 @@ export default function PatientProfileSheet({
   patient,
   onClose,
 }: Props) {
-  const hint = usePlaceholder();
   // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
   const { save, saving } = useSavePatientProfile();
@@ -82,13 +64,7 @@ export default function PatientProfileSheet({
   const [form, setForm] = useState<PatientProfileForm>({
     name: patient.name,
     dateOfBirth: patient.dateOfBirth,
-    physicianName: patient.physicianName ?? '',
-    careCenterName: patient.careCenterName ?? '',
-    physicianPhone: patient.physicianPhone ?? '',
-    carePartnerName: patient.carePartnerName ?? '',
-    carePartnerRelation: patient.carePartnerRelation ?? 'SPOUSE_PARTNER',
   });
-  const relations = relationOptions(patient.carePartnerRelation);
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
   const [error, setError] = useFormError();
@@ -157,8 +133,8 @@ export default function PatientProfileSheet({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      eyebrow="CARE PROFILE"
-      title="Edit profile and care team"
+      eyebrow="PROFILE"
+      title="Edit profile"
       error={error}
       footer={
         <>
@@ -204,73 +180,6 @@ export default function PatientProfileSheet({
           setDobError(problem);
         }}
       />
-
-      <Text style={[styles.label, styles.divider]}>CARE TEAM</Text>
-      <Text style={styles.fieldLabel}>Doctor or clinician</Text>
-      <TextInput
-        style={styles.input}
-        value={form.physicianName}
-        onChangeText={(v) => set('physicianName', oneLine(v))}
-        {...wrap}
-        maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder={hint('Clinician name')}
-        placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Doctor or clinician"
-      />
-      <Text style={styles.fieldLabel}>Clinic / center</Text>
-      <TextInput
-        style={styles.input}
-        value={form.careCenterName}
-        onChangeText={(v) => set('careCenterName', oneLine(v))}
-        {...wrap}
-        maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder={hint('Clinic name')}
-        placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Clinic / center"
-      />
-      <Text style={styles.fieldLabel}>Clinic phone</Text>
-      <NumberInput
-        style={styles.input}
-        value={form.physicianPhone}
-        onChangeText={(v) => set('physicianPhone', v)}
-        maxLength={PATIENT_PROFILE_PHONE_MAX_LENGTH}
-        keyboardType="phone-pad"
-        placeholder={hint('Clinic phone number')}
-        placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Clinic phone"
-      />
-
-      <Text style={[styles.label, styles.divider]}>
-        PRIMARY CAREGIVER / CARE PARTNER (optional)
-      </Text>
-      <TextInput
-        style={styles.input}
-        value={form.carePartnerName}
-        onChangeText={(v) => set('carePartnerName', oneLine(v))}
-        {...wrap}
-        maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-        placeholder={hint('Caregiver name (e.g. James Chen)')}
-        placeholderTextColor={colors.mutedForeground}
-        accessibilityLabel="Care partner name"
-      />
-      <View style={styles.chips}>
-        {relations.map((relation) => {
-          const selected = form.carePartnerRelation === relation;
-          return (
-            <Touchable
-              key={relation}
-              style={[styles.chip, selected && styles.chipSelected]}
-              onPress={() => set('carePartnerRelation', relation)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextOn]}>
-                {RELATION_LABELS[relation]}
-              </Text>
-            </Touchable>
-          );
-        })}
-      </View>
     </BottomSheet>
   );
 }
@@ -278,19 +187,6 @@ export default function PatientProfileSheet({
 const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
   first: { marginTop: 0 },
-  divider: {
-    marginTop: 24,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  fieldLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.mutedForeground,
-    marginTop: 10,
-    marginBottom: 4,
-  },
   input: {
     minHeight: 44,
     backgroundColor: colors.inputBackground,
@@ -300,18 +196,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.foreground,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  chip: {
-    backgroundColor: colors.inputBackground,
-    borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  chipSelected: { backgroundColor: colors.primary },
-  chipText: {
-    fontFamily: fonts.mono,
-    fontSize: 14,
-    color: colors.mutedForeground,
-  },
-  chipTextOn: { color: colors.primaryForeground },
 });

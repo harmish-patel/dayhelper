@@ -15,6 +15,5 @@ describe('the local app is called DayHelper (issue #3)', () => {
       'utf8',
     );
     expect(source).toContain('WELCOME TO DAYHELPER');
-    expect(source).toContain('WHO IS SETTING UP DAYHELPER?');
   });
 });

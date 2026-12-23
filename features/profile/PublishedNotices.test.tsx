@@ -20,7 +20,7 @@ import ProfileScreen from './ProfileScreen';
 // out here rather than imported, so a changed constant cannot agree with itself.
 const NOTICE =
   'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.';
-const PURPOSE = 'A personal record of your days and your health.';
+const PURPOSE = 'A personal record of your days.';
 const PRIVACY_LINE =
   'What you enter stays on your phone, unless you export it or your phone backs it up.';
 const PHOTO_HINT = 'Shown in the header and on your profile.';
@@ -85,8 +85,10 @@ describe('published notices (issue #17)', () => {
 
   it('criterion 1: Edit profile shows the same photo hint and not the old privacy wording', async () => {
     await renderWithProfile(<ProfileScreen />);
-    await fireEvent.press(await screen.findByText('Edit profile'));
-    await screen.findByText('Edit profile and care team');
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
+    await screen.findByText('Save profile');
 
     expect(screen.getByText(PHOTO_HINT)).toBeOnTheScreen();
     expect(screen.queryByText(OLD_PRIVACY)).toBeNull();

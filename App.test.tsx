@@ -127,7 +127,7 @@ describe('App', () => {
     const alert = jest.spyOn(Alert, 'alert');
     await renderWithProfile();
 
-    const tabs = ['Profile', 'Journal', 'Medications', 'Tasks', 'Appointments'];
+    const tabs = ['Journal', 'Medications', 'Tasks', 'Appointments', 'Profile'];
     tabs.forEach((tab, i) =>
       expect(
         screen.getByLabelText(`Tab ${i + 1} of 5, ${tab}`),
@@ -141,6 +141,40 @@ describe('App', () => {
     }
     expect(alert).not.toHaveBeenCalled();
     expect(screen.queryByText('Log out?')).toBeNull();
+  });
+
+  it('criterion 1: the tabs read Journal, Meds, Tasks, Appts, Profile, first launch opens on Journal, and a relaunch opens on the tab used last', async () => {
+    usePrefs.setState({ lastTab: usePrefs.getInitialState().lastTab });
+    const first = await render(<App />);
+    await fireEvent.changeText(
+      await screen.findByLabelText('Full name'),
+      'David Morales',
+    );
+    await fireEvent.press(screen.getByLabelText('Create profile'));
+
+    expect(await screen.findByText('How was today?')).toBeOnTheScreen();
+    expect(
+      screen
+        .getAllByLabelText(/^Tab \d of 5, /)
+        .map((tab) => tab.props.accessibilityLabel),
+    ).toEqual(
+      ['Journal', 'Medications', 'Tasks', 'Appointments', 'Profile'].map(
+        (name, i) => `Tab ${i + 1} of 5, ${name}`,
+      ),
+    );
+    for (const label of ['Meds', 'Appts']) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+    }
+
+    await fireEvent.press(screen.getByLabelText(/, Tasks$/));
+    await screen.findByText('Your everyday tasks and routines.');
+    await first.unmount();
+    await render(<App />);
+
+    expect(
+      await screen.findByText('Your everyday tasks and routines.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('How was today?')).toBeNull();
   });
 
   it('criterion 2: Profile shows the name in the profile card, Journal, Medications, Tasks and Appointments their own empty states', async () => {
@@ -158,9 +192,7 @@ describe('App', () => {
 
     // Tasks has its own data now: with none added it shows its empty state.
     await fireEvent.press(screen.getByLabelText(/, Tasks$/));
-    expect(
-      await screen.findByText('No care routines scheduled yet'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No tasks yet')).toBeOnTheScreen();
 
     // Medications has its own data now: with none added it shows its empty state.
     await fireEvent.press(screen.getByLabelText(/, Medications$/));

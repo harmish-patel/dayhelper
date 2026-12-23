@@ -3,11 +3,11 @@ import { create, type StateCreator } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export const TAB_NAMES = [
-  'Profile',
   'Journal',
   'Medications',
   'Tasks',
   'Appointments',
+  'Profile',
 ] as const;
 export type TabName = (typeof TAB_NAMES)[number];
 

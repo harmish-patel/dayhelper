@@ -1,9 +1,8 @@
-import { StyleSheet, Text, TextInput, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppHeader from './AppHeader';
-import JournalReflection from '../../features/journal/JournalReflection';
 import BottomSheet, { SheetButton } from './BottomSheet';
 import CareTasksCard, {
   type CareSession,
@@ -36,7 +35,7 @@ async function renderSheet() {
       <BottomSheet
         visible
         onClose={jest.fn()}
-        eyebrow="CARE CALENDAR"
+        eyebrow="APPOINTMENT"
         title="New appointment"
         footer={<SheetButton label="Save appointment" onPress={jest.fn()} />}
       >
@@ -85,44 +84,6 @@ describe('large text layouts (issue #117)', () => {
     while (node && node !== screen.getByTestId('sheet-body'))
       node = node.parent;
     expect(node).toBeNull();
-  });
-
-  it('criterion 2: at the largest text the feeling buttons stack and do not stretch, the energy buttons wrap', async () => {
-    setScale(3);
-    await render(
-      <JournalReflection
-        date="2026-12-01"
-        isToday
-        entry={null}
-        onSave={jest.fn()}
-      />,
-    );
-    const feeling = screen.getByRole('button', { name: 'Good Day' });
-    expect(StyleSheet.flatten(feeling.parent!.props.style).flexDirection).toBe(
-      'column',
-    );
-    expect(StyleSheet.flatten(feeling.props.style).flex).toBe(0);
-    const energy = screen.getByLabelText('Energy level 1');
-    expect(StyleSheet.flatten(energy.parent!.props.style).flexWrap).toBe(
-      'wrap',
-    );
-  });
-
-  it('criterion 2: at the normal text size the energy buttons share one row without wrapping', async () => {
-    setScale(1);
-    await render(
-      <JournalReflection
-        date="2026-12-01"
-        isToday
-        entry={null}
-        onSave={jest.fn()}
-      />,
-    );
-    const energy = screen.getByLabelText('Energy level 5');
-    expect(
-      StyleSheet.flatten(energy.parent!.props.style).flexWrap,
-    ).toBeUndefined();
-    expect(StyleSheet.flatten(energy.props.style).minWidth).not.toBe(56);
   });
 
   // Guards a fault seen on a phone: the routine name was squeezed next to its note button and broke mid-word.
@@ -203,8 +164,6 @@ describe('large text layouts (issue #117)', () => {
         onLog={jest.fn()}
         onSavePrep={jest.fn()}
         onManageAppointments={jest.fn()}
-        onUpdateMedications={jest.fn()}
-        onUpdateRoutines={jest.fn()}
       />,
     );
     const title = screen.getByText('Nutrition & Swallowing Check-in');

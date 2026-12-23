@@ -98,8 +98,10 @@ async function renderScreen() {
 }
 
 async function openSheet() {
-  await fireEvent.press(await screen.findByText('Edit profile'));
-  await screen.findByText('Edit profile and care team');
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Edit profile' }),
+  );
+  await screen.findByText('Save profile');
 }
 const field = (label: string) => screen.getByLabelText(label);
 const save = () => fireEvent.press(screen.getByText('Save profile'));
@@ -122,11 +124,6 @@ describe('Local Profile tab', () => {
 
     expect(await screen.findByText('Margaret Chen')).toBeOnTheScreen();
     expect(within(headerBadge()).getByText('MC')).toBeOnTheScreen();
-    expect(screen.getAllByText('Not added yet').length).toBeGreaterThanOrEqual(
-      2,
-    );
-    expect(screen.getByText('None scheduled')).toBeOnTheScreen();
-    expect(screen.getByText('Care profile')).toBeOnTheScreen();
     expect(screen.queryByText(/undefined|null/)).toBeNull();
     expect(screen.queryByText(/^Born /)).toBeNull();
   });
@@ -151,30 +148,15 @@ describe('Local Profile tab', () => {
     await fireEvent.changeText(field('Full name'), 'Maggie Chen');
     await fireEvent.press(field('Open date of birth calendar'));
     await fireEvent.press(screen.getByText('Pick date'));
-    await fireEvent.changeText(field('Doctor or clinician'), 'Dr. Osei');
-    await fireEvent.changeText(field('Clinic / center'), 'Stanford');
-    await fireEvent.changeText(field('Clinic phone'), '+1 650 723 4000');
-    await fireEvent.changeText(field('Care partner name'), 'James');
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Friend / Advocate' }),
-    );
     await save();
 
     const expectCard = async () => {
       expect(await screen.findByText('Maggie Chen')).toBeOnTheScreen();
       expect(screen.getByText(/^Born March 14, 1958/)).toBeOnTheScreen();
-      expect(screen.getAllByText('Dr. Osei').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('Stanford').length).toBeGreaterThan(0);
-      expect(screen.getByText('+1 650 723 4000')).toBeOnTheScreen();
-      expect(
-        screen.getByText('Care partner: James (Friend / Advocate)'),
-      ).toBeOnTheScreen();
     };
     await expectCard();
     await waitFor(() =>
-      expect(
-        screen.queryByText('Edit profile and care team'),
-      ).not.toBeVisible(),
+      expect(screen.queryByText('Save profile')).not.toBeVisible(),
     );
 
     // Closing the app completely: the file stays.
@@ -210,26 +192,6 @@ describe('Local Profile tab', () => {
       await screen.findByText('The date of birth cannot be in the future.'),
     ).toBeOnTheScreen();
     expect((await getPatient(db))?.dateOfBirth).toBeNull();
-  });
-
-  it('criterion 4: clearing the care partner name removes the relation too', async () => {
-    const db = await seed({
-      name: 'Margaret Chen',
-      carePartnerName: 'Sam',
-      carePartnerRelation: 'FAMILY_MEMBER',
-    });
-    await renderScreen();
-    await openSheet();
-
-    await fireEvent.changeText(field('Care partner name'), '');
-    await save();
-
-    await waitFor(async () =>
-      expect(await getPatient(db)).toMatchObject({
-        carePartnerName: null,
-        carePartnerRelation: null,
-      }),
-    );
   });
 
   it('criterion 5: a picked photo shows as the badge in the sheet, on the card and in the header, and survives a reopen; Remove brings the initials back', async () => {
