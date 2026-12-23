@@ -6,11 +6,11 @@ database: there is no account and no server.
 <table>
   <tr>
     <td><img src="docs/store-screenshots/01-journal.png" width="240" alt="Journal: today's medications"></td>
-    <td><img src="docs/store-screenshots/02-medications.png" width="240" alt="Medications"></td>
-    <td><img src="docs/store-screenshots/03-appointments.png" width="240" alt="Appointments"></td>
+    <td><img src="docs/store-screenshots/02-appointments.png" width="240" alt="Appointments"></td>
+    <td><img src="docs/store-screenshots/03-tasks.png" width="240" alt="Tasks"></td>
   </tr>
   <tr>
-    <td><img src="docs/store-screenshots/04-tasks.png" width="240" alt="Tasks"></td>
+    <td><img src="docs/store-screenshots/04-medications.png" width="240" alt="Medications"></td>
     <td><img src="docs/store-screenshots/05-profile.png" width="240" alt="Profile"></td>
     <td><img src="docs/store-screenshots/06-your-data.png" width="240" alt="Your data: export, import and delete"></td>
   </tr>
