@@ -18,6 +18,9 @@ database: there is no account and no server.
 
 The people and records shown are made-up sample data.
 
+DayHelper started as a copy of [ALS Ally Mobile](https://alsally.harmishpatel.com/), another project
+by the same owner. The history before 2026-12-22 comes from that project.
+
 The app is built with React Native and Expo, for iPhone first. What comes next is in
 [docs/PLAN.md](./docs/PLAN.md), and how the work is done in [docs/WORKFLOW.md](./docs/WORKFLOW.md).
 
