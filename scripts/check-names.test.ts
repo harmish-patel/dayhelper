@@ -521,6 +521,27 @@ describe('npm run check:aab', () => {
     expect(output).toContain(`${file}: "`);
   });
 
+  // Bytes inside protobuf that are neither text nor a message, as a binary string pool is.
+  it.each<[string, Buffer]>([
+    ['a pool separated by zero bytes', Buffer.from('a\0ALS Ally\0title\0')],
+    [
+      'a field with a byte that is not UTF-8',
+      Buffer.concat([Buffer.from([0xff]), Buffer.from('titleALSLIvalue')]),
+    ],
+    [
+      'a UTF-16 pool',
+      Buffer.concat([Buffer.from([0, 0]), Buffer.from('alsfrs', 'utf16le')]),
+    ],
+  ])('criterion 6: fails on a term in %s', (_, pool) => {
+    const file = 'base/resources.pb';
+    const { status, output } = checkAab({
+      ...clean,
+      [file]: field(2, field(9, pool)),
+    });
+    expect(status).toBe(1);
+    expect(output).toContain(`${file}: "`);
+  });
+
   it('criterion 6: does not pass a manifest it cannot read', () => {
     const { status, output } = checkAab({
       ...clean,

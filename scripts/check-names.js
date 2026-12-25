@@ -173,7 +173,8 @@ function asText(data) {
 // The strings of a protobuf message, read without its schema: how an .aab stores its manifest,
 // resources and compiled XML. Returns null when the bytes are not a message. A field of bytes
 // that holds text is collected, and one that reads as a message is also looked into: without
-// the schema the two can't always be told apart, and reading both misses nothing.
+// the schema the two can't always be told apart. Bytes that are neither, such as a binary string
+// pool, give no string here, so the caller also searches the whole file as packed bytes.
 function protobufStrings(data) {
   const strings = [];
   let at = 0;
@@ -249,11 +250,24 @@ function separateStrings(file, data, aab) {
   return strings;
 }
 
+// The longer terms found in bytes that pack strings together with nothing between them, so where
+// a word starts or ends can't be told. Text with a non-ASCII character may be UTF-16, at an even
+// or an odd position.
+function packedTerms(data) {
+  return [
+    data.toString('latin1'),
+    data.toString('utf16le'),
+    data.subarray(1).toString('utf16le'),
+  ].flatMap((value) => termsIn(value, { packed: true }));
+}
+
 // Every problem in one file of a built app.
 function builtFileProblems(file, data, { aab }) {
   const strings = separateStrings(file, data, aab);
   if (strings !== null) {
     const found = strings.flatMap((value) => termsIn(value));
+    // Protobuf read without its schema can leave bytes that no string covers.
+    if (aab && AAB_PROTOBUF.test(file)) found.push(...packedTerms(data));
     return [...new Set(found)].map((term) => `${file}: "${term}"`);
   }
   let text = asText(data);
@@ -262,16 +276,8 @@ function builtFileProblems(file, data, { aab }) {
     text = text.replace(/^([\w-]*Digest[\w-]*:) .*$/gm, '$1');
   }
   if (text !== null) return lineProblems(file, text);
-  // The JavaScript bundle (Hermes bytecode) and native code pack strings together with nothing
-  // between them, so where a word starts or ends can't be told: longer terms only. Text with a
-  // non-ASCII character is stored as UTF-16, at an even or an odd position.
-  const readings = [
-    data.toString('latin1'),
-    data.toString('utf16le'),
-    data.subarray(1).toString('utf16le'),
-  ];
-  const terms = readings.flatMap((value) => termsIn(value, { packed: true }));
-  return [...new Set(terms)].map((term) => `${file}: "${term}"`);
+  // The JavaScript bundle (Hermes bytecode) and native code: longer terms only.
+  return [...new Set(packedTerms(data))].map((term) => `${file}: "${term}"`);
 }
 
 function walk(dir, under = '') {
