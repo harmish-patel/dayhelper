@@ -172,13 +172,18 @@ describe('the app is called DayHelper (issue #94)', () => {
   });
 });
 
-describe('EAS project (issue #119)', () => {
-  it('criterion 1: the app is dayhelper with no EAS project yet', () => {
-    const local = configFor('production');
-    const projectId = (local as unknown as { extra: { eas?: unknown } }).extra
-      .eas;
-    expect(local.slug).toBe('dayhelper');
-    expect(projectId).toBeUndefined();
+describe('EAS project (issue #63)', () => {
+  it('criterion 1: every variant is dayhelper, linked to its own EAS project', () => {
+    for (const variant of ['dev', 'preview', 'production']) {
+      const config = configFor(variant) as unknown as {
+        slug: string;
+        extra: { eas?: { projectId?: string } };
+      };
+      expect(config.slug).toBe('dayhelper');
+      expect(config.extra.eas?.projectId).toBe(
+        '6e84decb-e9ac-4688-be96-16e5ab0d8d46',
+      );
+    }
   });
 });
 
