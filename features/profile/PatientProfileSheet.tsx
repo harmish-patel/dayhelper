@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import {
   assertPatientProfileDates,
@@ -135,7 +141,8 @@ export default function PatientProfileSheet({
       onClose={handleClose}
       eyebrow="PROFILE"
       title="Edit profile"
-      // The date of birth is at the end of a short form: without this the number pad hides it.
+      // The sheet of this short form would be so low that the keyboard and the buttons on it leave
+      // only a strip for the field being typed in.
       tall
       error={error}
       footer={
@@ -154,14 +161,6 @@ export default function PatientProfileSheet({
         </>
       }
     >
-      <PhotoSection
-        initials={getInitials(form.name)}
-        uri={shownPhoto}
-        pickedUri={pickedUri}
-        onPicked={(uri) => set('photo', { kind: 'replace', uri })}
-        onRemove={() => set('photo', { kind: 'remove' })}
-      />
-
       <Text style={[styles.label, styles.first]}>FULL NAME *</Text>
       <TextInput
         style={styles.input}
@@ -182,6 +181,18 @@ export default function PatientProfileSheet({
           setDobError(problem);
         }}
       />
+
+      {/* The photo comes last, so the date boxes sit high enough to stay in view above the number
+          pad and the buttons. */}
+      <View style={styles.photo}>
+        <PhotoSection
+          initials={getInitials(form.name)}
+          uri={shownPhoto}
+          pickedUri={pickedUri}
+          onPicked={(uri) => set('photo', { kind: 'replace', uri })}
+          onRemove={() => set('photo', { kind: 'remove' })}
+        />
+      </View>
     </BottomSheet>
   );
 }
@@ -189,6 +200,7 @@ export default function PatientProfileSheet({
 const styles = StyleSheet.create({
   label: { ...labelText, marginBottom: 6, marginTop: 16 },
   first: { marginTop: 0 },
+  photo: { marginTop: 24 },
   input: {
     minHeight: 44,
     backgroundColor: colors.inputBackground,

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { openDatabase } from '../../localdb/expoSqlite';
 import { photoFiles } from '../../localdb/expoFiles';
@@ -132,7 +133,24 @@ describe('Profile (issue #62)', () => {
       'Date of birth day',
       'Date of birth year',
     ]);
-    expect(screen.getByLabelText('Choose photo')).toBeOnTheScreen();
+    // In that order, with the photo last.
+    const order = screen
+      .getByTestId('sheet-body')
+      .queryAll((node) =>
+        [
+          'Full name',
+          'Date of birth year',
+          'Choose photo',
+          'Take photo',
+        ].includes(node.props.accessibilityLabel),
+      )
+      .map((node) => node.props.accessibilityLabel as string);
+    expect([...new Set(order)]).toEqual([
+      'Full name',
+      'Date of birth year',
+      'Choose photo',
+      'Take photo',
+    ]);
     expectNothingGone();
   });
 });
@@ -149,6 +167,36 @@ describe('Edit profile with the keyboard open (issue #62)', () => {
     const style = StyleSheet.flatten(screen.getByTestId('sheet').props.style);
     expect(style.maxHeight).toBeGreaterThan(0);
     expect(style.minHeight).toBe(style.maxHeight);
+  });
+
+  it('criterion 5: when the keyboard is up, the focused box is brought into view again', async () => {
+    const listeners: { event: string; callback: () => void }[] = [];
+    jest.spyOn(KeyboardEvents, 'addListener').mockImplementation(((
+      event: string,
+      callback: () => void,
+    ) => {
+      listeners.push({ event, callback });
+      return { remove: () => {} };
+    }) as never);
+    const assure = jest.fn();
+    // The jest stand-in for the library's scroller is a plain ScrollView: give it the method the
+    // real one has.
+    const proto = ScrollView.prototype as unknown as Record<string, unknown>;
+    proto.assureFocusedInputVisible = assure;
+    await profileDb({ name: 'Sam Lee' });
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByText('Edit profile'));
+    await screen.findByText('Save profile');
+    assure.mockClear();
+
+    await act(async () => {
+      listeners
+        .filter((l) => l.event === 'keyboardDidShow')
+        .forEach((l) => l.callback());
+    });
+
+    delete proto.assureFocusedInputVisible;
+    expect(assure).toHaveBeenCalled();
   });
 });
 

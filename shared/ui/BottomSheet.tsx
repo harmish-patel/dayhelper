@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, labelText, radii } from './theme';
 import {
   KeyboardAwareScrollView,
+  KeyboardEvents,
   keyboardScrollProps,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
@@ -167,6 +168,19 @@ export default function BottomSheet({
         typedUnderError.current = true;
     },
   };
+
+  // Once the keyboard is up, the focused field is measured again and brought into view. The library
+  // works from the place it measured at focus, which was out of date in two cases: a field tapped
+  // again after "Done" (it stopped short, leaving the field behind the bar at the largest text), and
+  // a keyboard that goes away and comes back as a test tool types (it stayed scrolled back). Only for
+  // `tall` sheets, where this was checked.
+  useEffect(() => {
+    if (!tall || !mounted) return;
+    const shown = KeyboardEvents.addListener('keyboardDidShow', () =>
+      bodyRef.current?.assureFocusedInputVisible(),
+    );
+    return () => shown.remove();
+  }, [tall, mounted]);
 
   const headerRef = useRef<View>(null);
   const scrollOffset = useRef(0);
