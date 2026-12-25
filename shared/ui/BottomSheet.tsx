@@ -42,6 +42,10 @@ type Props = {
   error?: FormError;
   // Called once the closing animation has finished and the sheet is gone from the screen.
   onDismissed?: () => void;
+  // The sheet takes its full height even when the form is shorter. For a short form with fields low
+  // in it: the keyboard covers a sheet's lower part, so a sheet only as tall as its form leaves no
+  // room between the header and the footer on the keyboard, and the focused field stays behind it.
+  tall?: boolean;
 };
 
 const SLIDE_MS = 250;
@@ -79,6 +83,7 @@ export default function BottomSheet({
   footer,
   error,
   onDismissed,
+  tall = false,
 }: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -357,6 +362,7 @@ export default function BottomSheet({
               styles.sheet,
               {
                 maxHeight,
+                minHeight: tall ? maxHeight : undefined,
                 paddingBottom: insets.bottom,
                 transform: [
                   {

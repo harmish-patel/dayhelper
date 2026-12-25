@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { openDatabase } from '../../localdb/expoSqlite';
 import { photoFiles } from '../../localdb/expoFiles';
@@ -133,6 +134,21 @@ describe('Profile (issue #62)', () => {
     ]);
     expect(screen.getByLabelText('Choose photo')).toBeOnTheScreen();
     expectNothingGone();
+  });
+});
+
+describe('Edit profile with the keyboard open (issue #62)', () => {
+  // Jest lays nothing out, so this pins what keeps the date of birth in view: a sheet only as tall
+  // as this short form has no room left between its header and the buttons on the keyboard.
+  it('criterion 5: the sheet takes its full height, so the date of birth can be scrolled above the keyboard and the buttons', async () => {
+    await profileDb({ name: 'Sam Lee' });
+    await show(<ProfileScreen />);
+    await fireEvent.press(await screen.findByText('Edit profile'));
+    await screen.findByText('Save profile');
+
+    const style = StyleSheet.flatten(screen.getByTestId('sheet').props.style);
+    expect(style.maxHeight).toBeGreaterThan(0);
+    expect(style.minHeight).toBe(style.maxHeight);
   });
 });
 

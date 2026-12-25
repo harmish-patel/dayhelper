@@ -135,6 +135,8 @@ export default function PatientProfileSheet({
       onClose={handleClose}
       eyebrow="PROFILE"
       title="Edit profile"
+      // The date of birth is at the end of a short form: without this the number pad hides it.
+      tall
       error={error}
       footer={
         <>
