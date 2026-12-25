@@ -61,9 +61,6 @@ describe('the App Store listing (issue #19)', () => {
       expect(keyword).toBe(keyword.trim());
       expect(keyword.length).toBeGreaterThan(2);
     }
-    expect(fields.get('Category')!.value).toBe(
-      'Primary: Productivity\nSecondary: Health & Fitness',
-    );
     expect(fields.get('Countries')!.value).toBe('United States\nCanada');
     expect(fields.get('Support URL')!.value).toBe(SUPPORT_URL);
     expect(fields.get('Privacy policy URL')!.value).toBe(PRIVACY_POLICY_URL);
@@ -71,5 +68,13 @@ describe('the App Store listing (issue #19)', () => {
 
   it('criterion 3: holds no email address', () => {
     expect(file).not.toMatch(/[^\s]+@[^\s]+\.[a-z]{2,}/i);
+  });
+});
+
+describe('the store category (issue #60)', () => {
+  it('criterion 2: is Productivity first and Lifestyle second', () => {
+    expect(fields.get('Category')!.value).toBe(
+      'Primary: Productivity\nSecondary: Lifestyle',
+    );
   });
 });
