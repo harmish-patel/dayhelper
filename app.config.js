@@ -147,7 +147,6 @@ const plugins = [
 
 module.exports = {
   name,
-  // No EAS project yet: `eas init` creates one when the first EAS build needs it.
   slug: 'dayhelper',
   scheme: 'dayhelper',
   version: '1.0.0',
@@ -173,7 +172,11 @@ module.exports = {
     package: id,
     blockedPermissions,
   },
-  extra: { variant },
+  extra: {
+    variant,
+    // Links the repo to its EAS project, for cloud builds only. An identifier, not a secret.
+    eas: { projectId: '6e84decb-e9ac-4688-be96-16e5ab0d8d46' },
+  },
   web: {
     favicon: './assets/favicon.png',
   },
