@@ -213,6 +213,19 @@ describe('exported components (issue #107)', () => {
   });
 });
 
+describe('Android release signing (issue #70)', () => {
+  it('criterion 3: only the production build takes the upload key', () => {
+    const has = (variant: string) =>
+      configFor(variant).plugins.includes(
+        './plugins/withAndroidReleaseSigning',
+      );
+    expect(has('production')).toBe(true);
+    for (const variant of installedNextToIt) {
+      expect(has(variant)).toBe(false);
+    }
+  });
+});
+
 describe('iOS identity and privacy (issue #97)', () => {
   it('criterion 2: the three variants have bundle ids ending nothing, .preview and .dev', () => {
     expect(configFor('production').ios.bundleIdentifier).toBe(

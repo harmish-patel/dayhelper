@@ -73,11 +73,12 @@ npm run lint
 npm run check:names   # no leftover name of the app DayHelper was copied from
 ```
 
-For a release build there is one more check, the same search inside the built app. It needs a
-signed `.ipa`, which takes an Apple developer account:
+For a release build there is one more check, the same search inside the built app: a signed
+`.ipa` (which takes an Apple developer account) or an Android `.aab`:
 
 ```sh
 npm run check:ipa -- <file.ipa>
+npm run check:aab -- <file.aab>
 ```
 
 `git push` runs these first three and more (formatting, types, time zones) from
