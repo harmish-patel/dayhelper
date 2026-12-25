@@ -11,9 +11,10 @@ There are two ways to make the release build. Both start from the same commit on
 
 ## Before either build
 
-1. Everything for the release is merged. `git switch main && git pull`, and `git status` is clean.
-2. `npm ci`, then `npm test`, `npm run test:tz` and `npm run check:names` pass.
-3. Pick the build number and tag the commit, as below.
+1. For Way 1 the Mac has the Xcode version that `eas.json` names, CocoaPods and Node. Way 2 needs only Node and an Expo account with access to the project.
+2. Everything for the release is merged. `git switch main && git pull`, and `git status` is clean.
+3. `npm ci`, then `npm test`, `npm run test:tz` and `npm run check:names` pass.
+4. Pick the build number and tag the commit, as below.
 
 ## Build numbers
 
@@ -26,7 +27,9 @@ Apple refuses a build number that was already uploaded for the same version, whi
 Neither way reads the tag, so each has to be told the number:
 
 - **Xcode:** step 2 of Way 1 writes it into the generated project.
-- **EAS** keeps its own counter and adds one before each production build. It doesn't know about Xcode builds. First run `npx eas-cli@latest build:version:set --platform ios --profile production` and enter the highest number in use, so that the build gets the next one.
+- **EAS** keeps its own counter and adds one before each production build. It doesn't know about Xcode builds. Before every EAS build, also when trying again after a failed one, run `npx eas-cli@latest build:version:set --platform ios --profile production` and enter **your number minus one**. For build 5, enter 4. The build's page shows the number it got; it must match the tag.
+
+Numbers 1 (EAS) and 2 (Xcode) were used on 2026-12-25 to prove both ways.
 
 ## Way 1: Xcode on the Mac
 
@@ -56,7 +59,7 @@ Use the terminal, not Product > Archive in Xcode: Xcode started from the Dock do
 
    The app has no entitlements of its own. If it ever gets one, check that it is still in the exported app.
 
-4. Save this as `ios/build/ExportOptions.plist`, with the real team ID. Git ignores `ios/`, so it stays out of the repo:
+4. Save this as `ios/build/ExportOptions.plist`, with your team ID (developer.apple.com/account, under Membership details). Git ignores `ios/`, so it stays out of the repo:
 
    ```xml
    <?xml version="1.0" encoding="UTF-8"?>
@@ -114,11 +117,12 @@ Upload the exact `.ipa` that was checked, with Apple's Transporter app from the 
 
 ## If something is down
 
-| Down              | What to do                                                              |
-| ----------------- | ----------------------------------------------------------------------- |
-| EAS               | Way 1. It uses nothing of EAS                                           |
-| Xcode or the Mac  | Way 2                                                                   |
-| App Store Connect | Wait: nobody can upload. See https://developer.apple.com/system-status/ |
+| Down              | What to do                                                                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EAS               | Way 1. It uses nothing of EAS                                                                                                                                                                                                   |
+| Xcode             | Way 2                                                                                                                                                                                                                           |
+| The Mac           | Way 2 from any computer with Node, then `eas submit`, because Transporter needs a Mac. The `codesign` and `plutil` checks need one too; without a Mac, run `check:ipa` and use TestFlight to try the build before submitting it |
+| App Store Connect | Wait: nobody can upload. See https://developer.apple.com/system-status/                                                                                                                                                         |
 
 ## Never in the repo
 
