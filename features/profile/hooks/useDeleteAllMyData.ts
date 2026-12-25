@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { DeleteOutcome } from '../../../localdb/deleteData';
 import { useLocalDb } from '../../../localdb/LocalDbProvider';
+import { usePrefs } from '../../../shared/store/prefStore';
 import { reportError } from '../../../shared/utils/reportError';
 
 // 'deleted': the new empty database is open (the app is at first launch; a leftover old copy, if
@@ -21,10 +22,19 @@ export function useDeleteAllMyData() {
   const deleteAll = useCallback((): Promise<DeleteResult> => {
     if (running.current) return running.current;
     setDeleting(true);
+    // The remembered tab goes with the data, so the next first launch ends on the Journal. Cleared
+    // before the delete, so one that is finished by "Try again" or at the next launch clears it
+    // too, and put back when nothing was deleted.
+    const { lastTab, setLastTab } = usePrefs.getState();
+    setLastTab('Journal');
     const run = deleteAllData()
       .catch((error): DeleteResult => {
         reportError(error, 'delete all my data');
         return 'not-ready';
+      })
+      .then((result) => {
+        if (result === 'failed' || result === 'not-ready') setLastTab(lastTab);
+        return result;
       })
       .finally(() => {
         running.current = null;

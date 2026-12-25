@@ -22,9 +22,6 @@ import {
 } from './localdb/testing/localDbTestUtils';
 import { usePrefs } from './shared/store/prefStore';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
 // The real provider renders nothing until the phone reports its insets, which Jest never does.
 jest.mock(
   'react-native-safe-area-context',

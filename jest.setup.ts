@@ -35,6 +35,10 @@ jest.mock('./localdb/expoSqlite', () =>
 );
 // Same for the photo files: an in-memory folder.
 jest.mock('./localdb/expoFiles', () => require('./localdb/testing/nodeFiles'));
+// The remembered tab's storage (shared/store/prefStore): the library's own in-memory mock.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 // And the iOS backup flag: an in-memory folder tree with a flag per path.
 jest.mock('./localdb/backupNative', () =>
   require('./localdb/testing/fakeBackupNative'),

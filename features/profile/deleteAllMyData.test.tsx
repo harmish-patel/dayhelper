@@ -27,9 +27,6 @@ import { listDatabases } from '../../localdb/testing/nodeSqlite';
 import { usePrefs } from '../../shared/store/prefStore';
 import { resetDevSeedLinkForTests } from './hooks/useDevSeedLink';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
@@ -215,6 +212,7 @@ describe('Delete all my data (issue #87)', () => {
     await act(async () =>
       handlers.forEach((handler) => handler({ url: 'dayhelper://dev/seed' })),
     );
+    await fireEvent.press(await screen.findByLabelText(/, Profile$/));
     expect(
       (await screen.findAllByText('Juniper Fernsby')).length,
     ).toBeGreaterThan(0);
@@ -257,6 +255,8 @@ describe('Delete all my data (issue #87)', () => {
     });
     expect(await screen.findByText('Juniper Fernsby')).toBeOnTheScreen();
     expect(profileFileNames()).toEqual(['photo-aaaa.jpg']);
+    // Nothing was deleted, so the remembered tab stays.
+    expect(usePrefs.getState().lastTab).toBe('Profile');
   });
 });
 
@@ -280,5 +280,22 @@ describe('the setup title (issue #58)', () => {
     expect(
       await screen.findByRole('header', { name: 'Create your profile' }),
     ).toBeOnTheScreen();
+  });
+
+  it('criterion 1: the first launch after "Delete all my data" ends on the Journal, not the tab used last', async () => {
+    await setUpAndOpenSheet();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Delete all my data' }),
+    );
+    await press(FIRST_TITLE, 'Continue');
+    await press(LAST_TITLE, 'Delete everything');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Full name'),
+      'Sam Lee',
+    );
+    await fireEvent.press(screen.getByLabelText('Create profile'));
+
+    expect(await screen.findByText('How was today?')).toBeOnTheScreen();
+    expect(usePrefs.getState().lastTab).toBe('Journal');
   });
 });

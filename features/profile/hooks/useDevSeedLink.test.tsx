@@ -15,9 +15,6 @@ import * as devSeed from '../../../localdb/devSeed';
 import { resetDevSeedLinkForTests } from './useDevSeedLink';
 import { usePrefs } from '../../../shared/store/prefStore';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
