@@ -403,3 +403,137 @@ describe('npm run check:ipa', () => {
     expect(output).not.toContain('PASS');
   });
 });
+
+// A protobuf message: each field is bytes or a nested message, or a number.
+const field = (id: number, value: string | Buffer | number): Buffer => {
+  const varint = (n: number) => {
+    const bytes: number[] = [];
+    for (; n > 127; n = Math.floor(n / 128)) bytes.push((n % 128) | 128);
+    return Buffer.from([...bytes, n]);
+  };
+  if (typeof value === 'number') {
+    return Buffer.concat([varint(id * 8), varint(value)]);
+  }
+  const bytes = Buffer.from(value);
+  return Buffer.concat([varint(id * 8 + 2), varint(bytes.length), bytes]);
+};
+
+// A compiled XML element with one attribute, nested as in an .aab.
+const protoXml = (value: string) =>
+  field(
+    1,
+    Buffer.concat([
+      field(3, 'manifest'),
+      field(4, Buffer.concat([field(2, 'label'), field(3, value)])),
+      field(5, 7),
+    ]),
+  );
+
+// A .dex file with only what the string table needs: its size and place in the header.
+function dex(strings: string[]) {
+  const header = Buffer.alloc(0x70);
+  header.write('dex\n035\0', 'latin1');
+  header.writeUInt32LE(strings.length, 0x38);
+  header.writeUInt32LE(0x70, 0x3c);
+  const table = Buffer.alloc(strings.length * 4);
+  let at = header.length + table.length;
+  const items = strings.map((value, i) => {
+    table.writeUInt32LE(at, i * 4);
+    const item = Buffer.from([value.length, ...Buffer.from(value), 0]);
+    at += item.length;
+    return item;
+  });
+  return Buffer.concat([header, table, ...items]);
+}
+
+function checkAab(files: Record<string, string | Buffer>) {
+  for (const [file, content] of Object.entries(files)) {
+    write(`build/${file}`, content);
+  }
+  const aab = path.join(temp, 'app.aab');
+  const zip = spawnSync('zip', ['-qr', aab, '.'], {
+    cwd: path.join(temp, 'build'),
+  });
+  expect(zip.status).toBe(0);
+  return run(SCRIPT, '--aab', aab);
+}
+
+describe('npm run check:aab', () => {
+  const MANIFEST = 'base/manifest/AndroidManifest.xml';
+  const clean = {
+    [MANIFEST]: protoXml('DayHelper'),
+    'base/resources.pb': field(2, field(3, 'app_name')),
+    'base/res/drawable/a.xml': protoXml('goals'),
+    'base/res/raw/keep.xml': '<resources/>',
+    'base/dex/classes.dex': dex(['Lcom/example/Goals;', 'ALSO']),
+    'base/assets/index.android.bundle': packed(
+      Buffer.from('goalsalsoALSfalse'),
+    ),
+    // Hashes are random letters: this one holds the three letters as a word.
+    'META-INF/MANIFEST.MF': 'Name: base/a\r\nSHA-256-Digest: x+ALS/y=\r\n',
+  };
+
+  it('criterion 6: passes a clean bundle', () => {
+    const { status, output } = checkAab(clean);
+    expect({ status, output }).toMatchObject({ status: 0 });
+    expect(output).toContain('PASS');
+  });
+
+  it.each<[string, string, Buffer | string]>([
+    ['the manifest', MANIFEST, protoXml('ALS')],
+    // Its length, 97, is the letter "a": read as plain text it would hide the term.
+    ['a long string', MANIFEST, protoXml(`ALSLI ${'x'.repeat(91)}`)],
+    ['the resource table', 'base/resources.pb', field(2, field(3, 'ALS'))],
+    ['a compiled XML resource', 'base/res/xml/rules.xml', protoXml('ALS')],
+    ['a raw resource', 'base/res/raw/keep.xml', '<a>ALS</a>'],
+    ['the code', 'base/dex/classes2.dex', dex(['ok', 'ALS care'])],
+    [
+      'the JavaScript bundle',
+      'base/assets/index.android.bundle',
+      packed(Buffer.from('titleALS Allyvalue')),
+    ],
+    [
+      'a native library',
+      'base/lib/arm64-v8a/libapp.so',
+      packed(Buffer.from('xxALSFRSyy')),
+    ],
+    ['a file name', 'base/res/drawable/alsli_icon.png', ''],
+    ['a line of META-INF that is not a hash', 'META-INF/A.SF', 'By: ALS\r\n'],
+  ])(
+    'criterion 6: fails on a term in %s and names the file',
+    (_, file, data) => {
+      const { status, output } = checkAab({ ...clean, [file]: data });
+      expect(status).toBe(1);
+      expect(output).toContain(`${file}`);
+      expect(output).toContain('FAIL');
+    },
+  );
+
+  it('criterion 6: passes the Android method name that holds the letters by chance, and only that one', () => {
+    const file = 'base/dex/classes3.dex';
+    const real = 'getRealSlicesOfParameters';
+    expect(checkAab({ ...clean, [file]: dex([real]) }).status).toBe(0);
+    const { status, output } = checkAab({
+      ...clean,
+      [file]: dex([real, `${real}Alsli`]),
+    });
+    expect(status).toBe(1);
+    expect(output).toContain(`${file}: "`);
+  });
+
+  it('criterion 6: does not pass a manifest it cannot read', () => {
+    const { status, output } = checkAab({
+      ...clean,
+      [MANIFEST]: '<manifest/>',
+    });
+    expect(status).not.toBe(0);
+    expect(output).toContain(`could not read ${MANIFEST}`);
+    expect(output).not.toContain('PASS');
+  });
+
+  it('criterion 6: does not pass a zip that holds no app bundle', () => {
+    const { status, output } = checkAab({ 'notes.txt': 'DayHelper' });
+    expect(status).not.toBe(0);
+    expect(output).not.toContain('PASS');
+  });
+});

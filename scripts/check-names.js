@@ -1,7 +1,8 @@
 // Fails on any leftover reference to the app DayHelper was copied from.
 //
 //   npm run check:names              every file git tracks: contents and paths
-//   npm run check:ipa -- <file.ipa>  everything inside a built app
+//   npm run check:ipa -- <file.ipa>  everything inside a built iPhone app
+//   npm run check:aab -- <file.aab>  everything inside a built Android app bundle
 //
 // Plain Node, with `git` and `unzip`. It lives in scripts/ so Metro never sees it.
 const { execFileSync } = require('child_process');
@@ -169,14 +170,97 @@ function asText(data) {
   }
 }
 
-// Every problem in one file of a built app.
-function builtFileProblems(file, data) {
-  if (data.subarray(0, 8).toString('latin1') === 'bplist00') {
-    return binaryPlistStrings(data).flatMap((value) =>
-      termsIn(value).map((term) => `${file}: "${term}"`),
-    );
+// The strings of a protobuf message, read without its schema: how an .aab stores its manifest,
+// resources and compiled XML. Returns null when the bytes are not a message. A field of bytes
+// that holds text is collected, and one that reads as a message is also looked into: without
+// the schema the two can't always be told apart, and reading both misses nothing.
+function protobufStrings(data) {
+  const strings = [];
+  let at = 0;
+  const varint = () => {
+    let value = 0;
+    for (let shift = 0; shift < 70; shift += 7) {
+      if (at >= data.length) return null;
+      const byte = data[at++];
+      value += (byte & 0x7f) * 2 ** shift;
+      if (byte < 0x80) return value;
+    }
+    return null;
+  };
+  while (at < data.length) {
+    const key = varint();
+    if (key === null || key < 8) return null;
+    const type = key % 8;
+    let length = null;
+    if (type === 0) {
+      if (varint() === null) return null;
+      continue;
+    }
+    if (type === 1) length = 8;
+    if (type === 5) length = 4;
+    if (type === 2) length = varint();
+    if (length === null || at + length > data.length) return null;
+    if (type === 2 && length > 0) {
+      const bytes = data.subarray(at, at + length);
+      const text = asText(bytes);
+      if (text !== null) strings.push(text);
+      // One push for each: a resource table has too many strings to spread into one call.
+      for (const value of protobufStrings(bytes) ?? []) strings.push(value);
+    }
+    at += length;
   }
-  const text = asText(data);
+  return strings;
+}
+
+// The string table of an Android .dex file, where the Java and Kotlin code keeps every name and
+// text.
+function dexStrings(data) {
+  const count = data.readUInt32LE(0x38);
+  const table = data.readUInt32LE(0x3c);
+  return Array.from({ length: count }, (_, i) => {
+    let at = data.readUInt32LE(table + i * 4);
+    // Skip the length, a varint. The string itself ends at a zero byte.
+    while (data[at++] >= 0x80);
+    return data.toString('utf8', at, data.indexOf(0, at));
+  });
+}
+
+// Names in the Android libraries that hold the letters by chance, each left out only when it is
+// the whole string: Java reflection's `getRealSlicesOfParameters`.
+const DEX_FALSE_HITS = new Set(['getRealSlicesOfParameters']);
+
+// The files of an .aab that are protobuf. XML under res/raw is shipped as written.
+const AAB_PROTOBUF =
+  /^(BundleConfig\.pb|[^/]+\/(manifest\/AndroidManifest\.xml|(resources|assets|native)\.pb|res\/(?!raw)[^/]+\/.+\.xml))$/;
+
+// The strings of a file that keeps them apart from each other, or null for any other file.
+function separateStrings(file, data, aab) {
+  if (data.subarray(0, 8).toString('latin1') === 'bplist00') {
+    return binaryPlistStrings(data);
+  }
+  if (!aab) return null;
+  if (data.subarray(0, 4).toString('latin1') === 'dex\n') {
+    return dexStrings(data).filter((value) => !DEX_FALSE_HITS.has(value));
+  }
+  if (!AAB_PROTOBUF.test(file)) return null;
+  const strings = protobufStrings(data);
+  // Never pass on something that was not read.
+  if (strings === null) throw new Error(`could not read ${file}`);
+  return strings;
+}
+
+// Every problem in one file of a built app.
+function builtFileProblems(file, data, { aab }) {
+  const strings = separateStrings(file, data, aab);
+  if (strings !== null) {
+    const found = strings.flatMap((value) => termsIn(value));
+    return [...new Set(found)].map((term) => `${file}: "${term}"`);
+  }
+  let text = asText(data);
+  // A signed .aab lists a hash of every file in META-INF: random letters.
+  if (text !== null && aab && file.startsWith('META-INF/')) {
+    text = text.replace(/^([\w-]*Digest[\w-]*:) .*$/gm, '$1');
+  }
   if (text !== null) return lineProblems(file, text);
   // The JavaScript bundle (Hermes bytecode) and native code pack strings together with nothing
   // between them, so where a word starts or ends can't be told: longer terms only. Text with a
@@ -200,15 +284,24 @@ function walk(dir, under = '') {
     });
 }
 
-// Every problem in an .ipa: names, property lists, text, the JavaScript bundle and binaries.
-function checkIpa(ipa) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-ipa-'));
+// What makes a zip an app, so that nothing else ever passes.
+const APPS = {
+  ipa: { entry: /^Payload\/[^/]+\.app$/, name: 'Payload/<name>.app' },
+  aab: {
+    entry: /^base\/manifest\/AndroidManifest\.xml$/,
+    name: 'base/manifest/AndroidManifest.xml',
+  },
+};
+
+// Every problem in a built app: names, property lists or protobuf, text, code, the JavaScript
+// bundle and binaries.
+function checkBuild(build, type) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `check-${type}-`));
   try {
-    execFileSync('unzip', ['-qq', path.resolve(ipa), '-d', dir]);
+    execFileSync('unzip', ['-qq', path.resolve(build), '-d', dir]);
     const entries = walk(dir);
-    // Never pass on something that isn't an app.
-    if (!entries.some((file) => /^Payload\/[^/]+\.app$/.test(file))) {
-      throw new Error(`no Payload/<name>.app inside ${ipa}`);
+    if (!entries.some((file) => APPS[type].entry.test(file))) {
+      throw new Error(`no ${APPS[type].name} inside ${build}`);
     }
     return entries.flatMap((file) => {
       // Only the last part: a folder is reported once, not again for everything in it.
@@ -217,27 +310,32 @@ function checkIpa(ipa) {
       );
       const full = path.join(dir, file);
       if (!fs.lstatSync(full).isFile()) return problems;
-      return problems.concat(builtFileProblems(file, fs.readFileSync(full)));
+      return problems.concat(
+        builtFileProblems(file, fs.readFileSync(full), { aab: type === 'aab' }),
+      );
     });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
+const checkIpa = (ipa) => checkBuild(ipa, 'ipa');
+const checkAab = (aab) => checkBuild(aab, 'aab');
+
 function main(args) {
-  const ipaMode = args[0] === '--ipa';
-  if (ipaMode ? args.length !== 2 : args.length !== 0) {
+  const type = { '--ipa': 'ipa', '--aab': 'aab' }[args[0]];
+  if (type ? args.length !== 2 : args.length !== 0) {
     console.error(
-      'usage: npm run check:names | npm run check:ipa -- <file.ipa>',
+      'usage: npm run check:names | npm run check:ipa -- <file.ipa> | npm run check:aab -- <file.aab>',
     );
     return 2;
   }
-  const what = ipaMode ? args[1] : 'the files git tracks';
-  const note = ipaMode
+  const what = type ? args[1] : 'the files git tracks';
+  const note = type
     ? ' (in the JavaScript bundle and binaries, the three letters alone are not looked for)'
     : '';
-  const problems = ipaMode
-    ? checkIpa(args[1])
+  const problems = type
+    ? checkBuild(args[1], type)
     : checkRepo(path.join(__dirname, '..'));
   if (problems.length === 0) {
     console.log(`PASS: no leftover name in ${what}${note}`);
@@ -256,5 +354,6 @@ module.exports = {
   termsIn,
   checkRepo,
   checkIpa,
+  checkAab,
   envWithoutGit,
 };

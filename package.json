@@ -60,6 +60,7 @@
     "typecheck": "tsc --noEmit",
     "check:names": "node scripts/check-names.js",
     "check:ipa": "node scripts/check-names.js --ipa",
+    "check:aab": "node scripts/check-names.js --aab",
     "test": "jest",
     "test:tz": "jest --config jest.tz.config.js",
     "localdb:schema": "UPDATE_SCHEMA=1 jest localdb/migrations",
