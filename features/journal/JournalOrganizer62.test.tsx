@@ -116,6 +116,18 @@ describe('the tasks and medication note wording (issue #62)', () => {
     expect(screen.queryByText(/care|routine|session/i)).toBeNull();
   });
 
+  it('criterion 10: the quick choices for a task note are "Changed today" and "Skipped today"', async () => {
+    await tasksCard([task(false)]);
+    await fireEvent.press(
+      screen.getByLabelText('Add note for Water the plants'),
+    );
+
+    for (const choice of ['Changed today', 'Skipped today']) {
+      expect(screen.getByText(choice)).toBeOnTheScreen();
+    }
+    expect(screen.queryByText('Completed with help')).toBeNull();
+  });
+
   it('criterion 10: the skip hint says "task"', async () => {
     await tasksCard([task(false)]);
     await fireEvent.press(

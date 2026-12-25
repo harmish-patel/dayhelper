@@ -45,11 +45,7 @@ function detailLine(session: CareSession): string {
     .join(' · ');
 }
 
-const CARE_NOTE_PRESETS = [
-  'Completed with help',
-  'Changed today',
-  'Skipped today',
-] as const;
+const CARE_NOTE_PRESETS = ['Changed today', 'Skipped today'] as const;
 
 // The note editor's wording: a done task has a "task note", a past one nobody ticked a
 // "reason skipped", today's untouched one a "session or status note".
