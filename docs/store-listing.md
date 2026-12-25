@@ -70,7 +70,7 @@ No length limit
 
 ```text
 Primary: Productivity
-Secondary: Health & Fitness
+Secondary: Lifestyle
 ```
 
 ## Countries

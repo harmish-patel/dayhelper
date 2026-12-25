@@ -1,3 +1,4 @@
+import { IOSConfig } from 'expo/config-plugins';
 import fs from 'fs';
 
 import { EXPORT_FORMAT, exportFileName } from './localdb/exportData';
@@ -20,6 +21,7 @@ type ExpoConfig = {
       }[];
     };
     infoPlist?: Record<string, unknown>;
+    config?: { usesNonExemptEncryption?: boolean };
   };
   android: {
     package: string;
@@ -304,5 +306,17 @@ describe('the store icon (issue #14)', () => {
     }
     expect(chunks).toContain('IEND');
     expect(chunks).not.toContain('tRNS');
+  });
+});
+
+describe('export compliance (issue #60)', () => {
+  it('criterion 5: the production Info.plist says the app uses no non-exempt encryption', () => {
+    // Expo's own step from the config to the Info.plist, which prebuild runs.
+    const infoPlist =
+      IOSConfig.UsesNonExemptEncryption.setUsesNonExemptEncryption(
+        { ios: { config: configFor('production').ios.config } },
+        {},
+      );
+    expect(infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
   });
 });

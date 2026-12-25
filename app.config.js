@@ -157,6 +157,9 @@ module.exports = {
   ios: {
     supportsTablet: false,
     bundleIdentifier: id,
+    // Writes ITSAppUsesNonExemptEncryption to Info.plist: the app has no encryption of its own
+    // that export rules cover, so App Store Connect need not ask for each build.
+    config: { usesNonExemptEncryption: false },
     privacyManifests: IOS_PRIVACY_MANIFESTS,
   },
   android: {
