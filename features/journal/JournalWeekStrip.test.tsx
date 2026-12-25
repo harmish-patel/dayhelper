@@ -70,21 +70,22 @@ const dotIds = (date: string) =>
     .map((node) => String(node.props.testID).split('-').pop());
 
 describe('JournalScreen week strip dots (issue #16)', () => {
-  it('criterion 1: yesterday shows the feeling, appointment and routine dots in order', async () => {
+  it('criterion 1: yesterday shows the entry, appointment and task dots in order', async () => {
     await renderScreen({
       entries: [
         {
           entryDate: YESTERDAY,
-          overallFeeling: 'GOOD',
         },
       ],
       visits: [{ id: 'v1', date: YESTERDAY }],
       routines: [{ id: 'r1', date: YESTERDAY }],
     });
     await screen.findByTestId(`day-dot-${YESTERDAY}-routine`);
-    expect(dotIds(YESTERDAY)).toEqual(['feeling', 'appointment', 'routine']);
+    expect(dotIds(YESTERDAY)).toEqual(['entry', 'appointment', 'routine']);
     expect(
-      screen.getByLabelText('Friday, November 27, reflection, visit, routine'),
+      screen.getByLabelText(
+        'Friday, November 27, journal entry, appointment, task',
+      ),
     ).toBeOnTheScreen();
   });
 

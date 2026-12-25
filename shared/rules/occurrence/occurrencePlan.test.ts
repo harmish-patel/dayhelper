@@ -598,8 +598,7 @@ describe('planCareRoutineEdit', () => {
   });
 
   it('refuses a yearly rule, a rule with an end, or no rule with the care routine message', () => {
-    const message =
-      'A care routine repeats daily, weekly or monthly and has no end.';
+    const message = 'A task repeats daily, weekly or monthly and has no end.';
     const bad: unknown[] = [
       { frequency: 'yearly', interval: 1 },
       { frequency: 'daily', interval: 1, endsOn: '2026-12-31' },
@@ -940,7 +939,7 @@ describe('planAppointmentEdit', () => {
     }));
     expectRefused(
       () => planSeries(seriesRegimen(), rows),
-      'The visit outcome must be attended, cancelled or missed.',
+      'The outcome must be attended, cancelled or missed.',
     );
   });
 });
@@ -993,7 +992,7 @@ describe('start date and anchor', () => {
 
 describe('a logged row today', () => {
   const message =
-    'Today is already logged, so the start cannot move past today.';
+    'Today is already filled in, so the start cannot move past today.';
 
   it('stops a medication with no history moving its start past today', () => {
     const stored: StoredMedication = {

@@ -63,7 +63,6 @@ function medication(overrides: Partial<MedicationInput> = {}): MedicationInput {
     frequencyLabel: 'Twice daily',
     scheduleTimes: ['08:00', '20:00'],
     startDate: TODAY,
-    prescriber: 'Dr. Osei-Bonsu',
     instructions: 'With food.',
     refillDate: null,
     ...overrides,
@@ -195,7 +194,7 @@ describe('the Journal day view', () => {
       () => setDoseTaken(db, dose.id, true),
       () => setCareRoutineDone(db, session.id, true),
       () => logAppointmentOutcome(db, visit.id, 'ATTENDED', null),
-      () => saveJournalEntry(db, { entryDate: day(1), overallFeeling: 'GOOD' }),
+      () => saveJournalEntry(db, { entryDate: day(1), notes: 'Early' }),
     ];
     for (const attempt of attempts) {
       const error = await rejection(attempt());
@@ -268,12 +267,14 @@ describe('the Journal day view', () => {
 
     const view = await getJournalDayView(db, day(-4));
 
-    expect(view.journalEntry?.overallFeeling).toBe('MODERATE');
+    expect(view.journalEntry?.notes).toBe(
+      'Long day of errands, so put my feet up after lunch.',
+    );
     expect(view.medications.length).toBeGreaterThan(0);
     expect(view.careRoutines.length).toBeGreaterThan(0);
-    const hearingDay = await getJournalDayView(db, day(-10));
-    expect(hearingDay.appointments.map((v) => v.appointment.title)).toContain(
-      'Yearly Hearing Check',
+    const tuningDay = await getJournalDayView(db, day(-10));
+    expect(tuningDay.appointments.map((v) => v.appointment.title)).toContain(
+      'Piano Tuning',
     );
   });
 });
@@ -399,19 +400,13 @@ describe('saving a reflection', () => {
     const db = await emptyDb();
     const first = await saveJournalEntry(db, {
       entryDate: TODAY,
-      overallFeeling: 'GOOD',
       notes: 'First',
-      energyLevel: 4,
-      symptoms: ['Fatigue'],
       topics: ['Sleep'],
     });
 
     const second = await saveJournalEntry(db, {
       entryDate: TODAY,
-      overallFeeling: 'DIFFICULT',
-      notes: '   ',
-      energyLevel: null,
-      symptoms: [],
+      notes: 'Second',
       topics: [],
     });
 
@@ -419,35 +414,25 @@ describe('saving a reflection', () => {
     expect(second.id).toBe(first.id);
     expect(second.createdAt).toBe(first.createdAt);
     expect(second).toMatchObject({
-      overallFeeling: 'DIFFICULT',
-      notes: null,
-      energyLevel: null,
-      symptoms: [],
+      notes: 'Second',
       topics: [],
     });
     expect((await getJournalDayView(db, TODAY)).journalEntry).toEqual(second);
   });
 
-  it('criterion 8: the entry is cleaned by the shared rule (lists trimmed, no duplicates) and can be written for a past day', async () => {
+  it('criterion 8: the entry is cleaned by the shared rule (topics trimmed, no duplicates) and can be written for a past day', async () => {
     const db = await emptyDb();
 
     const saved = await saveJournalEntry(db, {
       entryDate: day(-3),
-      overallFeeling: 'MODERATE',
       notes: 'Tired',
-      energyLevel: 2,
-      symptoms: [' Fatigue ', 'Fatigue', ''],
       topics: ['Family', ' family '],
     });
 
     const clean = normalizeJournalEntryInput({
-      feeling: 'MODERATE',
       note: 'Tired',
-      energy: 2,
-      symptoms: [' Fatigue ', 'Fatigue', ''],
       topics: ['Family', ' family '],
     });
-    expect(saved.symptoms).toEqual(clean.symptoms);
     expect(saved.topics).toEqual(clean.topics);
     expect(saved.entryDate).toBe(day(-3));
   });
@@ -456,14 +441,12 @@ describe('saving a reflection', () => {
     const db = await emptyDb();
     await saveJournalEntry(db, {
       entryDate: TODAY,
-      overallFeeling: 'GOOD',
       notes: 'a'.repeat(10_000),
     });
 
     const error = await rejection(
       saveJournalEntry(db, {
         entryDate: TODAY,
-        overallFeeling: 'GOOD',
         notes: 'b'.repeat(10_001),
       }),
     );
@@ -481,14 +464,14 @@ describe('saving a reflection', () => {
     const db = await emptyDb();
 
     const error = await rejection(
-      saveJournalEntry(db, { entryDate: day(1), overallFeeling: 'GOOD' }),
+      saveJournalEntry(db, { entryDate: day(1), notes: 'Early' }),
     );
 
     expect(error.message).toBe('The date is after today.');
     expect(await count(db, 'journal_entries')).toBe(0);
   });
 
-  it('criterion 15: the entries in a range come back by date with their feeling, and the range read writes nothing', async () => {
+  it('criterion 15: the entries in a range come back by date with their notes, and the range read writes nothing', async () => {
     const db = await seededDb();
 
     const entries = await getJournalEntriesInRange(db, day(-20), day(0));
@@ -499,11 +482,11 @@ describe('saving a reflection', () => {
       day(-4),
       day(-1),
     ]);
-    expect(entries.map((e) => e.overallFeeling)).toEqual([
-      'GOOD',
-      'DIFFICULT',
-      'MODERATE',
-      'GOOD',
+    expect(entries.map((e) => e.topics)).toEqual([
+      ['Evening'],
+      ['Home'],
+      ['Errands'],
+      ['Walk', 'Garden'],
     ]);
   });
 });

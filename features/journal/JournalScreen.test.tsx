@@ -152,7 +152,7 @@ function iconName(chip: Parameters<typeof within>[0]) {
 
 function doseChip(medication: string, time: string, taken: boolean) {
   return screen.getByLabelText(
-    `Mark ${medication} ${time} dose ${taken ? 'not taken' : 'taken'}`,
+    `Mark ${medication} ${time} ${taken ? 'not taken' : 'taken'}`,
   );
 }
 
@@ -330,7 +330,7 @@ describe('JournalScreen medications card', () => {
     await waitFor(() =>
       expect(Toast.show).toHaveBeenCalledWith({
         type: 'error',
-        text1: 'Could not save this dose. Try again.',
+        text1: 'Could not save this time. Try again.',
       }),
     );
     expect(screen.getByText('2/5 taken')).toBeOnTheScreen();
@@ -516,17 +516,14 @@ describe('JournalScreen appointments card (issue #4)', () => {
   });
 });
 
-// The daily reflection form and read view.
+// The daily journal entry's form and read view.
 type Entry = {
-  overallFeeling: 'GOOD' | 'MODERATE' | 'DIFFICULT';
-  notes: string | null;
-  energyLevel: number | null;
-  symptoms: string[];
+  notes: string;
   topics: string[];
 };
 
-// A day whose reflection is whatever `store.entry` holds when the day is read, so a save shows up
-// in the read view.
+// A day whose entry is whatever `store.entry` holds when the day is read, so a save shows up in the
+// read view.
 function reflectionDay(date: string, store: { entry: Entry | null }): Fixture {
   return {
     date,
@@ -538,11 +535,8 @@ function reflectionDay(date: string, store: { entry: Entry | null }): Fixture {
 }
 
 const SAVED: Entry = {
-  overallFeeling: 'DIFFICULT',
-  notes: 'Nausea after lunch',
-  energyLevel: 2,
-  symptoms: ['Fatigue', 'Nausea'],
-  topics: ['Family', 'nutrition', 'sleep'],
+  notes: 'Planted the herbs',
+  topics: ['Family', 'garden', 'sleep'],
 };
 
 async function openReflectionDay(
@@ -561,7 +555,7 @@ async function openReflectionDay(
     // The day's own form or read view (today's form is on screen until this day has loaded).
     await screen.findByText(
       store.entry
-        ? 'WRITTEN REFLECTION'
+        ? 'JOURNAL ENTRY'
         : `Write about November ${Number(date.slice(8))}`,
     );
   }
@@ -586,41 +580,19 @@ function button(name: string) {
   return screen.getByRole('button', { name });
 }
 
-function selected(element: ReturnType<typeof screen.getByText>) {
-  expect(element).toBeSelected();
-}
+const noteField = () => screen.getByLabelText('Journal entry');
+const topicsField = () => screen.getByLabelText('Topics');
 
 describe('JournalScreen reflection (issue #10)', () => {
-  it('criterion 1: a past day with no reflection shows the whole new-reflection form', async () => {
+  it('criterion 1: a past day with no entry shows the whole new-entry form', async () => {
     await openReflectionDay(YESTERDAY, { entry: null });
 
-    expect(await screen.findByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(await screen.findByText('NEW ENTRY')).toBeOnTheScreen();
     expect(screen.getByText('Write about November 27')).toBeOnTheScreen();
-    for (const text of [
-      'OVERALL FEELING',
-      'Good Day',
-      'Moderate',
-      'Difficult',
-      'ENERGY',
-      '3 / 5',
-      'NOTICED',
-      '+ Fatigue',
-      '+ Headache',
-      '+ Pain',
-      '+ Poor sleep',
-      '+ Stress',
-      '+ Nausea',
-      'Saved to your private care timeline',
-      'Save entry',
-    ]) {
-      expect(screen.getByText(text)).toBeOnTheScreen();
-    }
-    for (let level = 1; level <= 5; level++) {
-      expect(screen.getByLabelText(`Energy level ${level}`)).toBeOnTheScreen();
-    }
+    expect(screen.getByText('Save entry')).toBeOnTheScreen();
     expect(
       screen.getByPlaceholderText(
-        'Start writing… How did your body feel? What helped today? Note any changes, wins, or questions for your care team.',
+        'What happened today? What went well? Anything to remember?',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText(/TOPICS/)).toBeOnTheScreen();
@@ -630,49 +602,18 @@ describe('JournalScreen reflection (issue #10)', () => {
     ).toBeOnTheScreen();
   });
 
-  it('criterion 2: "Save entry" is disabled until a feeling is chosen, then enabled and the feeling highlighted', async () => {
+  it('criterion 2: "Save entry" is disabled until there is a note', async () => {
     await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
+    await screen.findByText('NEW ENTRY');
 
     expect(screen.getByText('Save entry')).toBeDisabled();
-    await press(button('Moderate'));
+    await type(topicsField(), 'garden');
+    expect(screen.getByText('Save entry')).toBeDisabled();
+    await type(noteField(), '   ');
+    expect(screen.getByText('Save entry')).toBeDisabled();
 
-    selected(button('Moderate'));
+    await type(noteField(), 'A quiet day');
     expect(screen.getByText('Save entry')).toBeEnabled();
-    expect(button('Good Day')).not.toBeSelected();
-  });
-
-  it('criterion 3: tapping an energy level highlights that button and every one below it and updates the label', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
-    const level = (n: number) => screen.getByLabelText(`Energy level ${n}`);
-
-    await press(level(2));
-    expect(screen.getByText('2 / 5')).toBeOnTheScreen();
-    selected(level(1));
-    selected(level(2));
-    expect(level(3)).not.toBeSelected();
-
-    await press(level(4));
-    expect(screen.getByText('4 / 5')).toBeOnTheScreen();
-    [1, 2, 3, 4].forEach((n) => selected(level(n)));
-    expect(level(5)).not.toBeSelected();
-  });
-
-  it('criterion 4: a symptom chip turns solid with a tick and goes back when tapped again', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
-
-    await press(button('+ Fatigue'));
-    await press(button('+ Pain'));
-    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Pain')).toBeOnTheScreen();
-    selected(button('✓ Pain'));
-
-    await press(button('✓ Pain'));
-    expect(screen.getByText('+ Pain')).toBeOnTheScreen();
-    expect(screen.queryByText('✓ Pain')).toBeNull();
-    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
   });
 
   it("saving sends the cleaned values with the phone's today, then shows the read view (criterion 5 on the screen)", async () => {
@@ -681,44 +622,26 @@ describe('JournalScreen reflection (issue #10)', () => {
     data.saveEntry.mockImplementation(async () => {
       store.entry = SAVED;
     });
-    await screen.findByText('NEW REFLECTION');
+    await screen.findByText('NEW ENTRY');
 
-    await press(button('Difficult'));
-    await press(screen.getByLabelText('Energy level 2'));
-    await press(button('+ Fatigue'));
-    await press(button('+ Nausea'));
-    await type(
-      screen.getByPlaceholderText(/Start writing/),
-      'Nausea after lunch',
-    );
-    await type(
-      screen.getByPlaceholderText('Family, work, sleep'),
-      'Family, nutrition , , sleep',
-    );
+    await type(noteField(), 'Planted the herbs');
+    await type(topicsField(), 'Family, garden , , sleep');
     await press(button('Save entry'));
 
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(data.saveEntry).toHaveBeenCalledTimes(1);
     expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
       entryDate: YESTERDAY,
-      overallFeeling: 'DIFFICULT',
-      notes: 'Nausea after lunch',
-      energyLevel: 2,
-      symptoms: ['Fatigue', 'Nausea'],
-      topics: ['Family', 'nutrition', 'sleep'],
+      notes: 'Planted the herbs',
+      topics: ['Family', 'garden', 'sleep'],
     });
-    expect(screen.getByText('Daily log')).toBeOnTheScreen();
-    expect(screen.getByText('Difficult · Energy 2 / 5')).toBeOnTheScreen();
     expect(screen.getByText('Edit entry')).toBeOnTheScreen();
-    expect(screen.getByText('NOTICED')).toBeOnTheScreen();
-    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('Nausea')).toBeOnTheScreen();
-    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('Planted the herbs')).toBeOnTheScreen();
     expect(screen.getByText('#Family')).toBeOnTheScreen();
-    expect(screen.getByText('#nutrition')).toBeOnTheScreen();
+    expect(screen.getByText('#garden')).toBeOnTheScreen();
     expect(screen.getByText('#sleep')).toBeOnTheScreen();
     expect(screen.queryByText('#')).toBeNull();
-    expect(screen.queryByText('NEW REFLECTION')).toBeNull();
+    expect(screen.queryByText('NEW ENTRY')).toBeNull();
   });
 
   it('criterion 6: "Edit entry" opens the form prefilled, with Cancel and Update entry', async () => {
@@ -726,15 +649,8 @@ describe('JournalScreen reflection (issue #10)', () => {
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
     expect(screen.getByText('EDITING SAVED ENTRY')).toBeOnTheScreen();
-    selected(button('Difficult'));
-    expect(screen.getByText('2 / 5')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Nausea')).toBeOnTheScreen();
-    expect(screen.getByText('+ Pain')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Nausea after lunch')).toBeOnTheScreen();
-    expect(
-      screen.getByDisplayValue('Family, nutrition, sleep'),
-    ).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Planted the herbs')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Family, garden, sleep')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Update entry')).toBeOnTheScreen();
   });
@@ -743,47 +659,37 @@ describe('JournalScreen reflection (issue #10)', () => {
     await openReflectionDay(YESTERDAY, { entry: SAVED });
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
-    await type(
-      screen.getByDisplayValue('Nausea after lunch'),
-      'Something else',
-    );
+    await type(screen.getByDisplayValue('Planted the herbs'), 'Something else');
     await press(button('Cancel'));
 
-    expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
-    expect(screen.getByText('Nausea after lunch')).toBeOnTheScreen();
+    expect(screen.getByText('JOURNAL ENTRY')).toBeOnTheScreen();
+    expect(screen.getByText('Planted the herbs')).toBeOnTheScreen();
     expect(screen.queryByText('Something else')).toBeNull();
   });
 
   it('updating sends the changed values and the read view shows them (criterion 8 on the screen)', async () => {
     const store: { entry: Entry | null } = { entry: SAVED };
-    const updated: Entry = {
-      ...SAVED,
-      energyLevel: 3,
-      symptoms: ['Fatigue'],
-    };
+    const updated: Entry = { notes: 'Watered the herbs', topics: ['garden'] };
     const data = await openReflectionDay(YESTERDAY, store);
     data.saveEntry.mockImplementation(async () => {
       store.entry = updated;
     });
     await press(await screen.findByRole('button', { name: 'Edit entry' }));
 
-    await press(screen.getByLabelText('Energy level 3'));
-    await press(button('✓ Nausea'));
+    await type(noteField(), 'Watered the herbs');
+    await type(topicsField(), 'garden');
     await press(button('Update entry'));
 
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(data.saveEntry).toHaveBeenCalledTimes(1);
     expect(data.saveEntry).toHaveBeenCalledWith(expect.anything(), {
       entryDate: YESTERDAY,
-      overallFeeling: 'DIFFICULT',
-      notes: 'Nausea after lunch',
-      energyLevel: 3,
-      symptoms: ['Fatigue'],
-      topics: ['Family', 'nutrition', 'sleep'],
+      notes: 'Watered the herbs',
+      topics: ['garden'],
     });
-    expect(screen.getByText('Difficult · Energy 3 / 5')).toBeOnTheScreen();
-    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
-    expect(screen.queryByText('Nausea')).toBeNull();
+    expect(screen.getByText('Watered the herbs')).toBeOnTheScreen();
+    expect(screen.getByText('#garden')).toBeOnTheScreen();
+    expect(screen.queryByText('#Family')).toBeNull();
   });
 
   it('criterion 9: on today the form title reads "How was today?"', async () => {
@@ -797,69 +703,41 @@ describe('JournalScreen reflection (issue #10)', () => {
 
   it('criterion 10: the form has no Dictate or Voice note button', async () => {
     await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
+    await screen.findByText('NEW ENTRY');
 
     expect(screen.queryByText(/dictate/i)).toBeNull();
     expect(screen.queryByText(/voice note/i)).toBeNull();
   });
 
-  it('criterion 11: a reflection with no symptoms and no topics shows the line, with no NOTICED label or tag row', async () => {
+  it('criterion 11: an entry with no topics shows the note with no tag row', async () => {
     await openReflectionDay(YESTERDAY, {
-      entry: {
-        overallFeeling: 'GOOD',
-        notes: 'Quiet day',
-        energyLevel: 4,
-        symptoms: [],
-        topics: [],
-      },
+      entry: { notes: 'Quiet day', topics: [] },
     });
 
-    expect(
-      await screen.findByText('Good Day · Energy 4 / 5'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText('NOTICED')).toBeNull();
+    expect(await screen.findByText('Quiet day')).toBeOnTheScreen();
     expect(screen.queryByText(/^#/)).toBeNull();
-  });
-
-  it('a reflection saved before the energy field shows the feeling alone and edits with energy 3', async () => {
-    await openReflectionDay(YESTERDAY, {
-      entry: { ...SAVED, energyLevel: null },
-    });
-
-    expect(await screen.findByText('Difficult')).toBeOnTheScreen();
-    expect(screen.queryByText(/Energy/)).toBeNull();
-    await press(button('Edit entry'));
-    expect(screen.getByText('3 / 5')).toBeOnTheScreen();
   });
 
   it('criterion 12: when the save fails the form stays filled in and a message says so', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
     data.saveEntry.mockRejectedValue(new Error('Unavailable'));
-    await screen.findByText('NEW REFLECTION');
-    await press(button('Moderate'));
-    await type(screen.getByPlaceholderText(/Start writing/), 'Tired today');
-    await press(button('+ Pain'));
+    await screen.findByText('NEW ENTRY');
+    await type(noteField(), 'Tired today');
 
     await press(button('Save entry'));
 
     expect(
-      await screen.findByText('Could not save your reflection. Try again.'),
+      await screen.findByText('Could not save your entry. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Tired today')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Pain')).toBeOnTheScreen();
-    selected(button('Moderate'));
     expect(screen.getByText('Save entry')).toBeEnabled();
-    expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
+    expect(screen.queryByText('JOURNAL ENTRY')).toBeNull();
   });
 
   it('issue #72 criterion 1: a note of 10,001 characters is refused with the limit named, the form stays open and nothing is sent', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
-    await press(button('Moderate'));
-    await type(
-      screen.getByPlaceholderText(/Start writing/),
-      'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1),
-    );
+    await screen.findByText('NEW ENTRY');
+    await type(noteField(), 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1));
 
     await press(button('Save entry'));
 
@@ -868,9 +746,9 @@ describe('JournalScreen reflection (issue #10)', () => {
         'The note is too long (up to 10,000 characters).',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByText('NEW REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('NEW ENTRY')).toBeOnTheScreen();
     expect(
-      screen.queryByText('Could not save your reflection. Try again.'),
+      screen.queryByText('Could not save your entry. Try again.'),
     ).toBeNull();
     expect(data.saveEntry).not.toHaveBeenCalled();
     expect(Toast.show).not.toHaveBeenCalled();
@@ -879,12 +757,11 @@ describe('JournalScreen reflection (issue #10)', () => {
   it('issue #72 criterion 1: editing the note clears the too-long message, and it replaces an earlier save error', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
     data.saveEntry.mockRejectedValue(new Error('Unavailable'));
-    await screen.findByText('NEW REFLECTION');
-    await press(button('Moderate'));
-    const input = screen.getByPlaceholderText(/Start writing/);
+    await screen.findByText('NEW ENTRY');
+    const input = noteField();
     await type(input, 'short');
     await press(button('Save entry'));
-    await screen.findByText('Could not save your reflection. Try again.');
+    await screen.findByText('Could not save your entry. Try again.');
 
     await type(input, 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1));
     await press(button('Save entry'));
@@ -894,7 +771,7 @@ describe('JournalScreen reflection (issue #10)', () => {
       ),
     ).toBeOnTheScreen();
     expect(
-      screen.queryByText('Could not save your reflection. Try again.'),
+      screen.queryByText('Could not save your entry. Try again.'),
     ).toBeNull();
 
     await type(input, 'shorter now');
@@ -905,12 +782,8 @@ describe('JournalScreen reflection (issue #10)', () => {
 
   it('issue #72 criterion 1: a note of exactly 10,000 characters is saved', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
-    await press(button('Moderate'));
-    await type(
-      screen.getByPlaceholderText(/Start writing/),
-      'a'.repeat(JOURNAL_NOTE_MAX_LENGTH),
-    );
+    await screen.findByText('NEW ENTRY');
+    await type(noteField(), 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH));
 
     await press(button('Save entry'));
 
@@ -949,8 +822,8 @@ describe('JournalScreen reflection (issue #10)', () => {
     data.saveEntry.mockResolvedValue(undefined);
     await screen.findByText('5/5 taken');
     await press(screen.getByText(String(Number(YESTERDAY.slice(8)))));
-    await screen.findByText('NEW REFLECTION');
-    await press(button('Moderate'));
+    await screen.findByText('NEW ENTRY');
+    await type(noteField(), 'A quiet day');
 
     await press(button('Save entry'));
 
@@ -961,7 +834,7 @@ describe('JournalScreen reflection (issue #10)', () => {
       }),
     );
     expect(
-      screen.queryByText('Could not save your reflection. Try again.'),
+      screen.queryByText('Could not save your entry. Try again.'),
     ).toBeNull();
   });
 });
@@ -970,9 +843,9 @@ describe('JournalScreen future day (issue #11)', () => {
   const MESSAGE = 'Journal entries can only be made for today or past dates.';
 
   function expectNoReflectionForm() {
-    expect(screen.queryByText('NEW REFLECTION')).toBeNull();
+    expect(screen.queryByText('NEW ENTRY')).toBeNull();
     expect(screen.queryByText('Save entry')).toBeNull();
-    expect(screen.queryByText('WRITTEN REFLECTION')).toBeNull();
+    expect(screen.queryByText('JOURNAL ENTRY')).toBeNull();
     expect(screen.queryByPlaceholderText(/^Start writing/)).toBeNull();
   }
 
@@ -1014,7 +887,7 @@ describe('JournalScreen future day (issue #11)', () => {
 
   it("criterion 3: today's saved reflection shows in the read view, not the message", async () => {
     await renderScreen([reflectionDay(TODAY, { entry: SAVED })]);
-    expect(await screen.findByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(await screen.findByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(screen.queryByText(MESSAGE)).toBeNull();
   });
 
@@ -1028,7 +901,7 @@ describe('JournalScreen future day (issue #11)', () => {
 
   it("criterion 4: yesterday's saved reflection shows in the read view, not the message", async () => {
     await openReflectionDay(YESTERDAY, { entry: SAVED });
-    expect(screen.getByText('WRITTEN REFLECTION')).toBeOnTheScreen();
+    expect(screen.getByText('JOURNAL ENTRY')).toBeOnTheScreen();
     expect(screen.queryByText(MESSAGE)).toBeNull();
   });
 });
@@ -1072,10 +945,10 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await openToday();
     await press(fishOilButton('Add note'));
 
-    expect(screen.getByText('DOSE NOTE')).toBeOnTheScreen();
+    expect(screen.getByText('NOTE')).toBeOnTheScreen();
     expect(
       screen.getByPlaceholderText(
-        'Note a late or skipped dose, or when to refill...',
+        'Note a late or skipped time, or when to refill...',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -1086,7 +959,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('the note input is limited to the shared cap', async () => {
     await openToday();
     await press(fishOilButton('Add note'));
-    expect(screen.getByLabelText('Dose note').props.maxLength).toBe(
+    expect(screen.getByLabelText('Note').props.maxLength).toBe(
       MEDICATION_NOTE_MAX_LENGTH,
     );
   });
@@ -1094,7 +967,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 3: saving sends the note with the day and today, closes the editor, shows the note and "Edit note"', async () => {
     const data = await openToday();
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), NOTE);
+    await type(screen.getByLabelText('Note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
@@ -1104,7 +977,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       TODAY,
       NOTE,
     );
-    expect(screen.queryByText('DOSE NOTE')).toBeNull();
+    expect(screen.queryByText('NOTE')).toBeNull();
     expect(screen.getByLabelText('Edit note for Fish Oil')).toBeOnTheScreen();
   });
 
@@ -1141,7 +1014,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       StyleSheet.flatten(screen.getByText('Clear note').props.style),
     ).toEqual(expect.objectContaining({ color: '#C0392B' }));
 
-    await type(screen.getByLabelText('Dose note'), 'Held the evening dose');
+    await type(screen.getByLabelText('Note'), 'Held the evening dose');
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText('Held the evening dose')).toBeOnTheScreen();
@@ -1159,7 +1032,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await press(fishOilButton('Edit note'));
     await press(screen.getByText('Clear note'));
 
-    await waitFor(() => expect(screen.queryByText('DOSE NOTE')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('NOTE')).toBeNull());
     expect(data.setMedicationNote).toHaveBeenCalledWith(
       expect.anything(),
       'm-fish',
@@ -1174,10 +1047,10 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 7: "Cancel" closes the editor and the card shows what it showed before', async () => {
     await openToday({ fishOil: NOTE });
     await press(fishOilButton('Edit note'));
-    await type(screen.getByLabelText('Dose note'), 'Something else');
+    await type(screen.getByLabelText('Note'), 'Something else');
     await press(screen.getByText('Cancel'));
 
-    expect(screen.queryByText('DOSE NOTE')).toBeNull();
+    expect(screen.queryByText('NOTE')).toBeNull();
     expect(screen.getByText(NOTE)).toBeOnTheScreen();
     expect(screen.queryByText('Something else')).toBeNull();
     expect(screen.getByLabelText('Edit note for Fish Oil')).toBeOnTheScreen();
@@ -1186,7 +1059,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   it('criterion 7: "Cancel" on an empty note leaves "Add note" and no note text', async () => {
     await openToday();
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), 'Typed');
+    await type(screen.getByLabelText('Note'), 'Typed');
     await press(screen.getByText('Cancel'));
 
     expect(screen.queryByText('Typed')).toBeNull();
@@ -1197,7 +1070,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await openToday();
     expect(screen.getByText('0/5 taken')).toBeOnTheScreen();
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), NOTE);
+    await type(screen.getByLabelText('Note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
@@ -1214,7 +1087,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     await press(screen.getByText('27'));
     await screen.findByText('0/5 taken');
     await press(screen.getByLabelText('Add note for Calcium'));
-    await type(screen.getByLabelText('Dose note'), NOTE);
+    await type(screen.getByLabelText('Note'), NOTE);
     await press(screen.getByText('Save note'));
     expect(await screen.findByText(NOTE)).toBeOnTheScreen();
     expect(data.setMedicationNote).toHaveBeenCalledWith(
@@ -1249,7 +1122,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
     const data = await openToday();
     data.setMedicationNote.mockRejectedValue(new Error('Unavailable'));
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), NOTE);
+    await type(screen.getByLabelText('Note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(
@@ -1265,7 +1138,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
       new LocalDataError('BAD_USER_INPUT', 'The date is after today.'),
     );
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), NOTE);
+    await type(screen.getByLabelText('Note'), NOTE);
     await press(screen.getByText('Save note'));
 
     expect(
@@ -1285,14 +1158,14 @@ describe('JournalScreen medication day note (issue #9)', () => {
     ]);
     await screen.findByText('0/5 taken');
     await press(fishOilButton('Add note'));
-    await type(screen.getByLabelText('Dose note'), 'Draft');
+    await type(screen.getByLabelText('Note'), 'Draft');
 
     await press(screen.getByText('27'));
     await screen.findByText('0/5 taken');
     await press(screen.getByText('28'));
     await screen.findByText('0/5 taken');
 
-    expect(screen.queryByText('DOSE NOTE')).toBeNull();
+    expect(screen.queryByText('NOTE')).toBeNull();
     expect(screen.queryByDisplayValue('Draft')).toBeNull();
   });
 });
@@ -1386,49 +1259,5 @@ describe('JournalScreen after midnight (story #28)', () => {
         true,
       ),
     );
-  });
-});
-
-describe('the NOTICED label (issue #58)', () => {
-  const CHOICES = [
-    'Fatigue',
-    'Headache',
-    'Pain',
-    'Poor sleep',
-    'Stress',
-    'Nausea',
-  ];
-
-  function expectForm() {
-    expect(screen.getByText('NOTICED')).toBeOnTheScreen();
-    expect(screen.queryByText('SYMPTOMS NOTICED')).toBeNull();
-    expect(
-      screen
-        .getAllByRole('button', { name: /^\+ / })
-        .map((chip) => chip.props.accessibilityLabel),
-    ).toEqual(CHOICES.map((name) => `+ ${name}`));
-  }
-
-  it('criterion 6: the form for today has "NOTICED" above the same six choices', async () => {
-    await renderScreen([reflectionDay(TODAY, { entry: null })]);
-    await screen.findByText('NEW REFLECTION');
-
-    expectForm();
-  });
-
-  it('criterion 6: the form for a past day has "NOTICED" above the same six choices', async () => {
-    await openReflectionDay(YESTERDAY, { entry: null });
-    await screen.findByText('NEW REFLECTION');
-
-    expectForm();
-  });
-
-  it('criterion 6: a saved entry shows its choices under "NOTICED"', async () => {
-    await openReflectionDay(YESTERDAY, { entry: SAVED });
-
-    expect(await screen.findByText('NOTICED')).toBeOnTheScreen();
-    expect(screen.queryByText('SYMPTOMS')).toBeNull();
-    expect(screen.getByText('Fatigue')).toBeOnTheScreen();
-    expect(screen.getByText('Nausea')).toBeOnTheScreen();
   });
 });

@@ -216,8 +216,8 @@ describe('a restored backup', () => {
 
       // 300 committed diary entries with long notes, then a transaction that rewrites them all.
       const insert = phone.prepare(
-        `INSERT INTO journal_entries (id, entry_date, overall_feeling, notes, created_at, updated_at)
-         VALUES (?, date('2030-01-01', '+' || ? || ' days'), 'good', ?, 'a', 'a')`,
+        `INSERT INTO journal_entries (id, entry_date, notes, created_at, updated_at)
+         VALUES (?, date('2030-01-01', '+' || ? || ' days'), ?, 'a', 'a')`,
       );
       for (let i = 0; i < 300; i++)
         insert.run(`base-${i}`, i, `kept ${'x'.repeat(4000)}`);

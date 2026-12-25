@@ -11,9 +11,6 @@ export type AppointmentInput = {
   title: string;
 };
 
-export type CarePartnerRelation =
-  'CARE_PROFESSIONAL' | 'FAMILY_MEMBER' | 'FRIEND_ADVOCATE' | 'SPOUSE_PARTNER';
-
 export type CareRoutineCategory = 'ERRANDS' | 'HEALTH' | 'HOME' | 'PERSONAL';
 
 export type CareRoutineInput = {
@@ -30,7 +27,7 @@ export type DoseChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
 
 export type CalendarStripData = {
-  calendarStrip: { entryDate: string; overallFeeling: OverallFeeling }[];
+  calendarStrip: { entryDate: string }[];
   stripVisits: { id: string; date: string }[];
   stripRoutines: { id: string; date: string }[];
 };
@@ -39,10 +36,7 @@ export type DayViewData = {
   dayView: {
     journalEntry: {
       id: string;
-      overallFeeling: OverallFeeling;
-      notes: string | null;
-      energyLevel: number | null;
-      symptoms: string[];
+      notes: string;
       topics: string[];
     } | null;
     medications: {
@@ -84,7 +78,6 @@ export type MedicationInput = {
   frequencyLabel: string | null;
   instructions?: string | null | undefined;
   name: string;
-  prescriber?: string | null | undefined;
   refillDate?: string | null | undefined;
   scheduleTimes: string[];
   startDate: string;
@@ -100,7 +93,6 @@ export type MedicationListData = {
     hasLoggedDose: boolean;
     instructions: string | null;
     refillDate: string | null;
-    prescriber: string | null;
   }[];
 };
 
@@ -108,8 +100,6 @@ export type Modality = 'IN_PERSON' | 'TELEHEALTH';
 
 export type OccurrenceChange =
   'ADDED' | 'KEPT_LOGGED' | 'REMOVED' | 'REPLACED' | 'UNCHANGED';
-
-export type OverallFeeling = 'DIFFICULT' | 'GOOD' | 'MODERATE';
 
 export type PastAppointmentsData = {
   pastAppointmentOccurrences: {
@@ -180,13 +170,7 @@ export type ProfileData = {
     name: string;
     avatarUrl: string | null;
     dateOfBirth: string | null;
-    physicianName: string | null;
-    careCenterName: string | null;
-    physicianPhone: string | null;
-    carePartnerName: string | null;
-    carePartnerRelation: CarePartnerRelation | null;
   } | null;
-  upcomingAppointments: { id: string; date: string }[];
 };
 
 export type RepeatFrequency = 'DAILY' | 'MONTHLY' | 'WEEKLY' | 'YEARLY';
@@ -200,11 +184,8 @@ export type RepeatRuleInput = {
 };
 
 export type SaveJournalEntryInput = {
-  energyLevel?: number | null | undefined;
   entryDate: string;
-  notes?: string | null | undefined;
-  overallFeeling: OverallFeeling;
-  symptoms?: string[] | null | undefined;
+  notes: string;
   topics?: string[] | null | undefined;
 };
 

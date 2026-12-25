@@ -13,9 +13,9 @@ type Preview = MedicationChangeData['previewMedicationChange'];
 type Planned = Preview['today'][number];
 
 export const NO_CHANGE_YET =
-  'No change to doses or times yet. Past days in your Journal stay as they were.';
+  'No change to times yet. Past days in your Journal stay as they were.';
 export const LABELS_ONLY =
-  'No change to doses or times. The new details show on every day, past days included.';
+  'No change to times. The new details show on every day, past days included.';
 
 const WEEKDAY_DATE = {
   weekday: 'short',
@@ -25,7 +25,7 @@ const WEEKDAY_DATE = {
 const SHORT_DATE = { month: 'short', day: 'numeric' } as const;
 function removedLine(taken: number, removed: Planned[], date: string): string {
   const gone = list(removed.map((row) => row.timeOfDay));
-  return `${taken} ${taken === 1 ? 'dose' : 'doses'} already taken today, so the new schedule starts tomorrow, ${date}. Today's ${gone} ${removed.length === 1 ? 'dose is' : 'doses are'} removed.`;
+  return `${taken} ${taken === 1 ? 'time' : 'times'} already ticked off today, so the new schedule starts tomorrow, ${date}. Today's ${gone} ${removed.length === 1 ? 'time is' : 'times are'} removed.`;
 }
 
 // The live line above the name: what saving now would do, from the data layer's dry run of the same
@@ -39,13 +39,13 @@ export function startLine(
   if (startDate === today) {
     const first = preview.today[0];
     return first
-      ? `Starts today: the ${formatTimeOfDay(first.timeOfDay)} dose is the first one.`
+      ? `Starts today: the ${formatTimeOfDay(first.timeOfDay)} time is the first one.`
       : 'Starts today.';
   }
   const start = `Starts ${formatDate(startDate, WEEKDAY_DATE)}.`;
   if (startDate > today) return `${start} Nothing changes before then.`;
   if (preview.backfillFrom) {
-    return `${start} Doses from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as not taken until you tick them.`;
+    return `${start} Times from ${formatDate(preview.backfillFrom, SHORT_DATE)} to yesterday will show as not taken until you tick them.`;
   }
   return start;
 }
@@ -106,7 +106,7 @@ export function editLine(
     );
     // Every dose of today is taken and none moves: the changes start tomorrow.
     if (moved.length === 0) {
-      return `Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow, ${date}.`;
+      return `Nothing changes today: the times already ticked off stay as they were, and the changes start tomorrow, ${date}.`;
     }
     const was = pinned.length > 0 ? pinned : kept;
     return `${list(times(was))} ${was.length === 1 ? 'was' : 'were'} already taken today, so ${list([...moved].sort())} ${moved.length === 1 ? 'starts' : 'start'} tomorrow, ${date}.`;
@@ -154,5 +154,5 @@ export function editLine(
   }
   if (timesSignature(input) === timesSignature(original)) return LABELS_ONLY;
   // Every dose of today is already taken: the changes start with tomorrow's.
-  return 'Nothing changes today: the doses already taken stay as they were, and the changes start tomorrow.';
+  return 'Nothing changes today: the times already ticked off stay as they were, and the changes start tomorrow.';
 }

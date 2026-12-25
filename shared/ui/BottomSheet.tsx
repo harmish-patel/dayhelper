@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, labelText, radii } from './theme';
 import {
   KeyboardAwareScrollView,
+  KeyboardEvents,
   keyboardScrollProps,
   type KeyboardAwareScrollViewRef,
 } from './keyboardScroll';
@@ -42,6 +43,10 @@ type Props = {
   error?: FormError;
   // Called once the closing animation has finished and the sheet is gone from the screen.
   onDismissed?: () => void;
+  // The sheet takes its full height even when the form is shorter. For a short form with fields low
+  // in it: the keyboard covers a sheet's lower part, so a sheet only as tall as its form leaves no
+  // room between the header and the footer on the keyboard, and the focused field stays behind it.
+  tall?: boolean;
 };
 
 const SLIDE_MS = 250;
@@ -63,7 +68,7 @@ const REVEAL_GAP = 4;
 // same amount, so what the person is looking at (and typing in) stays where it is. The edit sheets
 // show a summary line at the top once a value changes ("From today: ..."); at the largest text size
 // on an iPhone SE that line is about 420 pt tall, and the first letter typed in Instructions pushed
-// the field down under the keyboard and left the sheet showing Prescriber.
+// the field down under the keyboard and left the sheet showing the field below.
 // The anchor is the first child of the scroll content that is in view, so the form's fields are its
 // direct children (no wrapping View). Not on Android, where the large-text sheets passed as they are.
 const KEEP_VISIBLE_CONTENT = { minIndexForVisible: 0 };
@@ -79,6 +84,7 @@ export default function BottomSheet({
   footer,
   error,
   onDismissed,
+  tall = false,
 }: Props) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -162,6 +168,19 @@ export default function BottomSheet({
         typedUnderError.current = true;
     },
   };
+
+  // Once the keyboard is up, the focused field is measured again and brought into view. The library
+  // works from the place it measured at focus, which was out of date in two cases: a field tapped
+  // again after "Done" (it stopped short, leaving the field behind the bar at the largest text), and
+  // a keyboard that goes away and comes back as a test tool types (it stayed scrolled back). Only for
+  // `tall` sheets, where this was checked.
+  useEffect(() => {
+    if (!tall || !mounted) return;
+    const shown = KeyboardEvents.addListener('keyboardDidShow', () =>
+      bodyRef.current?.assureFocusedInputVisible(),
+    );
+    return () => shown.remove();
+  }, [tall, mounted]);
 
   const headerRef = useRef<View>(null);
   const scrollOffset = useRef(0);
@@ -357,6 +376,7 @@ export default function BottomSheet({
               styles.sheet,
               {
                 maxHeight,
+                minHeight: tall ? maxHeight : undefined,
                 paddingBottom: insets.bottom,
                 transform: [
                   {

@@ -29,9 +29,6 @@ jest.mock('../../features/medications/hooks/useUpdateMedication', () => ({
 jest.mock('../../features/medications/hooks/useStopMedication', () => ({
   useStopMedication: () => ({ stopMedication: jest.fn(), stopping: false }),
 }));
-jest.mock('../../features/medications/hooks/usePhysicianName', () => ({
-  usePhysicianName: () => null,
-}));
 jest.mock(
   '../../features/medications/hooks/usePreviewMedicationChange',
   () => ({
@@ -84,7 +81,6 @@ const FISH_OIL = {
   instructions:
     'Take 1 hour before or 2 hours after meals. Swallow whole with water. Liver blood tests every month for the first three months.',
   refillDate: '2026-12-24',
-  prescriber: 'Dr. Osei-Bonsu',
 } as unknown as EditableMedication;
 
 async function renderEditMedication() {
@@ -134,17 +130,14 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     expect(style(field).maxHeight).toBe(160);
   });
 
-  it('other finding: at the largest text the saved reflection card keeps little side padding, so "REFLECTION" fits an iPhone SE whole', async () => {
+  it('other finding: at the largest text the saved reflection card keeps little side padding, so "JOURNAL ENTRY" fits an iPhone SE whole', async () => {
     setScale(AX5);
     await render(
       <JournalReflection
         date="2026-12-01"
         isToday
         entry={{
-          overallFeeling: 'GOOD',
-          energyLevel: 4,
           notes: 'A calm day.',
-          symptoms: [],
           topics: [],
         }}
         onSave={jest.fn()}
@@ -153,23 +146,20 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     // kicker -> header text -> header row -> card
     const card = hostParent(
       hostParent(
-        hostParent(screen.getByText('WRITTEN REFLECTION')) as never,
+        hostParent(screen.getByText('JOURNAL ENTRY')) as never,
       ) as never,
     );
     expect(style(card as never).paddingHorizontal).toBe(4);
   });
 
-  it("review round 4: at the largest text the saved card's symptom and topic rows reach only through its 4 pt padding and 1 pt border, so the chips stay inside the card", async () => {
+  it("review round 4: at the largest text the saved card's topic row reaches only through its 4 pt padding and 1 pt border, so the chips stay inside the card", async () => {
     setScale(AX5);
     await render(
       <JournalReflection
         date="2026-12-01"
         isToday
         entry={{
-          overallFeeling: 'GOOD',
-          energyLevel: 4,
           notes: 'A calm day.',
-          symptoms: ['Fatigue'],
           topics: ['Family'],
         }}
         onSave={jest.fn()}
@@ -177,7 +167,7 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     );
     const card = hostParent(
       hostParent(
-        hostParent(screen.getByText('WRITTEN REFLECTION')) as never,
+        hostParent(screen.getByText('JOURNAL ENTRY')) as never,
       ) as never,
     );
     const cardStyle = style(card as never);
@@ -187,13 +177,9 @@ describe('iOS large text, QA round 3 (issue #138)', () => {
     );
     expect(reach).toBe(-5);
     // text -> chip -> row
-    const symptomRow = hostParent(
-      hostParent(screen.getByText('Fatigue')) as never,
-    );
     const topicRow = hostParent(
       hostParent(screen.getByText('#Family')) as never,
     );
-    expect(style(symptomRow as never).marginHorizontal).toBe(reach);
     expect(style(topicRow as never).marginHorizontal).toBe(reach);
   });
 });

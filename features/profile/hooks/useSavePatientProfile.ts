@@ -37,7 +37,7 @@ export function useSavePatientProfile() {
         ) {
           return { message: error.message };
         }
-        reportError(error, 'save the care profile');
+        reportError(error, 'save the profile');
         return 'failed';
       } finally {
         setSaving(false);

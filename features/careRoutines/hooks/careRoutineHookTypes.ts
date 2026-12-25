@@ -1,8 +1,7 @@
 // What the care routine hooks and the screens share.
 import type { CareRoutineCategory } from '../../../shared/types';
 
-export const CARE_ROUTINE_SAVE_ERROR =
-  'Could not save this routine. Try again.';
+export const CARE_ROUTINE_SAVE_ERROR = 'Could not save this task. Try again.';
 
 // The session as the Journal card holds it, apart from the field the tick changes (`done`).
 export type CareSessionRow = {

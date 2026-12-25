@@ -36,7 +36,6 @@ const CALCIUM = {
   startDate: '2026-01-05',
   instructions: 'For bone health.',
   refillDate: '2026-12-22',
-  prescriber: 'Dr. Osei-Bonsu',
 };
 
 let saved: { id: string; input: Input }[];
@@ -100,7 +99,7 @@ const isDisabled = (el: unknown) =>
     .accessibilityState?.disabled === true;
 
 const NO_CHANGE_YET =
-  'No change to doses or times yet. Past days in your Journal stay as they were.';
+  'No change to times yet. Past days in your Journal stay as they were.';
 
 beforeEach(() => {
   saved = [];
@@ -121,11 +120,10 @@ describe('edit medication (issue #7)', () => {
     expect(screen.getByDisplayValue('Three times daily')).toBeOnTheScreen();
     expect(timesField()).toBeOnTheScreen();
     expect(screen.getByText('Dec 22, 2026')).toBeOnTheScreen();
-    expect(screen.getByDisplayValue('Dr. Osei-Bonsu')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('For bone health.')).toBeOnTheScreen();
     // Calcium started before today: a fixed label, no start date picker.
     expect(screen.getByText('From today')).toBeOnTheScreen();
-    expect(screen.queryByText('STARTS')).not.toBeOnTheScreen();
+    expect(screen.getByText('STARTS')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save changes')).toBeOnTheScreen();
   });
@@ -204,7 +202,7 @@ describe('edit medication (issue #7)', () => {
     );
 
     await fireEvent.changeText(timesField(), '');
-    expect(screen.getByText('Add at least one dose time')).toBeOnTheScreen();
+    expect(screen.getByText('Add at least one time')).toBeOnTheScreen();
     expect(isDisabled(saveButton())).toBe(true);
 
     await fireEvent.changeText(
@@ -246,12 +244,12 @@ describe('edit medication (issue #7)', () => {
 });
 
 describe('visible form labels (issue #65)', () => {
-  it('criterion 5: the edit sheet shows the name and instructions labels', async () => {
+  it('criterion 5: the edit sheet shows the name and notes labels', async () => {
     await renderScreen();
     await openSheet();
 
     expect(screen.getByText('MEDICATION NAME')).toBeOnTheScreen();
-    expect(screen.getByText('INSTRUCTIONS')).toBeOnTheScreen();
+    expect(screen.getByText('NOTES')).toBeOnTheScreen();
     expect(isBox(screen.getByDisplayValue('Calcium'))).toBe(true);
   });
 });

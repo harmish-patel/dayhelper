@@ -50,7 +50,6 @@ const localDate = (iso: string) => {
 
 type Input = {
   name: string;
-  prescriber: string | null;
   refillDate: string | null;
   frequencyLabel: string | null;
   instructions: string | null;
@@ -66,7 +65,6 @@ const CALCIUM = {
   startDate: '2026-01-05',
   instructions: null,
   refillDate: '2026-12-22',
-  prescriber: 'Dr. Osei-Bonsu',
 };
 
 // The fake data: the stored list, the saves it received and the dry runs it was asked for.
@@ -84,7 +82,6 @@ function fakeData() {
   fake(medicationData, 'getMedicationsForDate', async () => []);
   fake(profileData, 'getPatient', async () => ({
     id: 'p1',
-    physicianName: 'Dr. Amara Osei-Bonsu',
   }));
   fake(
     medicationData,
@@ -226,9 +223,6 @@ describe('add medication (issue #6)', () => {
     expect(screen.getByDisplayValue('8:00 AM')).toBeOnTheScreen();
     expect(screen.queryByText('To be scheduled')).toBeNull();
     expect(
-      await screen.findByDisplayValue('Dr. Amara Osei-Bonsu'),
-    ).toBeOnTheScreen();
-    expect(
       screen.getByPlaceholderText('Anything you want to remember...'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -272,7 +266,7 @@ describe('add medication (issue #6)', () => {
 
     expect(
       await screen.findByText(
-        'Starts today: the 8:00 AM dose is the first one.',
+        'Starts today: the 8:00 AM time is the first one.',
       ),
     ).toBeOnTheScreen();
 
@@ -336,7 +330,7 @@ describe('add medication (issue #6)', () => {
     });
     expect(
       await screen.findByText(
-        `Starts ${weekday}. Doses from ${short} to yesterday will show as not taken until you tick them.`,
+        `Starts ${weekday}. Times from ${short} to yesterday will show as not taken until you tick them.`,
       ),
     ).toBeOnTheScreen();
   });
@@ -365,7 +359,7 @@ describe('add medication (issue #6)', () => {
     await fireEvent.changeText(nameField(), 'QA Times');
 
     await fireEvent.changeText(screen.getByDisplayValue('8:00 AM'), '');
-    expect(screen.getByText('Add at least one dose time')).toBeOnTheScreen();
+    expect(screen.getByText('Add at least one time')).toBeOnTheScreen();
     expect(isDisabled(saveButton())).toBe(true);
 
     await fireEvent.changeText(
@@ -400,21 +394,14 @@ describe('add medication (issue #6)', () => {
     expect(screen.queryByText(/To be scheduled/)).toBeNull();
   });
 
-  it('criterion 9: an empty schedule and prescriber never show text the person did not enter', async () => {
+  it('criterion 9: an empty schedule never shows text the person did not enter', async () => {
     await renderScreen();
     await openSheet();
-    await screen.findByDisplayValue('Dr. Amara Osei-Bonsu');
-    await fireEvent.changeText(
-      screen.getByDisplayValue('Dr. Amara Osei-Bonsu'),
-      '',
-    );
     await fireEvent.changeText(nameField(), 'QA Defaults');
     await pressSave();
 
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({
-      prescriber: null,
-    });
+    expect(saved[0]).toMatchObject({});
     expect(await screen.findByText('QA Defaults')).toBeOnTheScreen();
     expect(screen.queryByText(/Once daily|Care team/)).toBeNull();
   });

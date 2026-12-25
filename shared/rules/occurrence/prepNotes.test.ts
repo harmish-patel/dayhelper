@@ -22,13 +22,13 @@ describe('normalizePrepNotes', () => {
     expect(normalizePrepNotes(`  ${core}  `)).toBe(core);
     const call = () => normalizePrepNotes('a'.repeat(2001));
     expect(call).toThrow(InvalidInputError);
-    expect(call).toThrow('The prep notes are too long.');
+    expect(call).toThrow('The notes are too long.');
   });
 
   it('a prep note that is not text is refused with InvalidInputError', () => {
     const call = () => normalizePrepNotes(42);
     expect(call).toThrow(InvalidInputError);
-    expect(call).toThrow('The prep notes must be text.');
+    expect(call).toThrow('The notes must be text.');
     expect(() => normalizePrepNotes({})).toThrow(InvalidInputError);
   });
 });

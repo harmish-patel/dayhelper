@@ -47,7 +47,7 @@ import type { TableName } from './store';
 // relative to `today`.
 //
 // The demo content is written here as data. It is also what the store screenshots show, so keep it
-// everyday life: invented names and places, 555-01XX phone numbers, no illness and no prescription
+// everyday life: invented names and places, no illness, no health professional and no prescription
 // medicine (vitamins, supplements and over-the-counter items only).
 
 export type DevSeedResult = { status: 'loaded' } | { status: 'refused' };
@@ -90,11 +90,6 @@ async function insertRows(
 const PATIENT = {
   name: 'Juniper Fernsby',
   dateOfBirth: '1958-03-14',
-  physicianName: 'Dr. Marlow Ashby',
-  careCenterName: 'Quillmoor Health Center',
-  physicianPhone: '+1 (555) 555-0142',
-  carePartnerName: 'Rowan Fernsby',
-  carePartnerRelation: 'SPOUSE_PARTNER',
 };
 
 async function seedPatient(tx: LocalDb, today: string): Promise<void> {
@@ -104,34 +99,8 @@ async function seedPatient(tx: LocalDb, today: string): Promise<void> {
   await insertRows(
     tx,
     'profile',
-    [
-      'id',
-      'name',
-      'photo_file',
-      'date_of_birth',
-      'physician_name',
-      'care_center_name',
-      'physician_phone',
-      'care_partner_name',
-      'care_partner_relation',
-      'created_at',
-      'updated_at',
-    ],
-    [
-      [
-        newId(),
-        profile.name,
-        null,
-        profile.dateOfBirth,
-        profile.physicianName,
-        profile.careCenterName,
-        profile.physicianPhone,
-        profile.carePartnerName,
-        profile.carePartnerRelation,
-        now,
-        now,
-      ],
-    ],
+    ['id', 'name', 'photo_file', 'date_of_birth', 'created_at', 'updated_at'],
+    [[newId(), profile.name, null, profile.dateOfBirth, now, now]],
   );
 }
 
@@ -215,8 +184,6 @@ async function seedMedication(
   const startDay = addDays(today, demo.startOffset);
   const base: MedicationSaveInput = {
     name: demo.name,
-    // Over-the-counter items: nobody prescribed them.
-    prescriber: null,
     refillDate: addDays(today, demo.refillOffset),
     frequencyLabel: demo.frequencyLabel,
     instructions: demo.instructions,
@@ -285,7 +252,6 @@ async function seedMedication(
       'frequency_label',
       'instructions',
       'refill_date',
-      'prescriber',
       'start_date',
       'end_date',
       'generated_through',
@@ -299,7 +265,6 @@ async function seedMedication(
         template.frequencyLabel,
         template.instructions,
         template.refillDate,
-        template.prescriber,
         startDate,
         null,
         generatedThrough,
@@ -366,12 +331,12 @@ const ONE_OFFS: DemoVisit[] = [
   {
     offset: 0,
     input: {
-      title: 'Nutrition Check-in',
+      title: 'Book Club',
       timeOfDay: '11:30',
       modality: 'in_person',
-      providerName: 'Maple Thornberry, RD',
-      location: 'Quillmoor Health, Room 12',
-      notes: 'Talk through dinner ideas and snacks for busy days.',
+      providerName: 'Maple Thornberry',
+      location: 'Quillmoor Library, Room 12',
+      notes: 'Bring the book and a few thoughts on it.',
     },
   },
   {
@@ -388,55 +353,54 @@ const ONE_OFFS: DemoVisit[] = [
   {
     offset: 17,
     input: {
-      title: 'Dental Cleaning',
+      title: 'Bike Service',
       timeOfDay: '10:30',
       modality: 'in_person',
-      providerName: 'Dr. Wren Calder',
-      location: 'Quillmoor Dental Studio',
-      notes: 'Ask about the next check-up date.',
+      providerName: 'Wren Calder',
+      location: 'Quillmoor Cycle Shop',
+      notes: 'Ask about the brakes.',
     },
   },
   {
     offset: 23,
     input: {
-      title: 'Eye Exam',
+      title: 'Car Service',
       timeOfDay: '15:00',
       modality: 'in_person',
-      providerName: 'Dr. Fennel Marsh',
-      location: 'Quillmoor Health, East Wing',
-      notes: 'Bring current glasses.',
+      providerName: 'Fennel Marsh',
+      location: 'Marsh Garage, East Road',
+      notes: 'Drop the keys at the desk.',
     },
   },
   {
     offset: -10,
     input: {
-      title: 'Yearly Hearing Check',
+      title: 'Piano Tuning',
       timeOfDay: '08:30',
       modality: 'in_person',
       providerName: 'Sorrel Finch',
-      location: 'Finch Hearing Studio, Juniper Lane',
-      notes: 'A quick yearly visit.',
+      location: 'At home',
+      notes: 'The yearly tune.',
     },
   },
   {
     offset: -16,
     input: {
-      title: 'Annual Wellness Visit',
+      title: 'Garden Planning',
       timeOfDay: '13:30',
       modality: 'in_person',
-      providerName: 'Dr. Marlow Ashby',
-      location: 'Quillmoor Health, Lane 4B',
-      notes: 'Bring the medication list and recent notes.',
+      providerName: 'Marlow Ashby',
+      location: 'Ashby Garden Centre, Lane 4B',
+      notes: 'Bring the list of plants.',
     },
   },
 ];
 
-const HEARING_SUMMARY =
-  'A friendly visit and all was well. Booked the same time next year.';
+const TUNING_SUMMARY = 'All sounds well again. Booked the same time next year.';
 // Summaries for the latest past classes, the latest first.
 const YOGA_SUMMARIES = [
   'Tried the new stretches and signed up for next month.',
-  'Lovely slow session. Stayed for tea afterwards.',
+  'Lovely slow class. Stayed for tea afterwards.',
   'Held the tree pose a little longer than last time.',
 ];
 const YOGA_PREP = 'Bring the mat and a water bottle.';
@@ -586,10 +550,10 @@ async function seedAppointments(tx: LocalDb, today: string): Promise<void> {
       { ...input, scheduleFrom: date, repeat: null },
       (visits) => {
         if (offset !== -10) return;
-        // The one logged past one-off: the hearing check, attended.
+        // The one past one-off with an outcome: the piano tuning, attended.
         for (const visit of visits) {
           visit.outcome = 'attended';
-          visit.summary = normalizeVisitSummary(HEARING_SUMMARY);
+          visit.summary = normalizeVisitSummary(TUNING_SUMMARY);
         }
       },
     );
@@ -828,41 +792,29 @@ export const DEMO_REFLECTIONS: { offset: number; entry: JournalEntryInput }[] =
     {
       offset: -1,
       entry: {
-        feeling: 'GOOD',
-        note: 'A calm day. Kept to the morning routine and sat in the garden.',
-        energy: 4,
-        symptoms: [],
-        topics: ['Routine', 'Garden'],
+        note: 'A calm day. Took the morning walk and sat in the garden.',
+        topics: ['Walk', 'Garden'],
       },
     },
     {
       offset: -4,
       entry: {
-        feeling: 'MODERATE',
         note: 'Long day of errands, so put my feet up after lunch.',
-        energy: 3,
-        symptoms: ['Fatigue'],
         topics: ['Errands'],
       },
     },
     {
       offset: -9,
       entry: {
-        feeling: 'DIFFICULT',
-        note: 'Woke often and had a headache. Rowan helped around the house.',
-        energy: 2,
-        symptoms: ['Poor sleep', 'Headache'],
-        topics: ['Sleep', 'Home'],
+        note: 'A slow start, then sorted the shelves in the hall. Rowan helped.',
+        topics: ['Home'],
       },
     },
     {
       offset: -16,
       entry: {
-        feeling: 'GOOD',
         note: 'Coffee on the porch and an early night.',
-        energy: 4,
-        symptoms: [],
-        topics: [],
+        topics: ['Evening'],
       },
     },
   ];
@@ -874,9 +826,6 @@ async function seedJournal(tx: LocalDb, today: string): Promise<void> {
     return [
       newId(),
       addDays(today, offset),
-      reflection.feeling.toLowerCase(),
-      reflection.energy,
-      JSON.stringify(reflection.symptoms),
       JSON.stringify(reflection.topics),
       reflection.note,
       now,
@@ -886,17 +835,7 @@ async function seedJournal(tx: LocalDb, today: string): Promise<void> {
   await insertRows(
     tx,
     'journal_entries',
-    [
-      'id',
-      'entry_date',
-      'overall_feeling',
-      'energy_level',
-      'symptoms',
-      'topics',
-      'notes',
-      'created_at',
-      'updated_at',
-    ],
+    ['id', 'entry_date', 'topics', 'notes', 'created_at', 'updated_at'],
     rows,
   );
 }

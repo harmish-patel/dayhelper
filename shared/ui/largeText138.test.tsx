@@ -41,7 +41,7 @@ async function renderReflection() {
   );
 }
 
-describe('iOS large text: buttons, chips and fields (issue #138)', () => {
+describe('iOS large text: buttons and fields (issue #138)', () => {
   it('criterion 1: at the largest text the Add button puts its icon above the label and gives the label the width', async () => {
     setScale(3);
     await render(
@@ -69,7 +69,7 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
         <BottomSheet
           visible
           onClose={jest.fn()}
-          eyebrow="CARE CALENDAR"
+          eyebrow="APPOINTMENT"
           title="New appointment"
           footer={
             <SheetButton
@@ -111,40 +111,8 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
   it('criterion 2: at the largest text the reflection field drops its fixed line height, so its text is not clipped', async () => {
     setScale(3);
     await renderReflection();
-    const note = screen.getByPlaceholderText('Start writing…');
+    const note = screen.getByLabelText('Journal entry');
     expect(StyleSheet.flatten(note.props.style).lineHeight).toBeUndefined();
-  });
-
-  it('criterion 3: at the largest text the energy buttons are fixed-size, so the second row counts in the row height', async () => {
-    setScale(3);
-    await renderReflection();
-    const five = StyleSheet.flatten(
-      screen.getByLabelText('Energy level 5').props.style,
-    );
-    expect(five.flex).toBe(0);
-    expect(five.flexGrow).toBe(0);
-    expect(five.minWidth).toBeGreaterThanOrEqual(56);
-  });
-
-  it('criterion 1: at the largest text each symptom chip gets its own row and keeps the + with the word', async () => {
-    setScale(3);
-    await renderReflection();
-    const chip = screen.getByRole('button', {
-      name: '+ Headache',
-    });
-    expect(StyleSheet.flatten(chip.props.style).maxWidth).toBe('100%');
-    expect(StyleSheet.flatten(chip.parent!.props.style).flexDirection).toBe(
-      'column',
-    );
-  });
-
-  it('criterion 1: at the normal text size the symptom chips share wrapping rows', async () => {
-    setScale(1);
-    await renderReflection();
-    const chip = screen.getByRole('button', { name: '+ Headache' });
-    expect(StyleSheet.flatten(chip.parent!.props.style).flexDirection).toBe(
-      'row',
-    );
   });
 
   it('review 1: a pasted line break becomes a space, so a wrapping field never saves a value with a newline', () => {
@@ -163,17 +131,10 @@ describe('iOS large text: buttons, chips and fields (issue #138)', () => {
     ).toBe(true);
   });
 
-  it('review 5: a symptom chip keeps the plain label "+ Headache" at large text', async () => {
-    setScale(3);
-    await renderReflection();
-    const chip = screen.getByRole('button', { name: '+ Headache' });
-    expect(chip.props.accessibilityLabel).toBe('+ Headache');
-  });
-
   it('review 6: at the largest text the reflection field may grow past 160 so more than two lines show', async () => {
     setScale(3);
     await renderReflection();
-    const note = screen.getByPlaceholderText('Start writing…');
+    const note = screen.getByLabelText('Journal entry');
     expect(StyleSheet.flatten(note.props.style).maxHeight).toBeGreaterThan(160);
   });
 });

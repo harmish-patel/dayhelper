@@ -26,7 +26,6 @@ import {
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
-import { useProfile } from '../profile/hooks/useProfile';
 import AppointmentsScreen from './AppointmentsScreen';
 import { VISIT_SAVE_ERROR } from './hooks/appointmentHookTypes';
 import { useAppointments } from './hooks/useAppointments';
@@ -159,11 +158,11 @@ describe('Local Appointments tab', () => {
 
     await fireEvent.changeText(titleField(), 'Dental follow-up');
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Provider or care team'),
+      screen.getByPlaceholderText("Who it's with"),
       'Dr. Rivera',
     );
     await fireEvent.changeText(
-      screen.getByPlaceholderText('Clinic or address'),
+      screen.getByPlaceholderText('Place or address'),
       'Stanford Clinic, Lane 4B',
     );
     await pickDate(day(3));
@@ -228,9 +227,9 @@ describe('Local Appointments tab', () => {
       .focus;
     const placeholders = [
       'Appointment title',
-      'Provider or care team',
-      'Clinic or address',
-      'Preparation notes or questions...',
+      "Who it's with",
+      'Place or address',
+      'Anything to prepare or remember...',
     ];
     await fireEvent.changeText(titleField(), '  Dental check  ');
     for (let i = 0; i < placeholders.length - 1; i++) {
@@ -294,19 +293,19 @@ describe('Local Appointments tab', () => {
 });
 
 describe('Local Appointments tab (the dev seed)', () => {
-  it('criterion 4: Past lists the visits newest first, and the banner count equals the "Needs outcome log" chips', async () => {
+  it('criterion 4: Past lists the visits newest first, and the banner count equals the "Not filled in yet" chips', async () => {
     await seededDb();
     await renderScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: /Past appointments/ }),
     );
-    const chips = await screen.findAllByText('Needs outcome log');
+    const chips = await screen.findAllByText('Not filled in yet');
     expect(chips.length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(
         chips.length === 1
-          ? '1 visit needs summary'
+          ? '1 appointment needs a note'
           : `${chips.length} visits need summary`,
       ),
     ).toBeOnTheScreen();
@@ -318,21 +317,21 @@ describe('Local Appointments tab (the dev seed)', () => {
     await fireEvent.press(
       screen.getByRole('button', { name: /Past appointments/ }),
     );
-    const before = (await screen.findAllByText('Needs outcome log')).length;
+    const before = (await screen.findAllByText('Not filled in yet')).length;
 
-    await fireEvent.press(screen.getAllByText('Log outcome & summary')[0]!);
-    await screen.findByText('Update visit summary');
+    await fireEvent.press(screen.getAllByText('Add outcome')[0]!);
+    await screen.findByText('Update summary');
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Mask fit checked.',
     );
-    await fireEvent.press(screen.getByText('Save visit summary'));
+    await fireEvent.press(screen.getByText('Save summary'));
 
     await waitFor(() =>
-      expect(screen.queryByText('Update visit summary')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Update summary')).not.toBeOnTheScreen(),
     );
     await waitFor(() =>
-      expect(screen.queryAllByText('Needs outcome log')).toHaveLength(
+      expect(screen.queryAllByText('Not filled in yet')).toHaveLength(
         before - 1,
       ),
     );
@@ -341,7 +340,7 @@ describe('Local Appointments tab (the dev seed)', () => {
       expect(
         screen.getByText(
           before - 1 === 1
-            ? '1 visit needs summary'
+            ? '1 appointment needs a note'
             : `${before - 1} visits need summary`,
         ),
       ).toBeOnTheScreen();
@@ -380,31 +379,6 @@ describe('Local Appointments tab (the dev seed)', () => {
 });
 
 describe('Local appointment hooks', () => {
-  it("criterion 9: after an appointment on a later day, Profile's upcoming visits hold it", async () => {
-    const db = await openDb();
-    await createPatientProfile(db, photoFiles, { name: 'Alex Rivera' });
-    await createAppointment(db, {
-      title: 'Dental follow-up',
-      notes: null,
-      scheduleFrom: day(4),
-      timeOfDay: '10:00',
-      providerName: 'Dr. Rivera',
-      location: 'Clinic',
-      modality: 'IN_PERSON',
-      repeat: null,
-    });
-
-    const { result } = await renderHook(() => useProfile(false), { wrapper });
-
-    await waitFor(() =>
-      expect(result.current.data?.upcomingAppointments).toHaveLength(1),
-    );
-    expect(result.current.data?.upcomingAppointments[0]).toMatchObject({
-      date: day(4),
-      appointment: { title: 'Dental follow-up' },
-    });
-  });
-
   it('useAppointments reads the lists and the count, and follows a write', async () => {
     await openDb();
     const { result } = await renderHook(
@@ -535,7 +509,9 @@ describe('Local appointment hooks', () => {
       ok = await result.current.notes.setPrepNotes('not-an-id', 'x');
     });
     expect(ok).toBe(false);
-    expect(VISIT_SAVE_ERROR).toBe('Could not save this visit. Try again.');
+    expect(VISIT_SAVE_ERROR).toBe(
+      'Could not save this appointment. Try again.',
+    );
     const stored = await db.get<{ prep_notes: string; outcome: string | null }>(
       'SELECT prep_notes, outcome FROM appointment_occurrences WHERE id = ?',
       [future.id],

@@ -59,10 +59,11 @@ export type ImportDatabases = Pick<
 export interface ImportCounts {
   profiles: number;
   medications: number;
+  // Times ticked off (dose rows with a `taken_at`), not every dose row.
   doses: number;
   appointments: number;
-  visits: number;
   careRoutines: number;
+  // Tasks ticked off (`done`).
   sessions: number;
   reflections: number;
   hasPhoto: boolean;
@@ -475,7 +476,7 @@ async function validate(db: LocalDb, today: string): Promise<void> {
 
   (await rows('medication_doses')).forEach((r, i) => {
     if (r.taken_at !== null) {
-      notAfter('medication_doses', i + 1, r.date as string, today, 'a dose');
+      notAfter('medication_doses', i + 1, r.date as string, today, 'a time');
     }
   });
 
@@ -522,7 +523,7 @@ async function validate(db: LocalDb, today: string): Promise<void> {
         i + 1,
         r.date as string,
         today,
-        'a visit',
+        'an appointment',
       );
     }
   });
@@ -557,7 +558,7 @@ async function validate(db: LocalDb, today: string): Promise<void> {
         i + 1,
         r.date as string,
         today,
-        'a task session',
+        'a task',
       );
     }
   });
@@ -566,21 +567,14 @@ async function validate(db: LocalDb, today: string): Promise<void> {
     onRow('journal_entries', i + 1, () => {
       const entry = toJournalEntry(r as Parameters<typeof toJournalEntry>[0]);
       const clean = normalizeJournalEntryInput({
-        feeling: entry.overallFeeling,
         note: entry.notes,
-        energy: entry.energyLevel,
-        symptoms: entry.symptoms,
         topics: entry.topics,
       });
       mustMatch(
         'journal_entries',
         i + 1,
         clean.note === entry.notes &&
-          clean.energy === entry.energyLevel &&
-          sameValues(
-            { symptoms: clean.symptoms, topics: clean.topics },
-            { symptoms: entry.symptoms, topics: entry.topics },
-          ),
+          sameValues({ topics: clean.topics }, { topics: entry.topics }),
       );
     });
     notAfter(
@@ -588,7 +582,7 @@ async function validate(db: LocalDb, today: string): Promise<void> {
       i + 1,
       r.entry_date as string,
       today,
-      'a reflection',
+      'a journal entry',
     );
   });
 }
@@ -597,17 +591,17 @@ async function countRows(
   db: LocalDb,
   hasPhoto: boolean,
 ): Promise<ImportCounts> {
-  const count = async (table: string) =>
-    (await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${quote(table)}`))!
-      .n;
+  const count = async (table: string, where = '1') =>
+    (await db.get<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM ${quote(table)} WHERE ${where}`,
+    ))!.n;
   return {
     profiles: await count('profile'),
     medications: await count('medications'),
-    doses: await count('medication_doses'),
+    doses: await count('medication_doses', 'taken_at IS NOT NULL'),
     appointments: await count('appointments'),
-    visits: await count('appointment_occurrences'),
     careRoutines: await count('care_routines'),
-    sessions: await count('care_routine_occurrences'),
+    sessions: await count('care_routine_occurrences', 'done = 1'),
     reflections: await count('journal_entries'),
     hasPhoto,
   };

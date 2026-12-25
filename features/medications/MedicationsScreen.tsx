@@ -107,23 +107,16 @@ function MedicationCard({
         </View>
       ) : null}
 
-      {medication.refillDate != null || medication.prescriber ? (
+      {medication.refillDate != null ? (
         <View style={styles.cardFooter}>
-          {medication.refillDate != null ? (
-            <Text style={styles.footerText}>
-              Refill:{' '}
-              {formatDate(medication.refillDate, {
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </Text>
-          ) : null}
-          {medication.prescriber ? (
-            <Text style={styles.footerText}>
-              Prescriber: {medication.prescriber}
-            </Text>
-          ) : null}
+          <Text style={styles.footerText}>
+            Refill:{' '}
+            {formatDate(medication.refillDate, {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -150,7 +143,7 @@ function JournalBanner({
           {counts && counts.total > 0 ? (
             <View style={styles.bannerTag}>
               <Text style={styles.bannerTagText}>
-                {counts.taken}/{counts.total} logged today
+                {counts.taken}/{counts.total} ticked off today
               </Text>
             </View>
           ) : null}

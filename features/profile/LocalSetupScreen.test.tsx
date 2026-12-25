@@ -11,7 +11,6 @@ import { openDatabase } from '../../localdb/expoSqlite';
 import { DATABASE_FILE } from '../../localdb/sqlite';
 import {
   LocalDbHarness,
-  TEST_NOW,
   resetLocalDataForTests,
   restoreLocalClock,
 } from '../../localdb/testing/localDbTestUtils';
@@ -74,22 +73,18 @@ beforeEach(() => {
 afterAll(restoreLocalClock);
 
 describe('local setup screen (issue #74)', () => {
-  it('criterion 1: shows the title, the promise, the two choices, the fields and the button', async () => {
+  it('criterion 1: shows the title, the promise, the fields and the button', async () => {
     await renderSetup();
 
     for (const text of [
       'Create your profile',
       'What you enter stays on your phone, unless you export it or your phone backs it up.',
-      'For myself',
-      'With or for someone',
       'FULL NAME *',
       'DATE OF BIRTH (optional)',
       'Create profile',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
-    expect(screen.getByLabelText('For myself')).toBeSelected();
-    expect(screen.getByLabelText('With or for someone')).not.toBeSelected();
   });
 
   it('criterion 1 (#144): the photo hint says where the photo is shown', async () => {
@@ -98,13 +93,6 @@ describe('local setup screen (issue #74)', () => {
     expect(
       screen.getByText('Shown in the header and on your profile.'),
     ).toBeOnTheScreen();
-  });
-
-  it('criterion 5 (#144): first launch does not offer "Care professional"', async () => {
-    await renderSetup();
-    await fireEvent.press(screen.getByLabelText('With or for someone'));
-
-    expect(screen.queryByText('Care professional')).toBeNull();
   });
 
   it('criterion 2: has no Sign in, account email, sample profile or HIPAA wording', async () => {
@@ -136,7 +124,7 @@ describe('local setup screen (issue #74)', () => {
     expect(await totalRows()).toBe(0);
   });
 
-  it('criterion 4: "For myself" with a name creates the patient and nothing else', async () => {
+  it('criterion 4: a name creates the patient and nothing else', async () => {
     await renderSetup();
     await fireEvent.changeText(field('Full name'), ' David Morales ');
 
@@ -145,56 +133,8 @@ describe('local setup screen (issue #74)', () => {
     await waitFor(async () => expect(await patientRows()).toHaveLength(1));
     expect((await patientRows())[0]).toMatchObject({
       name: 'David Morales',
-      care_partner_name: null,
-      care_partner_relation: null,
     });
     expect(await totalRows()).toBe(1);
-  });
-
-  it('criterion 5: "With or for someone" shows Your name and Relationship, and stores the other person as the care partner', async () => {
-    await renderSetup();
-    expect(screen.queryByLabelText('Your name')).toBeNull();
-
-    await fireEvent.press(screen.getByLabelText('With or for someone'));
-
-    expect(screen.getByText('YOUR NAME (optional)')).toBeOnTheScreen();
-    expect(screen.getByText('RELATIONSHIP')).toBeOnTheScreen();
-    for (const label of [
-      'Spouse / Partner',
-      'Family member',
-      'Friend / Advocate',
-    ]) {
-      expect(screen.getByText(label)).toBeOnTheScreen();
-    }
-    expect(screen.queryByText('Care professional')).toBeNull();
-    await fireEvent.changeText(field('Full name'), 'David Morales');
-    await fireEvent.changeText(field('Your name'), 'Elena Morales');
-    await fireEvent.press(screen.getByText('Family member'));
-
-    await create();
-
-    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
-    expect((await patientRows())[0]).toMatchObject({
-      name: 'David Morales',
-      care_partner_name: 'Elena Morales',
-      care_partner_relation: 'FAMILY_MEMBER',
-    });
-  });
-
-  it('criterion 5: switching back to "For myself" stores no care partner even after typing one', async () => {
-    await renderSetup();
-    await fireEvent.press(screen.getByLabelText('With or for someone'));
-    await fireEvent.changeText(field('Your name'), 'Elena Morales');
-    await fireEvent.press(screen.getByLabelText('For myself'));
-    await fireEvent.changeText(field('Full name'), 'David Morales');
-
-    await create();
-
-    await waitFor(async () => expect(await patientRows()).toHaveLength(1));
-    expect((await patientRows())[0]).toMatchObject({
-      care_partner_name: null,
-      care_partner_relation: null,
-    });
   });
 
   it('criterion 7: a date of birth after today stays on the screen with the shared message and creates nothing', async () => {
@@ -336,11 +276,8 @@ describe('setup asks nothing about an illness (issue #9)', () => {
   it('criterion 1: no condition, diagnosis date or evaluation is asked, and filling the remaining fields completes setup', async () => {
     await renderSetup();
     expectNoneOfIt();
-    await fireEvent.press(screen.getByLabelText('With or for someone'));
-    expectNoneOfIt();
 
     await fireEvent.changeText(field('Full name'), 'David Morales');
-    await fireEvent.changeText(field('Your name'), 'Elena Morales');
     await fireEvent.press(screen.getByLabelText('Open date of birth calendar'));
     await fireEvent.press(await screen.findByText('Pick date'));
     await create();
@@ -349,8 +286,6 @@ describe('setup asks nothing about an illness (issue #9)', () => {
     expect((await patientRows())[0]).toMatchObject({
       name: 'David Morales',
       date_of_birth: '1958-03-14',
-      care_partner_name: 'Elena Morales',
-      care_partner_relation: 'SPOUSE_PARTNER',
     });
   });
 });

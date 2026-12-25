@@ -5,14 +5,12 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
 
-import { toISODateString } from '../../shared/utils/date';
 import ProfileScreen from './ProfileScreen';
 import { LocalDbHarness } from '../../localdb/testing/localDbTestUtils';
 import { fakeProfile } from '../../localdb/testing/fakeProfile';
 
-// The Profile tab: editing the profile, care team and care partner. The screen is real; the data
+// The Profile tab: editing the profile. The screen is real; the data
 // layer's reads and writes are fake.
 
 // The native picker cannot run in Jest: this stand-in "picks" 14 March 1958. It records the
@@ -47,11 +45,6 @@ const SEED: Patient = {
   name: 'Margaret Chen',
   avatarUrl: null,
   dateOfBirth: '1958-03-14',
-  physicianName: 'Dr. Amara Osei-Bonsu',
-  careCenterName: 'Stanford Medical Center',
-  physicianPhone: '+1 (650) 723-4000',
-  carePartnerName: 'James Chen',
-  carePartnerRelation: 'SPOUSE_PARTNER',
 };
 
 type Sent = { input: Record<string, unknown> };
@@ -61,10 +54,7 @@ async function renderScreen(
   options: { start?: Patient; sent?: Sent[]; network?: boolean } = {},
 ) {
   const { start = SEED, sent = [], network = false } = options;
-  const data = fakeProfile({
-    patient: start,
-    upcoming: [{ id: 'v1', date: '2026-12-04' }],
-  });
+  const data = fakeProfile({ patient: start });
   const keep = data.savePatient.getMockImplementation()!;
   data.savePatient.mockImplementation(async (db, files, input, photo) => {
     if (network) throw new Error('Unavailable');
@@ -79,8 +69,10 @@ async function renderScreen(
 }
 
 async function openSheet() {
-  await fireEvent.press(await screen.findByText('Edit profile'));
-  await screen.findByText('Edit profile and care team');
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Edit profile' }),
+  );
+  await screen.findByText('Save profile');
 }
 
 async function save() {
@@ -92,22 +84,14 @@ const field = (label: string) => screen.getByLabelText(label);
 afterEach(() => jest.restoreAllMocks());
 
 describe('Profile tab, edit the profile (issue #21)', () => {
-  it('criterion 2: the sheet shows every section, field and button, filled in', async () => {
+  it('criterion 2: the sheet shows every field and button, filled in', async () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('CARE PROFILE')).toBeOnTheScreen();
+    expect(screen.getByText('PROFILE')).toBeOnTheScreen();
     for (const text of [
       'FULL NAME *',
       'DATE OF BIRTH',
-      'CARE TEAM',
-      'Doctor or clinician',
-      'Clinic / center',
-      'Clinic phone',
-      'PRIMARY CAREGIVER / CARE PARTNER (optional)',
-      'Spouse / Partner',
-      'Family member',
-      'Friend / Advocate',
       'Cancel',
       'Save profile',
     ]) {
@@ -118,17 +102,6 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(field('Date of birth month').props.value).toBe('03');
     expect(field('Date of birth day').props.value).toBe('14');
     expect(field('Date of birth year').props.value).toBe('1958');
-    expect(field('Doctor or clinician').props.value).toBe(
-      'Dr. Amara Osei-Bonsu',
-    );
-    expect(field('Clinic / center').props.value).toBe(
-      'Stanford Medical Center',
-    );
-    expect(field('Clinic phone').props.value).toBe('+1 (650) 723-4000');
-    expect(field('Care partner name').props.value).toBe('James Chen');
-    expect(
-      screen.getByRole('button', { name: 'Spouse / Partner' }),
-    ).toBeSelected();
   });
 
   it('criterion 5 (issue #49): an impossible date of birth says why the save failed above the form, not at its end', async () => {
@@ -177,7 +150,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(screen.getByRole('button', { name: 'Save profile' })).toBeDisabled();
   });
 
-  it('criterion 6: clearing the date of birth shows "Care profile"; setting it back shows the birth line', async () => {
+  it('criterion 6: clearing the date of birth takes the birth line away; setting it back shows the birth line', async () => {
     const sent: Sent[] = [];
     await renderScreen({ sent });
     expect(
@@ -188,8 +161,9 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     await fireEvent.press(screen.getByLabelText('Clear date of birth'));
     await save();
 
-    expect(await screen.findByText('Care profile')).toBeOnTheScreen();
-    expect(screen.queryByText(/^Born /)).not.toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText(/^Born /)).not.toBeOnTheScreen(),
+    );
     expect(sent[0].input).toMatchObject({ dateOfBirth: null });
 
     await openSheet();
@@ -223,135 +197,6 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(sent[0].input).toMatchObject({ dateOfBirth: '1961-07-13' });
   });
 
-  it('criterion 7: changing the care partner changes the chip; clearing the name removes it', async () => {
-    const sent: Sent[] = [];
-    await renderScreen({ sent });
-    await openSheet();
-
-    await fireEvent.changeText(field('Care partner name'), 'Ana Lopez');
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Friend / Advocate' }),
-    );
-    await save();
-
-    expect(
-      await screen.findByText('Care partner: Ana Lopez (Friend / Advocate)'),
-    ).toBeOnTheScreen();
-    expect(sent[0].input).toMatchObject({
-      carePartnerName: 'Ana Lopez',
-      carePartnerRelation: 'FRIEND_ADVOCATE',
-    });
-
-    await openSheet();
-    await fireEvent.changeText(field('Care partner name'), '');
-    await save();
-
-    await waitFor(() =>
-      expect(screen.queryByText(/^Care partner:/)).not.toBeOnTheScreen(),
-    );
-    expect(sent[1].input).toMatchObject({
-      carePartnerName: null,
-      carePartnerRelation: null,
-    });
-  });
-
-  it('criterion 8: the doctor shows on the card and the care team card; clearing both shows "Not added yet" and the "Add care team" card, which opens the sheet', async () => {
-    await renderScreen();
-    await openSheet();
-    await fireEvent.changeText(field('Doctor or clinician'), 'Dr. QA');
-    await save();
-
-    await waitFor(() => expect(screen.getAllByText('Dr. QA')).toHaveLength(2));
-
-    await openSheet();
-    await fireEvent.changeText(field('Doctor or clinician'), '');
-    await fireEvent.changeText(field('Clinic / center'), '');
-    await save();
-
-    expect(await screen.findAllByText('Not added yet')).toHaveLength(2);
-    expect(screen.getByText('Add your clinic or doctor')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        "Keep your clinic's phone number and your clinician's name one tap away",
-      ),
-    ).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByText('Add care team'));
-    expect(
-      await screen.findByText('Edit profile and care team'),
-    ).toBeOnTheScreen();
-  });
-
-  it('criterion 5 (#144): Edit profile does not offer "Care professional"', async () => {
-    await renderScreen();
-    await openSheet();
-
-    expect(screen.queryByText('Care professional')).toBeNull();
-  });
-
-  it('criterion 5 (#144): a patient saved as Care professional still sees it selected in Edit profile', async () => {
-    await renderScreen({
-      start: { ...SEED, carePartnerRelation: 'CARE_PROFESSIONAL' },
-    });
-    await openSheet();
-
-    expect(
-      screen.getByRole('button', { name: 'Care professional' }),
-    ).toBeOnTheScreen();
-  });
-
-  it('criterion 6 (#144): where tel: cannot be opened (iPad, even in Designed for iPhone mode) a message shows', async () => {
-    // Platform.isPad stays false here, as on an iPad running the iPhone idiom.
-    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await renderScreen();
-
-    await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
-
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        "Calling isn't available on this device",
-      ),
-    );
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it('criterion 6 (#144): on an iPhone a rejected call (Cancel on the Call prompt) shows no message', async () => {
-    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
-    const open = jest
-      .spyOn(Linking, 'openURL')
-      .mockRejectedValue(new Error('cancelled'));
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    alert.mockClear();
-    await renderScreen();
-
-    await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
-
-    await waitFor(() => expect(open).toHaveBeenCalled());
-    expect(alert).not.toHaveBeenCalled();
-  });
-
-  it('criterion 9: the phone button shows the number and opens the dialer; with no phone it reads "Add clinic phone" and opens the sheet', async () => {
-    jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    await renderScreen();
-
-    await fireEvent.press(await screen.findByText('+1 (650) 723-4000'));
-    await waitFor(() => expect(open).toHaveBeenCalledWith('tel:+16507234000'));
-
-    await openSheet();
-    await fireEvent.changeText(field('Clinic phone'), '');
-    await save();
-
-    await fireEvent.press(await screen.findByText('Add clinic phone'));
-    expect(
-      await screen.findByText('Edit profile and care team'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText('+1 (650) 723-4000')).not.toBeOnTheScreen();
-    open.mockRestore();
-  });
-
   it.each([
     ['Cancel', () => fireEvent.press(screen.getByText('Cancel'))],
     ['X', () => fireEvent.press(screen.getByLabelText('Close'))],
@@ -366,18 +211,13 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       await renderScreen({ sent });
       await openSheet();
       await fireEvent.changeText(field('Full name'), 'Someone Else');
-      await fireEvent.changeText(field('Care partner name'), 'Ana Lopez');
 
       await close();
 
       expect(sent).toHaveLength(0);
       expect(screen.getByText('Margaret Chen')).toBeOnTheScreen();
-      expect(
-        screen.getByText('Care partner: James Chen (Spouse / Partner)'),
-      ).toBeOnTheScreen();
       await openSheet();
       expect(field('Full name').props.value).toBe('Margaret Chen');
-      expect(field('Care partner name').props.value).toBe('James Chen');
     },
   );
 
@@ -418,13 +258,11 @@ describe('Profile tab, edit the profile (issue #21)', () => {
       'Could not save your profile. Try again.',
     );
     expect(header().getByRole('alert')).toBeOnTheScreen();
-    expect(
-      header().queryByText('Edit profile and care team'),
-    ).not.toBeOnTheScreen();
+    expect(header().queryByText('Edit profile')).not.toBeOnTheScreen();
     expect(field('Full name').props.value).toBe('Margaret Q Chen');
 
     await fireEvent.changeText(field('Full name'), 'Margaret Chen');
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
-    expect(header().getByText('Edit profile and care team')).toBeOnTheScreen();
+    expect(header().getByText('Edit profile')).toBeOnTheScreen();
   });
 });

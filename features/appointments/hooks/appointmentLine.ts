@@ -9,9 +9,9 @@ type Preview = AppointmentChangeData['previewAppointmentChange'];
 
 export const PREVIEW_ERROR = 'Could not check when this change takes effect.';
 export const NO_CHANGE_YET =
-  'No change to dates or times yet. Past visits keep their details and outcomes.';
+  'No change to dates or times yet. Past appointments keep their details and outcomes.';
 export const LABELS_ONLY =
-  'No change to dates or times. The new title shows on every visit, past ones included.';
+  'No change to dates or times. The new title shows on every appointment, past ones included.';
 
 const WEEKDAY_DATE = {
   weekday: 'short',
@@ -67,7 +67,7 @@ export function addLine(
 ): string | null {
   if (!preview) return null;
   if (form.frequency === 'NEVER') {
-    return `One visit on ${day(form.date)} at ${formatTimeOfDay(form.time)}.`;
+    return `One appointment on ${day(form.date)} at ${formatTimeOfDay(form.time)}.`;
   }
   const first = preview.firstChangedDate ?? form.date;
   return `Starts ${day(first)}: ${repeatPhrase(form, weekdays)}.`;
@@ -89,13 +89,13 @@ export function editLine(
   const movedSentences = moved
     .map(
       (move) =>
-        `Prep notes for ${day(move.fromDate)} move to ${day(move.toDate as string)}.`,
+        `Notes for ${day(move.fromDate)} move to ${day(move.toDate as string)}.`,
     )
     .join(' ');
 
   if (deleted.length > 0) {
     const dates = joinNames(deleted.map((move) => day(move.fromDate)));
-    const line = `No visit is left in this series, so the prep notes for ${dates} will be deleted when you save.`;
+    const line = `No appointment is left in this series, so the notes for ${dates} will be deleted when you save.`;
     return movedSentences ? `${line} ${movedSentences}` : line;
   }
 
@@ -110,12 +110,12 @@ export function editLine(
       input.notes !== original.notes;
     main = label ? LABELS_ONLY : NO_CHANGE_YET;
   } else if (preview.today?.logged && preview.today.change === 'KEPT_LOGGED') {
-    main = `Today's visit is already logged, so changes start with the next one: ${day(first)}.`;
+    main = `Today's appointment is already filled in, so changes start with the next one: ${day(first)}.`;
   } else {
     const start = first === today ? 'today' : day(first);
     main =
       input.timeOfDay !== original.timeOfDay
-        ? `Changes start ${start}: visits from then on are at ${formatTimeOfDay(input.timeOfDay)}.`
+        ? `Changes start ${start}: appointments from then on are at ${formatTimeOfDay(input.timeOfDay)}.`
         : `Changes start ${start}.`;
   }
   return movedSentences ? `${main} ${movedSentences}` : main;

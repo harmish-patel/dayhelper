@@ -13,7 +13,7 @@ import {
 } from './careRoutineHookTypes';
 
 // Ticks or unticks one care routine session, for today or a past day. The write resolves after
-// the live queries it touched have re-run (the Tasks tab's "logged today" count included), so
+// the live queries it touched have re-run (the Tasks tab's "filled in today" count included), so
 // there is no optimistic result: a local write commits in milliseconds. A refusal (a session after
 // today) or a failure shows a toast. Resolves to true when saved, false when it failed.
 export function useSetCareRoutineDone() {
@@ -28,7 +28,7 @@ export function useSetCareRoutineDone() {
         );
         return true;
       } catch (error) {
-        reportError(error, 'save a care routine session');
+        reportError(error, 'save a task');
         Toast.show({ type: 'error', text1: CARE_ROUTINE_SAVE_ERROR });
         return false;
       }

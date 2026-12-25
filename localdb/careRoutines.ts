@@ -85,7 +85,7 @@ export type CareRoutineSession = {
   routine: CareRoutine;
 };
 
-// The banner's "<logged>/<scheduled> logged today".
+// The banner's "<done>/<scheduled> filled in today".
 export type CareRoutineDaySummary = {
   date: string;
   scheduled: number;
@@ -134,8 +134,8 @@ type SessionRow = {
   note: string | null;
 };
 
-const ROUTINE_NOT_FOUND = 'Care routine not found';
-const SESSION_NOT_FOUND = 'Care routine session not found';
+const ROUTINE_NOT_FOUND = 'Task not found';
+const SESSION_NOT_FOUND = 'Task not found';
 
 function notFound(message: string): LocalDataError {
   return new LocalDataError('NOT_FOUND', message);

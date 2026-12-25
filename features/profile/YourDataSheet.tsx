@@ -47,7 +47,7 @@ const UNAVAILABLE = 'Sharing is not available on this phone.';
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
 const FIRST_CONFIRM_BODY =
-  'Everything recorded in DayHelper on this phone will be removed: your profile and photo, medications and doses, appointments, tasks and journal.';
+  'Everything recorded in DayHelper on this phone will be removed: your profile and photo, medications, appointments, tasks and journal.';
 const LAST_CONFIRM_BODY =
   'This removes everything on this phone from DayHelper. This cannot be undone.';
 // The phone's own backup: Android's (the app's backup rules name the records and the photo) or

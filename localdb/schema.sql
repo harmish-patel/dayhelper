@@ -85,11 +85,8 @@ CREATE TABLE care_routines (
 CREATE TABLE journal_entries (
   id              TEXT PRIMARY KEY,
   entry_date      TEXT NOT NULL UNIQUE CHECK (entry_date IS date(entry_date)),
-  overall_feeling TEXT NOT NULL CHECK (overall_feeling IN ('good', 'moderate', 'difficult')),
-  energy_level    INTEGER CHECK (energy_level BETWEEN 1 AND 5),
-  symptoms        TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(symptoms) AND json_type(symptoms) = 'array'),
   topics          TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(topics) AND json_type(topics) = 'array'),
-  notes           TEXT,
+  notes           TEXT NOT NULL CHECK (trim(notes, ' ' || char(9) || char(10)) <> ''),
   created_at      TEXT NOT NULL,
   updated_at      TEXT NOT NULL
 ) STRICT;
@@ -127,7 +124,6 @@ CREATE TABLE medications (
   frequency_label   TEXT CHECK (trim(frequency_label, ' ' || char(9) || char(10)) <> ''),
   instructions      TEXT,
   refill_date       TEXT CHECK (refill_date IS date(refill_date)),
-  prescriber        TEXT,
   start_date        TEXT NOT NULL CHECK (start_date IS date(start_date)),
   end_date          TEXT CHECK (end_date IS date(end_date)),
   generated_through TEXT NOT NULL CHECK (generated_through IS date(generated_through)),
@@ -143,15 +139,8 @@ CREATE TABLE profile (
   name                  TEXT NOT NULL CHECK (trim(name) <> ''),
   photo_file            TEXT,
   date_of_birth         TEXT CHECK (date_of_birth IS date(date_of_birth)),
-  physician_name        TEXT,
-  care_center_name      TEXT,
-  physician_phone       TEXT,
-  care_partner_name     TEXT,
-  care_partner_relation TEXT CHECK (care_partner_relation IS NULL OR care_partner_relation IN
-                          ('SPOUSE_PARTNER', 'FAMILY_MEMBER', 'CARE_PROFESSIONAL', 'FRIEND_ADVOCATE')),
   created_at            TEXT NOT NULL,
-  updated_at            TEXT NOT NULL,
-  CHECK (care_partner_relation IS NULL OR care_partner_name IS NOT NULL)
+  updated_at            TEXT NOT NULL
 ) STRICT;
 
 CREATE INDEX appointment_occurrences_date_index ON appointment_occurrences (date);

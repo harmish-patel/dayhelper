@@ -33,6 +33,6 @@ export function assertRemovable(
     );
   }
   throw new InvalidInputError(
-    'A medication with a logged dose cannot be removed.',
+    'A medication with a time ticked off cannot be removed.',
   );
 }

@@ -14,7 +14,6 @@ import {
 /** The form input of a medication save, in camelCase. */
 export interface MedicationSaveInput {
   name: string;
-  prescriber?: string | null;
   refillDate?: string | null;
   /** The schedule as the person typed it, or null when they left it empty. */
   frequencyLabel: string | null;
@@ -28,7 +27,6 @@ export interface MedicationSaveInput {
 /** The tidied input that gets stored: trimmed, an empty optional text is null. */
 export interface MedicationSaveTemplate {
   name: string;
-  prescriber: string | null;
   refillDate: string | null;
   frequencyLabel: string | null;
   instructions: string | null;
@@ -92,7 +90,6 @@ export function planMedicationSave(args: {
   assertMedicationLabels(input);
   const template: MedicationSaveTemplate = {
     name: input.name.trim(),
-    prescriber: optionalText(input.prescriber),
     refillDate: input.refillDate ?? null,
     frequencyLabel: input.frequencyLabel?.trim() ?? null,
     instructions: optionalText(input.instructions),

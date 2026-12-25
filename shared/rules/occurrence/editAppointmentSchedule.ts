@@ -50,7 +50,7 @@ export function editAppointmentSchedule(
   assertReal(today, 'Today is not a real date.');
   const nextVisit = input.nextVisit ?? null;
   if (nextVisit !== null)
-    assertReal(nextVisit, 'The next visit is not a real date.');
+    assertReal(nextVisit, 'The next appointment is not a real date.');
   const picked = input.pickedDate ?? null;
   if (picked !== null)
     assertReal(picked, 'The picked date is not a real date.');

@@ -1,6 +1,6 @@
 // What the dose and note hooks and the screens share.
 
-export const DOSE_SAVE_ERROR = 'Could not save this dose. Try again.';
+export const DOSE_SAVE_ERROR = 'Could not save this time. Try again.';
 
 // The dose row as the screens hold it: the fields the mutation selects, apart from the ones it
 // changes (`taken`, `takenAt`).

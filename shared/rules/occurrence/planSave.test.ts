@@ -358,9 +358,7 @@ describe('planCareRoutineSave', () => {
           today,
           now,
         }),
-      ).toThrow(
-        'A care routine repeats daily, weekly or monthly and has no end.',
-      );
+      ).toThrow('A task repeats daily, weekly or monthly and has no end.');
     }
   });
 
@@ -437,7 +435,7 @@ describe('planCareRoutineSave', () => {
     } as unknown as CareRoutineSaveInput;
     expect(() =>
       planCareRoutineSave({ input, stored: null, today, now }),
-    ).toThrow('A care routine needs a repeat.');
+    ).toThrow('A task needs a repeat.');
   });
 
   it('an edit plans the same rows as the edit planner, for rows dated today or later', () => {

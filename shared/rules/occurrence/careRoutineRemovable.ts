@@ -14,7 +14,7 @@ export function assertCareRoutineRemovable(
 ): void {
   if (sessions.some(isSessionLogged)) {
     throw new InvalidInputError(
-      'A care routine with a logged session cannot be removed.',
+      'A task that has been ticked off or noted cannot be removed.',
     );
   }
 }

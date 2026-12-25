@@ -5,16 +5,12 @@ import { toLocalDataError } from '../../../localdb/errors';
 import { photoFiles } from '../../../localdb/expoFiles';
 import { createPatientProfile, PATIENT_TABLES } from '../../../localdb/profile';
 import { reportError } from '../../../shared/utils/reportError';
-import type { CarePartnerRelation } from '../../../shared/types';
 import { toPatientProfileInput } from './patientProfileInput';
 
-// What the first-launch setup holds. "For myself" or "With or for someone" is not here: it only
-// decides whether the care partner boxes show (they are '' when it is "For myself").
+// What the first-launch setup holds.
 export type CreatePatientForm = {
   name: string;
   dateOfBirth: string | null;
-  carePartnerName: string;
-  carePartnerRelation: CarePartnerRelation;
   // The picked photo (the picker's resized JPEG in the cache), stored with the profile row.
   photoUri?: string | null;
 };
@@ -27,7 +23,7 @@ export type CreatePatientResult =
 
 const FAILED = 'Could not create your profile. Try again.';
 
-// Writes the care profile, and only that. The patient gate re-runs before this resolves, so the
+// Writes the profile, and only that. The patient gate re-runs before this resolves, so the
 // start screen shows. The rules are shared's (see createPatientProfile).
 export function useCreatePatient() {
   const { store } = useLocalDb();
@@ -38,12 +34,7 @@ export function useCreatePatient() {
       if (!store) return { error: 'failed', message: FAILED };
       setSaving(true);
       try {
-        const input = toPatientProfileInput({
-          ...form,
-          physicianName: '',
-          careCenterName: '',
-          physicianPhone: '',
-        });
+        const input = toPatientProfileInput(form);
         await store.write(PATIENT_TABLES, (db) =>
           createPatientProfile(db, photoFiles, input, form.photoUri),
         );
@@ -53,7 +44,7 @@ export function useCreatePatient() {
         if (refused.code === 'BAD_USER_INPUT') {
           return { error: 'invalid', message: refused.message };
         }
-        reportError(refused, 'create the care profile');
+        reportError(refused, 'create the profile');
         return { error: 'failed', message: FAILED };
       } finally {
         setSaving(false);

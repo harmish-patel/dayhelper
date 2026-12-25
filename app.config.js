@@ -157,9 +157,6 @@ module.exports = {
   ios: {
     supportsTablet: false,
     bundleIdentifier: id,
-    // Lets Linking.canOpenURL('tel:') answer on iOS: false where there is no Phone app (an iPad,
-    // including "Designed for iPhone" mode), so the call button can say so.
-    infoPlist: { LSApplicationQueriesSchemes: ['tel'] },
     privacyManifests: IOS_PRIVACY_MANIFESTS,
   },
   android: {

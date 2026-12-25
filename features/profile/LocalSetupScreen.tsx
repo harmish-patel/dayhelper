@@ -19,7 +19,6 @@ import { currentDate } from '../../localdb/clock';
 import DateOfBirthField from './DateOfBirthField';
 import PhotoSection from './PhotoSection';
 import { getInitials } from './initials';
-import { RELATION_LABELS, relationOptions } from './relations';
 import { calculateAge } from '../../shared/utils/date';
 import Touchable from '../../shared/ui/Touchable';
 import {
@@ -29,7 +28,6 @@ import {
   largeTextStyles,
   radii,
   useLargeText,
-  usePlaceholder,
   useWrapInput,
   oneLine,
 } from '../../shared/ui';
@@ -39,31 +37,22 @@ import {
 } from '../../shared/ui/keyboardScroll';
 import MedicalNotice from '../../shared/components/MedicalNotice';
 
-const RELATIONS = relationOptions(null);
-
 const NAME_HINT = 'Please enter a name to continue';
 
-type Role = 'myself' | 'someone';
-
 // First launch: "Create your profile".
-// Writes the patient and nothing else; the app's gate then shows the start screen. "For
-// myself" or "With or for someone" is not stored, it only shows the care partner boxes.
+// Writes the profile and nothing else; the app's gate then shows the start screen.
 const DOB_FIX_FIRST = 'Fix the date of birth above first.';
 
 export default function LocalSetupScreen() {
-  const hint = usePlaceholder();
   // A name field wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
   const largeText = useLargeText();
   const insets = useSafeAreaInsets();
   const { create, saving } = useCreatePatient();
   const now = currentDate();
-  const [role, setRole] = useState<Role>('myself');
   const [form, setForm] = useState<CreatePatientForm>({
     name: '',
     dateOfBirth: null,
-    carePartnerName: '',
-    carePartnerRelation: 'SPOUSE_PARTNER',
   });
   const [dobError, setDobError] = useState<string | null>(null);
   const [dobSubmitted, setDobSubmitted] = useState(false);
@@ -93,12 +82,7 @@ export default function LocalSetupScreen() {
       return;
     }
     setError(null);
-    const result = await create({
-      ...form,
-      // "For myself" has no care partner.
-      carePartnerName: role === 'someone' ? form.carePartnerName : '',
-      photoUri,
-    });
+    const result = await create({ ...form, photoUri });
     if (result !== 'created') setError(result.message);
   }
 
@@ -128,70 +112,6 @@ export default function LocalSetupScreen() {
       </Text>
       <MedicalNotice />
 
-      <Text style={[styles.label, styles.sectionTop]}>
-        WHO IS SETTING UP DAYHELPER?
-      </Text>
-      <RoleCard
-        icon="person-outline"
-        title="For myself"
-        body="I am keeping my own record"
-        selected={role === 'myself'}
-        onPress={() => setRole('myself')}
-      />
-      <RoleCard
-        icon="people-outline"
-        title="With or for someone"
-        body="Partner, family member, or caregiver"
-        selected={role === 'someone'}
-        onPress={() => setRole('someone')}
-      />
-
-      {role === 'someone' && (
-        <View style={styles.carePartner}>
-          <Text style={styles.label}>
-            YOUR NAME <Text style={styles.optional}>(optional)</Text>
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={form.carePartnerName}
-            onChangeText={(v) => set('carePartnerName', oneLine(v))}
-            {...wrap}
-            maxLength={PATIENT_PROFILE_TEXT_MAX_LENGTH}
-            placeholder={hint('e.g. Elena Morales')}
-            placeholderTextColor={colors.mutedForeground}
-            accessibilityLabel="Your name"
-          />
-          {/* One long word: at the largest text it shrinks to fit rather than break in two. */}
-          <Text
-            style={[styles.label, styles.fieldGap]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            RELATIONSHIP
-          </Text>
-          <View style={styles.chips}>
-            {RELATIONS.map((relation) => {
-              const selected = form.carePartnerRelation === relation;
-              return (
-                <Touchable
-                  key={relation}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                  onPress={() => set('carePartnerRelation', relation)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                >
-                  <Text
-                    style={[styles.chipText, selected && styles.chipTextOn]}
-                  >
-                    {RELATION_LABELS[relation]}
-                  </Text>
-                </Touchable>
-              );
-            })}
-          </View>
-        </View>
-      )}
-
       <View style={styles.card}>
         <PhotoSection
           initials={getInitials(form.name)}
@@ -201,9 +121,7 @@ export default function LocalSetupScreen() {
           onRemove={() => setPhotoUri(null)}
         />
         <View style={[styles.labelRow, styles.fieldGap]}>
-          <Text style={styles.labelPlain}>
-            {role === 'someone' ? 'THEIR FULL NAME *' : 'FULL NAME *'}
-          </Text>
+          <Text style={styles.labelPlain}>FULL NAME *</Text>
           {nameMissing && (
             <Text
               style={styles.hint}
@@ -299,42 +217,6 @@ export default function LocalSetupScreen() {
   );
 }
 
-function RoleCard({
-  icon,
-  title,
-  body,
-  selected,
-  onPress,
-}: {
-  icon: 'person-outline' | 'people-outline';
-  title: string;
-  body: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Touchable
-      style={[styles.role, selected && styles.roleSelected]}
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={title}
-    >
-      <View style={[styles.roleIcon, selected && styles.roleIconOn]}>
-        <Ionicons
-          name={icon}
-          size={18}
-          color={selected ? colors.primaryForeground : colors.mutedForeground}
-        />
-      </View>
-      <View style={styles.grow}>
-        <Text style={styles.roleTitle}>{title}</Text>
-        <Text style={styles.roleBody}>{body}</Text>
-      </View>
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20 },
@@ -358,9 +240,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginBottom: 4,
   },
-  label: { ...labelText, marginBottom: 6 },
   labelPlain: { ...labelText },
-  sectionTop: { marginTop: 24, marginBottom: 10 },
   optional: { textTransform: 'lowercase', opacity: 0.75 },
   labelRow: {
     flexDirection: 'row',
@@ -374,52 +254,7 @@ const styles = StyleSheet.create({
   age: { fontFamily: fonts.mono, fontSize: 14, color: colors.accent },
   fieldGap: { marginTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grow: { flex: 1 },
   off: { opacity: 0.4 },
-  role: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.mutedTint,
-  },
-  roleSelected: {
-    backgroundColor: colors.card,
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  roleIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.muted,
-  },
-  roleIconOn: { backgroundColor: colors.primary },
-  roleTitle: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 15,
-    color: colors.foreground,
-  },
-  roleBody: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.mutedForeground,
-    marginTop: 2,
-  },
-  carePartner: {
-    padding: 16,
-    marginBottom: 10,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.card,
-  },
   card: {
     marginTop: 14,
     padding: 16,
@@ -438,20 +273,6 @@ const styles = StyleSheet.create({
     color: colors.foreground,
   },
   inputInvalid: { borderWidth: 2, borderColor: colors.destructive },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    backgroundColor: colors.inputBackground,
-    borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  chipSelected: { backgroundColor: colors.primary },
-  chipText: {
-    fontFamily: fonts.mono,
-    fontSize: 14,
-    color: colors.mutedForeground,
-  },
-  chipTextOn: { color: colors.primaryForeground },
   error: {
     marginTop: 16,
     fontFamily: fonts.sans,

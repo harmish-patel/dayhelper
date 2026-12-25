@@ -118,7 +118,6 @@ describe('Medical notice and About (issue #141)', () => {
       frequencyLabel: 'Once daily',
       scheduleTimes: ['08:00'],
       startDate: localToday(),
-      prescriber: null,
       instructions: null,
       refillDate: null,
     });
@@ -272,9 +271,7 @@ describe('Medical notice and About (issue #141)', () => {
     await renderProfile();
     await openAbout();
 
-    expect(INTENDED_PURPOSE_SHORT).toBe(
-      'A personal record of your days and your health.',
-    );
+    expect(INTENDED_PURPOSE_SHORT).toBe('A personal record of your days.');
     const line = screen.getByText(INTENDED_PURPOSE_SHORT);
     expect(line).toBeOnTheScreen();
     expect(line.props.numberOfLines).toBeUndefined();

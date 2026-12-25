@@ -44,56 +44,39 @@ async function renderDemoProfile() {
 }
 
 describe('Profile with the demo data (issue #6)', () => {
-  it('criterion 1: the profile card, care team card, Your data and About show, and no score or weight', async () => {
+  it('criterion 1: the profile card, Your data and About show, and no score or weight', async () => {
     await renderDemoProfile();
 
     for (const text of [
       /^Born March 14, 1958/,
       'Edit profile',
-      /^Care partner: Rowan Fernsby/,
-      'PHYSICIAN',
-      'CENTER',
-      'NEXT VISIT',
-      '+1 (555) 555-0142',
       'Your data',
       'About',
     ]) {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }
-    expect(screen.getAllByText('Dr. Marlow Ashby').length).toBeGreaterThan(0);
-    expect(screen.queryByText('None scheduled')).toBeNull();
     expect(screen.queryByText(REMOVED)).toBeNull();
   });
 
   it('criterion 1: the edit sheet has no score or weight field, and an edit is saved and shown', async () => {
     const db = await renderDemoProfile();
 
-    await fireEvent.press(screen.getByText('Edit profile'));
-    await screen.findByText('Edit profile and care team');
-    for (const label of [
-      'Full name',
-      'Doctor or clinician',
-      'Clinic / center',
-      'Clinic phone',
-      'Care partner name',
-    ]) {
-      expect(screen.getByLabelText(label)).toBeOnTheScreen();
-    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+    await screen.findByText('Save profile');
+    expect(screen.getByLabelText('Full name')).toBeOnTheScreen();
     expect(screen.queryByText(REMOVED)).toBeNull();
     expect(screen.queryByLabelText(REMOVED)).toBeNull();
 
     await fireEvent.changeText(
-      screen.getByLabelText('Clinic / center'),
-      'Harbor Clinic',
+      screen.getByLabelText('Full name'),
+      'Juniper Q Fernsby',
     );
     await fireEvent.press(screen.getByText('Save profile'));
 
     await waitFor(async () =>
-      expect((await getPatient(db))?.careCenterName).toBe('Harbor Clinic'),
+      expect((await getPatient(db))?.name).toBe('Juniper Q Fernsby'),
     );
-    expect(
-      (await screen.findAllByText('Harbor Clinic')).length,
-    ).toBeGreaterThan(0);
+    expect(await screen.findByText('Juniper Q Fernsby')).toBeOnTheScreen();
   });
 });
 
@@ -101,8 +84,8 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
   const ILLNESS = /condition|diagnos|evaluation/i;
   const field = (label: string) => screen.getByLabelText(label);
   const openSheet = async () => {
-    await fireEvent.press(screen.getByText('Edit profile'));
-    await screen.findByText('Edit profile and care team');
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+    await screen.findByText('Save profile');
   };
   const expectNoneOfIt = () => {
     expect(screen.queryByText(ILLNESS)).toBeNull();
@@ -110,46 +93,22 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
     expect(screen.queryByPlaceholderText(ILLNESS)).toBeNull();
   };
 
-  it('criterion 2: the tab and the edit sheet show none of it, and the name, date of birth, care contacts and care partner show and save', async () => {
+  it('criterion 2: the tab and the edit sheet show none of it, and the name and date of birth show and save', async () => {
     const db = await renderDemoProfile();
     expectNoneOfIt();
-    for (const text of [
-      /^Born March 14, 1958/,
-      '+1 (555) 555-0142',
-      /^Care partner: Rowan Fernsby/,
-    ]) {
-      expect(screen.getByText(text)).toBeOnTheScreen();
-    }
+    expect(screen.getByText(/^Born March 14, 1958/)).toBeOnTheScreen();
 
     await openSheet();
     expectNoneOfIt();
     await fireEvent.changeText(field('Full name'), 'Maggie Chen');
     await fireEvent.changeText(field('Date of birth year'), '1960');
-    await fireEvent.changeText(field('Doctor or clinician'), 'Dr. Osei');
-    await fireEvent.changeText(field('Clinic / center'), 'Harbor Clinic');
-    await fireEvent.changeText(field('Clinic phone'), '+1 650 723 4000');
-    await fireEvent.changeText(field('Care partner name'), 'Ana Lopez');
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Friend / Advocate' }),
-    );
     await fireEvent.press(screen.getByText('Save profile'));
 
     expect(await screen.findByText('Maggie Chen')).toBeOnTheScreen();
     expect(screen.getByText(/^Born March 14, 1960/)).toBeOnTheScreen();
-    expect(screen.getAllByText('Dr. Osei').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Harbor Clinic').length).toBeGreaterThan(0);
-    expect(screen.getByText('+1 650 723 4000')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Care partner: Ana Lopez (Friend / Advocate)'),
-    ).toBeOnTheScreen();
     expect(await getPatient(db)).toMatchObject({
       name: 'Maggie Chen',
       dateOfBirth: '1960-03-14',
-      physicianName: 'Dr. Osei',
-      careCenterName: 'Harbor Clinic',
-      physicianPhone: '+1 650 723 4000',
-      carePartnerName: 'Ana Lopez',
-      carePartnerRelation: 'FRIEND_ADVOCATE',
     });
     expectNoneOfIt();
   });
@@ -160,8 +119,6 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
     await openSheet();
     await fireEvent.changeText(field('Full name'), 'Someone Else');
     await fireEvent.changeText(field('Date of birth year'), '1970');
-    await fireEvent.changeText(field('Clinic / center'), 'Harbor Clinic');
-    await fireEvent.changeText(field('Care partner name'), 'Ana Lopez');
 
     await fireEvent.press(screen.getByText('Cancel'));
 
@@ -169,9 +126,5 @@ describe('Profile without condition or diagnosis (issue #9)', () => {
     await openSheet();
     expect(field('Full name').props.value).toBe('Juniper Fernsby');
     expect(field('Date of birth year').props.value).toBe('1958');
-    expect(field('Clinic / center').props.value).toBe(
-      'Quillmoor Health Center',
-    );
-    expect(field('Care partner name').props.value).toBe('Rowan Fernsby');
   });
 });

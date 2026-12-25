@@ -120,40 +120,42 @@ function outcomeButton(name: string) {
 }
 
 describe('Journal, logging a visit (issue #18)', () => {
-  it('criterion 7: a past visit with nothing logged has the orange "Outcome unlogged" chip, the three buttons and "0/1 logged"', async () => {
+  it('criterion 7: a past visit with nothing logged has the orange "Not filled in yet" chip, the three buttons and "0/1 filled in"', async () => {
     await renderDay(YESTERDAY, { ...NONE });
 
-    expect(await screen.findByText('Outcome unlogged')).toBeOnTheScreen();
-    expect(screen.getByText('0/1 logged')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Attended')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Cancelled')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Missed')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Attended')).not.toBeSelected();
+    expect(await screen.findByText('Not filled in yet')).toBeOnTheScreen();
+    expect(screen.getByText('0/1 filled in')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Attended')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Cancelled')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Missed')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Attended')).not.toBeSelected();
     expect(
       screen.queryByText('Also shown in Appointments history'),
     ).not.toBeOnTheScreen();
   });
 
-  it('criterion 7: on today the chip of an unlogged visit reads "Today · Log outcome"', async () => {
+  it('criterion 7: on today the chip of an unlogged visit reads "Today · Not filled in yet"', async () => {
     await renderDay(TODAY, { ...NONE });
 
-    expect(await screen.findByText('Today · Log outcome')).toBeOnTheScreen();
-    expect(screen.queryByText('Outcome unlogged')).not.toBeOnTheScreen();
-    expect(screen.getByText('0/1 logged')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Today · Not filled in yet'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Not filled in yet')).not.toBeOnTheScreen();
+    expect(screen.getByText('0/1 filled in')).toBeOnTheScreen();
   });
 
-  it('criterion 8: "Attended" selects it, the chip says Attended, the header "1/1 logged" and "Also shown in Appointments history" appears; tapping it again clears it', async () => {
+  it('criterion 8: "Attended" selects it, the chip says Attended, the header "1/1 filled in" and "Also shown in Appointments history" appears; tapping it again clears it', async () => {
     const calls: Saved[] = [];
     await renderDay(YESTERDAY, { ...NONE }, calls);
-    await screen.findByText('Outcome unlogged');
+    await screen.findByText('Not filled in yet');
 
-    await fireEvent.press(outcomeButton('Visit outcome: Attended'));
+    await fireEvent.press(outcomeButton('Outcome: Attended'));
 
-    expect(await screen.findByText('1/1 logged')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Attended')).toBeSelected();
+    expect(await screen.findByText('1/1 filled in')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Attended')).toBeSelected();
     // The button and the chip.
     expect(screen.getAllByText('Attended')).toHaveLength(2);
-    expect(screen.queryByText('Outcome unlogged')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Not filled in yet')).not.toBeOnTheScreen();
     expect(
       screen.getByText('Also shown in Appointments history'),
     ).toBeOnTheScreen();
@@ -165,11 +167,11 @@ describe('Journal, logging a visit (issue #18)', () => {
       },
     ]);
 
-    await fireEvent.press(outcomeButton('Visit outcome: Attended'));
+    await fireEvent.press(outcomeButton('Outcome: Attended'));
 
-    expect(await screen.findByText('0/1 logged')).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Attended')).not.toBeSelected();
-    expect(screen.getByText('Outcome unlogged')).toBeOnTheScreen();
+    expect(await screen.findByText('0/1 filled in')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Attended')).not.toBeSelected();
+    expect(screen.getByText('Not filled in yet')).toBeOnTheScreen();
     expect(calls[1]).toEqual(
       expect.objectContaining({ outcome: null, visitSummary: null }),
     );
@@ -184,7 +186,7 @@ describe('Journal, logging a visit (issue #18)', () => {
     );
     await screen.findByText('Swallow study booked');
 
-    await fireEvent.press(outcomeButton('Visit outcome: Missed'));
+    await fireEvent.press(outcomeButton('Outcome: Missed'));
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(screen.getByText('Swallow study booked')).toBeOnTheScreen();
@@ -195,30 +197,27 @@ describe('Journal, logging a visit (issue #18)', () => {
         visitSummary: 'Swallow study booked',
       },
     ]);
-    expect(outcomeButton('Visit outcome: Missed')).toBeSelected();
-    expect(outcomeButton('Visit outcome: Attended')).not.toBeSelected();
+    expect(outcomeButton('Outcome: Missed')).toBeSelected();
+    expect(outcomeButton('Outcome: Attended')).not.toBeSelected();
   });
 
-  it('criterion 9: "Add summary" opens the editor labelled for takeaways; saving shows the summary under "VISIT SUMMARY & TAKEAWAYS" and the button reads "Edit summary"', async () => {
+  it('criterion 9: "Add outcome" opens the labelled editor; saving shows the summary under "SUMMARY AND NOTES" and the button reads "Edit outcome"', async () => {
     const calls: Saved[] = [];
     await renderDay(YESTERDAY, { ...NONE }, calls);
 
-    await fireEvent.press(await screen.findByText('Add summary'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
 
-    expect(screen.getByText('POST-VISIT SUMMARY & NOTES')).toBeOnTheScreen();
+    expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
     expect(screen.queryByText('Clear summary')).not.toBeOnTheScreen();
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Swallow study booked',
     );
     await fireEvent.press(screen.getByText('Save summary'));
 
     expect(await screen.findByText('Swallow study booked')).toBeOnTheScreen();
-    expect(screen.getByText('VISIT SUMMARY & NOTES')).toBeOnTheScreen();
-    expect(screen.getByText('Edit summary')).toBeOnTheScreen();
-    expect(
-      screen.queryByText('POST-VISIT SUMMARY & NOTES'),
-    ).not.toBeOnTheScreen();
+    expect(screen.getByText('SUMMARY AND NOTES')).toBeOnTheScreen();
+    expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
     expect(calls).toEqual([
       {
         occurrenceId: 'v1',
@@ -227,21 +226,19 @@ describe('Journal, logging a visit (issue #18)', () => {
       },
     ]);
     // A summary alone makes the visit logged.
-    expect(await screen.findByText('1/1 logged')).toBeOnTheScreen();
+    expect(await screen.findByText('1/1 filled in')).toBeOnTheScreen();
   });
 
   it('criterion 9: with Cancelled or Missed the editor is labelled "REASON OR REBOOKING NOTE"', async () => {
     await renderDay(YESTERDAY, { outcome: 'CANCELLED', visitSummary: null });
 
-    await fireEvent.press(await screen.findByText('Add summary'));
+    await fireEvent.press(await screen.findByText('Edit outcome'));
 
     expect(screen.getByText('REASON OR REBOOKING NOTE')).toBeOnTheScreen();
-    expect(
-      screen.queryByText('POST-VISIT SUMMARY & NOTES'),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByText('SUMMARY AND NOTES')).not.toBeOnTheScreen();
   });
 
-  it('criterion 9: "Clear summary" removes the summary and the button reads "Add summary"', async () => {
+  it('criterion 9: "Clear summary" removes the summary and the button still reads "Edit outcome" while an outcome is marked', async () => {
     const calls: Saved[] = [];
     await renderDay(
       YESTERDAY,
@@ -249,12 +246,14 @@ describe('Journal, logging a visit (issue #18)', () => {
       calls,
     );
 
-    await fireEvent.press(await screen.findByText('Edit summary'));
+    await fireEvent.press(await screen.findByText('Edit outcome'));
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Clear summary'));
 
-    expect(await screen.findByText('Add summary')).toBeOnTheScreen();
-    expect(screen.queryByText('Swallow study booked')).not.toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByText('Swallow study booked')).not.toBeOnTheScreen(),
+    );
+    expect(screen.getByText('Edit outcome')).toBeOnTheScreen();
     expect(calls).toEqual([
       {
         occurrenceId: 'v1',
@@ -272,19 +271,19 @@ describe('Journal, logging a visit (issue #18)', () => {
       calls,
     );
 
-    await fireEvent.press(await screen.findByText('Edit summary'));
+    await fireEvent.press(await screen.findByText('Edit outcome'));
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Something else entirely',
     );
     await fireEvent.press(screen.getByText('Cancel'));
 
     expect(screen.getByText('Swallow study booked')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Visit summary')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Summary and notes')).not.toBeOnTheScreen();
     expect(calls).toEqual([]);
   });
 
-  it('criterion 11: a visit on a future day has no outcome buttons and no "Add summary"', async () => {
+  it('criterion 11: a visit on a future day has no outcome buttons and no "Add outcome"', async () => {
     await renderDay(TOMORROW, { ...NONE });
 
     expect(await screen.findByText('Pulmonary Baseline')).toBeOnTheScreen();
@@ -292,35 +291,35 @@ describe('Journal, logging a visit (issue #18)', () => {
     expect(screen.queryByText('Attended')).not.toBeOnTheScreen();
     expect(screen.queryByText('Cancelled')).not.toBeOnTheScreen();
     expect(screen.queryByText('Missed')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Add summary')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Outcome unlogged')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Add outcome')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Not filled in yet')).not.toBeOnTheScreen();
   });
 
-  it('criterion 13: when saving fails an outcome button reverts and says "Could not save this visit. Try again."', async () => {
+  it('criterion 13: when saving fails an outcome button reverts and says "Could not save this appointment. Try again."', async () => {
     await renderDay(YESTERDAY, { ...NONE }, [], true);
-    await screen.findByText('Outcome unlogged');
+    await screen.findByText('Not filled in yet');
 
-    await fireEvent.press(outcomeButton('Visit outcome: Attended'));
+    await fireEvent.press(outcomeButton('Outcome: Attended'));
 
     expect(
-      await screen.findByText('Could not save this visit. Try again.'),
+      await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
-    expect(outcomeButton('Visit outcome: Attended')).not.toBeSelected();
-    expect(screen.getByText('Outcome unlogged')).toBeOnTheScreen();
+    expect(outcomeButton('Outcome: Attended')).not.toBeSelected();
+    expect(screen.getByText('Not filled in yet')).toBeOnTheScreen();
   });
 
-  it('criterion 13: when saving fails the summary editor stays open with what was typed and says "Could not save this visit. Try again."', async () => {
+  it('criterion 13: when saving fails the summary editor stays open with what was typed and says "Could not save this appointment. Try again."', async () => {
     await renderDay(YESTERDAY, { ...NONE }, [], true);
 
-    await fireEvent.press(await screen.findByText('Add summary'));
+    await fireEvent.press(await screen.findByText('Add outcome'));
     await fireEvent.changeText(
-      screen.getByLabelText('Visit summary'),
+      screen.getByLabelText('Summary and notes'),
       'Swallow study booked',
     );
     await fireEvent.press(screen.getByText('Save summary'));
 
     expect(
-      await screen.findByText('Could not save this visit. Try again.'),
+      await screen.findByText('Could not save this appointment. Try again.'),
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
   });
@@ -329,18 +328,18 @@ describe('Journal, logging a visit (issue #18)', () => {
     saveDelayMs = 200;
     try {
       await renderDay(YESTERDAY, { ...NONE });
-      await fireEvent.press(await screen.findByText('Add summary'));
+      await fireEvent.press(await screen.findByText('Add outcome'));
       await fireEvent.changeText(
-        screen.getByLabelText('Visit summary'),
+        screen.getByLabelText('Summary and notes'),
         'Swallow study booked',
       );
       const pressing = fireEvent.press(screen.getByText('Save summary'));
 
       await waitFor(() =>
-        expect(outcomeButton('Visit outcome: Attended')).toBeDisabled(),
+        expect(outcomeButton('Outcome: Attended')).toBeDisabled(),
       );
       await waitFor(() =>
-        expect(outcomeButton('Visit outcome: Attended')).toBeEnabled(),
+        expect(outcomeButton('Outcome: Attended')).toBeEnabled(),
       );
       await pressing;
     } finally {

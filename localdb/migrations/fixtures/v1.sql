@@ -2,17 +2,14 @@
 -- under every CHECK and foreign key. Never edited. The next migration's test loads it into a
 -- version-1 file, migrates, and checks that nothing was lost. export-v1.dayhelper.json is the
 -- app's own export of this data.
-INSERT INTO profile (id, name, photo_file, date_of_birth, physician_name, care_center_name,
-  physician_phone, care_partner_name, care_partner_relation,
-  created_at, updated_at)
+INSERT INTO profile (id, name, photo_file, date_of_birth, created_at, updated_at)
 VALUES ('11111111-1111-4111-8111-111111111111', 'Sam Rivera', 'photo-aaaa.jpg', '1988-03-14',
-  'Dr. Priya Nair', 'Maple Street Family Practice', '+1 (555) 010-0123', 'Alex Rivera',
-  'SPOUSE_PARTNER', '2026-01-05T09:00:00.000Z', '2026-01-05T09:00:00.000Z');
+  '2026-01-05T09:00:00.000Z', '2026-01-05T09:00:00.000Z');
 
 INSERT INTO medications (id, name, frequency_label, instructions, refill_date,
-  prescriber, start_date, end_date, generated_through, created_at, updated_at)
+  start_date, end_date, generated_through, created_at, updated_at)
 VALUES ('33333333-3333-4333-8333-333333333333', 'Vitamin D', 'Twice daily',
-  'Take with food.', '2026-03-01', 'Dr. Nair', '2026-01-01', NULL, '2026-03-31',
+  'Take with food.', '2026-03-01', '2026-01-01', NULL, '2026-03-31',
   '2026-01-01T08:00:00.000Z', '2026-01-01T08:00:00.000Z');
 
 INSERT INTO medication_schedule_times (medication_id, time_of_day)
@@ -56,7 +53,6 @@ VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '99999999-9999-4999-8999-9999999
   '09:00', 15, 'Start with the balcony.', 1, 'Did all of it.', '2026-02-02T00:00:00.000Z',
   '2026-02-02T09:20:00.000Z');
 
-INSERT INTO journal_entries (id, entry_date, overall_feeling, energy_level, symptoms, topics, notes,
-  created_at, updated_at)
-VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '2026-02-02', 'moderate', 3, '["Headache","Poor sleep"]',
-  '["Garden","Sleep"]', 'A quiet day at home.', '2026-02-02T21:00:00.000Z', '2026-02-02T21:00:00.000Z');
+INSERT INTO journal_entries (id, entry_date, topics, notes, created_at, updated_at)
+VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '2026-02-02', '["Garden","Sleep"]',
+  'A quiet day at home.', '2026-02-02T21:00:00.000Z', '2026-02-02T21:00:00.000Z');

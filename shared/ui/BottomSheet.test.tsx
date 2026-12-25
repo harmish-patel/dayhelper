@@ -31,7 +31,7 @@ async function renderSheet(visible: boolean, onClose = jest.fn()) {
       <BottomSheet
         visible={visible}
         onClose={onClose}
-        eyebrow="CARE CALENDAR"
+        eyebrow="APPOINTMENT"
         title="New appointment"
         footer={<SheetButton label="Cancel" onPress={onClose} />}
       >
@@ -74,7 +74,7 @@ describe('BottomSheet', () => {
 
   it('shows the label, title, body and footer when visible', async () => {
     await renderSheet(true);
-    expect(screen.getByText('CARE CALENDAR')).toBeOnTheScreen();
+    expect(screen.getByText('APPOINTMENT')).toBeOnTheScreen();
     expect(screen.getByText('New appointment')).toBeOnTheScreen();
     expect(screen.getByText('Body')).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
@@ -103,7 +103,7 @@ describe('BottomSheet', () => {
           visible={visible}
           onClose={jest.fn()}
           onDismissed={onDismissed}
-          eyebrow="CARE CALENDAR"
+          eyebrow="APPOINTMENT"
           title="New appointment"
         >
           <Text>Body</Text>
@@ -226,7 +226,7 @@ describe('BottomSheet', () => {
           <BottomSheet
             visible
             onClose={jest.fn()}
-            eyebrow="CARE CALENDAR"
+            eyebrow="APPOINTMENT"
             title="New appointment"
             error={error}
             footer={
@@ -356,7 +356,7 @@ describe('BottomSheet', () => {
           <BottomSheet
             visible={visible}
             onClose={jest.fn()}
-            eyebrow="CARE CALENDAR"
+            eyebrow="APPOINTMENT"
             title="New appointment"
             footer={<SheetButton label="Cancel" onPress={jest.fn()} />}
           >
@@ -392,7 +392,7 @@ describe('BottomSheet', () => {
           <BottomSheet
             visible
             onClose={jest.fn()}
-            eyebrow="CARE CALENDAR"
+            eyebrow="APPOINTMENT"
             title="New appointment"
           >
             <Text>Body</Text>

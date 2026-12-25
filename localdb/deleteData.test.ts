@@ -603,3 +603,46 @@ describe('Delete all my data: leftover export names (issue #134)', () => {
     expect('notes.json').not.toMatch(CACHE_EXPORT_NAME);
   });
 });
+
+describe('the fields the personal organizer drops (issue #62)', () => {
+  const REMOVED =
+    /physician|care_center|care_partner|prescriber|overall_feeling|energy_level|symptoms/i;
+
+  it('criterion 22: the schema, the export file and the demo data hold none of the removed fields, and export, delete everything and import return the same records', async () => {
+    resetLocalDataForTests();
+    let live = await openDatabase(DATABASE_FILE);
+    await migrate(live);
+    await devSeedDummy(live);
+    const before = (await dumpDatabase(live)).tables;
+    const schema = await live.all<{ sql: string | null }>(
+      'SELECT sql FROM sqlite_master',
+    );
+    expect(schema.map((row) => row.sql).join('\n')).not.toMatch(REMOVED);
+    expect(JSON.stringify(before)).not.toMatch(REMOVED);
+    const text = serializeExport(
+      await buildExport(live, exportFiles, {
+        appVersion: '1.0.0',
+        now: '2026-12-05T12:00:00.000Z',
+      }),
+    );
+    expect(text).not.toMatch(REMOVED);
+
+    expect(await deleteAllData(makeDeps())).toBe('deleted');
+    live = await launch();
+    const prepared = await prepareImport(text, '2026-12-05', {
+      databases: appDatabases,
+    });
+    if (!prepared.ok) throw new Error(JSON.stringify(prepared.refusal));
+    await swapImport(prepared, {
+      databases: appDatabases,
+      files: importFiles,
+      oldPhotoFile: null,
+      closeLive: () => live.close(),
+      openLive: async () => {
+        live = await launch();
+      },
+    });
+
+    expect((await dumpDatabase(live)).tables).toEqual(before);
+  });
+});

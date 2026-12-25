@@ -158,7 +158,7 @@ type VisitRow = {
 };
 
 const APPOINTMENT_NOT_FOUND = 'Appointment not found';
-const VISIT_NOT_FOUND = 'Appointment visit not found';
+const VISIT_NOT_FOUND = 'Appointment not found';
 
 // Weekday 0 (Sunday) to 6 (Saturday), what shared's weekdays take.
 export const WEEKDAYS: Weekday[] = [

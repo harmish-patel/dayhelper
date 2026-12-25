@@ -30,7 +30,6 @@ import {
 } from '../../shared/ui';
 import AppointmentSheet, { type EditableAppointment } from './AppointmentSheet';
 import VisitOutcomeSheet, { type LoggableVisit } from './VisitOutcomeSheet';
-import CarePlanFollowUp from './CarePlanFollowUp';
 import LoadingView from '../../shared/components/LoadingView';
 import ErrorView from '../../shared/components/ErrorView';
 
@@ -40,7 +39,7 @@ type Mode = 'upcoming' | 'past';
 
 const MODALITY_LABELS = {
   IN_PERSON: 'In-person',
-  TELEHEALTH: 'Telehealth',
+  TELEHEALTH: 'Online',
 } as const;
 
 // The visit as the sheet edits it: the appointment's own id and stored schedule, with the next
@@ -217,7 +216,7 @@ function UpcomingCard({
       <View style={[styles.actionRow, largeText && styles.stacked]}>
         {isToday && !visit.logged ? (
           <ActionButton
-            label="Log visit outcome"
+            label="Add outcome"
             icon="checkmark-circle-outline"
             color={colors.accent}
             onPress={onLogOutcome}
@@ -232,7 +231,7 @@ function UpcomingCard({
         )}
         {!largeText && <View style={styles.actionDivider} />}
         <ActionButton
-          label="Prep notes"
+          label="Notes"
           color={colors.mutedForeground}
           onPress={onEdit}
         />
@@ -253,16 +252,12 @@ function PastCard({
   isToday,
   onViewJournal,
   onLogOutcome,
-  onUpdateMedications,
-  onUpdateRoutines,
 }: {
   visit: PastVisit;
   // The visit is today's: it is in this list because it was logged.
   isToday: boolean;
   onViewJournal: () => void;
   onLogOutcome: () => void;
-  onUpdateMedications: () => void;
-  onUpdateRoutines: () => void;
 }) {
   const largeText = useLargeText();
   const notes = shownPrepNotes(visit);
@@ -277,7 +272,7 @@ function PastCard({
             <Text style={styles.title}>{visit.appointment.title}</Text>
             {visit.needsOutcome ? (
               <Chip
-                label="Needs outcome log"
+                label="Not filled in yet"
                 background={colors.warningTint}
                 color={colors.warning}
               />
@@ -290,7 +285,7 @@ function PastCard({
             ) : null}
             {isToday ? (
               <Chip
-                label="Logged today"
+                label="Filled in today"
                 background={colors.primaryTint}
                 color={colors.primary}
               />
@@ -325,7 +320,7 @@ function PastCard({
             color={colors.mutedForeground}
           />
           <View style={styles.flex}>
-            <Text style={styles.smallLabel}>PRE-VISIT PREP NOTES</Text>
+            <Text style={styles.smallLabel}>NOTES BEFOREHAND</Text>
             <Text style={styles.notes}>{notes}</Text>
           </View>
         </View>
@@ -335,24 +330,17 @@ function PastCard({
         <Text style={[styles.smallLabel, { color: colors.accent }]}>
           {closedWithoutVisit
             ? 'CANCELLATION / FOLLOW-UP NOTE'
-            : 'POST-VISIT SUMMARY & NOTES'}
+            : 'SUMMARY AND NOTES'}
         </Text>
         {summary ? (
           <Text style={styles.summaryText}>{summary}</Text>
         ) : (
           <Text style={styles.summaryEmpty}>
             No notes recorded yet — add what you want to remember from this
-            visit.
+            appointment.
           </Text>
         )}
       </View>
-
-      {summary ? (
-        <CarePlanFollowUp
-          onUpdateMedications={onUpdateMedications}
-          onUpdateRoutines={onUpdateRoutines}
-        />
-      ) : null}
 
       <View style={styles.pastFooter}>
         <View style={styles.lockLine}>
@@ -381,7 +369,7 @@ function PastCard({
         >
           <Ionicons name="pencil-outline" size={14} color={colors.primary} />
           <Text style={styles.logButtonText}>
-            {visit.logged ? 'Edit visit log' : 'Log outcome & summary'}
+            {visit.logged ? 'Edit outcome' : 'Add outcome'}
           </Text>
         </Touchable>
       </View>
@@ -494,8 +482,7 @@ export default function AppointmentsScreen() {
             Appointments
           </Text>
           <Text style={styles.headerSubtitle}>
-            Schedule upcoming visits and look back at your notes from past
-            visits
+            Plan what&apos;s coming up and look back at past appointments
           </Text>
         </View>
         <PrimaryAddButton label="Add appointment" onPress={() => openSheet()} />
@@ -503,32 +490,30 @@ export default function AppointmentsScreen() {
 
       <View style={largeText ? [styles.banner, styles.stacked] : styles.banner}>
         <View style={styles.bannerIcon}>
-          <Ionicons name="medkit-outline" size={16} color={colors.primary} />
+          <Ionicons name="calendar-outline" size={16} color={colors.primary} />
         </View>
         <View style={largeText ? undefined : styles.flex}>
           <Text style={styles.bannerTitle}>
-            Log visit outcomes here or directly from your daily Journal
+            Add outcomes here or directly from your daily Journal
           </Text>
           {needsOutcomeCount > 0 ? (
             <View style={styles.bannerTag}>
               <Text style={styles.bannerTagText}>
                 {needsOutcomeCount}{' '}
-                {needsOutcomeCount === 1 ? 'visit needs' : 'visits need'}{' '}
-                summary
+                {needsOutcomeCount === 1
+                  ? 'appointment needs'
+                  : 'appointments need'}{' '}
+                a note
               </Text>
             </View>
           ) : null}
-          <Text style={styles.bannerBody}>
-            Prep notes help before your visit; attendance and your notes show in
-            both Past appointments and that day&apos;s Journal entry.
-          </Text>
           {needsOutcomeCount > 0 && mode !== 'past' ? (
             <Touchable
               style={styles.bannerLink}
               onPress={() => setMode('past')}
               accessibilityRole="button"
             >
-              <Text style={styles.bannerLinkText}>Review past visits →</Text>
+              <Text style={styles.bannerLinkText}>See past appointments →</Text>
             </Touchable>
           ) : null}
         </View>
@@ -623,8 +608,6 @@ export default function AppointmentsScreen() {
               isToday={item.date === today}
               onViewJournal={() => openJournalOn(item.date)}
               onLogOutcome={() => openOutcomeSheet(item)}
-              onUpdateMedications={() => jumpTo('Medications')}
-              onUpdateRoutines={() => jumpTo('Tasks')}
             />
           )}
         />
@@ -712,13 +695,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 14,
     color: colors.warning,
-  },
-  bannerBody: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 18,
-    color: colors.mutedForeground,
-    marginTop: 6,
   },
   bannerLink: {
     alignSelf: 'flex-start',

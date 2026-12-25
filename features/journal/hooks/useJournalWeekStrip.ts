@@ -6,7 +6,7 @@ import { getCareRoutineOccurrencesInRange } from '../../../localdb/careRoutines'
 import { getJournalEntriesInRange } from '../../../localdb/journal';
 import { useLiveQuery } from '../../../localdb/live';
 
-// The week strip's three reads for `from`..`to`, "YYYY-MM-DD", from the phone's database: the reflections (one feeling per day), and the dates that have a
+// The week strip's three reads for `from`..`to`, "YYYY-MM-DD", from the phone's database: the journal entries (one per day), and the dates that have a
 // visit or a care routine. The three reads run one after the other in one call, so one error. The
 // range reads top up the rows they need but declare no table change, so this query never re-runs
 // itself. `skip` holds the reads back.

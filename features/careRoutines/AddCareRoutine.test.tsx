@@ -117,16 +117,16 @@ async function renderScreen() {
       <TasksScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Add routine');
+  await screen.findByText('Add task');
 }
 
 async function openSheet() {
-  await fireEvent.press(screen.getByText('Add routine'));
-  await screen.findByText('Save routine');
+  await fireEvent.press(screen.getByText('Add task'));
+  await screen.findByText('Save task');
 }
 
 const titleField = () => screen.getByPlaceholderText('e.g. Water the plants');
-const saveButton = () => screen.getByRole('button', { name: 'Save routine' });
+const saveButton = () => screen.getByRole('button', { name: 'Save task' });
 const isDisabled = (el: unknown) =>
   (el as { props: { accessibilityState?: { disabled?: boolean } } }).props
     .accessibilityState?.disabled === true;
@@ -158,8 +158,8 @@ describe('add care routine (issue #14)', () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('RECURRING CARE')).toBeOnTheScreen();
-    expect(screen.getByText('Add a care routine')).toBeOnTheScreen();
+    expect(screen.getByText('REPEATING TASK')).toBeOnTheScreen();
+    expect(screen.getByText('Add a task')).toBeOnTheScreen();
     expect(titleField().props.value).toBe('');
     expect(screen.getByText('CATEGORY')).toBeOnTheScreen();
     for (const label of ['Health', 'Home', 'Errands', 'Personal']) {
@@ -182,10 +182,10 @@ describe('add care routine (issue #14)', () => {
     expect(screen.getByLabelText('Repeat every').props.value).toBe('1');
     expect(screen.getByText('day(s)')).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText('Instructions or safety notes...'),
+      screen.getByPlaceholderText('Anything you want to remember...'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
-    expect(screen.getByText('Save routine')).toBeOnTheScreen();
+    expect(screen.getByText('Save task')).toBeOnTheScreen();
   });
 
   it('criterion 2: Save routine is disabled until a title is typed', async () => {
@@ -233,7 +233,7 @@ describe('add care routine (issue #14)', () => {
 
     expect(
       await screen.findByText(
-        'Starts today: the first session is today at 10:00 AM.',
+        'Starts today: the first task is today at 10:00 AM.',
       ),
     ).toBeOnTheScreen();
 
@@ -317,7 +317,7 @@ describe('add care routine (issue #14)', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0].durationMinutes).toBeNull();
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
     expect(await screen.findByText('QA No Duration')).toBeOnTheScreen();
     expect(screen.getByText('10:00 AM')).toBeOnTheScreen();
@@ -332,7 +332,7 @@ describe('add care routine (issue #14)', () => {
     await fireEvent.press(screen.getByText('Cancel'));
 
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
     expect(saved).toHaveLength(0);
     expect(screen.queryByText('QA Cancelled')).not.toBeOnTheScreen();
@@ -370,13 +370,13 @@ describe('add care routine (issue #14)', () => {
     await fireEvent.changeText(titleField(), 'QA X');
     await fireEvent.press(screen.getByLabelText('Close'));
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
 
     await openSheet();
     await fireEvent.press(screen.getByTestId('sheet-backdrop'));
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
     expect(saved).toHaveLength(0);
   });
@@ -398,9 +398,9 @@ describe('add care routine (issue #14)', () => {
 
     await fireEvent.press(saveButton());
     expect(
-      await screen.findByText('Could not save this routine. Try again.'),
+      await screen.findByText('Could not save this task. Try again.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Save routine')).toBeOnTheScreen();
+    expect(screen.getByText('Save task')).toBeOnTheScreen();
     expect(saved).toHaveLength(0);
   });
 
@@ -413,27 +413,27 @@ describe('add care routine (issue #14)', () => {
     await fireEvent.press(saveButton());
     const header = () => within(screen.getByTestId('sheet-header'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not save this routine. Try again.',
+      'Could not save this task. Try again.',
     );
     expect(header().getByRole('alert')).toBeOnTheScreen();
-    expect(header().queryByText('Add a care routine')).not.toBeOnTheScreen();
+    expect(header().queryByText('Add a task')).not.toBeOnTheScreen();
     expect(titleField().props.value).toBe('QA Offline');
 
     await fireEvent.changeText(titleField(), 'QA Online');
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
-    expect(header().getByText('Add a care routine')).toBeOnTheScreen();
+    expect(header().getByText('Add a task')).toBeOnTheScreen();
   });
 });
 
 describe('visible form labels (issue #65)', () => {
-  it('criterion 3: the title field has a ROUTINE TITLE label, like CATEGORY, and is a box', async () => {
+  it('criterion 3: the title field has a TASK NAME label, like CATEGORY, and is a box', async () => {
     await renderScreen();
     await openSheet();
 
-    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
+    expect(screen.getByText('TASK NAME')).toBeOnTheScreen();
     expect(screen.getByText('CATEGORY')).toBeOnTheScreen();
     expect(isBox(titleField())).toBe(true);
     await fireEvent.changeText(titleField(), 'Stretch');
-    expect(screen.getByText('ROUTINE TITLE')).toBeOnTheScreen();
+    expect(screen.getByText('TASK NAME')).toBeOnTheScreen();
   });
 });

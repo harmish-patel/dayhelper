@@ -32,7 +32,6 @@ const base = {
   scheduleTimes: ['21:30'],
   instructions: null,
   refillDate: null,
-  prescriber: 'OTC',
   hasLoggedDose: false,
 };
 const MELATONIN = {
@@ -132,7 +131,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Stop taking Melatonin?',
-      'It stops from today. Doses already taken today and past days stay in your Journal.',
+      'It stops from today. Times already ticked off today and past days stay in your Journal.',
       [
         expect.objectContaining({ text: 'Cancel' }),
         expect.objectContaining({ text: 'Stop taking' }),
@@ -187,7 +186,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
 
   it('criterion 2: a Remove the service refuses shows its message, not "Try again", and the card stays', async () => {
     listed = [QA_REMOVE];
-    deleteRefusal = 'A medication with a logged dose cannot be removed.';
+    deleteRefusal = 'A medication with a time ticked off cannot be removed.';
     await renderScreen('QA Remove');
     await openSheet('QA Remove');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
@@ -195,7 +194,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
 
     expect(
       await screen.findByText(
-        'A medication with a logged dose cannot be removed.',
+        'A medication with a time ticked off cannot be removed.',
       ),
     ).toBeOnTheScreen();
     expect(
@@ -213,7 +212,7 @@ describe('discontinue or remove a medication (issue #8)', () => {
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Remove QA Remove?',
-      'It has no past doses and will be deleted.',
+      'It has no past times and will be deleted.',
       [
         expect.objectContaining({ text: 'Cancel' }),
         expect.objectContaining({ text: 'Remove' }),

@@ -1,6 +1,5 @@
 // Deep path on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import { normalizePatientProfileInput } from '../../../shared/rules/profile/patientProfile';
-import type { CarePartnerRelation } from '../../../shared/types';
 
 // A change to the profile photo: a new picture (the picker's resized JPEG), or
 // none. Absent on a form means keep what is there. Same shape as localdb/photoFiles.ts's
@@ -12,11 +11,6 @@ export type PhotoChange = { kind: 'replace'; uri: string } | { kind: 'remove' };
 export type PatientProfileForm = {
   name: string;
   dateOfBirth: string | null;
-  physicianName: string;
-  careCenterName: string;
-  physicianPhone: string;
-  carePartnerName: string;
-  carePartnerRelation: CarePartnerRelation;
   // The photo change, when one was made.
   photo?: PhotoChange;
 };
@@ -24,14 +18,11 @@ export type PatientProfileForm = {
 // The form as the data layer takes it, cleaned by the shared normalizer (the data layer runs the same
 // one).
 // Throws when the form cannot be sent.
-export function toPatientProfileInput(form: PatientProfileForm) {
+export function toPatientProfileInput(
+  form: Pick<PatientProfileForm, 'name' | 'dateOfBirth'>,
+) {
   return normalizePatientProfileInput({
     name: form.name,
     dateOfBirth: form.dateOfBirth,
-    physicianName: form.physicianName,
-    careCenterName: form.careCenterName,
-    physicianPhone: form.physicianPhone,
-    carePartnerName: form.carePartnerName,
-    carePartnerRelation: form.carePartnerRelation,
   });
 }

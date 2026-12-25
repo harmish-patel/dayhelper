@@ -36,13 +36,13 @@ const KINDS: Record<string, string> = {
   profile: 'Profile',
   medications: 'Medications',
   medication_schedule_times: 'Medication times',
-  medication_doses: 'Doses',
+  medication_doses: 'Medication times',
   medication_day_notes: 'Medication notes',
   appointments: 'Appointments',
-  appointment_occurrences: 'Visits',
+  appointment_occurrences: 'Appointments',
   care_routines: 'Tasks',
-  care_routine_occurrences: 'Task sessions',
-  journal_entries: 'Journal reflections',
+  care_routine_occurrences: 'Tasks',
+  journal_entries: 'Journal entries',
 };
 
 const thousands = (n: number) =>
@@ -50,17 +50,16 @@ const thousands = (n: number) =>
 const plural = (n: number, one: string, many: string) =>
   `${thousands(n)} ${n === 1 ? one : many}`;
 
-// "1 profile, 4 medications, 1,204 doses, 12 appointments, ..."
+// "1 profile, 4 medications, 1,204 times ticked off, 12 appointments, ..."
 export function summarizeCounts(c: ImportCounts): string {
   return [
     plural(c.profiles, 'profile', 'profiles'),
     plural(c.medications, 'medication', 'medications'),
-    plural(c.doses, 'dose', 'doses'),
+    plural(c.doses, 'time ticked off', 'times ticked off'),
     plural(c.appointments, 'appointment', 'appointments'),
-    plural(c.visits, 'visit', 'visits'),
     plural(c.careRoutines, 'task', 'tasks'),
-    plural(c.sessions, 'task session', 'task sessions'),
-    plural(c.reflections, 'reflection', 'reflections'),
+    plural(c.sessions, 'task ticked off', 'tasks ticked off'),
+    plural(c.reflections, 'journal entry', 'journal entries'),
   ].join(', ');
 }
 

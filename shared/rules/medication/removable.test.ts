@@ -45,7 +45,7 @@ describe('assertRemovable with dose rows ()', () => {
   it('refuses a medication starting today when a dose is ticked', () => {
     expect(() =>
       assertRemovable('2026-11-30', '2026-11-30', [open, ticked], now),
-    ).toThrow('A medication with a logged dose cannot be removed.');
+    ).toThrow('A medication with a time ticked off cannot be removed.');
   });
 
   it('refuses a dose ticked on any date, even for a medication that starts later', () => {

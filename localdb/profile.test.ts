@@ -1,4 +1,7 @@
-import { normalizePatientProfileInput } from '../shared/rules/profile/patientProfile';
+import {
+  assertPatientProfileDates,
+  normalizePatientProfileInput,
+} from '../shared/rules/profile/patientProfile';
 import { InvalidInputError } from '../shared/rules/date/errors';
 
 import { migrate } from './migrate';
@@ -7,7 +10,6 @@ import { photoFiles } from './expoFiles';
 import { createPatientProfile, getPatient } from './profile';
 import { LocalDataError, toLocalDataError } from './errors';
 import type { LocalDb } from './sqlite';
-import { assertPatientProfileDates } from '../shared/rules/profile/patientProfile';
 import { toPatientProfileInput } from '../features/profile/hooks/patientProfileInput';
 import {
   resetLocalDataForTests,
@@ -51,7 +53,6 @@ describe('createPatientProfile', () => {
       id: '00000000-0000-4000-8000-000000000001',
       name: 'David Morales',
       dateOfBirth: null,
-      carePartnerName: null,
     });
     expect(await getPatient(db)).toEqual(created);
     const counts = await rowCounts(db);
@@ -117,24 +118,10 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
   const base = {
     name: 'Pat',
     dateOfBirth: null,
-    physicianName: '',
-    careCenterName: '',
-    physicianPhone: '',
-    carePartnerName: '',
-    carePartnerRelation: 'SPOUSE_PARTNER' as const,
   };
   const forms = {
     'a padded name is trimmed': { ...base, name: '   Pat Lee  ' },
     'a blank name is refused': { ...base, name: '   ' },
-    'the relation is kept with a care partner name': {
-      ...base,
-      carePartnerName: ' Sam ',
-      carePartnerRelation: 'FAMILY_MEMBER' as const,
-    },
-    'the relation is dropped without a care partner name': {
-      ...base,
-      carePartnerRelation: 'FAMILY_MEMBER' as const,
-    },
     'a future date of birth is refused': { ...base, dateOfBirth: '2026-12-06' },
   };
 
@@ -178,8 +165,6 @@ describe('criterion 11: the setup rules match the connected Profile edit', () =>
       expect(local.accepted).toMatchObject({
         name: expected.accepted.name,
         dateOfBirth: expected.accepted.dateOfBirth,
-        carePartnerName: expected.accepted.carePartnerName,
-        carePartnerRelation: expected.accepted.carePartnerRelation,
       });
     }
   });

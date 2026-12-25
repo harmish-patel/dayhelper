@@ -1,55 +1,31 @@
-// How a saved patient profile is cleaned and checked: one rule for blank fields, the care partner
-// and the date of birth. Pure: no database, no Node APIs. Throws the plain InvalidInputError.
+// How a saved patient profile is cleaned and checked: one rule for the name and the date of
+// birth. Pure: no database, no Node APIs. Throws the plain InvalidInputError.
 import { isRealCalendarDate } from '../date/calendar';
 import { InvalidInputError } from '../date/errors';
 
-/** The longest the name and every other text field may be, after trimming. */
+/** The longest the name may be, after trimming. */
 export const PATIENT_PROFILE_TEXT_MAX_LENGTH = 200;
-/** The longest the clinic phone may be, after trimming. */
-export const PATIENT_PROFILE_PHONE_MAX_LENGTH = 40;
-
-export const CARE_PARTNER_RELATIONS = [
-  'SPOUSE_PARTNER',
-  'FAMILY_MEMBER',
-  'CARE_PROFESSIONAL',
-  'FRIEND_ADVOCATE',
-] as const;
-export type CarePartnerRelation = (typeof CARE_PARTNER_RELATIONS)[number];
 
 /** What the rule reads. Every field may be missing; the checks decide what is required. */
 export interface PatientProfileInput {
   name?: unknown;
   dateOfBirth?: unknown;
-  physicianName?: unknown;
-  careCenterName?: unknown;
-  physicianPhone?: unknown;
-  carePartnerName?: unknown;
-  carePartnerRelation?: unknown;
 }
 
 export interface NormalizedPatientProfile {
   name: string;
   dateOfBirth: string | null;
-  physicianName: string | null;
-  careCenterName: string | null;
-  physicianPhone: string | null;
-  carePartnerName: string | null;
-  carePartnerRelation: CarePartnerRelation | null;
 }
 
-function optionalText(
-  value: unknown,
-  label: string,
-  maxLength: number,
-): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== 'string')
-    throw new InvalidInputError(`The ${label} must be text.`);
-  const trimmed = value.trim();
-  if (trimmed === '') return null;
-  if (trimmed.length > maxLength) {
+function requiredName(value: unknown): string {
+  if (value !== null && value !== undefined && typeof value !== 'string') {
+    throw new InvalidInputError('The name must be text.');
+  }
+  const trimmed = (value ?? '').trim();
+  if (trimmed === '') throw new InvalidInputError('The name is required.');
+  if (trimmed.length > PATIENT_PROFILE_TEXT_MAX_LENGTH) {
     throw new InvalidInputError(
-      `The ${label} can be at most ${maxLength} characters.`,
+      `The name can be at most ${PATIENT_PROFILE_TEXT_MAX_LENGTH} characters.`,
     );
   }
   return trimmed;
@@ -57,19 +33,13 @@ function optionalText(
 
 /**
  * The cleaned profile for `input`, as a new object (the input is not changed). The name is trimmed
- * and required; the other text fields are trimmed and blank becomes null; the care partner relation
- * is dropped when there is no care partner name; the date of birth must be a real date. Future
- * dates are the caller's check (against its own today).
+ * and required; the date of birth must be a real date. Future dates are the caller's check (against
+ * its own today).
  */
 export function normalizePatientProfileInput(
   input: PatientProfileInput,
 ): NormalizedPatientProfile {
-  const name = optionalText(
-    input.name,
-    'name',
-    PATIENT_PROFILE_TEXT_MAX_LENGTH,
-  );
-  if (name === null) throw new InvalidInputError('The name is required.');
+  const name = requiredName(input.name);
 
   const { dateOfBirth } = input;
   let normalizedBirth: string | null = null;
@@ -80,45 +50,7 @@ export function normalizePatientProfileInput(
     normalizedBirth = dateOfBirth;
   }
 
-  const carePartnerName = optionalText(
-    input.carePartnerName,
-    'care partner name',
-    PATIENT_PROFILE_TEXT_MAX_LENGTH,
-  );
-  let relation: CarePartnerRelation | null = null;
-  if (carePartnerName !== null) {
-    const raw = input.carePartnerRelation;
-    if (raw !== null && raw !== undefined) {
-      if (!(CARE_PARTNER_RELATIONS as readonly unknown[]).includes(raw)) {
-        throw new InvalidInputError(
-          'The care partner relation is not recognised.',
-        );
-      }
-      relation = raw as CarePartnerRelation;
-    }
-  }
-
-  return {
-    name,
-    dateOfBirth: normalizedBirth,
-    physicianName: optionalText(
-      input.physicianName,
-      'physician name',
-      PATIENT_PROFILE_TEXT_MAX_LENGTH,
-    ),
-    careCenterName: optionalText(
-      input.careCenterName,
-      'clinic name',
-      PATIENT_PROFILE_TEXT_MAX_LENGTH,
-    ),
-    physicianPhone: optionalText(
-      input.physicianPhone,
-      'clinic phone',
-      PATIENT_PROFILE_PHONE_MAX_LENGTH,
-    ),
-    carePartnerName,
-    carePartnerRelation: relation,
-  };
+  return { name, dateOfBirth: normalizedBirth };
 }
 
 /**

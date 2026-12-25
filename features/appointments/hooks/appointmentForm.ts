@@ -23,7 +23,7 @@ export { digitsOnly, WEEKDAYS } from '../../careRoutines/hooks/careRoutineForm';
 
 export const MODALITY_OPTIONS: { value: Modality; label: string }[] = [
   { value: 'IN_PERSON', label: 'In-person' },
-  { value: 'TELEHEALTH', label: 'Telehealth' },
+  { value: 'TELEHEALTH', label: 'Online' },
 ];
 
 export type RepeatChoice = 'NEVER' | RepeatFrequency;

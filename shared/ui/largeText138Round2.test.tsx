@@ -5,7 +5,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import BottomSheet, { SheetButton } from './BottomSheet';
 import PrimaryAddButton from './PrimaryAddButton';
 import { LABEL_MAX_SCALE, useDatePickerDisplay } from './useLargeText';
-import JournalReflection from '../../features/journal/JournalReflection';
 import JournalAppointmentsCard, {
   type JournalVisit,
 } from '../../features/journal/JournalAppointmentsCard';
@@ -53,9 +52,6 @@ jest.mock('../../features/medications/hooks/useUpdateMedication', () => ({
 jest.mock('../../features/medications/hooks/useStopMedication', () => ({
   useStopMedication: () => ({ stopMedication: jest.fn(), stopping: false }),
 }));
-jest.mock('../../features/medications/hooks/usePhysicianName', () => ({
-  usePhysicianName: () => null,
-}));
 jest.mock(
   '../../features/medications/hooks/usePreviewMedicationChange',
   () => ({
@@ -99,7 +95,6 @@ const CALCIUM = {
   startDate: '2026-01-05',
   instructions: 'Take 1 hour before or 2 hours after meals.',
   refillDate: '2026-12-22',
-  prescriber: 'Dr. Osei-Bonsu',
 } as unknown as EditableMedication;
 
 async function renderEditMedication() {
@@ -128,7 +123,7 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
         <BottomSheet
           visible
           onClose={jest.fn()}
-          eyebrow="CARE CALENDAR"
+          eyebrow="APPOINTMENT"
           title="New appointment"
           footer={
             <SheetButton
@@ -204,11 +199,6 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
           patient={{
             name: 'Margaret Chen',
             dateOfBirth: '1958-03-14',
-            physicianName: null,
-            careCenterName: null,
-            physicianPhone: null,
-            carePartnerName: null,
-            carePartnerRelation: null,
           }}
         />
       </SafeAreaProvider>,
@@ -264,23 +254,6 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
     expect(screen.getByText('spinner/false')).toBeOnTheScreen();
   });
 
-  it('criterion 1: at the largest text a symptom chip reaches the card edge, so "Headache" fits whole on its own line', async () => {
-    setScale(XXXL);
-    await render(
-      <JournalReflection
-        date="2026-12-01"
-        isToday
-        entry={null}
-        onSave={jest.fn()}
-      />,
-    );
-    const chip = screen.getByRole('button', { name: '+ Headache' });
-    // A plain space: the + stays on the first line and the word wraps whole to the next.
-    expect(screen.getByText('+ Headache')).toBeOnTheScreen();
-    expect(style(chip).paddingHorizontal).toBeLessThanOrEqual(2);
-    expect(style(chip.parent!).marginHorizontal).toBe(-17);
-  });
-
   it('other finding: at the largest text a Journal visit reaches into the card padding and its prep note sits under the icon', async () => {
     setScale(XXXL);
     const visit = {
@@ -308,8 +281,6 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
         onLog={jest.fn()}
         onSavePrep={jest.fn()}
         onManageAppointments={jest.fn()}
-        onUpdateMedications={jest.fn()}
-        onUpdateRoutines={jest.fn()}
       />,
     );
     const note = screen.getByText(/Ask about diet modifications/);
@@ -320,8 +291,7 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
   });
 });
 
-// Second pass: "appointment" (iPhone SE) and "Headache" (iPhone 17) were still one letter
-// too wide.
+// Second pass: "appointment" (iPhone SE) was still one letter too wide.
 describe('iOS large text, QA round 2 (issue #138)', () => {
   // The font scales iOS reports at its two largest Accessibility sizes.
   const AX5 = 3.571;
@@ -342,20 +312,6 @@ describe('iOS large text, QA round 2 (issue #138)', () => {
     ).toBe(LABEL_MAX_SCALE);
   });
 
-  it('criterion 1: symptom chip labels stop growing at the label cap, so "Headache" fits an iPhone 17 with room to spare', async () => {
-    setScale(AX5);
-    await render(
-      <JournalReflection
-        date="2026-12-01"
-        isToday
-        entry={null}
-        onSave={jest.fn()}
-      />,
-    );
-    expect(screen.getByText('+ Headache').props.maxFontSizeMultiplier).toBe(
-      LABEL_MAX_SCALE,
-    );
-  });
   // The round-2 tests of the 160 cap while typing are gone: round 3 keeps the height stable while
   // typing (largeText138Round3.test.tsx).
 });

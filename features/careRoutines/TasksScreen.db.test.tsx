@@ -95,17 +95,17 @@ async function renderScreen() {
       <TasksScreen />
     </LocalDbHarness>,
   );
-  await screen.findByText('Add routine');
+  await screen.findByText('Add task');
 }
 
 async function openAdd() {
-  await fireEvent.press(screen.getByText('Add routine'));
-  await screen.findByText('Save routine');
+  await fireEvent.press(screen.getByText('Add task'));
+  await screen.findByText('Save task');
 }
 
 async function openEdit(title: string) {
   await fireEvent.press(screen.getByRole('button', { name: `Edit ${title}` }));
-  await screen.findByText('Edit care routine');
+  await screen.findByText('Edit task');
 }
 
 const titleField = () => screen.getByPlaceholderText('e.g. Water the plants');
@@ -115,7 +115,7 @@ const isDisabled = (el: unknown) =>
 const line = () => screen.getByTestId('start-line');
 
 // Save stays disabled while the live line is awaited, so wait for it before pressing.
-async function pressSave(label = 'Save routine') {
+async function pressSave(label = 'Save task') {
   const button = () => screen.getByRole('button', { name: label });
   await waitFor(() => expect(isDisabled(button())).toBe(false));
   await fireEvent.press(button());
@@ -161,11 +161,9 @@ describe('Local Tasks tab', () => {
     await openDb();
     await renderScreen();
 
-    expect(
-      screen.getByText('No care routines scheduled yet'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('0/0 logged today')).toBeOnTheScreen();
-    expect(screen.queryByText("Couldn't load your routines.")).toBeNull();
+    expect(screen.getByText('No tasks yet')).toBeOnTheScreen();
+    expect(screen.getByText('0/0 filled in today')).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load your tasks.")).toBeNull();
   });
 
   it('criterion 2: a daily routine filled in the Add sheet shows on today with its time, and the sheet line named the same session', async () => {
@@ -176,19 +174,19 @@ describe('Local Tasks tab', () => {
     await fireEvent.changeText(titleField(), 'Calf stretch');
     expect(
       await screen.findByText(
-        'Starts today: the first session is today at 10:00 AM.',
+        'Starts today: the first task is today at 10:00 AM.',
       ),
     ).toBeOnTheScreen();
     await pressSave();
 
     expect(await screen.findByText('Calf stretch')).toBeOnTheScreen();
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
     expect(screen.getByText('10:00 AM · 15 min')).toBeOnTheScreen();
     expect(screen.getByText('Every day')).toBeOnTheScreen();
     expect(screen.getByText('Scheduled today')).toBeOnTheScreen();
-    expect(screen.getByText('0/1 logged today')).toBeOnTheScreen();
+    expect(screen.getByText('0/1 filled in today')).toBeOnTheScreen();
     expect(await getCareRoutinesForDate(db, TODAY)).toHaveLength(1);
   });
 
@@ -199,16 +197,16 @@ describe('Local Tasks tab', () => {
     await fireEvent.changeText(titleField(), 'Double tap');
     await waitFor(() =>
       expect(
-        isDisabled(screen.getByRole('button', { name: 'Save routine' })),
+        isDisabled(screen.getByRole('button', { name: 'Save task' })),
       ).toBe(false),
     );
 
-    const button = screen.getByRole('button', { name: 'Save routine' });
+    const button = screen.getByRole('button', { name: 'Save task' });
     await fireEvent.press(button);
     await fireEvent.press(button);
 
     await waitFor(() =>
-      expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
     );
     expect(await screen.findAllByText('Double tap')).toHaveLength(1);
     expect(await db.all('SELECT id FROM care_routines')).toHaveLength(1);
@@ -226,10 +224,10 @@ describe('Local Tasks tab', () => {
         'The start date can be at most one year before today.',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Add a care routine')).toBeOnTheScreen();
-    expect(
-      isDisabled(screen.getByRole('button', { name: 'Save routine' })),
-    ).toBe(true);
+    expect(screen.getByText('Add a task')).toBeOnTheScreen();
+    expect(isDisabled(screen.getByRole('button', { name: 'Save task' }))).toBe(
+      true,
+    );
     expect(await db.all('SELECT id FROM care_routines')).toEqual([]);
   });
 
@@ -240,9 +238,9 @@ describe('Local Tasks tab', () => {
 
     await fireEvent.changeText(titleField(), '   ');
 
-    expect(
-      isDisabled(screen.getByRole('button', { name: 'Save routine' })),
-    ).toBe(true);
+    expect(isDisabled(screen.getByRole('button', { name: 'Save task' }))).toBe(
+      true,
+    );
     expect(await db.all('SELECT id FROM care_routines')).toEqual([]);
   });
 });
@@ -266,7 +264,7 @@ describe('Local Tasks tab (the dev seed)', () => {
     expect(drawn.map((node) => node.props.children)).toEqual(titles);
     // Saturday: the two daily routines.
     expect(screen.getAllByText('Scheduled today')).toHaveLength(2);
-    expect(screen.getByText('0/2 logged today')).toBeOnTheScreen();
+    expect(screen.getByText('0/2 filled in today')).toBeOnTheScreen();
   });
 
   it('criterion 7: editing the time says the session moves, and saving keeps the logged past sessions', async () => {
@@ -287,12 +285,12 @@ describe('Local Tasks tab (the dev seed)', () => {
 
     expect(
       await screen.findByText(
-        "Takes effect today: today's session moves to 8:30 PM.",
+        "Takes effect today: today's task moves to 8:30 PM.",
       ),
     ).toBeOnTheScreen();
     await pressSave('Save changes');
     await waitFor(() =>
-      expect(screen.queryByText('Edit care routine')).not.toBeOnTheScreen(),
+      expect(screen.queryByText('Edit task')).not.toBeOnTheScreen(),
     );
 
     expect(await screen.findByText('8:30 PM · 10 min')).toBeOnTheScreen();
@@ -304,20 +302,20 @@ describe('Local Tasks tab (the dev seed)', () => {
     ).toEqual(past);
   });
 
-  it('criterion 8: "End routine" on a routine with history asks first, then the card is gone from the list and the past stays', async () => {
+  it('criterion 8: "End task" on a routine with history asks first, then the card is gone from the list and the past stays', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const db = await seededDb();
     await renderScreen();
     await openEdit('Read for a while');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'End task' }));
     expect(alert.mock.calls[0]![0]).toBe('End Read for a while?');
-    pressDialog(alert, 'End routine');
+    pressDialog(alert, 'End task');
 
     await waitFor(() =>
       expect(screen.queryByText('Read for a while')).not.toBeOnTheScreen(),
     );
-    expect(screen.getByText('0/1 logged today')).toBeOnTheScreen();
+    expect(screen.getByText('0/1 filled in today')).toBeOnTheScreen();
     const past = await db.get<{ n: number }>(
       `SELECT count(*) AS n FROM care_routine_occurrences o JOIN care_routines r ON r.id = o.routine_id
         WHERE r.title = 'Read for a while' AND o.date < ?`,
@@ -343,7 +341,7 @@ describe('Local Tasks tab (a routine with no history)', () => {
     await renderScreen();
     await openEdit('QA Remove');
 
-    expect(screen.queryByText('End routine')).not.toBeOnTheScreen();
+    expect(screen.queryByText('End task')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(alert.mock.calls[0]![0]).toBe('Remove QA Remove?');
     pressDialog(alert, 'Remove');
@@ -375,7 +373,7 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
     return { db, id: routine!.id };
   }
 
-  it('criterion 2: after the clock is set back a day, a routine with a done session offers "End routine", not Remove, and ending keeps the session', async () => {
+  it('criterion 2: after the clock is set back a day, a routine with a done session offers "End task", not Remove, and ending keeps the session', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const { db, id } = await routineWithDoneSession('Set back');
     await setCareRoutineDone(
@@ -390,9 +388,9 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
     await openEdit('Set back');
 
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'End routine' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'End task' }));
     expect(alert.mock.calls[0]![0]).toBe('End Set back?');
-    pressDialog(alert as unknown as jest.SpyInstance, 'End routine');
+    pressDialog(alert as unknown as jest.SpyInstance, 'End task');
 
     await waitFor(async () =>
       expect(
@@ -426,7 +424,7 @@ describe('Local Tasks tab (a routine with a logged session after a clock set-bac
 
     expect(
       await screen.findByText(
-        'A care routine with a logged session cannot be removed.',
+        'A task that has been ticked off or noted cannot be removed.',
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByText(SAVE_ERROR)).not.toBeOnTheScreen();
@@ -698,7 +696,7 @@ describe('task categories', () => {
       await pressSave();
       await screen.findByText(`${category} task`);
       await waitFor(() =>
-        expect(screen.queryByText('Save routine')).not.toBeOnTheScreen(),
+        expect(screen.queryByText('Save task')).not.toBeOnTheScreen(),
       );
     }
 

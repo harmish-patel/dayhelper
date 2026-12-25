@@ -1,4 +1,3 @@
-import * as appointmentData from '../appointments';
 import * as profileData from '../profile';
 import { fake } from './localDbTestUtils';
 
@@ -9,10 +8,9 @@ type Row = any;
 
 type Held = {
   patient: Row;
-  upcoming?: Row[];
 };
 
-export function fakeProfile({ patient, upcoming = [] }: Held) {
+export function fakeProfile({ patient }: Held) {
   const held = { patient };
 
   return {
@@ -20,11 +18,6 @@ export function fakeProfile({ patient, upcoming = [] }: Held) {
       photoFile: null,
       ...held.patient,
     })),
-    getUpcoming: fake(
-      appointmentData,
-      'getUpcomingAppointments',
-      async () => upcoming,
-    ),
     savePatient: fake(
       profileData,
       'savePatientProfile',

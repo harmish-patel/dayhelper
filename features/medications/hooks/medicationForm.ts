@@ -8,7 +8,6 @@ export type MedicationForm = {
   startDate: string;
   times: string;
   refillDate: string;
-  prescriber: string;
   instructions: string;
 };
 
@@ -21,7 +20,6 @@ export function toMedicationInput(
   if (error) return null;
   return {
     name: form.name.trim(),
-    prescriber: form.prescriber.trim() || null,
     refillDate: form.refillDate || null,
     frequencyLabel: form.schedule.trim() || null,
     instructions: form.instructions.trim() || null,
@@ -31,14 +29,13 @@ export function toMedicationInput(
 }
 
 // A stored medication, as the edit sheet's form starts: dose times read like "7:00 AM, 1:00 PM",
-// a schedule, refill date or prescriber the medication has none of as ''.
+// a schedule or refill date the medication has none of as ''.
 export function formFromMedication(medication: {
   name: string;
   frequencyLabel: string | null;
   startDate: string;
   scheduleTimes: readonly string[];
   refillDate?: string | null;
-  prescriber?: string | null;
   instructions?: string | null;
 }): MedicationForm {
   return {
@@ -47,7 +44,6 @@ export function formFromMedication(medication: {
     startDate: medication.startDate,
     times: medication.scheduleTimes.map(formatTimeOfDay).join(', '),
     refillDate: medication.refillDate ?? '',
-    prescriber: medication.prescriber ?? '',
     instructions: medication.instructions ?? '',
   };
 }
