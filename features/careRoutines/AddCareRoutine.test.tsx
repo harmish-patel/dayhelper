@@ -182,7 +182,7 @@ describe('add care routine (issue #14)', () => {
     expect(screen.getByLabelText('Repeat every').props.value).toBe('1');
     expect(screen.getByText('day(s)')).toBeOnTheScreen();
     expect(
-      screen.getByPlaceholderText('Instructions or safety notes...'),
+      screen.getByPlaceholderText('Anything you want to remember...'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Cancel')).toBeOnTheScreen();
     expect(screen.getByText('Save task')).toBeOnTheScreen();

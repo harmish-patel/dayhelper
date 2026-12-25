@@ -27,7 +27,7 @@ export function normalizeCareRoutineInput<T extends CareRoutineTextInput>(
   let normalized: string | null = null;
   if (instructions !== null && instructions !== undefined) {
     if (typeof instructions !== 'string') {
-      throw new InvalidInputError('The instructions must be text.');
+      throw new InvalidInputError('The notes must be text.');
     }
     normalized = instructions.trim() === '' ? null : instructions.trim();
   }

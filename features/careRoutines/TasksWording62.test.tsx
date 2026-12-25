@@ -72,11 +72,16 @@ describe('Tasks wording (issue #62)', () => {
       'REPEATING TASK',
       'TASK NAME',
       'STARTS',
+      'NOTES',
       'Save task',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
     expect(screen.queryByText(OLD_WORDS)).toBeNull();
+    expect(screen.queryByText('INSTRUCTIONS')).toBeNull();
+    expect(screen.getByLabelText('Notes').props.placeholder).toBe(
+      'Anything you want to remember...',
+    );
   });
 
   it('criterion 15: the edit form and the message before a task is ended', async () => {
@@ -84,7 +89,13 @@ describe('Tasks wording (issue #62)', () => {
     await renderScreen(true);
     await fireEvent.press(screen.getByText('Edit'));
 
-    for (const text of ['Edit task', 'End task', 'STARTS', 'TASK NAME']) {
+    for (const text of [
+      'Edit task',
+      'End task',
+      'STARTS',
+      'TASK NAME',
+      'NOTES',
+    ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
     await fireEvent.press(screen.getByText('End task'));

@@ -508,15 +508,16 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
         ) : null}
       </View>
 
-      <Text style={styles.label}>INSTRUCTIONS</Text>
+      <Text style={styles.label}>NOTES</Text>
       <TextInput
         ref={instructionsRef}
         style={[styles.input, styles.instructionsInput, longField.style]}
         value={form.instructions}
         onChangeText={(instructions) => update({ instructions })}
         multiline
-        placeholder={hint('Instructions or safety notes...')}
+        placeholder={hint('Anything you want to remember...')}
         placeholderTextColor={colors.mutedForeground}
+        accessibilityLabel="Notes"
       />
     </BottomSheet>
   );
