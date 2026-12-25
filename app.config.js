@@ -143,6 +143,8 @@ const plugins = [
   './plugins/withAndroidBackup',
   // The store build exports only its main activity.
   ...(production ? ['./plugins/withReleaseUnexported'] : []),
+  // Built on the Mac, the store build is signed with the upload key; EAS signs its own.
+  ...(production ? ['./plugins/withAndroidReleaseSigning'] : []),
 ];
 
 module.exports = {
