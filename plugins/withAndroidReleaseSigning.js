@@ -28,8 +28,9 @@ const SIGNING_CONFIG = `        release { ${MARKER}
 `;
 
 // prebuild writes versionCode 1 into every project, and Google Play takes a number once. So a
-// bundle (the file that is uploaded) needs its number given; an .apk for trying out does not.
-// EAS keeps its own counter.
+// bundle (the file that is uploaded) needs its number given on the command line, each time: one
+// saved in a properties file would be used again by the next bundle without any stop. An .apk for
+// trying out needs none. EAS keeps its own counter.
 const CHECKS = `
 ${MARKER}
 def uploadVersionCode = findProperty('${VERSION_PROP}')
@@ -44,11 +45,11 @@ if (uploadVersionCode) {
 gradle.taskGraph.whenReady { graph ->
     def tasks = graph.allTasks.findAll { it.project == project }
     if (!tasks.any { it.name.contains('Release') }) return
-  // Gradle runs app.config.js again to bundle the JavaScript, with the shell's APP_VARIANT.
-  // Without it the store app would carry the dev build's config and code.
-  if (System.getenv('APP_VARIANT') != 'production') {
-    throw new GradleException('Set APP_VARIANT=production for a release build of this project')
-  }
+    // Gradle runs app.config.js again to bundle the JavaScript, with the shell's APP_VARIANT.
+    // Without it the store app would carry the dev build's config and code.
+    if (System.getenv('APP_VARIANT') != 'production') {
+        throw new GradleException('Set APP_VARIANT=production for a release build of this project')
+    }
     def keystore = android.buildTypes.release.signingConfig?.storeFile
     def missing = []
     if (!keystore) {
@@ -58,7 +59,11 @@ gradle.taskGraph.whenReady { graph ->
         missing += '${VERSION_PROP}'
     }
     if (missing) {
-        throw new GradleException('The release build needs these Gradle properties (in ~/.gradle/gradle.properties or as -P<name>=<value>): ' + missing.join(', '))
+        throw new GradleException('The release build is missing these Gradle properties: ' + missing.join(', ') + '. The signing properties go in ~/.gradle/gradle.properties only (on the command line the passwords would stay in the shell history). ${VERSION_PROP} is given only as -P${VERSION_PROP}=<n>, with each build.')
+    }
+    // startParameter holds only what came with -P.
+    if (tasks.any { it.name == 'bundleRelease' } && uploadVersionCode && !gradle.startParameter.projectProperties.containsKey('${VERSION_PROP}')) {
+        throw new GradleException('${VERSION_PROP} is saved in a properties file or the environment. Remove it there and give it as -P${VERSION_PROP}=<n>.')
     }
     if (!keystore.exists()) {
         throw new GradleException('The upload keystore does not exist: ' + keystore)

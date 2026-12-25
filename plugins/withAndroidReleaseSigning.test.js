@@ -79,8 +79,15 @@ describe('withAndroidReleaseSigning', () => {
     expect(check).toContain(
       'def keystore = android.buildTypes.release.signingConfig?.storeFile',
     );
-    expect(check).toMatch(/if \(!keystore\) \{\s+missing \+=/);
-    expect(check).toContain('throw new GradleException');
+    expect(block(check, 'if (!keystore) {')).toContain(
+      `missing += ${JSON.stringify(plugin.SIGNING_PROPS)}.findAll { !findProperty(it) }`,
+    );
+    expect(block(check, 'if (missing) {')).toContain(
+      'throw new GradleException(',
+    );
+    expect(block(check, 'if (!keystore.exists()) {')).toContain(
+      'throw new GradleException(',
+    );
     // The properties alone never decide it: EAS has none of them.
     expect(check.match(/findProperty/g)).toHaveLength(1);
   });
@@ -90,12 +97,36 @@ describe('withAndroidReleaseSigning', () => {
     expect(block(changed, 'if (uploadVersionCode) {')).toContain(
       'android.defaultConfig.versionCode = uploadVersionCode.toString().toInteger()',
     );
-    expect(changed).toContain(
+    const unnumbered = block(
+      changed,
       "if (tasks.any { it.name == 'bundleRelease' } && !uploadVersionCode && System.getenv('EAS_BUILD') != 'true') {",
+    );
+    expect(unnumbered).toContain("missing += 'DAYHELPER_VERSION_CODE'");
+    expect(block(changed, 'if (missing) {')).toContain(
+      'throw new GradleException(',
     );
   });
 
-  it('criterion 1: a release build without APP_VARIANT=production stops', () => {
+  it('criterion 2: a bundle stops when the version code is saved in a properties file', () => {
+    const saved = block(
+      changed,
+      "if (tasks.any { it.name == 'bundleRelease' } && uploadVersionCode && !gradle.startParameter.projectProperties.containsKey('DAYHELPER_VERSION_CODE')) {",
+    );
+    expect(saved).toContain('throw new GradleException(');
+  });
+
+  it('criterion 3: the stop says where the passwords go and how the version code is given', () => {
+    const message = block(changed, 'if (missing) {');
+    expect(message).toContain(
+      'The signing properties go in ~/.gradle/gradle.properties only',
+    );
+    expect(message).toContain(
+      'DAYHELPER_VERSION_CODE is given only as -PDAYHELPER_VERSION_CODE=<n>',
+    );
+    expect(message).not.toContain('-P<name>');
+  });
+
+  it('a release build without APP_VARIANT=production stops', () => {
     expect(
       block(changed, "if (System.getenv('APP_VARIANT') != 'production') {"),
     ).toContain('throw new GradleException');
