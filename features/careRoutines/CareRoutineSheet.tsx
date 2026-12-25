@@ -239,7 +239,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
       await stopCareRoutine(routine.id, !ending);
       onClose();
     } catch (err) {
-      // The service's refusal ("A care routine with a logged session cannot be removed.") shows as
+      // The service's refusal ("A task that has been ticked off or noted cannot be removed.") shows as
       // is and is not reported as an error; anything else is the generic line.
       const refusal = badUserInputMessage(err);
       if (!refusal) reportError(err, 'stop a task');
