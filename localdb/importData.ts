@@ -17,6 +17,7 @@ import {
   assertPatientProfileDates,
   normalizePatientProfileInput,
 } from '../shared/rules/profile/patientProfile';
+import { hasMedications } from '../shared/platformFeatures';
 
 import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION } from './exportData';
 import type { ExportFile } from './exportData';
@@ -67,6 +68,8 @@ export interface ImportCounts {
   sessions: number;
   reflections: number;
   hasPhoto: boolean;
+  // Set when the file holds medication records and this platform leaves them out.
+  medicationsLeftOut?: true;
 }
 
 export type ImportRefusal =
@@ -90,6 +93,14 @@ export interface PreparedImportFile {
 
 export type PreparedImport =
   ({ ok: true } & PreparedImportFile) | { ok: false; refusal: ImportRefusal };
+
+// Every table that holds medication records.
+export const MEDICATION_TABLES: readonly string[] = [
+  'medications',
+  'medication_schedule_times',
+  'medication_doses',
+  'medication_day_notes',
+];
 
 export const PRE_IMPORT_FILE = 'dayhelper.pre-import.db';
 // The most text accepted before parsing (the backup size ceiling). A second check after the read,
@@ -242,7 +253,9 @@ function parseFile(
 // Steps 1-3 of 5.2: nothing live is touched. The temporary database is built at the file's own
 // schema version (so unknown tables and columns are told apart from the file's own), filled in one
 // transaction, migrated to the latest version by the same runner a phone uses (without its
-// snapshot), then every row is checked.
+// snapshot), then every row is checked. Where the app has no medications, a file that holds them
+// is checked whole like any other, and then the database to swap in is built without them: they
+// are never written to it (not even as deleted pages).
 export async function prepareImport(
   text: string,
   today: string,
@@ -252,10 +265,12 @@ export async function prepareImport(
 ): Promise<PreparedImport> {
   const migrations = deps.migrations ?? MIGRATIONS;
   const latest = migrations[migrations.length - 1]?.version ?? 0;
-  const tempDbName = `import-${Date.now()}-${newId().slice(0, 8)}.db`;
+  let tempDbName = '';
   let temp: LocalDb | null = null;
-  try {
-    const file = parseFile(text, latest, options.sizeBytes ?? null);
+
+  // Fills a new temporary database from `file` and checks it; leaves it open in `temp`.
+  async function build(file: ExportFile) {
+    tempDbName = `import-${Date.now()}-${newId().slice(0, 8)}.db`;
     temp = await deps.databases.openDatabase(tempDbName);
     await migrate(
       temp,
@@ -274,16 +289,46 @@ export async function prepareImport(
     }
     await checkIntegrity(temp);
     await validate(temp, today);
-    const counts = await countRows(temp, photo !== null);
-    await temp.close();
+    return { db: temp, photo };
+  }
+
+  try {
+    const file = parseFile(text, latest, options.sizeBytes ?? null);
+    let built = await build(file);
+    const leftOut =
+      !hasMedications() &&
+      MEDICATION_TABLES.some((name) => (file.tables[name]?.length ?? 0) > 0);
+    if (leftOut) {
+      await built.db.close();
+      temp = null;
+      await deps.databases.deleteDatabase(tempDbName);
+      built = await build(withoutMedications(file));
+    }
+    const { photo } = built;
+    const counts = await countRows(built.db, photo !== null);
+    await built.db.close();
     temp = null;
-    return { ok: true, counts, tempDbName, photo };
+    return {
+      ok: true,
+      counts: leftOut ? { ...counts, medicationsLeftOut: true } : counts,
+      tempDbName,
+      photo,
+    };
   } catch (error) {
     await closeQuietly(temp);
     await deps.databases.deleteDatabase(tempDbName).catch(() => undefined);
     if (error instanceof Refused) return { ok: false, refusal: error.refusal };
     throw error;
   }
+}
+
+// The same file with its medication tables empty. The tables stay listed, as in any export.
+function withoutMedications(file: ExportFile): ExportFile {
+  const tables = { ...file.tables };
+  for (const name of MEDICATION_TABLES) {
+    if (name in tables) tables[name] = [];
+  }
+  return { ...file, tables };
 }
 
 async function closeQuietly(db: LocalDb | null) {

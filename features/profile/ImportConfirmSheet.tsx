@@ -15,9 +15,14 @@ import {
   radii,
 } from '../../shared/ui';
 import type { ImportCounts } from '../../localdb/importData';
+import { hasMedications } from '../../shared/platformFeatures';
 
 const thousands = (n: number) =>
   String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+// Shown when the file holds records this platform leaves out.
+const LEFT_OUT =
+  'This file also holds records the Android app does not use. They will not be imported, so keep the file if you need them.';
 
 // "Replace your data?": what the file holds (and so what will replace what is on the phone), then
 // the three ways out. While it swaps the sheet shows a short wait and ignores taps.
@@ -44,8 +49,12 @@ export default function ImportConfirmSheet({
   const rows: [string, number][] = counts
     ? [
         ['Profile', counts.profiles],
-        ['Medications', counts.medications],
-        ['Times ticked off', counts.doses],
+        ...(hasMedications()
+          ? ([
+              ['Medications', counts.medications],
+              ['Times ticked off', counts.doses],
+            ] as [string, number][])
+          : []),
         ['Appointments', counts.appointments],
         ['Tasks', counts.careRoutines],
         ['Tasks ticked off', counts.sessions],
@@ -80,6 +89,9 @@ export default function ImportConfirmSheet({
               </View>
             ))}
           </View>
+          {counts?.medicationsLeftOut ? (
+            <Text style={styles.body}>{LEFT_OUT}</Text>
+          ) : null}
           {counts && !counts.hasPhoto ? (
             <Text style={styles.body}>This file has no profile photo.</Text>
           ) : null}
