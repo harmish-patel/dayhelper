@@ -9,11 +9,8 @@ import { useMedicationsForDay } from './hooks/useMedicationsForDay';
 import { useCanLoadMedications } from './hooks/useCanLoadMedications';
 import { useJournalRequests } from '../journal/journalStore';
 import { useJumpTo } from '../../shared/navigation/useJumpTo';
-import {
-  formatDate,
-  formatTimeOfDay,
-  toISODateString,
-} from '../../shared/utils/date';
+import { formatDate, formatTimeOfDay } from '../../shared/utils/date';
+import { useToday } from '../../localdb/useToday';
 import {
   PrimaryAddButton,
   colors,
@@ -168,12 +165,13 @@ export default function MedicationsScreen() {
   const canLoad = useCanLoadMedications();
   const jumpTo = useJumpTo('Medications');
   const showJournalToday = useJournalRequests((s) => s.showToday);
-  // The same local date the Journal opens on, so the banner and the Journal read one cache entry.
-  const today = toISODateString(new Date());
+  // Follows midnight by itself, so a tab left open moves to the new day.
+  const today = useToday();
   const { medications, loading, error, refetch } = useMedications(
     today,
     !canLoad,
   );
+  // No counts until the new day's are read: yesterday's must not show as today's.
   const { counts, refetch: refetchDoses } = useMedicationsForDay(
     today,
     !canLoad,
