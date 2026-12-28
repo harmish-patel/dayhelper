@@ -1,5 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { KeyboardProvider } from './shared/ui/keyboardScroll';
@@ -108,17 +109,22 @@ function Gate() {
   );
 }
 
+// The status bar sits over the app's own pale background, and Android's default there is white icons.
+// Outside the error boundary, so its screen has readable icons too.
 export default function App() {
   return (
-    <ErrorBoundary>
-      <KeyboardProvider>
-        <SafeAreaProvider>
-          <LocalDbProvider>
-            <Gate />
-          </LocalDbProvider>
-        </SafeAreaProvider>
-      </KeyboardProvider>
-    </ErrorBoundary>
+    <>
+      <StatusBar style="dark" />
+      <ErrorBoundary>
+        <KeyboardProvider>
+          <SafeAreaProvider>
+            <LocalDbProvider>
+              <Gate />
+            </LocalDbProvider>
+          </SafeAreaProvider>
+        </KeyboardProvider>
+      </ErrorBoundary>
+    </>
   );
 }
 
