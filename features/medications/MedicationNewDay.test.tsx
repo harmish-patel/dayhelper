@@ -29,6 +29,8 @@ import {
 import MedicationsScreen from './MedicationsScreen';
 
 // The medication sheet left open past midnight, over the real hooks and data layer.
+// No `waitFor` here takes an async callback: with fake timers it can resolve while its own `act()`
+// is still open, and the next test then renders nothing new.
 jest.mock('react-native-toast-message', () => ({
   __esModule: true,
   default: { show: jest.fn() },
@@ -86,11 +88,9 @@ describe('Medication sheet left open past midnight (story #55)', () => {
     expect(screen.getByDisplayValue('Zinc')).toBeOnTheScreen();
     await pressSave('Save medication');
     await waitFor(() => expect(screen.queryByDisplayValue('Zinc')).toBeNull());
-    await waitFor(async () =>
-      expect(
-        (await getMedicationsForDate(db, D)).map((m) => m.medication.name),
-      ).toContain('Zinc'),
-    );
+    expect(
+      (await getMedicationsForDate(db, D)).map((m) => m.medication.name),
+    ).toContain('Zinc');
   });
 
   it('criterion 4: an edit stays open and is saved, and the day it was started on keeps its dose', async () => {
@@ -105,9 +105,7 @@ describe('Medication sheet left open past midnight (story #55)', () => {
     await waitFor(() =>
       expect(screen.queryByDisplayValue('Aspirin 75')).toBeNull(),
     );
-    await waitFor(async () =>
-      expect((await getMedications(db))[0]!.name).toBe('Aspirin 75'),
-    );
+    expect((await getMedications(db))[0]!.name).toBe('Aspirin 75');
     expect((await getMedications(db))[0]!.startDate).toBe(D);
     expect((await getMedicationsForDate(db, D))[0]!.doses).toHaveLength(1);
   });
@@ -221,9 +219,11 @@ describe('Medication sheet left open past midnight (story #55)', () => {
       expect(alert.mock.calls.at(-1)![0]).toBe('Stop taking Aspirin?');
       await answer(alert, 'Stop taking');
 
-      await waitFor(async () =>
-        expect(await getMedicationsForDate(db, '2026-12-06')).toHaveLength(0),
+      // The sheet closes once the write is done.
+      await waitFor(() =>
+        expect(screen.queryByDisplayValue('Aspirin')).toBeNull(),
       );
+      expect(await getMedicationsForDate(db, '2026-12-06')).toHaveLength(0);
       await expectDayKept(db);
     },
   );
