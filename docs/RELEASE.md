@@ -162,7 +162,7 @@ Then tell the build its number:
 - **Gradle:** on the command line, each time. Don't save it in a properties file, where the next build would use it again.
 - **EAS** keeps its own counter and adds one before each production build. Before every EAS build, also after a failed one, run `npx eas-cli@latest build:version:set --platform android --profile production` and enter **your code minus one**. The build's page shows the code it got; it must match the tag. (With no counter set, EAS gave its first build code 2, not 1.)
 
-Codes 2 to 4 were used in December 2026, before there were tags for Android: 2 by EAS and by a Mac build that is not used, 3 and 4 by Mac builds. The next one is 5.
+Codes 2 to 4 were used in December 2026, before there were tags for Android: 2 by EAS and by a Mac build that is not used, 3 and 4 by Mac builds. Only 4 was tagged afterwards, because it is the one made for Google Play.
 
 ## Way 1: Gradle on the Mac
 
