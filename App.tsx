@@ -25,6 +25,7 @@ import {
   useResetJumpWithNavigator,
 } from './shared/navigation/backListeners';
 import TabHeader from './shared/components/TabHeader';
+import { hasMedications } from './shared/platformFeatures';
 import { usePrefs, type TabName } from './shared/store/prefStore';
 import { colors, tabScreenOptions, useAppFonts } from './shared/ui';
 
@@ -64,7 +65,9 @@ function TabNavigator() {
           })}
         >
           <Tab.Screen name="Journal" component={JournalScreen} />
-          <Tab.Screen name="Medications" component={MedicationsScreen} />
+          {hasMedications() && (
+            <Tab.Screen name="Medications" component={MedicationsScreen} />
+          )}
           <Tab.Screen name="Tasks" component={TasksScreen} />
           <Tab.Screen name="Appointments" component={AppointmentsScreen} />
           <Tab.Screen name="Profile" component={ProfileScreen} />

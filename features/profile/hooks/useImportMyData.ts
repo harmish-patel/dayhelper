@@ -6,6 +6,7 @@ import { importFiles } from '../../../localdb/expoFiles';
 import * as databases from '../../../localdb/expoSqlite';
 import {
   MAX_IMPORT_BYTES,
+  MEDICATION_TABLES,
   checkImportSize,
   discardImport,
   prepareImport,
@@ -13,6 +14,7 @@ import {
   type ImportRefusal,
   type PreparedImportFile,
 } from '../../../localdb/importData';
+import { hasMedications } from '../../../shared/platformFeatures';
 import { reportError } from '../../../shared/utils/reportError';
 
 export const CANT_IMPORT_TITLE = "This file can't be imported";
@@ -54,8 +56,12 @@ const plural = (n: number, one: string, many: string) =>
 export function summarizeCounts(c: ImportCounts): string {
   return [
     plural(c.profiles, 'profile', 'profiles'),
-    plural(c.medications, 'medication', 'medications'),
-    plural(c.doses, 'time ticked off', 'times ticked off'),
+    ...(hasMedications()
+      ? [
+          plural(c.medications, 'medication', 'medications'),
+          plural(c.doses, 'time ticked off', 'times ticked off'),
+        ]
+      : []),
     plural(c.appointments, 'appointment', 'appointments'),
     plural(c.careRoutines, 'task', 'tasks'),
     plural(c.sessions, 'task ticked off', 'tasks ticked off'),
@@ -68,6 +74,11 @@ function refusedResult(refusal: ImportRefusal): ChooseResult {
     return { status: 'refused', title: NEWER_FILE_TITLE, detail: null };
   }
   if (refusal.kind === 'bad-row') {
+    // Where medications are not part of the app, a damaged one still refuses the file, but the
+    // message does not name it.
+    if (!hasMedications() && MEDICATION_TABLES.includes(refusal.table)) {
+      return { status: 'refused', title: CANT_IMPORT_TITLE, detail: null };
+    }
     const kind = KINDS[refusal.table] ?? 'Records';
     return {
       status: 'refused',

@@ -27,6 +27,7 @@ import {
 } from '../../shared/ui';
 import type { CareRoutineCategory } from '../../shared/types';
 import { formatTimeOfDay } from '../../shared/utils/date';
+import { healthCategoryLabel } from '../../shared/platformFeatures';
 import { formatRoutineRepeat } from '../../shared/utils/repeat';
 import CareRoutineSheet, { type EditableRoutine } from './CareRoutineSheet';
 
@@ -36,7 +37,9 @@ const CATEGORY_CHIPS: Record<
   { label: string; background: string; color: string }
 > = {
   HEALTH: {
-    label: 'Health',
+    get label() {
+      return healthCategoryLabel();
+    },
     background: 'rgba(46, 114, 100, 0.12)',
     color: colors.accent,
   },
@@ -167,8 +170,8 @@ export default function TasksScreen() {
             </View>
             <Text style={styles.emptyTitle}>No tasks yet</Text>
             <Text style={styles.emptyBody}>
-              Create recurring health, home, errand, or personal routines to
-              check off from your daily Journal.
+              Create recurring {healthCategoryLabel().toLowerCase()}, home,
+              errand, or personal routines to check off from your daily Journal.
             </Text>
           </View>
         ) : null}

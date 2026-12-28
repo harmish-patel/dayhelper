@@ -21,6 +21,7 @@ import {
   useLargeText,
 } from '../../shared/ui';
 import CategoryIcon from '../../shared/components/CategoryIcon';
+import { healthCategoryLabel } from '../../shared/platformFeatures';
 import { formatTimeOfDay } from '../../shared/utils/date';
 
 export type CareSession = CareSessionRow & { done: boolean };
@@ -28,7 +29,9 @@ export type CareSession = CareSessionRow & { done: boolean };
 export const NO_CARE_TASKS = 'No tasks scheduled.';
 
 const CATEGORY_LABELS: Record<string, string> = {
-  HEALTH: 'Health',
+  get HEALTH() {
+    return healthCategoryLabel();
+  },
   HOME: 'Home',
   ERRANDS: 'Errands',
   PERSONAL: 'Personal',
