@@ -1,7 +1,7 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import { addDays } from '../shared/rules/date/calendar';
 import { assertReadRange } from '../shared/rules/date/limits';
-import { assertNotAfter } from '../shared/rules/date/today';
+import { assertNotAfter, planDateOf } from '../shared/rules/date/today';
 import {
   isVisitLogged,
   splitVisits,
@@ -37,7 +37,6 @@ import type {
   VisitOutcome,
   Weekday,
 } from '../shared/types';
-import { planDateOf } from '../shared/rules/date/today';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
