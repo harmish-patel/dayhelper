@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type { MedicationListData } from '../../../shared/types';
 import { useLiveQuery } from '../../../localdb/live';
 import {
@@ -13,9 +15,14 @@ export function useMedications(today: string, skip: boolean) {
     (db) => getMedications(db, today),
     { skip },
   );
+  // Keep the last list on screen while a new day loads: a loading view would close an open sheet.
+  const [last, setLast] = useState(data);
+  if (data && data !== last) setLast(data);
+  const shown = data ?? last;
+
   return {
-    medications: (data ?? []) as MedicationListData['medications'],
-    loading,
+    medications: (shown ?? []) as MedicationListData['medications'],
+    loading: loading && !shown,
     error,
     refetch: async () => {
       await refetch();
