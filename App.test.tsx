@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, StatusBar } from 'react-native';
 import {
   fireEvent,
   render,
@@ -50,6 +50,16 @@ describe('App', () => {
     expect(await screen.findByText('Create your profile')).toBeOnTheScreen();
     expect(screen.queryByText(/welcome back/i)).toBeNull();
     expect(screen.queryByText(/sign in/i)).toBeNull();
+  });
+
+  it('the status bar has dark icons, readable on the pale background', async () => {
+    const pushed = jest.spyOn(StatusBar, 'pushStackEntry');
+    await render(<App />);
+    await screen.findByText('Create your profile');
+
+    expect(pushed.mock.calls.map(([props]) => props.barStyle)).toEqual([
+      'dark-content',
+    ]);
   });
 
   it('criterion 4: the first screen mentions no account, login, server, password or username', async () => {
