@@ -95,6 +95,11 @@ const confirm = async () =>
     }),
   );
 
+const scratchDatabases = async () =>
+  (await databases.listDatabases()).filter((name) =>
+    /^import-.*\.db$/.test(name),
+  );
+
 // The names of the databases a medication row was ever inserted into.
 function watchMedicationWrites(): Set<string> {
   const written = new Set<string>();
@@ -275,8 +280,49 @@ describe('importing on Android (issue #72)', () => {
       expect(screen.queryByText('Replace your data?')).toBeNull();
       await act(async () => {});
       expect(await exportText(await openDatabase(DATABASE_FILE))).toBe(before);
+      expect(await scratchDatabases()).toEqual([]);
     },
   );
+
+  it('criterion 10: a file refused before any database is made deletes nothing', async () => {
+    const remove = jest.spyOn(databases, 'deleteDatabase');
+
+    const result = await prepareImport('not an export', TODAY, { databases });
+
+    expect(result).toMatchObject({ ok: false });
+    expect(remove).not.toHaveBeenCalled();
+    expect(await scratchDatabases()).toEqual([]);
+  });
+
+  it('criterion 8: a failure while building without medications keeps the data and leaves no scratch database', async () => {
+    const file = await iPhoneExport();
+    await renderPhone();
+    const before = await exportText(await openDatabase(DATABASE_FILE));
+    // The second scratch database fails after its rows are in.
+    const open = databases.openDatabase;
+    const scratch: string[] = [];
+    jest.spyOn(databases, 'openDatabase').mockImplementation(async (name) => {
+      const db = await open(name);
+      if (!name.startsWith('import-')) return db;
+      scratch.push(name);
+      if (scratch.length !== 2) return db;
+      return {
+        ...db,
+        exec: async (sql) => {
+          if (sql === 'PRAGMA foreign_keys = ON') throw new Error('disk full');
+          return db.exec(sql);
+        },
+      };
+    });
+    await chooseFile(file);
+
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(alert.mock.calls[0]![0]).toBe("This file can't be imported");
+    expect(screen.queryByText('Replace your data?')).toBeNull();
+    expect(scratch).toHaveLength(2);
+    expect(await scratchDatabases()).toEqual([]);
+    expect(await exportText(await openDatabase(DATABASE_FILE))).toBe(before);
+  });
 
   it('criterion 15: with medications on, the same file is imported with them', async () => {
     jest.spyOn(platformFeatures, 'hasMedications').mockReturnValue(true);

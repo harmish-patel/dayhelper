@@ -316,7 +316,10 @@ export async function prepareImport(
     };
   } catch (error) {
     await closeQuietly(temp);
-    await deps.databases.deleteDatabase(tempDbName).catch(() => undefined);
+    // No name yet (refused while parsing): nothing was made, and there is nothing to delete.
+    if (tempDbName) {
+      await deps.databases.deleteDatabase(tempDbName).catch(() => undefined);
+    }
     if (error instanceof Refused) return { ok: false, refusal: error.refusal };
     throw error;
   }
