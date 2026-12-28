@@ -64,12 +64,18 @@ describe('the Google Play listing (issue #71)', () => {
     expect(fields.get('Privacy policy URL')!.value).toBe(PRIVACY_POLICY_URL);
   });
 
-  it('criterion 1: has the medical notice Google requires', () => {
-    const text = fields.get('Full description')!.value;
-    expect(text).toContain(
-      'It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition.',
+  it('criterion 1: describes only what the Android app does, so no medications', () => {
+    for (const name of ['Short description', 'Full description']) {
+      expect(fields.get(name)!.value).not.toMatch(
+        /medication|medicine|\bmeds\b|dose|refill/i,
+      );
+    }
+  });
+
+  it('criterion 1: says it is not a medical device and gives no medical advice', () => {
+    expect(fields.get('Full description')!.value).toContain(
+      'It is not a medical device and does not give medical advice.',
     );
-    expect(text).toContain('Consult a healthcare professional');
   });
 
   it('holds no email address', () => {
@@ -90,7 +96,7 @@ describe('the Google Play listing (issue #71)', () => {
     });
   });
 
-  it('criterion 2: the screenshots match the six iPhone screens, without alpha', () => {
+  it('criterion 2: the screenshots match the iPhone screens, with a journal entry for medications', () => {
     const names = (dir: string) =>
       fs
         .readdirSync(path.join(docs, dir))
@@ -98,7 +104,11 @@ describe('the Google Play listing (issue #71)', () => {
         .sort();
     const shots = names('play-store/screenshots');
     expect(shots).toHaveLength(6);
-    expect(shots).toEqual(names('store-screenshots'));
+    expect(shots).toEqual(
+      names('store-screenshots').map((name) =>
+        name === '04-medications.png' ? '04-journal-entry.png' : name,
+      ),
+    );
 
     for (const name of shots) {
       expect(picture(`screenshots/${name}`)).toMatchObject({

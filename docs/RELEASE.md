@@ -1,6 +1,16 @@
 # Releasing DayHelper
 
-iPhone first, then [Android](#android).
+[iPhone](#iphone) first, then [Android](#android).
+
+## Released so far
+
+| App     | Version | Number  | Tag                | Where                        | Since      |
+| ------- | ------- | ------- | ------------------ | ---------------------------- | ---------- |
+| iPhone  | 1.0.1   | build 3 | `v1.0.1-build.3`   | App Store                    | 2026-12-28 |
+| iPhone  | 1.0.0   | build 2 | `v1.0.0-build.2`   | App Store, replaced by 1.0.1 | 2026-12-27 |
+| Android | 1.0.1   | code 6  | `v1.0.1-android.6` | Google Play, closed testing  | 2026-12-28 |
+
+Add a line when a release goes live.
 
 # iPhone
 
@@ -33,7 +43,7 @@ Neither way reads the tag, so each has to be told the number:
 - **Xcode:** step 2 of Way 1 writes it into the generated project.
 - **EAS** keeps its own counter and adds one before each production build. It doesn't know about Xcode builds. Before every EAS build, also when trying again after a failed one, run `npx eas-cli@latest build:version:set --platform ios --profile production` and enter **your number minus one**. For build 5, enter 4. The build's page shows the number it got; it must match the tag.
 
-Numbers 1 (EAS) and 2 (Xcode) were used on 2026-12-25 to prove both ways.
+Numbers 1 (EAS) and 2 (Xcode) were used on 2026-12-25 to prove both ways. Build 2 became 1.0.0.
 
 ## Way 1: Xcode on the Mac
 
@@ -162,7 +172,7 @@ Then tell the build its number:
 - **Gradle:** on the command line, each time. Don't save it in a properties file, where the next build would use it again.
 - **EAS** keeps its own counter and adds one before each production build. Before every EAS build, also after a failed one, run `npx eas-cli@latest build:version:set --platform android --profile production` and enter **your code minus one**. The build's page shows the code it got; it must match the tag. (With no counter set, EAS gave its first build code 2, not 1.)
 
-Codes 2 to 4 were used in December 2026, before there were tags for Android: 2 by EAS and by a Mac build that is not used, 3 and 4 by Mac builds. 4 was tagged afterwards. From 5 on, every code has its tag, and the highest one is the newest build.
+Codes 2 to 4 were used in December 2026, before there were tags for Android: 2 by EAS and by a Mac build that is not used, 3 and 4 by Mac builds. 4 was tagged afterwards. From 5 on, every code has its tag. Code 6 is the first one for testers; don't upload an older one.
 
 ## Way 1: Gradle on the Mac
 
@@ -221,6 +231,20 @@ bundletool build-apks --mode=universal --bundle=<file.aab> --output="$T/app.apks
   --ks=<test.jks> --ks-key-alias=<alias>
 unzip "$T/app.apks" universal.apk -d "$T" && adb install "$T/universal.apk"
 ```
+
+## Upload to Google Play
+
+Upload the exact `.aab` that was checked, in the [Play Console](https://play.google.com/console).
+
+1. If the app changed what it does or stores, first update what describes it: the listing (`docs/play-listing.md` and `docs/play-store`, then the Play Console), the declarations under App content, and the published privacy pages.
+2. Open the track under "Testing", or "Production" once the app is public. An unfinished release blocks a new one, so finish or discard it first.
+3. "Create new release", then upload the `.aab`. The page must show the new version code, and no older code under the new release.
+4. Write the release notes: what changed for the person using the app.
+5. Save, read the warnings, and roll the release out.
+6. Under "Publishing overview", check that every change is listed, then send them for review.
+7. When the track shows the release as available, install it from Google Play on a phone and open it. Then add it to [Released so far](#released-so-far).
+
+**The first public release** comes after a closed test with at least 12 testers who stay opted in for 14 days in a row. Being on the tester list isn't enough: each tester accepts through the link on the track's "Testers" tab. Their Google Play country must be one of the track's countries. After that, apply for production access on the app's dashboard. Production is for the United States and Canada. [Google's current rule](https://support.google.com/googleplay/android-developer/answer/14151465).
 
 ## If something is down for Android
 
