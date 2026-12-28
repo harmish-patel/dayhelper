@@ -128,16 +128,17 @@ Everyone posts through the owner's GitHub account, so every comment starts with 
 
 ## Facts about the app that will change
 
-The app was copied from ALS Ally and still carries its names. **This is the only place that lists them**, so a story that changes one updates this table.
+**This is the only place that lists these**, so a story that changes one updates this table.
 
-| Fact                               | Today                               | After the strip and rename stories |
-| ---------------------------------- | ----------------------------------- | ---------------------------------- |
-| App to build                       | one app, no flavors                 | one app, no flavors                |
-| Build and install on the simulator | `npm run ios`                       | `npm run ios`                      |
-| Start Metro                        | `npm start` (port 8083)             | `npm start`                        |
-| Tests                              | `npm test`                          | `npm test`                         |
-| Development app ID                 | `com.harmishpatel.dayhelper.dev`    | `com.harmishpatel.dayhelper.dev`   |
-| Link scheme                        | `dayhelper://`                      | `dayhelper://`                     |
-| Demo data                          | open `dayhelper://dev/seed`         | `dayhelper://dev/seed`             |
-| Maestro start flow                 | `e2e/subflows/start-local-ios.yaml` | same, or renamed                   |
-| Leftover ALS wording               | `npm run check:names` fails on it   | same (the check enforces it)       |
+| Fact                               | Today                                           |
+| ---------------------------------- | ----------------------------------------------- |
+| App to build                       | one app, no flavors; Android has no medications |
+| Build and install on the simulator | `npm run ios`                                   |
+| Build and install on the emulator  | `npm run android`                               |
+| Start Metro                        | `npm start` (port 8083)                         |
+| Tests                              | `npm test`                                      |
+| Development app ID                 | `com.harmishpatel.dayhelper.dev`                |
+| Link scheme                        | `dayhelper://`                                  |
+| Demo data                          | open `dayhelper://dev/seed`                     |
+| Maestro start flow                 | `e2e/subflows/start-local-ios.yaml`             |
+| Leftover ALS wording               | none; `npm run check:names` fails on it         |

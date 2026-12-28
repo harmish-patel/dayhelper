@@ -3,6 +3,17 @@
 A journal with your medicines, appointments and tasks. Everything stays on the phone, in a SQLite
 database: there is no account and no server.
 
+|             | iPhone                                                                   | Android                                          |
+| ----------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| Status      | [On the App Store](https://apps.apple.com/us/app/dayhelper/id6851370242) | In closed testing on Google Play, not yet public |
+| Version     | 1.0.1                                                                    | 1.0.1                                            |
+| Medications | Yes                                                                      | No                                               |
+
+Both apps come from the same code. The Android app leaves medications out, as recorded in
+[docs/DECISIONS.md](./docs/DECISIONS.md).
+
+## iPhone
+
 <table>
   <tr>
     <td><img src="docs/store-screenshots/01-journal.png" width="240" alt="Journal: today's medications"></td>
@@ -16,20 +27,38 @@ database: there is no account and no server.
   </tr>
 </table>
 
+## Android
+
+<table>
+  <tr>
+    <td><img src="docs/play-store/screenshots/01-journal.png" width="240" alt="Journal on Android"></td>
+    <td><img src="docs/play-store/screenshots/03-tasks.png" width="240" alt="Tasks on Android"></td>
+    <td><img src="docs/play-store/screenshots/04-journal-entry.png" width="240" alt="A journal entry on Android"></td>
+  </tr>
+</table>
+
 The people and records shown are made-up sample data.
 
-DayHelper started as a copy of [ALS Ally Mobile](https://alsally.harmishpatel.com/), another project
-by the same owner. The history before 2026-12-22 comes from that project.
+## About the project
 
-The app is built with React Native and Expo, for iPhone first. The Android app has no medications
-(see [docs/DECISIONS.md](./docs/DECISIONS.md)). What comes next is in
-[docs/PLAN.md](./docs/PLAN.md), and how the work is done in [docs/WORKFLOW.md](./docs/WORKFLOW.md).
+DayHelper started as a copy of [ALS Ally Mobile](https://alsally.harmishpatel.com/), another project
+by the same owner. The history before 2026-12-22 comes from that project. The app is built with
+React Native and Expo.
+
+- [docs/PLAN.md](./docs/PLAN.md): what is done and what comes next
+- [docs/DECISIONS.md](./docs/DECISIONS.md): what was decided, and why
+- [docs/RELEASE.md](./docs/RELEASE.md): how a release is built and uploaded, and what was released
+- [docs/WORKFLOW.md](./docs/WORKFLOW.md): how the work is done
+- Store texts: [App Store](./docs/store-listing.md) and [Google Play](./docs/play-listing.md)
+- [Privacy policy, terms and support](https://profile.harmishpatel.com/dayhelper-privacy/)
 
 ## Before you start
 
 - A Mac with Xcode and an iOS Simulator (last checked with Xcode 27 and iOS 27).
 - [CocoaPods](https://cocoapods.org).
 - Node 22 and npm.
+- For Android only: JDK 17, with `JAVA_HOME` pointing to it, and the Android SDK with an emulator, with
+  `ANDROID_HOME` pointing to the SDK.
 - For the simulator flows only: [Maestro](https://maestro.mobile.dev), which needs Java 17 or newer.
 
 ## Install and run
@@ -50,7 +79,13 @@ npm run ios -- --device "iPhone 17"
 The first time the app opens, the development menu may show over it: tap "Continue", then close
 the menu.
 
-`ios/` is generated and not in git. Once the app is installed, Metro alone is enough:
+For Android, start an emulator first:
+
+```sh
+npm run android       # the same, with android/ and the emulator
+```
+
+`ios/` and `android/` are generated and not in git. Once the app is installed, Metro alone is enough:
 
 ```sh
 npm start
