@@ -170,8 +170,8 @@ export default function TasksScreen() {
             </View>
             <Text style={styles.emptyTitle}>No tasks yet</Text>
             <Text style={styles.emptyBody}>
-              Create recurring health, home, errand, or personal routines to
-              check off from your daily Journal.
+              Create recurring {healthCategoryLabel().toLowerCase()}, home,
+              errand, or personal routines to check off from your daily Journal.
             </Text>
           </View>
         ) : null}

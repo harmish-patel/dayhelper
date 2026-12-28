@@ -331,6 +331,16 @@ describe('the Android app (issue #72)', () => {
     expect(await stored()).toEqual({ category: 'health' });
   });
 
+  it('criterion 16: the empty Tasks tab says "self-care" too', async () => {
+    await start('none');
+    await openTab('Tasks');
+    expect(
+      await screen.findByText(
+        'Create recurring self-care, home, errand, or personal routines to check off from your daily Journal.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('criterion 15: turning the one setting on brings the tab and the medication texts back', async () => {
     jest.spyOn(platformFeatures, 'hasMedications').mockReturnValue(true);
     await start('demo');
