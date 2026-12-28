@@ -26,6 +26,7 @@ import {
   type ChooseResult,
 } from './hooks/useImportMyData';
 import ImportConfirmSheet from './ImportConfirmSheet';
+import { hasMedications } from '../../shared/platformFeatures';
 import {
   HEALTH_DATA_NOTICE_URL,
   NOT_MEDICAL_ADVICE,
@@ -46,8 +47,9 @@ const UNAVAILABLE = 'Sharing is not available on this phone.';
 
 // "Your data": export, import and delete what is on the phone.
 const NOT_CHANGED = 'Nothing on this phone was changed.';
-const FIRST_CONFIRM_BODY =
-  'Everything recorded in DayHelper on this phone will be removed: your profile and photo, medications, appointments, tasks and journal.';
+// A function, read when the delete is asked for, so the platform is not fixed at import.
+const firstConfirmBody = () =>
+  `Everything recorded in DayHelper on this phone will be removed: your profile and photo, ${hasMedications() ? 'medications, ' : ''}appointments, tasks and journal.`;
 const LAST_CONFIRM_BODY =
   'This removes everything on this phone from DayHelper. This cannot be undone.';
 // The phone's own backup: Android's (the app's backup rules name the records and the photo) or
@@ -181,7 +183,7 @@ export default function YourDataSheet({
   function confirmDelete() {
     Alert.alert(
       'Delete all your data?',
-      FIRST_CONFIRM_BODY,
+      firstConfirmBody(),
       [
         { text: 'Export my data first', onPress: onExportThenConfirm },
         { text: 'Cancel', style: 'cancel' },

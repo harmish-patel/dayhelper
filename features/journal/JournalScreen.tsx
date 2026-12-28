@@ -20,6 +20,7 @@ import {
 import { DOT_LABELS, dayDots } from './dayDots';
 import { useJournalRequests } from './journalStore';
 import { useJumpTo } from '../../shared/navigation/useJumpTo';
+import { hasMedications } from '../../shared/platformFeatures';
 import { currentDate, localToday } from '../../localdb/clock';
 import { useToday } from '../../localdb/useToday';
 import { DayHoldContext, useDayHolds } from './dayHold';
@@ -364,136 +365,138 @@ function Journal({ held }: { held: boolean }) {
           />
         ) : (
           <>
-            <View style={styles.card}>
-              <View
-                style={[
-                  styles.cardHeaderRow,
-                  (isFuture || totalDoses === 0) && styles.cardHeaderGap,
-                ]}
-              >
-                <View style={styles.cardTitleRow}>
-                  <Ionicons name="medkit-outline" size={16} color="#2f5865" />
-                  <Text
-                    maxFontSizeMultiplier={HEADING_MAX_SCALE}
-                    style={styles.cardTitle}
-                  >
-                    Medications
-                  </Text>
-                </View>
-                <View style={styles.cardHeaderRight}>
-                  <View style={styles.takenPill}>
-                    <Text style={styles.takenPillText}>
-                      {isFuture
-                        ? `${totalDoses} scheduled`
-                        : `${takenDoses}/${totalDoses} taken`}
+            {hasMedications() && (
+              <View style={styles.card}>
+                <View
+                  style={[
+                    styles.cardHeaderRow,
+                    (isFuture || totalDoses === 0) && styles.cardHeaderGap,
+                  ]}
+                >
+                  <View style={styles.cardTitleRow}>
+                    <Ionicons name="medkit-outline" size={16} color="#2f5865" />
+                    <Text
+                      maxFontSizeMultiplier={HEADING_MAX_SCALE}
+                      style={styles.cardTitle}
+                    >
+                      Medications
                     </Text>
                   </View>
-                  <Touchable
-                    onPress={() => jumpTo('Medications')}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.manageLink}>Manage medications</Text>
-                  </Touchable>
-                </View>
-              </View>
-              {!isFuture && totalDoses > 0 && (
-                <View style={styles.progressTrack}>
-                  <View
-                    testID="journal-progress-fill"
-                    style={[styles.progressFill, { width: `${takenPct}%` }]}
-                  />
-                </View>
-              )}
-
-              {medications.length === 0 ? (
-                <Text style={styles.emptyState}>
-                  No medications scheduled for this day.
-                </Text>
-              ) : (
-                medications.map((item, index) => {
-                  const editingNote =
-                    noteEditing?.date === selectedISO &&
-                    noteEditing.medicationId === item.medication.id;
-                  return (
-                    <View
-                      key={item.id}
-                      style={[
-                        styles.medRow,
-                        index === medications.length - 1 && {
-                          marginBottom: 0,
-                        },
-                      ]}
+                  <View style={styles.cardHeaderRight}>
+                    <View style={styles.takenPill}>
+                      <Text style={styles.takenPillText}>
+                        {isFuture
+                          ? `${totalDoses} scheduled`
+                          : `${takenDoses}/${totalDoses} taken`}
+                      </Text>
+                    </View>
+                    <Touchable
+                      onPress={() => jumpTo('Medications')}
+                      hitSlop={8}
+                      accessibilityRole="button"
                     >
-                      <View style={styles.medNameRow}>
-                        <Text style={styles.medName}>
-                          {item.medication.name}
-                        </Text>
-                        {!isFuture && (
-                          <Touchable
-                            style={styles.noteButton}
-                            onPress={() =>
-                              setNoteEditing(
-                                editingNote
-                                  ? null
-                                  : {
-                                      date: selectedISO,
-                                      medicationId: item.medication.id,
-                                    },
-                              )
-                            }
-                            hitSlop={8}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${item.note ? 'Edit' : 'Add'} note for ${item.medication.name}`}
-                          >
-                            <Ionicons
-                              testID="note-button-icon"
-                              name="pencil-outline"
-                              size={12}
-                              color={colors.mutedForeground}
+                      <Text style={styles.manageLink}>Manage medications</Text>
+                    </Touchable>
+                  </View>
+                </View>
+                {!isFuture && totalDoses > 0 && (
+                  <View style={styles.progressTrack}>
+                    <View
+                      testID="journal-progress-fill"
+                      style={[styles.progressFill, { width: `${takenPct}%` }]}
+                    />
+                  </View>
+                )}
+
+                {medications.length === 0 ? (
+                  <Text style={styles.emptyState}>
+                    No medications scheduled for this day.
+                  </Text>
+                ) : (
+                  medications.map((item, index) => {
+                    const editingNote =
+                      noteEditing?.date === selectedISO &&
+                      noteEditing.medicationId === item.medication.id;
+                    return (
+                      <View
+                        key={item.id}
+                        style={[
+                          styles.medRow,
+                          index === medications.length - 1 && {
+                            marginBottom: 0,
+                          },
+                        ]}
+                      >
+                        <View style={styles.medNameRow}>
+                          <Text style={styles.medName}>
+                            {item.medication.name}
+                          </Text>
+                          {!isFuture && (
+                            <Touchable
+                              style={styles.noteButton}
+                              onPress={() =>
+                                setNoteEditing(
+                                  editingNote
+                                    ? null
+                                    : {
+                                        date: selectedISO,
+                                        medicationId: item.medication.id,
+                                      },
+                                )
+                              }
+                              hitSlop={8}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${item.note ? 'Edit' : 'Add'} note for ${item.medication.name}`}
+                            >
+                              <Ionicons
+                                testID="note-button-icon"
+                                name="pencil-outline"
+                                size={12}
+                                color={colors.mutedForeground}
+                              />
+                              <Text style={styles.noteButtonText}>
+                                {item.note ? 'Edit note' : 'Add note'}
+                              </Text>
+                            </Touchable>
+                          )}
+                        </View>
+                        <View style={styles.doseChips}>
+                          {item.doses.map((dose) => (
+                            <DoseChip
+                              key={dose.id}
+                              label={formatTimeOfDay(dose.timeOfDay)}
+                              state={doseState(dose.taken)}
+                              accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} ${dose.taken ? 'not taken' : 'taken'}`}
+                              onPress={() =>
+                                setDoseTaken({ dose, taken: !dose.taken })
+                              }
                             />
-                            <Text style={styles.noteButtonText}>
-                              {item.note ? 'Edit note' : 'Add note'}
-                            </Text>
-                          </Touchable>
+                          ))}
+                        </View>
+                        {!editingNote && !!item.note && (
+                          <Text style={styles.noteText}>{item.note}</Text>
+                        )}
+                        {editingNote && (
+                          <MedicationNoteEditor
+                            note={item.note}
+                            onCancel={() => setNoteEditing(null)}
+                            onSave={async (text) => {
+                              const saved = await setMedicationNote({
+                                medicationId: item.medication.id,
+                                date: selectedISO,
+                                note: text,
+                              });
+                              if (saved === 'saved') setNoteEditing(null);
+                              return saved;
+                            }}
+                          />
                         )}
                       </View>
-                      <View style={styles.doseChips}>
-                        {item.doses.map((dose) => (
-                          <DoseChip
-                            key={dose.id}
-                            label={formatTimeOfDay(dose.timeOfDay)}
-                            state={doseState(dose.taken)}
-                            accessibilityLabel={`Mark ${item.medication.name} ${formatTimeOfDay(dose.timeOfDay)} ${dose.taken ? 'not taken' : 'taken'}`}
-                            onPress={() =>
-                              setDoseTaken({ dose, taken: !dose.taken })
-                            }
-                          />
-                        ))}
-                      </View>
-                      {!editingNote && !!item.note && (
-                        <Text style={styles.noteText}>{item.note}</Text>
-                      )}
-                      {editingNote && (
-                        <MedicationNoteEditor
-                          note={item.note}
-                          onCancel={() => setNoteEditing(null)}
-                          onSave={async (text) => {
-                            const saved = await setMedicationNote({
-                              medicationId: item.medication.id,
-                              date: selectedISO,
-                              note: text,
-                            });
-                            if (saved === 'saved') setNoteEditing(null);
-                            return saved;
-                          }}
-                        />
-                      )}
-                    </View>
-                  );
-                })
-              )}
-            </View>
+                    );
+                  })
+                )}
+              </View>
+            )}
 
             <JournalAppointmentsCard
               key={`appointments-${selectedISO}`}

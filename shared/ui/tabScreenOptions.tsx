@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 
+import { shownTabs, type TabName } from '../store/prefStore';
 import { tabBarOptions } from './tabBar';
 
 // The bottom tabs in order. App.tsx supplies the header and screens.
@@ -23,6 +24,7 @@ const TAB_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 export function tabScreenOptions(
   routeName: string,
 ): BottomTabNavigationOptions {
+  const tabs = shownTabs();
   return {
     ...tabBarOptions,
     // Custom label so the text follows the phone's text size but cannot outgrow its tab.
@@ -37,7 +39,7 @@ export function tabScreenOptions(
     ),
     // Keeps the full name and the position ("Tab 3 of 5, Medications"); the e2e selectors
     // '.*, Medications' match it.
-    tabBarAccessibilityLabel: `Tab ${Object.keys(TAB_ICONS).indexOf(routeName) + 1} of ${Object.keys(TAB_ICONS).length}, ${routeName}`,
+    tabBarAccessibilityLabel: `Tab ${tabs.indexOf(routeName as TabName) + 1} of ${tabs.length}, ${routeName}`,
     tabBarIcon: ({ color, size }) => (
       <Ionicons name={TAB_ICONS[routeName]} size={size} color={color} />
     ),
