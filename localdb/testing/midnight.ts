@@ -34,3 +34,16 @@ export async function openTestDb() {
   await migrate(db);
   return db;
 }
+
+// When a sheet opened on D is saved later: the next day after noon UTC in two of the three zones
+// the suites run in (Auckland is still inside the old window on any time of D+1), and several days
+// on, past it in all three.
+export const LATER = [
+  ['the next day', new Date(2026, 11, 6, 12, 30)],
+  ['several days later', new Date(2026, 11, 9, 9, 0)],
+] as const;
+
+export async function goTo(date: Date) {
+  jest.setSystemTime(date);
+  await passMidnight();
+}

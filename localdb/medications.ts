@@ -2,6 +2,7 @@
 import { addDays } from '../shared/rules/date/calendar';
 import {
   assertNotAfter,
+  assertPlanDate,
   assertPlausibleToday,
 } from '../shared/rules/date/today';
 import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
@@ -35,8 +36,8 @@ import type { LocalDb, SqlParam } from './sqlite';
 // The medications domain of the phone's database: one function per operation, with the
 // rules from shared/rules. Records carry the field names and enum spellings the screens
 // already use; SQLite stores the enums in lowercase. `today` is the phone's own date
-// (`localToday()`, or for a change made in a sheet the date it was opened on) and `now` for
-// shared's plausibility check is `currentDate()`, so a test that fixes the clock fixes both. Every
+// (`localToday()`, or for a save the date its sheet was opened on, checked by assertPlanDate) and
+// `now` for shared's plausibility check is `currentDate()`, so a test that fixes the clock fixes both. Every
 // failure leaves as a LocalDataError.
 
 // The tables a write of medications changes (store.ts re-runs the readers of these).
@@ -349,6 +350,7 @@ function planSave(
   return planMedicationSave({
     input: input as MedicationSaveInput,
     today,
+    phoneToday: localToday(),
     now: currentDate(),
     stored: stored && {
       medication: {
@@ -478,7 +480,7 @@ export async function previewMedicationChange(
       plan = planSave(today, input, null);
     } else {
       // Before any database access, so a refusal reads nothing.
-      assertPlausibleToday(today, currentDate());
+      assertPlanDate(today, localToday(), currentDate());
       assertMedicationLabels(input as MedicationSaveInput);
       try {
         await db.transaction(async (tx) => {
@@ -562,7 +564,7 @@ export async function updateMedication(
   try {
     // Before any database access, so a refusal reads and writes nothing (an unknown id with a
     // blank name is BAD_USER_INPUT, not NOT_FOUND).
-    assertPlausibleToday(today, currentDate());
+    assertPlanDate(today, localToday(), currentDate());
     assertMedicationLabels(input as MedicationSaveInput);
     return await db.transaction(async (tx) => {
       const { stored, rows } = await loadForEdit(tx, id, today);
@@ -605,8 +607,8 @@ export async function updateMedication(
 export async function endMedication(
   db: LocalDb,
   id: string,
-  today: string = localToday(),
 ): Promise<{ id: string; endDate: string }> {
+  const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {
@@ -640,8 +642,8 @@ export async function endMedication(
 export async function deleteMedication(
   db: LocalDb,
   id: string,
-  today: string = localToday(),
 ): Promise<boolean> {
+  const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
     // A malformed id is, to the caller, just an unknown medication.

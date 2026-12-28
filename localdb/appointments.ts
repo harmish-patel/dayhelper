@@ -46,8 +46,8 @@ import type { LocalDb, SqlParam } from './sqlite';
 // rules from shared/rules. Records carry the
 //  field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is the phone's own date (`localToday()`, or for a save the
-// date its sheet was opened on, which shared's rules check as plausible) and `now` for those
-// rules is `currentDate()`, so a test that fixes the clock fixes both. Every failure leaves as a
+// date its sheet was opened on, checked by assertPlanDate) and `now` for shared's rules
+// is `currentDate()`, so a test that fixes the clock fixes both. Every failure leaves as a
 // LocalDataError.
 
 // The tables a write of appointments changes (store.ts re-runs the readers of these).
@@ -664,6 +664,7 @@ async function loadAppointmentPlan(
       rows: visits.map(toExistingVisit),
     },
     today,
+    phoneToday: localToday(),
     now: currentDate(),
   });
   return { stored, plan };

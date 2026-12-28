@@ -18,7 +18,9 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import {
   D,
+  LATER,
   NEXT_DAY,
+  goTo,
   openTestDb,
   passMidnight,
   startBeforeMidnight,
@@ -223,5 +225,74 @@ describe('Appointments left open past midnight (story #55)', () => {
         )?.visitSummary,
       ).toBe('Went well'),
     );
+  });
+
+  it.each(LATER)(
+    'criterion 4: a new appointment from before midnight can be saved %s',
+    async (_when, at) => {
+      const db = await openScreen();
+      await press(screen.getByText('Add appointment'));
+      await fireEvent.changeText(
+        await screen.findByLabelText('Appointment title'),
+        'Physio',
+      );
+
+      await goTo(at);
+      await pressSave('Save appointment');
+
+      await waitFor(() =>
+        expect(screen.queryByDisplayValue('Physio')).toBeNull(),
+      );
+      expect(
+        (await getPastAppointmentOccurrences(db))
+          .filter((v) => v.appointment.title === 'Physio')
+          .map((v) => v.date),
+      ).toEqual([D]);
+    },
+  );
+
+  it.each(LATER)(
+    'criterion 4: an appointment edit from before midnight can be saved %s',
+    async (_when, at) => {
+      const db = await openScreen();
+      await press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+      await fireEvent.changeText(
+        await screen.findByPlaceholderText('Place or address'),
+        'Room 4',
+      );
+
+      await goTo(at);
+      await pressSave('Save changes');
+
+      await waitFor(() =>
+        expect(screen.queryByDisplayValue('Room 4')).toBeNull(),
+      );
+      expect(
+        (await getPastAppointmentOccurrences(db))
+          .filter((v) => v.appointment.title === 'Tonight')
+          .map((v) => [v.date, v.location]),
+      ).toEqual([[D, 'Room 4']]);
+    },
+  );
+
+  it('criterion 4: a sheet opened just after midnight, before the list has moved, takes the new day', async () => {
+    const db = await openScreen();
+    jest.setSystemTime(new Date(2026, 11, 6, 0, 0, 1));
+
+    await press(screen.getByText('Add appointment'));
+    await fireEvent.changeText(
+      await screen.findByLabelText('Appointment title'),
+      'Physio',
+    );
+    await pressSave('Save appointment');
+
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('Physio')).toBeNull(),
+    );
+    expect(
+      (await getUpcomingAppointments(db))
+        .filter((v) => v.appointment.title === 'Physio')
+        .map((v) => v.date),
+    ).toEqual([NEXT_DAY]);
   });
 });

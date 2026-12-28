@@ -10,14 +10,14 @@ import { LocalDataError } from '../../../localdb/errors';
 // `deleteMedication` ("Remove", for one without). Throws only if the write fails or is refused; an
 // unknown id (NOT_FOUND, or `false` from the delete) counts as already gone. A second call while
 // one runs shares its result.
-export function useStopMedication(today?: string) {
+export function useStopMedication() {
   const { run, busy } = useSingleFlightWrite(MEDICATION_TABLES);
 
   function stopMedication(id: string, removing: boolean): Promise<void> {
     return run(async (db) => {
       try {
-        if (removing) await deleteMedication(db, id, today);
-        else await endMedication(db, id, today);
+        if (removing) await deleteMedication(db, id);
+        else await endMedication(db, id);
       } catch (error) {
         if (!(error instanceof LocalDataError && error.code === 'NOT_FOUND')) {
           throw error;
