@@ -1,3 +1,4 @@
+import { healthCategoryLabel } from '../../../shared/platformFeatures';
 import { editScheduleFrom } from '../../../shared/rules/occurrence/editScheduleFrom';
 import { normalizeCareRoutineInput } from '../../../shared/rules/occurrence/careRoutineInput';
 
@@ -11,7 +12,12 @@ import { parseDate } from '../../../shared/utils/date';
 
 export const CATEGORY_OPTIONS: { value: CareRoutineCategory; label: string }[] =
   [
-    { value: 'HEALTH', label: 'Health' },
+    {
+      value: 'HEALTH',
+      get label() {
+        return healthCategoryLabel();
+      },
+    },
     { value: 'HOME', label: 'Home' },
     { value: 'ERRANDS', label: 'Errands' },
     { value: 'PERSONAL', label: 'Personal' },
