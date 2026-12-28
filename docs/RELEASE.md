@@ -141,13 +141,13 @@ There are two ways here too, from the same commit on `main` and with the same ch
 
 Unlike Apple, Google Play accepts only one upload key per app, so both ways must use the owner's key. Never let EAS make its own.
 
-Start as for iPhone, with steps 2 and 3 of "Before either build".
+Start as for iPhone, with steps 2 and 3 of "Before either build". Way 1 also needs `JAVA_HOME` to point to JDK 17 and `ANDROID_HOME` to the Android SDK.
 
 ## The upload key
 
 The Mac build reads it from four properties in `~/.gradle/gradle.properties`, outside the repo: `DAYHELPER_UPLOAD_STORE_FILE`, `DAYHELPER_UPLOAD_STORE_PASSWORD`, `DAYHELPER_UPLOAD_KEY_ALIAS` and `DAYHELPER_UPLOAD_KEY_PASSWORD`. Without them a release build stops and names what is missing. It never falls back to the debug key.
 
-**Backup:** keep a copy of the key file away from this Mac, and its password in a password manager, not next to the file. A copy is good when `keytool -list -v -keystore <copy>` asks for the password and shows the same SHA-256 as the last uploaded build. Google can replace a lost upload key when Play App Signing is on, but until it has, nothing can be uploaded.
+**Backup:** keep a copy of the key file away from this Mac, and its password in a password manager, not next to the file. A copy is good when `keytool -list -v -keystore <copy>` asks for the password and shows the same SHA-256 as the key file the Mac build uses (the same command on that file). Google can replace a lost upload key when Play App Signing is on, but until it has, nothing can be uploaded.
 
 ## Version codes
 
@@ -195,17 +195,31 @@ The file is `android/app/build/outputs/bundle/release/app-release.aab`. Copy it 
 | Command                                        | What it must show                                                                                                                                                                               |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run check:aab -- <file.aab>`              | PASS                                                                                                                                                                                            |
-| `keytool -printcert -jarfile <file.aab>`       | the upload key's SHA-256, the same as the last uploaded build, and an owner that is not `Android Debug`                                                                                         |
+| `keytool -printcert -jarfile <file.aab>`       | the same SHA-256 as `keytool -list -v -keystore <upload key>`, and an owner that is not `Android Debug`                                                                                         |
 | `bundletool dump manifest --bundle=<file.aab>` | `com.harmishpatel.dayhelper`, the version, the version code, and the `targetSdkVersion` that [Google Play requires](https://developer.android.com/google/play/requirements/target-sdk) that day |
 | the same                                       | `CAMERA` as the only `android.permission`, `exported="true"` on the main activity only, and both `fullBackupContent` and `dataExtractionRules`                                                  |
 | `bundletool dump config --bundle=<file.aab>`   | `PAGE_ALIGNMENT_16K`                                                                                                                                                                            |
 
+That setting is only about how Google packs the libraries. Each 64-bit library must be built for 16 KB pages too. This prints the ones that are not, so it must print nothing after the count:
+
+```sh
+T=$(mktemp -d) && unzip -q <file.aab> 'base/lib/arm64-v8a/*' 'base/lib/x86_64/*' -d "$T"
+R=$(ls "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-readelf | tail -1)
+ls "$T"/base/lib/*/*.so | wc -l
+for f in "$T"/base/lib/*/*.so; do
+  for a in $("$R" -lW "$f" | awk '$1 == "LOAD" { print $NF }'); do
+    [ $((a)) -ge 16384 ] || echo "$f $a"
+  done
+done
+```
+
 An `.aab` can't be installed. To try it on an emulator or phone, make an `.apk` from it, signed with any test key:
 
 ```sh
-bundletool build-apks --mode=universal --bundle=<file.aab> --output=app.apks \
+T=$(mktemp -d)
+bundletool build-apks --mode=universal --bundle=<file.aab> --output="$T/app.apks" \
   --ks=<test.jks> --ks-key-alias=<alias>
-unzip app.apks universal.apk && adb install universal.apk
+unzip "$T/app.apks" universal.apk -d "$T" && adb install "$T/universal.apk"
 ```
 
 ## If something is down for Android
