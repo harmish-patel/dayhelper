@@ -3,7 +3,7 @@
 // the sheet's preview line always equals the save.
 
 import { assertStartDate } from '../date/limits';
-import { InvalidInputError, assertPlausibleToday } from '../date/today';
+import { InvalidInputError, planDateOf } from '../date/today';
 import { normalizeCareRoutineInput } from './careRoutineInput';
 import {
   hasHistory,
@@ -155,10 +155,12 @@ export function planAppointmentSave(args: {
   input: AppointmentSaveInput;
   stored: StoredAppointmentSave | null;
   today: string;
+  /** The phone's date, when `today` is the date a sheet was opened on (planDateOf). */
+  phoneToday?: string;
   now?: Date;
 }): AppointmentSavePlan {
-  const { input, stored, today, now } = args;
-  assertPlausibleToday(today, now);
+  const { input, stored, phoneToday, now } = args;
+  const today = planDateOf(args.today, phoneToday, now);
   const current = stored?.appointment ?? null;
   const options = {
     currentStartDate: current?.startDate ?? null,
@@ -202,10 +204,12 @@ export function planCareRoutineSave<T extends CareRoutineSaveInput>(args: {
   input: T;
   stored: StoredCareRoutineSave | null;
   today: string;
+  /** The phone's date, when `today` is the date a sheet was opened on (planDateOf). */
+  phoneToday?: string;
   now?: Date;
 }): CareRoutineSavePlan<T> {
-  const { input, stored, today, now } = args;
-  assertPlausibleToday(today, now);
+  const { input, stored, phoneToday, now } = args;
+  const today = planDateOf(args.today, phoneToday, now);
   const template = normalizeCareRoutineInput(input);
   if (!template.repeat) throw new InvalidInputError('A task needs a repeat.');
   const current = stored?.routine ?? null;

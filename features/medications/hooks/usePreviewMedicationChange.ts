@@ -18,7 +18,8 @@ type Answer = {
 
 // What saving `input` would change, asked of the data layer's planner (a dry run that writes
 // nothing), so the sheet can say it before the save. `input` null (the form cannot be sent yet)
-// asks nothing. A change of `input` is asked about once typing pauses. `error` is set when the
+// asks nothing. A change of `input` is asked about once typing pauses. `today` is the date the
+// save plans from: the sheet passes the one it was opened on. `error` is set when the
 // read failed or the input was refused (a LocalDataError); always read afresh, never answered from
 // a cache. `preview` is only ever the answer for the current `input`; `pending` is true while that
 // answer is awaited (typing, or the read). `skip` holds everything back (the sheet is closed).
@@ -27,6 +28,7 @@ export function usePreviewMedicationChange(
   input: MedicationInput | null,
   skip = false,
   id?: string,
+  today: string = localToday(),
 ) {
   const { store } = useLocalDb();
   const key = input ? JSON.stringify(input) : null;
@@ -42,16 +44,14 @@ export function usePreviewMedicationChange(
   const current = settled !== null && JSON.stringify(settled) === key;
   // Only the settled input that is also the current one is asked: a stale one (typing, or the
   // sheet just stopped skipping) would be answered for something the form no longer holds.
-  // The local date is part of the key, so a
-  // re-render after midnight asks again.
-  const ask = current && !skip ? `${localToday()}|${id ?? ''}|${key}` : null;
+  const ask = current && !skip ? `${today}|${id ?? ''}|${key}` : null;
   const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {
     if (ask === null || !store || settled === null) return;
     let alive = true;
     store
-      .read((db) => previewMedicationChange(db, id ?? null, settled))
+      .read((db) => previewMedicationChange(db, id ?? null, settled, today))
       .then(
         (preview) => alive && setAnswer({ ask, preview }),
         (error: unknown) =>

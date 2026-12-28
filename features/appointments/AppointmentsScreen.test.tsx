@@ -340,16 +340,21 @@ describe('AppointmentsScreen', () => {
       expect(screen.queryByText('New appointment')).not.toBeOnTheScreen(),
     );
     expect(created).toHaveBeenCalledTimes(1);
-    expect(created).toHaveBeenCalledWith(expect.anything(), {
-      title: 'QA one-off',
-      providerName: '',
-      modality: 'IN_PERSON',
-      scheduleFrom: '2026-12-08',
-      timeOfDay: '09:00',
-      location: '',
-      notes: null,
-      repeat: null,
-    });
+    expect(created).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        title: 'QA one-off',
+        providerName: '',
+        modality: 'IN_PERSON',
+        scheduleFrom: '2026-12-08',
+        timeOfDay: '09:00',
+        location: '',
+        notes: null,
+        repeat: null,
+      },
+      // The sheet's own date, so a save after midnight plans from the day it was opened on.
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
     expect(screen.getByText('QA one-off')).toBeOnTheScreen();
   });
 

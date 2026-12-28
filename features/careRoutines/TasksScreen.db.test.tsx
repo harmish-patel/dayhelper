@@ -655,7 +655,7 @@ describe('Local care routine hooks', () => {
     const { result } = await renderHook(
       () => ({
         update: useUpdateCareRoutine(TODAY),
-        stop: useStopCareRoutine(TODAY),
+        stop: useStopCareRoutine(),
       }),
       { wrapper },
     );

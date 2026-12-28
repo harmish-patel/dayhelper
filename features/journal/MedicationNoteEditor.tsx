@@ -16,6 +16,7 @@ import {
   useLongField,
   usePlaceholder,
 } from '../../shared/ui';
+import { useHoldDay } from './dayHold';
 
 // What differs between the notes this editor serves; the defaults are the medication note's.
 export type NoteEditorCopy = {
@@ -74,6 +75,7 @@ export default function MedicationNoteEditor({
   const [text, setText] = useState(note ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<'failed' | 'refused' | null>(null);
+  useHoldDay(text !== (note ?? ''));
 
   async function submit(value: string) {
     if (saving) return;

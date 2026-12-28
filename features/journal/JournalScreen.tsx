@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import {
   KeyboardAwareScrollView,
@@ -20,6 +20,9 @@ import {
 import { DOT_LABELS, dayDots } from './dayDots';
 import { useJournalRequests } from './journalStore';
 import { useJumpTo } from '../../shared/navigation/useJumpTo';
+import { currentDate, localToday } from '../../localdb/clock';
+import { useToday } from '../../localdb/useToday';
+import { DayHoldContext, useDayHolds } from './dayHold';
 import { useCanLoadJournal } from './hooks/useCanLoadJournal';
 import { useJournalDay } from './hooks/useJournalDay';
 import { useJournalWeekStrip } from './hooks/useJournalWeekStrip';
@@ -51,52 +54,60 @@ function addDays(base: Date, offset: number): Date {
 }
 
 export default function JournalScreen() {
-  const [today, setToday] = useState(() => new Date());
+  // The fields below say when they hold unsaved text (dayHold.ts).
+  const { held, hold } = useDayHolds();
+  return (
+    <DayHoldContext.Provider value={hold}>
+      <Journal held={held} />
+    </DayHoldContext.Provider>
+  );
+}
+
+function Journal({ held }: { held: boolean }) {
+  // The phone's date. It changes by itself at midnight, also while the app stays open.
+  const todayISO = useToday();
   const canLoad = useCanLoadJournal();
   const jumpTo = useJumpTo('Journal');
   // A day asked for by another tab before this one first opened (e.g. "View in Journal").
   const [selectedDate, setSelectedDate] = useState(() => {
     const requested = useJournalRequests.getState().date;
-    return requested ? parseDate(requested) : today;
+    return requested ? parseDate(requested) : currentDate();
   });
+  // The day that was "today" when the selection was last chosen or moved on.
+  const [followedDay, setFollowedDay] = useState(todayISO);
+
+  // Every choice of a day says which day was today when it was made, so a day chosen just after
+  // midnight is not then moved on as the old today.
+  function choose(date: Date) {
+    setSelectedDate(date);
+    setFollowedDay(localToday());
+  }
 
   // "Open Journal" on the Medications tab asks for today, "View in Journal" on the Appointments
   // tab for a day; otherwise this tab keeps the day it was left on. Adjusting state while
-  // rendering (not in an effect) when the request number changes.
+  // rendering (not in an effect) when the request number or the day changes.
   const request = useJournalRequests((s) => s.request);
   const requestedDate = useJournalRequests((s) => s.date);
   const [seenRequest, setSeenRequest] = useState(request);
   if (request !== seenRequest) {
     setSeenRequest(request);
-    // `today` moves with the selection, so after midnight the new day is not read as the future.
-    const now = new Date();
-    setToday(now);
-    setSelectedDate(requestedDate ? parseDate(requestedDate) : now);
+    choose(requestedDate ? parseDate(requestedDate) : currentDate());
+  } else if (followedDay !== todayISO && !held) {
+    // A new day: a selection that sat on the old today follows to the new one; any other day the
+    // person chose stays. Unsaved text holds the move back until it is saved or cleared.
+    setFollowedDay(todayISO);
+    if (toISODateString(selectedDate) === followedDay) {
+      setSelectedDate(currentDate());
+    }
   }
-
-  // After midnight, "today" must move on when the app comes back to the front: otherwise the new
-  // day reads as the future (no ticking) and yesterday's unticked doses as pending. A selection
-  // that sat on the old today follows to the new one; any other day the person chose stays.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      const now = new Date();
-      const oldTodayISO = toISODateString(today);
-      if (toISODateString(now) === oldTodayISO) return;
-      setToday(now);
-      setSelectedDate((current) =>
-        toISODateString(current) === oldTodayISO ? now : current,
-      );
-    });
-    return () => subscription.remove();
-  }, [today]);
 
   const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
   );
-  const isToday = toISODateString(selectedDate) === toISODateString(today);
+  const selectedISO = toISODateString(selectedDate);
+  const isToday = toISODateString(selectedDate) === todayISO;
   const monthLabel = selectedDate
     .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     .toUpperCase();
@@ -107,8 +118,6 @@ export default function JournalScreen() {
     year: 'numeric',
   });
 
-  const selectedISO = toISODateString(selectedDate);
-  const todayISO = toISODateString(today);
   const isFuture = isAfterToday(selectedISO, todayISO);
   const isPast = selectedISO < todayISO;
 
@@ -183,15 +192,15 @@ export default function JournalScreen() {
   }
 
   function goToPreviousWeek() {
-    setSelectedDate(addDays(selectedDate, -7));
+    choose(addDays(selectedDate, -7));
   }
 
   function goToNextWeek() {
-    setSelectedDate(addDays(selectedDate, 7));
+    choose(addDays(selectedDate, 7));
   }
 
   function goToToday() {
-    setSelectedDate(today);
+    choose(currentDate());
   }
 
   // A field that grows by a line (Topics at XXXL): the library measures the caret before the field has
@@ -270,7 +279,7 @@ export default function JournalScreen() {
                 <Touchable
                   key={toISODateString(date)}
                   style={styles.dayCell}
-                  onPress={() => setSelectedDate(date)}
+                  onPress={() => choose(date)}
                   accessibilityLabel={[
                     date.toLocaleDateString('en-US', {
                       weekday: 'long',

@@ -1,4 +1,5 @@
-import { localToday } from '../../../localdb/clock';
+import { useState } from 'react';
+
 import {
   APPOINTMENT_TABLES,
   getPastAppointmentOccurrences,
@@ -6,15 +7,16 @@ import {
   getVisitsNeedingOutcomeCount,
 } from '../../../localdb/appointments';
 import { useLiveQuery } from '../../../localdb/live';
+import { useToday } from '../../../localdb/useToday';
 
 // What the Appointments tab shows: the upcoming visits (one per appointment, soonest first), the
 // past visits (newest first) and the number of past visits with nothing logged, read from the
 // phone's database. The three reads run one after the other
 // in one call on the one connection, so the lists and the count cannot disagree. `today` is the
-// phone's local date on every render, so a screen left open past midnight asks for the new day.
+// phone's local date and follows midnight by itself, so a screen left open reads the new day.
 // `skip` holds the reads back.
 export function useAppointments(skip: boolean) {
-  const today = localToday();
+  const today = useToday();
   const { data, loading, error, refetch } = useLiveQuery(
     ['appointments', today],
     APPOINTMENT_TABLES,
@@ -25,12 +27,18 @@ export function useAppointments(skip: boolean) {
     }),
     { skip },
   );
+
+  // Keep the last lists on screen while a new day loads: a loading view would close an open sheet.
+  const [last, setLast] = useState(data);
+  if (data && data !== last) setLast(data);
+  const shown = data ?? last;
+
   return {
     today,
-    upcoming: data?.upcoming ?? [],
-    past: data?.past ?? [],
-    needsOutcomeCount: data?.needsOutcomeCount ?? 0,
-    loading,
+    upcoming: shown?.upcoming ?? [],
+    past: shown?.past ?? [],
+    needsOutcomeCount: shown?.needsOutcomeCount ?? 0,
+    loading: loading && !shown,
     error,
     refetch: async () => {
       await refetch();

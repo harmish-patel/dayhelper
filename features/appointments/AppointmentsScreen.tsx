@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, FlatList, RefreshControl } from 'react-native';
 import Touchable from '../../shared/ui/Touchable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { localToday } from '../../localdb/clock';
 import { useAppointments } from './hooks/useAppointments';
 import { shownPrepNotes } from './hooks/appointmentHookTypes';
 import { useCanLoadAppointments } from './hooks/useCanLoadAppointments';
@@ -382,7 +383,7 @@ function PastCard({
 type SheetState = {
   key: number;
   open: boolean;
-  // The phone's local date when the sheet opened, which the list on screen was read with.
+  // The phone's local date when the sheet opened.
   today: string;
   appointment?: EditableAppointment;
   todayLogged: boolean;
@@ -407,26 +408,26 @@ export default function AppointmentsScreen() {
 
   // Today's visit of the appointment has an outcome or summary: the upcoming card is today's
   // visit, or today's visit is already in the past list.
-  function isLoggedToday(appointmentId: string): boolean {
+  function isLoggedToday(appointmentId: string, day: string): boolean {
     return (
       upcoming.some(
-        (v) =>
-          v.appointment.id === appointmentId && v.date === today && v.logged,
+        (v) => v.appointment.id === appointmentId && v.date === day && v.logged,
       ) ||
       past.some(
-        (v) =>
-          v.appointment.id === appointmentId && v.date === today && v.logged,
+        (v) => v.appointment.id === appointmentId && v.date === day && v.logged,
       )
     );
   }
 
   function openSheet(appointment?: EditableAppointment) {
+    // The date now, not the last render's: the two differ just after midnight.
+    const day = localToday();
     setSheet((prev) => ({
       key: (prev?.key ?? 0) + 1,
       open: true,
-      today,
+      today: day,
       appointment,
-      todayLogged: appointment ? isLoggedToday(appointment.id) : false,
+      todayLogged: appointment ? isLoggedToday(appointment.id, day) : false,
     }));
   }
   const closeSheet = () =>

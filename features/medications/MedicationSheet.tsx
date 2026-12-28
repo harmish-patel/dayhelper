@@ -26,6 +26,8 @@ import {
   toMedicationInput,
   type MedicationForm,
 } from './hooks/medicationForm';
+import { localToday } from '../../localdb/clock';
+import { useToday } from '../../localdb/useToday';
 import { useCreateMedication } from './hooks/useCreateMedication';
 import { useStopMedication } from './hooks/useStopMedication';
 import { useUpdateMedication } from './hooks/useUpdateMedication';
@@ -83,11 +85,15 @@ export default function MedicationSheet({
   const dateDisplay = useDatePickerDisplay();
   // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
-  const today = toISODateString(new Date());
+  // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form, the
+  // live line and the save agree on "today" even if the sheet stays open past midnight.
+  const [today] = useState(localToday);
   const editing = medication !== undefined;
-  const { createMedication, saving: creating } = useCreateMedication();
-  const { updateMedication, saving: updating } = useUpdateMedication();
+  const { createMedication, saving: creating } = useCreateMedication(today);
+  const { updateMedication, saving: updating } = useUpdateMedication(today);
   const { stopMedication, stopping } = useStopMedication();
+  // Stop taking and Remove happen at the tap, so unlike the form they go by the date now.
+  const currentDay = useToday();
   const saving = creating || updating || stopping;
 
   const scheduleRef = useRef<TextInput>(null);
@@ -116,10 +122,13 @@ export default function MedicationSheet({
     : false;
   // Remove or Stop taking (shared's stopAction): a medication with past days or a ticked
   // dose can only be stopped, so exactly one of the two is ever offered and allowed.
-  const ending = medication
-    ? stopAction(medication.startDate, today, medication.hasLoggedDose) ===
-      'end'
-    : false;
+  function isEnding(day: string): boolean {
+    return medication
+      ? stopAction(medication.startDate, day, medication.hasLoggedDose) ===
+          'end'
+      : false;
+  }
+  const ending = isEnding(currentDay);
   const original = medication
     ? toMedicationInput(formFromMedication(medication))
     : null;
@@ -138,6 +147,7 @@ export default function MedicationSheet({
     // not be blank."), so a fresh form asks nothing until the user types a name.
     !visible || unchanged || form.name.trim() === '',
     medication?.id,
+    today,
   );
 
   const line = unchanged
@@ -176,7 +186,7 @@ export default function MedicationSheet({
   // Stop taking (past days) or Remove (none): the phone's own confirmation, then the write.
   function confirmStop() {
     if (!medication || saving) return;
-    const removing = !ending;
+    const removing = !isEnding(localToday());
     const verb = removing ? 'Remove' : 'Stop taking';
     Alert.alert(
       removing
@@ -187,16 +197,22 @@ export default function MedicationSheet({
         : 'It stops from today. Times already ticked off today and past days stay in your Journal.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: verb, style: 'destructive', onPress: handleStop },
+        {
+          text: verb,
+          style: 'destructive',
+          onPress: () => handleStop(removing),
+        },
       ],
     );
   }
 
-  async function handleStop() {
+  async function handleStop(removing: boolean) {
     if (!medication) return;
+    // Midnight passed while the question was on screen: ask again with the new day's answer.
+    if (removing === isEnding(localToday())) return confirmStop();
     setError(null);
     try {
-      await stopMedication(medication.id, !ending);
+      await stopMedication(medication.id, removing);
       onClose();
     } catch (err) {
       const refusal = badUserInputMessage(err);

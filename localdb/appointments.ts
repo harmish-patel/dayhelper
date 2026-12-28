@@ -1,7 +1,7 @@
 // Deep paths on purpose: the package root pulls in Node-only code Metro cannot bundle.
 import { addDays } from '../shared/rules/date/calendar';
 import { assertReadRange } from '../shared/rules/date/limits';
-import { assertNotAfter } from '../shared/rules/date/today';
+import { assertNotAfter, planDateOf } from '../shared/rules/date/today';
 import {
   isVisitLogged,
   splitVisits,
@@ -45,9 +45,10 @@ import type { LocalDb, SqlParam } from './sqlite';
 // The appointments domain of the phone's database: one function per operation, with the
 // rules from shared/rules. Records carry the
 //  field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
-// the weekdays as a bit mask. `today` is always the phone's own date (`localToday()`, never
-// input) and `now` for shared's rules is `currentDate()`, so a test that fixes the
-// clock fixes both. Every failure leaves as a LocalDataError.
+// the weekdays as a bit mask. `today` is the phone's own date (`localToday()`, or for a save the
+// date its sheet was opened on, resolved by planDateOf) and `now` for shared's rules
+// is `currentDate()`, so a test that fixes the clock fixes both. Every failure leaves as a
+// LocalDataError.
 
 // The tables a write of appointments changes (store.ts re-runs the readers of these).
 export const APPOINTMENT_TABLES = [
@@ -636,8 +637,9 @@ async function loadAppointmentPlan(
   db: LocalDb,
   existingId: string | null,
   input: AppointmentInput,
-  today: string,
+  sheetDate: string,
 ): Promise<{ stored: AppointmentRow | null; plan: VisitEditPlan }> {
+  const today = planDateOf(sheetDate, localToday(), currentDate());
   let stored: AppointmentRow | null = null;
   let visits: VisitRow[] = [];
   if (existingId !== null) {
@@ -663,6 +665,7 @@ async function loadAppointmentPlan(
       rows: visits.map(toExistingVisit),
     },
     today,
+    phoneToday: localToday(),
     now: currentDate(),
   });
   return { stored, plan };
@@ -674,8 +677,8 @@ export async function previewAppointmentChange(
   db: LocalDb,
   id: string | null,
   input: AppointmentInput,
+  today: string = localToday(),
 ): Promise<AppointmentChangePreview> {
-  const today = localToday();
   try {
     const { plan } = await loadAppointmentPlan(db, id, input, today);
     const summary = summarizeOccurrencePlan(plan);
@@ -708,8 +711,8 @@ async function saveAppointment(
   db: LocalDb,
   existingId: string | null,
   input: AppointmentInput,
+  today: string,
 ): Promise<Appointment> {
-  const today = localToday();
   try {
     return await db.transaction(async (tx) => {
       const { stored, plan } = await loadAppointmentPlan(
@@ -787,8 +790,9 @@ async function saveAppointment(
 export function createAppointment(
   db: LocalDb,
   input: AppointmentInput,
+  today: string = localToday(),
 ): Promise<Appointment> {
-  return saveAppointment(db, null, input);
+  return saveAppointment(db, null, input, today);
 }
 
 // Saves a full snapshot of the appointment `id` (the template's id, not a visit's): logged past
@@ -798,8 +802,9 @@ export function updateAppointment(
   db: LocalDb,
   id: string,
   input: AppointmentInput,
+  today: string = localToday(),
 ): Promise<Appointment> {
-  return saveAppointment(db, id, input);
+  return saveAppointment(db, id, input, today);
 }
 
 async function readVisit(

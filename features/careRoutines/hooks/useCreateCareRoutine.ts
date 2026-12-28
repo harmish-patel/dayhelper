@@ -1,8 +1,6 @@
-import { assertPlausibleToday } from '../../../shared/rules/date/today';
 import { useRef } from 'react';
 
 import type { CareRoutineInput } from '../../../shared/types';
-import { currentDate } from '../../../localdb/clock';
 import {
   CARE_ROUTINE_TABLES,
   createCareRoutine as createCareRoutineRow,
@@ -28,10 +26,7 @@ export function useCreateCareRoutine(today: string) {
     if (saved.current === key) return Promise.resolve();
     // A call joining the write in flight shares it; only the call that started it records it.
     if (writing.current) return writing.current;
-    const started = run((db) => {
-      assertPlausibleToday(today, currentDate());
-      return createCareRoutineRow(db, input, today);
-    })
+    const started = run((db) => createCareRoutineRow(db, input, today))
       .then(() => {
         saved.current = key;
       })

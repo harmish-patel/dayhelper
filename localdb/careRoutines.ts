@@ -3,6 +3,7 @@ import { addDays } from '../shared/rules/date/calendar';
 import { assertReadRange } from '../shared/rules/date/limits';
 import {
   assertNotAfter,
+  planDateOf,
   assertPlausibleToday,
 } from '../shared/rules/date/today';
 import { isActiveOn } from '../shared/rules/medication/dayList';
@@ -41,7 +42,7 @@ import type { LocalDb, SqlParam } from './sqlite';
 // The care routines domain of the phone's database: one function per operation, with the
 // rules from shared/rules. Records carry the field names and enum spellings the
 // screens already use; SQLite stores the enums in lowercase and the weekdays as a bit mask. `today` is the phone's own
-// date (`localToday()`, or the caller's fixed one, which the hooks check as plausible) and `now` for shared's rules is `currentDate()`,
+// date (`localToday()`, or for a save the date its sheet was opened on, resolved by planDateOf) and `now` for shared's rules is `currentDate()`,
 // so a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
 
 // The tables a write of care routines changes (store.ts re-runs the readers of these).
@@ -519,6 +520,7 @@ function planRoutine(
       rows: loaded.rows.map(toExistingSession),
     },
     today,
+    phoneToday: localToday(),
     now: currentDate(),
   });
 }
@@ -530,11 +532,11 @@ export async function previewCareRoutineChange(
   db: LocalDb,
   id: string | null,
   input: CareRoutineInput,
-  today: string = localToday(),
+  sheetDate: string = localToday(),
 ): Promise<CareRoutineChangePreview> {
   try {
     // The service refuses an implausible today before it looks for the routine.
-    assertPlausibleToday(today, currentDate());
+    const today = planDateOf(sheetDate, localToday(), currentDate());
     const loaded = id === null ? null : await loadRoutineForEdit(db, id, today);
     const { plan } = planRoutine(input, today, loaded);
     const summary = summarizeOccurrencePlan(plan);
@@ -563,9 +565,10 @@ async function saveCareRoutine(
   db: LocalDb,
   existingId: string | null,
   input: CareRoutineInput,
-  today: string,
+  sheetDate: string,
 ): Promise<CareRoutine> {
   try {
+    const today = planDateOf(sheetDate, localToday(), currentDate());
     return await db.transaction(async (tx) => {
       const loaded =
         existingId === null

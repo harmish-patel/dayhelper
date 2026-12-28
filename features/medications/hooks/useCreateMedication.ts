@@ -9,11 +9,11 @@ import { useSingleFlightWrite } from '../../../localdb/useSingleFlightWrite';
 // plans its doses from the phone's own date). The lists are read again before the promise
 // resolves. Throws if the save fails or is refused (a LocalDataError with the rule's message). A
 // second call while one is running shares its result and writes nothing.
-export function useCreateMedication() {
+export function useCreateMedication(today?: string) {
   const { run, busy } = useSingleFlightWrite(MEDICATION_TABLES);
 
   function createMedication(input: MedicationInput): Promise<void> {
-    return run((db) => createMedicationRow(db, input));
+    return run((db) => createMedicationRow(db, input, today));
   }
 
   return { createMedication, saving: busy };

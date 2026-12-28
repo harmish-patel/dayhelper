@@ -2,6 +2,7 @@
 import { addDays } from '../shared/rules/date/calendar';
 import {
   assertNotAfter,
+  planDateOf,
   assertPlausibleToday,
 } from '../shared/rules/date/today';
 import { normalizeMedicationNote } from '../shared/rules/medication/dayNote';
@@ -34,9 +35,10 @@ import type { LocalDb, SqlParam } from './sqlite';
 
 // The medications domain of the phone's database: one function per operation, with the
 // rules from shared/rules. Records carry the field names and enum spellings the screens
-// already use; SQLite stores the enums in lowercase. `today` is always the phone's own date
-// (`localToday()`, never input) and `now` for shared's plausibility check is `currentDate()`, so
-// a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
+// already use; SQLite stores the enums in lowercase. `today` is the phone's own date
+// (`localToday()`, or for a save the date its sheet was opened on, resolved by planDateOf) and
+// `now` for shared's plausibility check is `currentDate()`, so a test that fixes the clock fixes both. Every
+// failure leaves as a LocalDataError.
 
 // The tables a write of medications changes (store.ts re-runs the readers of these).
 export const MEDICATION_TABLES = [
@@ -348,6 +350,7 @@ function planSave(
   return planMedicationSave({
     input: input as MedicationSaveInput,
     today,
+    phoneToday: localToday(),
     now: currentDate(),
     stored: stored && {
       medication: {
@@ -469,15 +472,15 @@ export async function previewMedicationChange(
   db: LocalDb,
   id: string | null,
   input: MedicationInput,
+  sheetDate: string = localToday(),
 ): Promise<MedicationChangePreview> {
-  const today = localToday();
   try {
+    const today = planDateOf(sheetDate, localToday(), currentDate());
     let plan: MedicationSavePlan;
     if (id === null) {
       plan = planSave(today, input, null);
     } else {
       // Before any database access, so a refusal reads nothing.
-      assertPlausibleToday(today, currentDate());
       assertMedicationLabels(input as MedicationSaveInput);
       try {
         await db.transaction(async (tx) => {
@@ -513,9 +516,10 @@ export async function previewMedicationChange(
 export async function createMedication(
   db: LocalDb,
   input: MedicationInput,
+  sheetDate: string = localToday(),
 ): Promise<Medication> {
-  const today = localToday();
   try {
+    const today = planDateOf(sheetDate, localToday(), currentDate());
     // Before any database access, so a refused add reads and writes nothing.
     const { template, plan } = planSave(today, input, null);
     const id = newId();
@@ -556,12 +560,12 @@ export async function updateMedication(
   db: LocalDb,
   id: string,
   input: MedicationInput,
+  sheetDate: string = localToday(),
 ): Promise<Medication> {
-  const today = localToday();
   try {
     // Before any database access, so a refusal reads and writes nothing (an unknown id with a
     // blank name is BAD_USER_INPUT, not NOT_FOUND).
-    assertPlausibleToday(today, currentDate());
+    const today = planDateOf(sheetDate, localToday(), currentDate());
     assertMedicationLabels(input as MedicationSaveInput);
     return await db.transaction(async (tx) => {
       const { stored, rows } = await loadForEdit(tx, id, today);

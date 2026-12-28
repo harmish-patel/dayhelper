@@ -53,7 +53,7 @@ export function usePreviewAppointmentChange(
     if (ask === null || !store || settled === null) return;
     let alive = true;
     store
-      .read((db) => previewAppointmentChange(db, id ?? null, settled))
+      .read((db) => previewAppointmentChange(db, id ?? null, settled, today))
       .then(
         (preview) => alive && setAnswer({ ask, preview }),
         (error: unknown) =>

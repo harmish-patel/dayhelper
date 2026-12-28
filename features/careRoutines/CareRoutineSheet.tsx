@@ -41,6 +41,8 @@ import {
   PREVIEW_ERROR,
   startLine,
 } from './hooks/careRoutineLine';
+import { localToday } from '../../localdb/clock';
+import { useToday } from '../../localdb/useToday';
 import { useCreateCareRoutine } from './hooks/useCreateCareRoutine';
 import { usePreviewCareRoutineChange } from './hooks/usePreviewCareRoutineChange';
 import { useStopCareRoutine } from './hooks/useStopCareRoutine';
@@ -100,12 +102,14 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const dateDisplay = useDatePickerDisplay();
   const wrap = useWrapInput();
   // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form,
-  // the live line and both hooks agree on "today" even if the sheet stays open past midnight.
-  const [today] = useState(() => toISODateString(new Date()));
+  // the live line and the save agree on "today" even if the sheet stays open past midnight.
+  const [today] = useState(localToday);
+  // End and Remove happen at the tap, so unlike the form they go by the date now.
+  const currentDay = useToday();
   const editing = routine !== undefined;
   const { createCareRoutine, saving: creating } = useCreateCareRoutine(today);
   const { updateCareRoutine, saving: updating } = useUpdateCareRoutine(today);
-  const { stopCareRoutine, stopping } = useStopCareRoutine(today);
+  const { stopCareRoutine, stopping } = useStopCareRoutine();
   const saving = creating || updating || stopping;
   const instructionsRef = useRef<TextInput>(null);
   const [form, setForm] = useState<CareRoutineForm>(() =>
@@ -122,9 +126,12 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   const history = routine ? hasHistory(routine.startDate, today) : false;
   // End or Remove (shared's stopAction): a routine with past days or a logged session can
   // only be ended, so exactly one of the two is ever offered and allowed.
-  const ending = routine
-    ? stopAction(routine.startDate, today, routine.hasLoggedSession) === 'end'
-    : false;
+  function isEnding(day: string): boolean {
+    return routine
+      ? stopAction(routine.startDate, day, routine.hasLoggedSession) === 'end'
+      : false;
+  }
+  const ending = isEnding(currentDay);
   const input = routine
     ? toEditInput(form, routine, today, pickedDate)
     : toCareRoutineInput(form);
@@ -207,7 +214,7 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
   function confirmStop() {
     if (!routine || saving || confirming.current) return;
     confirming.current = true;
-    const removing = !ending;
+    const removing = !isEnding(localToday());
     const verb = removing ? 'Remove' : 'End task';
     Alert.alert(
       removing ? `Remove ${routine.title}?` : `End ${routine.title}?`,
@@ -222,7 +229,11 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
             confirming.current = false;
           },
         },
-        { text: verb, style: 'destructive', onPress: handleStop },
+        {
+          text: verb,
+          style: 'destructive',
+          onPress: () => handleStop(removing),
+        },
       ],
       {
         onDismiss: () => {
@@ -232,11 +243,16 @@ export default function CareRoutineSheet({ visible, onClose, routine }: Props) {
     );
   }
 
-  async function handleStop() {
+  async function handleStop(removing: boolean) {
     if (!routine) return;
+    // Midnight passed while the question was on screen: ask again with the new day's answer.
+    if (removing === isEnding(localToday())) {
+      confirming.current = false;
+      return confirmStop();
+    }
     setError(null);
     try {
-      await stopCareRoutine(routine.id, !ending);
+      await stopCareRoutine(routine.id, removing);
       onClose();
     } catch (err) {
       // The service's refusal ("A task that has been ticked off or noted cannot be removed.") shows as
