@@ -2,6 +2,7 @@ import { InvalidInputError as ErrorsInvalidInputError } from './errors';
 import {
   InvalidInputError,
   assertNotAfter,
+  assertPlanDate,
   assertPlausibleToday,
   plausibleToday,
 } from './today';
@@ -131,5 +132,22 @@ describe('InvalidInputError', () => {
     const error = new InvalidInputError('x');
     expect(error.code).toBe('BAD_USER_INPUT');
     expect(error.name).toBe('InvalidInputError');
+  });
+});
+
+describe('assertPlanDate', () => {
+  const now = new Date('2026-12-09T09:00:00Z');
+
+  it("accepts the phone's date and any earlier real date", () => {
+    for (const planDate of ['2026-12-09', '2026-12-08', '2025-01-31']) {
+      expect(() => assertPlanDate(planDate, '2026-12-09', now)).not.toThrow();
+    }
+  });
+
+  it("refuses a date after the phone's, an impossible one, and a phone date that is not current", () => {
+    expect(() => assertPlanDate('2026-12-10', '2026-12-09', now)).toThrow();
+    expect(() => assertPlanDate('2026-11-31', '2026-12-09', now)).toThrow();
+    expect(() => assertPlanDate('2026-12-01', '2026-12-01', now)).toThrow();
+    expect(() => assertPlanDate('2026-12-01', undefined, now)).toThrow();
   });
 });

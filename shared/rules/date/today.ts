@@ -40,6 +40,23 @@ export function assertPlausibleToday(
   }
 }
 
+/**
+ * The date a save plans from: the phone's own date, or the earlier date its sheet was opened on,
+ * however long ago. Throws unless `today`, the phone's date, is plausible (assertPlausibleToday)
+ * and `planDate` is a real calendar date not after it. Only saves made from a sheet (and their
+ * previews) take an earlier date; everything that acts at the tap passes the phone's date alone.
+ */
+export function assertPlanDate(
+  planDate: string,
+  today: string = planDate,
+  now: Date = new Date(),
+): void {
+  assertPlausibleToday(today, now);
+  if (!isRealCalendarDate(planDate) || planDate > today) {
+    throw new InvalidInputError("Today's date is not a valid current date.");
+  }
+}
+
 /** Throws if `date` is after `today`. Call assertPlausibleToday first so `today` is known valid. */
 export function assertNotAfter(date: string, today: string): void {
   if (date > today) {

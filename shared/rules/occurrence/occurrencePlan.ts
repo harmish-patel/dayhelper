@@ -218,6 +218,11 @@ export interface PlanEditArgs<Stored, Regimen, Row> {
   regimen: Regimen;
   /** The template's rows dated today or later; earlier rows are ignored if passed. */
   rows: Row[];
+  /**
+   * Medications only: the phone's date when `today` is an earlier one. Doses already ticked from
+   * `today` through this date count towards their day, so no day gains a second dose.
+   */
+  phoneToday?: string;
 }
 
 export interface EndPlan<Row> {
@@ -405,6 +410,7 @@ function laterOf(a: string, b: string | undefined): string {
 
 interface CoreArgs<Row extends SlotRow, New extends SlotRow> {
   today: string;
+  phoneToday?: string;
   slot: Slot;
   rows: Row[];
   candidates: New[];
@@ -422,13 +428,14 @@ interface CorePlan<Row, New> {
  * The edit rule, day by day. Past days: rows never touched, candidates inserted only into a free
  * slot (the backfill). Logged rows are always kept. Other days: an unlogged row identical to its
  * candidate is kept, other unlogged rows are deleted, candidates in a free slot are inserted.
- * With the time slot, today is capped: taken doses count first and only the latest
- * max(0, |N| - |T|) new times not held by a taken dose are planned today.
+ * With the time slot, today (through phoneToday) is capped: taken doses count first and only the
+ * latest max(0, |N| - |T|) new times not held by a taken dose are planned that day.
  */
 function planEdit<Row extends SlotRow, New extends SlotRow>(
   args: CoreArgs<Row, New>,
 ): CorePlan<Row, New> {
   const { today, slot, rows, candidates, isLogged, isIdentical } = args;
+  const phoneToday = args.phoneToday ?? today;
   const keep: Row[] = [];
   const del: Row[] = [];
   const insert: New[] = [];
@@ -460,7 +467,7 @@ function planEdit<Row extends SlotRow, New extends SlotRow>(
     const dayRows = rowsByDate.get(date) ?? [];
     let dayCandidates = candidatesByDate.get(date) ?? [];
 
-    if (slot === 'time' && date === today) {
+    if (slot === 'time' && date >= today && date <= phoneToday) {
       const takenTimes = new Set(
         dayRows.filter(isLogged).map((row) => row.timeOfDay),
       );
@@ -552,6 +559,7 @@ export function planMedicationEdit(
 
   const plan = planEdit({
     today,
+    phoneToday: args.phoneToday,
     slot: 'time',
     rows,
     candidates,
