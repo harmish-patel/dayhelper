@@ -37,6 +37,7 @@ import type {
   VisitOutcome,
   Weekday,
 } from '../shared/types';
+import { planDateOf } from '../shared/rules/date/today';
 import { currentDate, localToday, nowIso } from './clock';
 import { LocalDataError, toLocalDataError } from './errors';
 import { isUuid, newId } from './ids';
@@ -46,7 +47,7 @@ import type { LocalDb, SqlParam } from './sqlite';
 // rules from shared/rules. Records carry the
 //  field names and enum spellings the screens already use; SQLite stores the enums in lowercase and
 // the weekdays as a bit mask. `today` is the phone's own date (`localToday()`, or for a save the
-// date its sheet was opened on, checked by assertPlanDate) and `now` for shared's rules
+// date its sheet was opened on, resolved by planDateOf) and `now` for shared's rules
 // is `currentDate()`, so a test that fixes the clock fixes both. Every failure leaves as a
 // LocalDataError.
 
@@ -637,8 +638,9 @@ async function loadAppointmentPlan(
   db: LocalDb,
   existingId: string | null,
   input: AppointmentInput,
-  today: string,
+  sheetDate: string,
 ): Promise<{ stored: AppointmentRow | null; plan: VisitEditPlan }> {
+  const today = planDateOf(sheetDate, localToday(), currentDate());
   let stored: AppointmentRow | null = null;
   let visits: VisitRow[] = [];
   if (existingId !== null) {

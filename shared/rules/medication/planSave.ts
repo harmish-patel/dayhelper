@@ -3,7 +3,7 @@
 // always equals the save.
 
 import { assertStartDate } from '../date/limits';
-import { InvalidInputError, assertPlanDate } from '../date/today';
+import { InvalidInputError, planDateOf } from '../date/today';
 import {
   planMedicationEdit,
   type DoseEditPlan,
@@ -83,12 +83,12 @@ export function planMedicationSave(args: {
   input: MedicationSaveInput;
   stored: StoredMedicationSave | null;
   today: string;
-  /** The phone's date, when `today` is the earlier date a sheet was opened on (assertPlanDate). */
+  /** The phone's date, when `today` is the date a sheet was opened on (planDateOf). */
   phoneToday?: string;
   now?: Date;
 }): MedicationSavePlan {
-  const { input, stored, today, phoneToday = today, now } = args;
-  assertPlanDate(today, phoneToday, now);
+  const { input, stored, phoneToday = args.today, now } = args;
+  const today = planDateOf(args.today, phoneToday, now);
   assertMedicationLabels(input);
   const template: MedicationSaveTemplate = {
     name: input.name.trim(),

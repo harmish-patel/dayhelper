@@ -169,6 +169,25 @@ describe('Medication sheet left open past midnight (story #55)', () => {
     },
   );
 
+  it('criterion 4: an edit can be saved after the phone has moved to a day behind the sheet', async () => {
+    const db = await openScreen('2026-12-02');
+    await press(screen.getByRole('button', { name: /^Edit/ }));
+
+    // Westward with the sheet open: the phone's date is now 4 December, the sheet's is the 5th.
+    await goTo(new Date(2026, 11, 4, 20, 0));
+    await fireEvent.changeText(screen.getByDisplayValue('8:00 AM'), '9:00 PM');
+    await pressSave('Save changes');
+
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('9:00 PM')).toBeNull(),
+    );
+    const times = async (date: string) =>
+      (await getMedicationsForDate(db, date))[0]!.doses.map((d) => d.timeOfDay);
+    expect(await times('2026-12-03')).toEqual(['08:00']);
+    expect(await times('2026-12-04')).toEqual(['21:00']);
+    expect(await times(D)).toEqual(['21:00']);
+  });
+
   // Answers the phone's confirmation the sheet opened.
   function answer(alert: jest.SpyInstance, verb: string) {
     const buttons = alert.mock.calls.at(-1)![2] as {

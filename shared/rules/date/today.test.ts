@@ -2,8 +2,8 @@ import { InvalidInputError as ErrorsInvalidInputError } from './errors';
 import {
   InvalidInputError,
   assertNotAfter,
-  assertPlanDate,
   assertPlausibleToday,
+  planDateOf,
   plausibleToday,
 } from './today';
 
@@ -135,19 +135,24 @@ describe('InvalidInputError', () => {
   });
 });
 
-describe('assertPlanDate', () => {
+describe('planDateOf', () => {
   const now = new Date('2026-12-09T09:00:00Z');
 
-  it("accepts the phone's date and any earlier real date", () => {
-    for (const planDate of ['2026-12-09', '2026-12-08', '2025-01-31']) {
-      expect(() => assertPlanDate(planDate, '2026-12-09', now)).not.toThrow();
+  it("keeps the phone's date and any earlier real date", () => {
+    for (const sheetDate of ['2026-12-09', '2026-12-08', '2025-01-31']) {
+      expect(planDateOf(sheetDate, '2026-12-09', now)).toBe(sheetDate);
     }
   });
 
-  it("refuses a date after the phone's, an impossible one, and a phone date that is not current", () => {
-    expect(() => assertPlanDate('2026-12-10', '2026-12-09', now)).toThrow();
-    expect(() => assertPlanDate('2026-11-31', '2026-12-09', now)).toThrow();
-    expect(() => assertPlanDate('2026-12-01', '2026-12-01', now)).toThrow();
-    expect(() => assertPlanDate('2026-12-01', undefined, now)).toThrow();
+  it("gives the phone's date for a sheet's date after it", () => {
+    expect(planDateOf('2026-12-10', '2026-12-09', now)).toBe('2026-12-09');
+    expect(planDateOf('2027-03-01', '2026-12-09', now)).toBe('2026-12-09');
+  });
+
+  it('refuses an impossible sheet date and a phone date that is not current', () => {
+    expect(() => planDateOf('2026-11-31', '2026-12-09', now)).toThrow();
+    expect(() => planDateOf('2026-12-32', '2026-12-09', now)).toThrow();
+    expect(() => planDateOf('2026-12-01', '2026-12-01', now)).toThrow();
+    expect(() => planDateOf('2026-12-01', undefined, now)).toThrow();
   });
 });

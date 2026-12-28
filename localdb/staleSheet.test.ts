@@ -172,15 +172,14 @@ it('criterion 4: an appointment edit saved days later keeps outcomes and notes, 
   ]);
 });
 
-it("criterion 4: a save is refused when its date is after the phone's", async () => {
+it("criterion 4: a save whose date is after the phone's plans from the phone's date", async () => {
   const db = await openTestDb();
-  await expect(createMedication(db, MEDICATION, '2026-12-06')).rejects.toThrow(
-    "Today's date is not a valid current date.",
-  );
-  await expect(
-    createAppointment(db, APPOINTMENT, '2026-12-06'),
-  ).rejects.toThrow("Today's date is not a valid current date.");
-  await expect(createCareRoutine(db, ROUTINE, '2026-12-06')).rejects.toThrow(
-    "Today's date is not a valid current date.",
-  );
+  const later = '2026-12-06';
+  await createMedication(db, MEDICATION, later);
+  await createAppointment(db, APPOINTMENT, later);
+  await createCareRoutine(db, ROUTINE, later);
+
+  expect(await getMedicationsForDate(db, D)).toHaveLength(1);
+  expect(await getAppointmentsForDate(db, D)).toHaveLength(1);
+  expect(await getCareRoutinesForDate(db, D)).toHaveLength(1);
 });
