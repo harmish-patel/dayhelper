@@ -21,6 +21,7 @@ import {
   useWrapInput,
   oneLine,
 } from '../../shared/ui';
+import { useHoldDay } from './dayHold';
 
 export const NOTE_HINT =
   'What happened today? What went well? Anything to remember?';
@@ -141,10 +142,11 @@ function Form({
   const longField = useLongField();
   // The single-line Topics field wraps at large text so the whole value shows.
   const wrap = useWrapInput();
-  const [note, setNote] = useState(entry?.notes ?? '');
-  const [topicsLine, setTopicsLine] = useState(
-    (entry?.topics ?? []).join(', '),
-  );
+  const savedNote = entry?.notes ?? '';
+  const savedTopics = (entry?.topics ?? []).join(', ');
+  const [note, setNote] = useState(savedNote);
+  const [topicsLine, setTopicsLine] = useState(savedTopics);
+  useHoldDay(note !== savedNote || topicsLine !== savedTopics);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   // The shared rules' refusal (the note is too long), shown instead of the generic save error.

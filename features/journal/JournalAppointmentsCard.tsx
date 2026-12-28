@@ -283,7 +283,8 @@ function VisitRow({
         </View>
       ) : null}
 
-      {isFuture && prepEditing ? (
+      {/* Stays open if midnight turns its day into today while it is being written. */}
+      {prepEditing ? (
         <MedicationNoteEditor
           copy={PREP_COPY}
           note={prep}
