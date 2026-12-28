@@ -1,4 +1,8 @@
-# Releasing DayHelper for iPhone
+# Releasing DayHelper
+
+iPhone first, then [Android](#android).
+
+# iPhone
 
 There are two ways to make the release build. Both start from the same commit on `main` and get the same check. The Xcode build is the one that is submitted; EAS is the backup. Both were run on 2026-12-25 from commit f36a8d8.
 
@@ -124,6 +128,108 @@ Upload the exact `.ipa` that was checked, with Apple's Transporter app from the 
 | The Mac           | Way 2 from any computer with Node, then `eas submit`, because Transporter needs a Mac. The `codesign` and `plutil` checks need one too; without a Mac, run `check:ipa` and use TestFlight to try the build before submitting it |
 | App Store Connect | Wait: nobody can upload. See https://developer.apple.com/system-status/                                                                                                                                                         |
 
-## Never in the repo
+# Android
 
-Certificates, keys, profiles, passwords, `credentials.json`, the team ID and App Store Connect account details.
+There are two ways here too, from the same commit on `main` and with the same check. The Mac build is the one that is uploaded; EAS is the backup.
+
+|            | Way 1: Gradle on the Mac         | Way 2: EAS                           |
+| ---------- | -------------------------------- | ------------------------------------ |
+| Builds on  | the Mac                          | Expo's servers                       |
+| Signs with | the upload key, from a file      | the same upload key, stored with EAS |
+| Needs      | JDK 17, the Android SDK, the key | Node, Expo                           |
+| Use it     | by default                       | when the Mac or Gradle can't build   |
+
+Unlike Apple, Google Play accepts only one upload key per app, so both ways must use the owner's key. Never let EAS make its own.
+
+Start as for iPhone, with steps 2 and 3 of "Before either build". Way 1 also needs `JAVA_HOME` to point to JDK 17 and `ANDROID_HOME` to the Android SDK.
+
+## The upload key
+
+The Mac build reads it from four properties in `~/.gradle/gradle.properties`, outside the repo: `DAYHELPER_UPLOAD_STORE_FILE`, `DAYHELPER_UPLOAD_STORE_PASSWORD`, `DAYHELPER_UPLOAD_KEY_ALIAS` and `DAYHELPER_UPLOAD_KEY_PASSWORD`. Without them a release build stops and names what is missing. It never falls back to the debug key.
+
+**Backup:** keep a copy of the key file away from this Mac, and its password in a password manager, not next to the file. A copy is good when `keytool -list -v -keystore <copy>` asks for the password and shows the same SHA-256 as the key file the Mac build uses (the same command on that file). Google can replace a lost upload key when Play App Signing is on, but until it has, nothing can be uploaded.
+
+## Version codes
+
+Google Play takes each version code once, whatever the version. Both ways share one series, kept as git tags named `v<version>-android.<code>`.
+
+1. See the codes in use: `git ls-remote --tags origin 'v*-android.*'`.
+2. Take the highest plus one. Never use a code twice, also not for a build that failed or was not uploaded.
+3. Tag before building: `git tag v1.0.0-android.<code>` and `git push origin v1.0.0-android.<code>`.
+
+Then tell the build its number:
+
+- **Gradle:** on the command line, each time. Don't save it in a properties file, where the next build would use it again.
+- **EAS** keeps its own counter and adds one before each production build. Before every EAS build, also after a failed one, run `npx eas-cli@latest build:version:set --platform android --profile production` and enter **your code minus one**. The build's page shows the code it got; it must match the tag. (With no counter set, EAS gave its first build code 2, not 1.)
+
+Codes 2 to 4 were used in December 2026, before there were tags for Android: 2 by EAS and by a Mac build that is not used, 3 and 4 by Mac builds. The next one is 5.
+
+## Way 1: Gradle on the Mac
+
+```sh
+export APP_VARIANT=production
+EXPO_NO_GIT_STATUS=1 npx expo prebuild --clean --platform android
+rm -rf "${TMPDIR:-/tmp}/metro-cache"
+cd android && ./gradlew :app:bundleRelease -PDAYHELPER_VERSION_CODE=<code>
+```
+
+The file is `android/app/build/outputs/bundle/release/app-release.aab`. Copy it somewhere outside `android/`, which the next prebuild empties.
+
+## Way 2: EAS
+
+1. Set the counter (see Version codes).
+2. Run this in a terminal of its own:
+
+   ```sh
+   npx eas-cli@latest build --platform android --profile production
+   ```
+
+   It sends the source code to Expo and signs with the key stored there. If it offers to generate a new keystore, stop: the owner's key is not set up. Add it with `npx eas-cli@latest credentials --platform android`.
+
+3. Download the `.aab` from the build's page and check it.
+
+## Check the Android build
+
+`bundletool` comes from `brew install bundletool`.
+
+| Command                                        | What it must show                                                                                                                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check:aab -- <file.aab>`              | PASS                                                                                                                                                                                            |
+| `keytool -printcert -jarfile <file.aab>`       | the same SHA-256 as `keytool -list -v -keystore <upload key>`, and an owner that is not `Android Debug`                                                                                         |
+| `bundletool dump manifest --bundle=<file.aab>` | `com.harmishpatel.dayhelper`, the version, the version code, and the `targetSdkVersion` that [Google Play requires](https://developer.android.com/google/play/requirements/target-sdk) that day |
+| the same                                       | `CAMERA` as the only `android.permission`, `exported="true"` on the main activity only, and both `fullBackupContent` and `dataExtractionRules`                                                  |
+| `bundletool dump config --bundle=<file.aab>`   | `PAGE_ALIGNMENT_16K`                                                                                                                                                                            |
+
+That setting is only about how Google packs the libraries. Each 64-bit library must be built for 16 KB pages too. This prints the ones that are not, so it must print nothing after the count:
+
+```sh
+T=$(mktemp -d) && unzip -q <file.aab> 'base/lib/arm64-v8a/*' 'base/lib/x86_64/*' -d "$T"
+R=$(ls "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-readelf | tail -1)
+ls "$T"/base/lib/*/*.so | wc -l
+for f in "$T"/base/lib/*/*.so; do
+  for a in $("$R" -lW "$f" | awk '$1 == "LOAD" { print $NF }'); do
+    [ $((a)) -ge 16384 ] || echo "$f $a"
+  done
+done
+```
+
+An `.aab` can't be installed. To try it on an emulator or phone, make an `.apk` from it, signed with any test key:
+
+```sh
+T=$(mktemp -d)
+bundletool build-apks --mode=universal --bundle=<file.aab> --output="$T/app.apks" \
+  --ks=<test.jks> --ks-key-alias=<alias>
+unzip "$T/app.apks" universal.apk -d "$T" && adb install "$T/universal.apk"
+```
+
+## If something is down for Android
+
+| Down              | What to do                                                    |
+| ----------------- | ------------------------------------------------------------- |
+| EAS               | Way 1. It uses nothing of EAS                                 |
+| Gradle or the Mac | Way 2 from any computer with Node. `check:aab` runs there too |
+| Google Play       | Wait: nobody can upload                                       |
+
+# Never in the repo
+
+Certificates, keys, keystores, profiles, passwords, `credentials.json`, the team ID, and App Store Connect and Play Console account details.
