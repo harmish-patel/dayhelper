@@ -26,6 +26,7 @@ import {
   toMedicationInput,
   type MedicationForm,
 } from './hooks/medicationForm';
+import { localToday } from '../../localdb/clock';
 import { useCreateMedication } from './hooks/useCreateMedication';
 import { useStopMedication } from './hooks/useStopMedication';
 import { useUpdateMedication } from './hooks/useUpdateMedication';
@@ -83,11 +84,13 @@ export default function MedicationSheet({
   const dateDisplay = useDatePickerDisplay();
   // A field whose value is a name or a phrase wraps at large text instead of ending in "...".
   const wrap = useWrapInput();
-  const today = toISODateString(new Date());
+  // Fixed at mount (the caller gives the sheet a fresh key each time it opens), so the form, the
+  // live line and the save agree on "today" even if the sheet stays open past midnight.
+  const [today] = useState(localToday);
   const editing = medication !== undefined;
-  const { createMedication, saving: creating } = useCreateMedication();
-  const { updateMedication, saving: updating } = useUpdateMedication();
-  const { stopMedication, stopping } = useStopMedication();
+  const { createMedication, saving: creating } = useCreateMedication(today);
+  const { updateMedication, saving: updating } = useUpdateMedication(today);
+  const { stopMedication, stopping } = useStopMedication(today);
   const saving = creating || updating || stopping;
 
   const scheduleRef = useRef<TextInput>(null);
@@ -138,6 +141,7 @@ export default function MedicationSheet({
     // not be blank."), so a fresh form asks nothing until the user types a name.
     !visible || unchanged || form.name.trim() === '',
     medication?.id,
+    today,
   );
 
   const line = unchanged

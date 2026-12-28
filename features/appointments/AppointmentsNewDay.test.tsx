@@ -179,6 +179,27 @@ describe('Appointments left open past midnight (story #55)', () => {
     ]);
   });
 
+  it("criterion 4: a changed place saved after midnight is kept on tonight's visit", async () => {
+    const db = await openScreen();
+    await press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+    await fireEvent.changeText(
+      await screen.findByPlaceholderText('Place or address'),
+      'Room 4',
+    );
+
+    await passMidnight();
+    await pressSave('Save changes');
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('Room 4')).toBeNull(),
+    );
+
+    const visits = [
+      ...(await getPastAppointmentOccurrences(db)),
+      ...(await getUpcomingAppointments(db)),
+    ].filter((v) => v.appointment.title === 'Tonight');
+    expect(visits.map((v) => [v.date, v.location])).toEqual([[D, 'Room 4']]);
+  });
+
   it('criterion 4: a half-written outcome stays open and is saved on its visit', async () => {
     const db = await openScreen();
     await press(option(/^Past appointments \d/));

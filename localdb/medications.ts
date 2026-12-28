@@ -34,9 +34,10 @@ import type { LocalDb, SqlParam } from './sqlite';
 
 // The medications domain of the phone's database: one function per operation, with the
 // rules from shared/rules. Records carry the field names and enum spellings the screens
-// already use; SQLite stores the enums in lowercase. `today` is always the phone's own date
-// (`localToday()`, never input) and `now` for shared's plausibility check is `currentDate()`, so
-// a test that fixes the clock fixes both. Every failure leaves as a LocalDataError.
+// already use; SQLite stores the enums in lowercase. `today` is the phone's own date
+// (`localToday()`, or for a change made in a sheet the date it was opened on) and `now` for
+// shared's plausibility check is `currentDate()`, so a test that fixes the clock fixes both. Every
+// failure leaves as a LocalDataError.
 
 // The tables a write of medications changes (store.ts re-runs the readers of these).
 export const MEDICATION_TABLES = [
@@ -469,8 +470,8 @@ export async function previewMedicationChange(
   db: LocalDb,
   id: string | null,
   input: MedicationInput,
+  today: string = localToday(),
 ): Promise<MedicationChangePreview> {
-  const today = localToday();
   try {
     let plan: MedicationSavePlan;
     if (id === null) {
@@ -513,8 +514,8 @@ export async function previewMedicationChange(
 export async function createMedication(
   db: LocalDb,
   input: MedicationInput,
+  today: string = localToday(),
 ): Promise<Medication> {
-  const today = localToday();
   try {
     // Before any database access, so a refused add reads and writes nothing.
     const { template, plan } = planSave(today, input, null);
@@ -556,8 +557,8 @@ export async function updateMedication(
   db: LocalDb,
   id: string,
   input: MedicationInput,
+  today: string = localToday(),
 ): Promise<Medication> {
-  const today = localToday();
   try {
     // Before any database access, so a refusal reads and writes nothing (an unknown id with a
     // blank name is BAD_USER_INPUT, not NOT_FOUND).
@@ -604,8 +605,8 @@ export async function updateMedication(
 export async function endMedication(
   db: LocalDb,
   id: string,
+  today: string = localToday(),
 ): Promise<{ id: string; endDate: string }> {
-  const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
     return await db.transaction(async (tx) => {
@@ -639,8 +640,8 @@ export async function endMedication(
 export async function deleteMedication(
   db: LocalDb,
   id: string,
+  today: string = localToday(),
 ): Promise<boolean> {
-  const today = localToday();
   try {
     assertPlausibleToday(today, currentDate());
     // A malformed id is, to the caller, just an unknown medication.

@@ -106,4 +106,20 @@ describe('Medication sheet left open past midnight (story #55)', () => {
     expect((await getMedications(db))[0]!.startDate).toBe(D);
     expect((await getMedicationsForDate(db, D))[0]!.doses).toHaveLength(1);
   });
+
+  it('criterion 4: changed times saved after midnight apply from the day the edit was started', async () => {
+    const db = await openScreen();
+    await press(screen.getByRole('button', { name: /^Edit/ }));
+    await fireEvent.changeText(screen.getByDisplayValue('8:00 AM'), '9:00 PM');
+
+    await passMidnight();
+    await pressSave('Save changes');
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue('9:00 PM')).toBeNull(),
+    );
+
+    expect(
+      (await getMedicationsForDate(db, D))[0]!.doses.map((d) => d.timeOfDay),
+    ).toEqual(['21:00']);
+  });
 });
