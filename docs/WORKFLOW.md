@@ -2,7 +2,7 @@
 
 DayHelper is built by a small team of Claude Code agents, run by one **main session** that the owner talks to. Agents hand work to each other through GitHub issues and pull requests, never through chat, so any step can be picked up again from GitHub alone.
 
-What we are building, and in what order: [PLAN.md](./PLAN.md). What has been decided: [DECISIONS.md](./DECISIONS.md).
+What is being built is in the issues. Technical decisions are in [DECISIONS.md](./DECISIONS.md).
 
 ## The team
 
