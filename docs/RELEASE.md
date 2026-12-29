@@ -14,7 +14,7 @@ Add a line when a release goes live.
 
 # iPhone
 
-There are two ways to make the release build. Both start from the same commit on `main` and get the same check. The Xcode build is the one that is submitted; EAS is the backup. Both were run on 2026-12-25 from commit f36a8d8.
+There are two ways to make the release build. Both start from the same commit on `main` and get the same check. The Xcode build is the one that is submitted; EAS is the backup. Both were run on 2026-12-25 from the commit tagged `v1.0.0-build.2`.
 
 |            | Way 1: Xcode on the Mac                            | Way 2: EAS                                       |
 | ---------- | -------------------------------------------------- | ------------------------------------------------ |

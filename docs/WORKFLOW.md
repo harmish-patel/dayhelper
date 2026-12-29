@@ -123,8 +123,8 @@ Everyone posts through the owner's GitHub account, so every comment starts with 
 - **Branches:** `<issue>-<short-slug>`, from an up-to-date `main`.
 - **Commits:** a summary in the imperative, and a body that says why. No attribution lines for Claude, in commits or pull requests.
 - **Merging:** `gh pr merge <n> --merge`, so the story's commits stay in the history. Never push to `main`; the pre-push hook refuses it.
-- **Issue numbers:** `#123` in commits before 2026-12-22 is a GitLab number from the original project, not an issue here.
-- **Public one day:** this repo is meant to be shown. Keep secrets, account details and store-review strategy out of issues, commits and docs.
+- **Issue numbers:** `#123` in commits, code and tests up to 2026-12-28 is a number from an earlier issue list, not an issue here.
+- **What belongs here:** what someone needs to use, build or change the app. Keep secrets and account details out of issues, commits and docs.
 
 ## Facts about the app that will change
 
