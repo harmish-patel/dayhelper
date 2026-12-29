@@ -135,3 +135,7 @@ npm run e2e -- -e APP_ID=com.harmishpatel.dayhelper.dev
 ```
 
 With more than one simulator running, add `--device <identifier>` to that command.
+
+## Copyright
+
+Copyright © 2026 Harmish Patel. All rights reserved.

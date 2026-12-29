@@ -38,7 +38,7 @@ proposed ─► ready ─► in-progress ─► in-review ─► merged and clos
 
 ### States and board lanes
 
-The state is a `state/*` label on the issue. The [board](https://github.com/users/harmish-patel/projects/2) has four lanes. Always change them together with `tools/set-state.sh <issue> <state>`.
+The state is a `state/*` label on the issue. The owner's private board has four lanes. Always change them together with `tools/set-state.sh <issue> <state>`.
 
 | State         | Lane     | Meaning                                                                 |
 | ------------- | -------- | ----------------------------------------------------------------------- |
