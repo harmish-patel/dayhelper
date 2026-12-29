@@ -1,4 +1,4 @@
-// How the checks run (issue #8): on GitHub only when started by hand, and on the Mac before
+// How the checks run: on GitHub only when started by hand, and on the Mac before
 // every push, which also refuses a push to main.
 import { spawnSync } from 'child_process';
 import fs from 'fs';
@@ -38,7 +38,7 @@ function triggers(text: string): string[] {
     .map((line) => line.trim().replace(/^-\s*/, '').split(':')[0]);
 }
 
-describe('GitHub workflows (issue #8)', () => {
+describe('GitHub workflows', () => {
   it('criterion 1: a manual run does each of the five checks once', () => {
     const commands = workflows.flatMap(({ text }) =>
       [...text.matchAll(/\brun:\s*(.+)$/gm)].map((match) => match[1].trim()),
@@ -83,7 +83,7 @@ describe('GitHub workflows (issue #8)', () => {
   });
 });
 
-describe('the pre-push hook (issue #8)', () => {
+describe('the pre-push hook', () => {
   // A stand-in for npm, so the hook runs here without running the real checks.
   let bin: string;
   beforeAll(() => {

@@ -40,7 +40,7 @@ jest.mock('expo-constants', () => ({
   },
 }));
 
-// The whole app as the Android app (issue #72): no Meds tab, and nothing it says is about
+// The whole app as the Android app: no Meds tab, and nothing it says is about
 // medications. The clock is 5 December 2026.
 
 const ABOUT_MEDICATIONS = /medication|medicine|\bmeds?\b/i;
@@ -109,7 +109,7 @@ afterEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('the Android app (issue #72)', () => {
+describe('the Android app', () => {
   it('criterion 1: the tab bar has four tabs in order, each announced out of 4', async () => {
     await start('none');
 

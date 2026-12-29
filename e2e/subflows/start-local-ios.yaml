@@ -1,6 +1,6 @@
 # Starts the LOCAL app on the iOS Simulator from a first launch (cleared app data) and leaves it on
-# its first screen. Run with APP_ID: com.harmishpatel.dayhelper.dev on the simulator that
-# `tools/qa-ready.py` reports READY.
+# its first screen. Run with APP_ID: com.harmishpatel.dayhelper.dev on a booted
+# simulator.
 appId: ${APP_ID}
 ---
 - retry:

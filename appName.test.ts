@@ -4,7 +4,7 @@ import path from 'path';
 
 import { BRAND_NAME } from './shared/utils/brand';
 
-describe('the local app is called DayHelper (issue #3)', () => {
+describe('the local app is called DayHelper', () => {
   it('criterion 4: the local brand name is DayHelper', () => {
     expect(BRAND_NAME).toBe('DayHelper');
   });

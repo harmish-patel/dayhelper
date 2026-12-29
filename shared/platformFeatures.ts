@@ -1,5 +1,5 @@
-// What differs between the iPhone and Android apps, decided here and nowhere else
-// (docs/DECISIONS.md). Functions, read when something draws or runs, not when a file is imported.
+// What differs between the iPhone and Android apps, decided here and nowhere else.
+// Functions, read when something draws or runs, not when a file is imported.
 import { Platform } from 'react-native';
 
 // The one setting for whether the Android app has medications: the Meds tab, every text about

@@ -43,7 +43,6 @@ yarn-error.*
 /ios
 /android
 
-# agent team
+# local tools
 /.agent-logs/
-/tools/loop/PAUSE
-/.claude/settings.local.json
+/.claude

@@ -57,7 +57,7 @@ afterEach(() => {
   Platform.OS = ORIGINAL_OS;
 });
 
-describe('Your data (issue #84)', () => {
+describe('Your data', () => {
   it('criterion 1: the Profile tab has a "Your data" entry that opens a screen with "Export my data"', async () => {
     await renderProfile();
 
@@ -69,7 +69,7 @@ describe('Your data (issue #84)', () => {
     ).toBeOnTheScreen();
   });
 
-  it('criterion 3 (#144): the export hint says email, Files or another app, and names no Google service', async () => {
+  it('criterion 3: the export hint says email, Files or another app, and names no Google service', async () => {
     await renderProfile();
     await openSheet();
 
@@ -90,7 +90,7 @@ describe('Your data (issue #84)', () => {
     ).toBeOnTheScreen();
   });
 
-  it('the sheet says in one line that Android may back up the data (issue #86)', async () => {
+  it('the sheet says in one line that Android may back up the data', async () => {
     Platform.OS = 'android';
     await renderProfile();
     await openSheet();
@@ -210,7 +210,7 @@ describe('Your data (issue #84)', () => {
   });
 });
 
-describe('Your data on iOS (issue #101)', () => {
+describe('Your data on iOS', () => {
   it('criterion 6: on iOS the sheet names DayHelper, says not medical advice, and its backup line is the iOS one', async () => {
     Platform.OS = 'ios';
     await renderProfile();
@@ -231,7 +231,7 @@ describe('Your data on iOS (issue #101)', () => {
   });
 });
 
-describe('Privacy policy link (issue #89)', () => {
+describe('Privacy policy link', () => {
   it('criterion 2: the sheet shows the "Privacy policy" link, which opens the published address, and the not-medical-advice line', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderProfile();

@@ -18,7 +18,7 @@ import ImportConfirmSheet from './ImportConfirmSheet';
 import LocalSetupScreen from './LocalSetupScreen';
 import ProfileScreen from './ProfileScreen';
 
-// The app is for one person's own records (issue #62): first launch, Profile, Edit profile, About
+// The app is for one person's own records: first launch, Profile, Edit profile, About
 // and the import summary.
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
@@ -49,7 +49,7 @@ function expectNothingGone() {
   expect(screen.queryByPlaceholderText(GONE)).toBeNull();
 }
 
-describe('first launch (issue #62)', () => {
+describe('first launch', () => {
   it('criterion 3: asks for a full name, a photo and a date of birth, keeps the title, privacy line and medical notice, and saves with a name alone', async () => {
     await show(<LocalSetupScreen />);
 
@@ -84,7 +84,7 @@ describe('first launch (issue #62)', () => {
   });
 });
 
-describe('Profile (issue #62)', () => {
+describe('Profile', () => {
   async function expectProfile() {
     for (const text of ['Edit profile', 'Your data', 'About']) {
       expect(await screen.findByText(text)).toBeOnTheScreen();
@@ -155,7 +155,7 @@ describe('Profile (issue #62)', () => {
   });
 });
 
-describe('Edit profile with the keyboard open (issue #62)', () => {
+describe('Edit profile with the keyboard open', () => {
   // Jest lays nothing out, so this pins what keeps the date of birth in view: a sheet only as tall
   // as this short form has no room left between its header and the buttons on the keyboard.
   it('criterion 5: the sheet takes its full height, so the date of birth can be scrolled above the keyboard and the buttons', async () => {
@@ -200,7 +200,7 @@ describe('Edit profile with the keyboard open (issue #62)', () => {
   });
 });
 
-describe('About and the import summary (issue #62)', () => {
+describe('About and the import summary', () => {
   it('criterion 6: About says it is a personal record of your days and keeps the notice and legal links', async () => {
     await show(<AboutSheet visible onClose={jest.fn()} />);
 

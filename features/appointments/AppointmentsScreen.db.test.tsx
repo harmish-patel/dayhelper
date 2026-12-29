@@ -217,7 +217,7 @@ describe('Local Appointments tab', () => {
     );
   });
 
-  it("#136 criterion 3: the keyboard's Next key moves from Title to Provider to Location to Notes, keeping what was typed", async () => {
+  it("criterion 3: the keyboard's Next key moves from Title to Provider to Location to Notes, keeping what was typed", async () => {
     await openDb();
     await renderScreen();
     await openAdd();

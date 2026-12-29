@@ -45,7 +45,7 @@ async function renderSheet() {
   );
 }
 
-describe('large text layouts (issue #117)', () => {
+describe('large text layouts', () => {
   it('criterion 1: at the largest text the sheet header and footer scroll with the body', async () => {
     setScale(3);
     await renderSheet();

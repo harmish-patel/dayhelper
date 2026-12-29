@@ -232,7 +232,7 @@ describe('AppointmentsScreen', () => {
     expect(screen.getByText('Bring the symptom log')).toBeOnTheScreen();
   });
 
-  it('criterion 4 (#100): a card action label wraps inside its cell instead of overflowing on a narrow phone', async () => {
+  it('criterion 4: a card action label wraps inside its cell instead of overflowing on a narrow phone', async () => {
     await renderScreen([DENTAL]);
     await screen.findByText('Dental follow-up');
 
@@ -581,7 +581,7 @@ describe('AppointmentsScreen', () => {
   });
 });
 
-describe('visible form labels (issue #65)', () => {
+describe('visible form labels', () => {
   it('criterion 4: the add sheet labels the title, with, location and notes fields', async () => {
     await renderScreen();
     await fireEvent.press(await screen.findByText('Add appointment'));

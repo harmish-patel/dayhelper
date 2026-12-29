@@ -109,7 +109,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe('edit medication (issue #7)', () => {
+describe('edit medication', () => {
   it('criterion 1: the sheet opens filled in, with "From today" and the footer', async () => {
     await renderScreen();
     await openSheet();
@@ -243,7 +243,7 @@ describe('edit medication (issue #7)', () => {
   });
 });
 
-describe('visible form labels (issue #65)', () => {
+describe('visible form labels', () => {
   it('criterion 5: the edit sheet shows the name and notes labels', async () => {
     await renderScreen();
     await openSheet();

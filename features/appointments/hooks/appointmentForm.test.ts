@@ -21,7 +21,7 @@ const oneOff: StoredAppointment = {
 
 const TODAY = '2026-12-01';
 
-describe('edit a one-off into a series (issue #56)', () => {
+describe('edit a one-off into a series', () => {
   it('a future one-off made daily keeps its date as the first occurrence', () => {
     const form = { ...formFromStored(oneOff), frequency: 'DAILY' as const };
     const input = toAppointmentInput(form, TODAY, {

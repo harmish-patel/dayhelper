@@ -151,7 +151,7 @@ describe('dev seed link (local App)', () => {
     expect(await dumpDatabase(db)).toEqual(before);
   });
 
-  it('criterion 4 (#144): a build without the dev-seed constant (production bundle) never loads the seed module', async () => {
+  it('criterion 4: a build without the dev-seed constant (production bundle) never loads the seed module', async () => {
     const saved = process.env.EXPO_PUBLIC_APP_VARIANT;
     process.env.EXPO_PUBLIC_APP_VARIANT = 'production';
     const load = jest.spyOn(devSeed, 'loadDevSeed');

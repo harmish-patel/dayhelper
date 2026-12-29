@@ -41,7 +41,7 @@ async function renderReflection() {
   );
 }
 
-describe('iOS large text: buttons and fields (issue #138)', () => {
+describe('iOS large text: buttons and fields', () => {
   it('criterion 1: at the largest text the Add button puts its icon above the label and gives the label the width', async () => {
     setScale(3);
     await render(

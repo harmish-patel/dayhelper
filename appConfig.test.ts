@@ -79,7 +79,7 @@ describe('production identity', () => {
   });
 });
 
-describe('network permission (issue #89)', () => {
+describe('network permission', () => {
   it('criterion 4: the production build does not request INTERNET; dev and preview keep it', () => {
     expect(configFor('production').android.blockedPermissions).toContain(
       'android.permission.INTERNET',
@@ -92,7 +92,7 @@ describe('network permission (issue #89)', () => {
   });
 });
 
-describe('release permissions (issue #90)', () => {
+describe('release permissions', () => {
   it('criterion 5: the production build blocks the permissions it does not use; dev and preview keep them', () => {
     const unused = [
       'android.permission.SYSTEM_ALERT_WINDOW',
@@ -111,7 +111,7 @@ describe('release permissions (issue #90)', () => {
   });
 });
 
-describe('the app is called DayHelper (issue #94)', () => {
+describe('the app is called DayHelper', () => {
   it('criterion 1: production reads "DayHelper"; dev and preview keep a suffix that tells them apart', () => {
     expect(configFor('production').name).toBe('DayHelper');
     expect(configFor('dev').name).toBe('DayHelper (Dev)');
@@ -172,7 +172,7 @@ describe('the app is called DayHelper (issue #94)', () => {
   });
 });
 
-describe('EAS project (issue #63)', () => {
+describe('EAS project', () => {
   it('criterion 1: every variant is dayhelper, linked to its own EAS project', () => {
     for (const variant of ['dev', 'preview', 'production']) {
       const config = configFor(variant) as unknown as {
@@ -187,7 +187,7 @@ describe('EAS project (issue #63)', () => {
   });
 });
 
-describe('package id (issue #95)', () => {
+describe('package id', () => {
   it('criterion 1: ids are com.harmishpatel.dayhelper with .preview and .dev; scheme unchanged', () => {
     expect(configFor('production').android.package).toBe(
       'com.harmishpatel.dayhelper',
@@ -202,7 +202,7 @@ describe('package id (issue #95)', () => {
   });
 });
 
-describe('exported components (issue #107)', () => {
+describe('exported components', () => {
   it('criterion 2: only the production build un-exports the profile installer receiver', () => {
     const has = (variant: string) =>
       configFor(variant).plugins.includes('./plugins/withReleaseUnexported');
@@ -213,7 +213,7 @@ describe('exported components (issue #107)', () => {
   });
 });
 
-describe('Android release signing (issue #70)', () => {
+describe('Android release signing', () => {
   it('criterion 3: only the production build takes the upload key', () => {
     const has = (variant: string) =>
       configFor(variant).plugins.includes(
@@ -226,7 +226,7 @@ describe('Android release signing (issue #70)', () => {
   });
 });
 
-describe('iOS identity and privacy (issue #97)', () => {
+describe('iOS identity and privacy', () => {
   it('criterion 2: the three variants have bundle ids ending nothing, .preview and .dev', () => {
     expect(configFor('production').ios.bundleIdentifier).toBe(
       'com.harmishpatel.dayhelper',
@@ -294,7 +294,7 @@ describe('iOS identity and privacy (issue #97)', () => {
   });
 });
 
-describe('the app is DayHelper (issue #3)', () => {
+describe('the app is DayHelper', () => {
   it('criterion 1: the development and store builds have their DayHelper names and ids', () => {
     const dev = configFor('dev');
     expect(dev.name).toBe('DayHelper (Dev)');
@@ -308,7 +308,7 @@ describe('the app is DayHelper (issue #3)', () => {
   });
 });
 
-describe('the store icon (issue #14)', () => {
+describe('the store icon', () => {
   it('criterion 6: the store icon is 1024 x 1024 with no transparency', () => {
     const data = fs.readFileSync(
       `${__dirname}/${configFor('production').icon}`,
@@ -327,7 +327,7 @@ describe('the store icon (issue #14)', () => {
   });
 });
 
-describe('export compliance (issue #60)', () => {
+describe('export compliance', () => {
   it('criterion 5: the production Info.plist says the app uses no non-exempt encryption', () => {
     // Expo's own step from the config to the Info.plist, which prebuild runs.
     const infoPlist =

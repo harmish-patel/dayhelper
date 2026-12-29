@@ -368,8 +368,8 @@ describe('loadDevSeed', () => {
   });
 });
 
-// Issue #13: the demo data is an everyday life, and it is also what the store screenshots show.
-describe('demo data about everyday life (issue #13)', () => {
+// The demo data is an everyday life, and it is also what the store screenshots show.
+describe('demo data about everyday life', () => {
   it('criterion 1: a person, past, upcoming and repeating appointments, medications and tasks in all four categories', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
@@ -477,8 +477,8 @@ describe('demo data about everyday life (issue #13)', () => {
   );
 });
 
-// Issue #18: the data behind the store screenshots shows an ordinary week.
-describe('demo data for the screenshots (issue #18)', () => {
+// The data behind the store screenshots shows an ordinary week.
+describe('demo data for the screenshots', () => {
   async function seeded() {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
@@ -580,7 +580,7 @@ describe('demo data for the screenshots (issue #18)', () => {
   });
 });
 
-describe('demo data of a personal organizer (issue #62)', () => {
+describe('demo data of a personal organizer', () => {
   it('criterion 23: no doctor, clinic or prescriber anywhere, and every journal entry is a note with topics', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);

@@ -64,7 +64,7 @@ function deps(
 
 afterAll(restoreLocalClock);
 
-describe('the export (issue #84)', () => {
+describe('the export', () => {
   it('criterion 3: after the dev seed, the file names the format, versions and date and holds every kind of record', async () => {
     const db = await freshDb();
     await loadDevSeed(db, TODAY);
@@ -395,7 +395,7 @@ describe('the export (issue #84)', () => {
   });
 });
 
-describe('DayHelper fixtures (issue #12)', () => {
+describe('DayHelper fixtures', () => {
   const FIXTURES = join(__dirname, 'migrations', 'fixtures');
   const read = (name: string) => readFileSync(join(FIXTURES, name), 'utf8');
 
@@ -426,7 +426,7 @@ describe('DayHelper fixtures (issue #12)', () => {
   });
 });
 
-describe("the export carries DayHelper's name (issue #3)", () => {
+describe("the export carries DayHelper's name", () => {
   async function exported(seed: (db: LocalDb) => Promise<unknown>) {
     const db = await freshDb();
     await seed(db);

@@ -84,7 +84,7 @@ afterEach(() => {
   restoreLocalClock();
 });
 
-describe('Appointments left open past midnight (story #55)', () => {
+describe('Appointments left open past midnight', () => {
   it('criterion 5: the upcoming list and both counts move to the new day without a tap', async () => {
     await openScreen();
     expectCounts(2, 1);

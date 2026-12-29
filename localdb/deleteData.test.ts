@@ -151,8 +151,8 @@ async function noOldFilesLeft() {
   expect(pendingRecordText()).toBeUndefined();
 }
 
-describe('export, delete everything, import (issues #12 and #36)', () => {
-  it('criterion 3: after exporting the demo data and deleting everything, importing the file brings back every record, the profile and its photo (also criterion 4 of #12)', async () => {
+describe('export, delete everything, import', () => {
+  it('criterion 3: after exporting the demo data and deleting everything, importing the file brings back every record, the profile and its photo', async () => {
     resetLocalDataForTests();
     let live = await openDatabase(DATABASE_FILE);
     await migrate(live);
@@ -207,7 +207,7 @@ describe('export, delete everything, import (issues #12 and #36)', () => {
   });
 });
 
-describe('Delete all my data: files (issue #87)', () => {
+describe('Delete all my data: files', () => {
   it('criterion 4: after a delete no old file is left: the database, its journals, snapshots, set-aside and import files, the photos and the export copy', async () => {
     const live = await oldPhone();
     const before = await fingerprint(live);
@@ -596,7 +596,7 @@ describe('Delete all my data: files (issue #87)', () => {
   });
 });
 
-describe('Delete all my data: leftover export names (issue #134)', () => {
+describe('Delete all my data: leftover export names', () => {
   it('criterion 3: the cache sweep matches the new export name and earlier exports', () => {
     expect('dayhelper-2026-12-06.json').toMatch(CACHE_EXPORT_NAME);
     expect('dayhelper-2026-12-06-2.json').toMatch(CACHE_EXPORT_NAME);
@@ -604,7 +604,7 @@ describe('Delete all my data: leftover export names (issue #134)', () => {
   });
 });
 
-describe('the fields the personal organizer drops (issue #62)', () => {
+describe('the fields the personal organizer drops', () => {
   const REMOVED =
     /physician|care_center|care_partner|prescriber|overall_feeling|energy_level|symptoms/i;
 

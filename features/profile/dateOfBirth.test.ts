@@ -14,7 +14,7 @@ const parts = (month: string, day: string, year: string) => ({
   year,
 });
 
-describe('date of birth boxes (issue #120)', () => {
+describe('date of birth boxes', () => {
   it('criterion 3: a valid date is built as zero-padded ISO', () => {
     expect(readDob(parts('7', '3', '1961'), TODAY)).toEqual({
       value: '1961-07-03',
