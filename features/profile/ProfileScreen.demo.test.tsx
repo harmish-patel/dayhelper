@@ -18,7 +18,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import ProfileScreen from './ProfileScreen';
 
-// The Profile tab over the demo data: what stays on it, and what is gone (issue #6).
+// The Profile tab over the demo data: what stays on it, and what is gone.
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,
   default: () => null,
@@ -43,7 +43,7 @@ async function renderDemoProfile() {
   return db;
 }
 
-describe('Profile with the demo data (issue #6)', () => {
+describe('Profile with the demo data', () => {
   it('criterion 1: the profile card, Your data and About show, and no score or weight', async () => {
     await renderDemoProfile();
 
@@ -80,7 +80,7 @@ describe('Profile with the demo data (issue #6)', () => {
   });
 });
 
-describe('Profile without condition or diagnosis (issue #9)', () => {
+describe('Profile without condition or diagnosis', () => {
   const ILLNESS = /condition|diagnos|evaluation/i;
   const field = (label: string) => screen.getByLabelText(label);
   const openSheet = async () => {

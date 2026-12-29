@@ -99,7 +99,7 @@ function renderDay(
 
 const PLACEHOLDER = 'Questions to ask, things to bring, or what to prepare...';
 
-describe('Journal, prep notes of a visit (issue #19)', () => {
+describe('Journal, prep notes of a visit', () => {
   it('criterion 1: a future visit with no notes has "Add notes" and no "PREP:" line', async () => {
     await renderDay(FUTURE, { prepNotes: null });
 

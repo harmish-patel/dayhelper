@@ -109,7 +109,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe('discontinue or remove a medication (issue #8)', () => {
+describe('discontinue or remove a medication', () => {
   it('criterion 1: a medication with past days has Stop taking beside Cancel and Save changes', async () => {
     await renderScreen('Melatonin');
     await openSheet('Melatonin');

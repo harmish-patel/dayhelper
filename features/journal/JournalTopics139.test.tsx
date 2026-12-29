@@ -30,7 +30,7 @@ async function openForm(onSave = jest.fn().mockResolvedValue(true)) {
   return onSave;
 }
 
-describe('Journal Topics field (#139)', () => {
+describe('Journal Topics field', () => {
   it('criterion 1: at Accessibility XXXL the Topics field is multiline, so its whole value wraps', async () => {
     setScale(3.571);
     await openForm();

@@ -8,7 +8,7 @@ import CareTasksCard, { type CareSession } from './CareTasksCard';
 import JournalReflection from './JournalReflection';
 import MedicationNoteEditor from './MedicationNoteEditor';
 
-// The Journal of a personal organizer (issue #62): the entry, the tasks card and the appointments
+// The Journal of a personal organizer: the entry, the tasks card and the appointments
 // card.
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -34,7 +34,7 @@ const form = (entry: { notes: string; topics: string[] } | null = null) =>
     />,
   );
 
-describe('the journal entry (issue #62)', () => {
+describe('the journal entry', () => {
   it('criterion 8: an entry is a note and topics only, and Save needs a note but no topics', async () => {
     await form();
 
@@ -106,7 +106,7 @@ const tasksCard = (sessions: CareSession[]) =>
     />,
   );
 
-describe('the tasks and medication note wording (issue #62)', () => {
+describe('the tasks and medication note wording', () => {
   it('criterion 10: the card says "Tasks", "No tasks scheduled." and "Manage tasks"', async () => {
     await tasksCard([]);
 
@@ -185,7 +185,7 @@ const appointmentsCard = (row: JournalVisit, isFuture: boolean) =>
 const OLD_APPOINTMENT_WORDS =
   /visit|prep|log outcome|logged|next steps|update medications|update routines/i;
 
-describe('the appointments card (issue #62)', () => {
+describe('the appointments card', () => {
   it('criterion 11: an upcoming appointment offers "Add notes" and no old wording', async () => {
     await appointmentsCard(visit({}), true);
 

@@ -92,7 +92,7 @@ async function renderEditMedication() {
   return screen.getByDisplayValue(FISH_OIL.instructions as string);
 }
 
-describe('iOS large text, QA round 3 (issue #138)', () => {
+describe('iOS large text, typing in a long note', () => {
   it('criterion 4: at the largest text the sheet keeps what is in view when content appears above it (the summary line)', async () => {
     setScale(AX5);
     await renderEditMedication();

@@ -1,4 +1,4 @@
-// Issue #49. The icon set is replaced by a stand-in that keeps the icon's name, which the real one
+// The icon set is replaced by a stand-in that keeps the icon's name, which the real one
 // turns into a font glyph.
 import { render, screen, within } from '@testing-library/react-native';
 
@@ -69,7 +69,7 @@ function expectCategoryIcons() {
   expect(names).toHaveLength(0);
 }
 
-describe('task category icons (issue #49)', () => {
+describe('task category icons', () => {
   it('criterion 1: every card on Tasks shows its own category icon, never a dumbbell', async () => {
     await renderTasks();
     expectCategoryIcons();

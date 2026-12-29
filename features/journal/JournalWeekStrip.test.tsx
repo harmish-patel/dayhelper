@@ -69,7 +69,7 @@ const dotIds = (date: string) =>
     .queryAllByTestId(new RegExp(`^day-dot-${date}-`))
     .map((node) => String(node.props.testID).split('-').pop());
 
-describe('JournalScreen week strip dots (issue #16)', () => {
+describe('JournalScreen week strip dots', () => {
   it('criterion 1: yesterday shows the entry, appointment and task dots in order', async () => {
     await renderScreen({
       entries: [
@@ -129,7 +129,7 @@ describe('JournalScreen week strip dots (issue #16)', () => {
     expect(dotIds(TODAY)).toEqual([]);
   });
 
-  it('bug #55: Try again on a failed day also reloads the failed week strip dots', async () => {
+  it('Try again on a failed day also reloads the failed week strip dots', async () => {
     const data = fakeJournal(
       { [TODAY]: emptyDay() },
       { visits: [{ id: 'v1', date: YESTERDAY }] },

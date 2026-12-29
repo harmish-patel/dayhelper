@@ -12,7 +12,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import TasksScreen from './TasksScreen';
 
-// The Tasks tab of a personal organizer (issue #62).
+// The Tasks tab of a personal organizer.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn(), jumpTo: jest.fn() }),
 }));
@@ -54,7 +54,7 @@ async function renderScreen(withTask = false) {
   await screen.findByText(withTask ? 'Water the plants' : 'No tasks yet');
 }
 
-describe('Tasks wording (issue #62)', () => {
+describe('Tasks wording', () => {
   it('criterion 15: the title, the button and the empty title say "task"', async () => {
     await renderScreen();
 

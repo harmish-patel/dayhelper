@@ -91,7 +91,7 @@ afterEach(() => {
   restoreLocalClock();
 });
 
-describe('Task sheet left open past midnight (story #55)', () => {
+describe('Task sheet left open past midnight', () => {
   it('criterion 4: a half-entered new task stays open and starts on the day it was started', async () => {
     const db = await openScreen();
     await addWaterPlants();

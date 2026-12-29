@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('local setup screen (issue #74)', () => {
+describe('local setup screen', () => {
   it('criterion 1: shows the title, the promise, the fields and the button', async () => {
     await renderSetup();
 
@@ -87,7 +87,7 @@ describe('local setup screen (issue #74)', () => {
     }
   });
 
-  it('criterion 1 (#144): the photo hint says where the photo is shown', async () => {
+  it('criterion 1: the photo hint says where the photo is shown', async () => {
     await renderSetup();
 
     expect(
@@ -264,7 +264,7 @@ describe('local setup screen (issue #74)', () => {
   });
 });
 
-describe('setup asks nothing about an illness (issue #9)', () => {
+describe('setup asks nothing about an illness', () => {
   const REMOVED = /condition|diagnos|evaluation/i;
   const expectNoneOfIt = () => {
     expect(screen.queryByText(REMOVED)).toBeNull();

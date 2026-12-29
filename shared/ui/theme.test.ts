@@ -14,7 +14,7 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('darker, higher-contrast colours (#62)', () => {
+describe('darker, higher-contrast colours', () => {
   it('criterion 1: secondary text is the darker grey #525866', () => {
     expect(colors.mutedForeground).toBe('#525866');
   });

@@ -123,7 +123,7 @@ afterEach(() => {
   restoreLocalClock();
 });
 
-describe('Meds tab left open past midnight (story #80)', () => {
+describe('Meds tab left open past midnight', () => {
   it.each(WHERE)(
     "criterion 1: the count becomes the new day's %s",
     async (_where, midnight) => {
@@ -200,7 +200,7 @@ describe('Meds tab left open past midnight (story #80)', () => {
   });
 });
 
-describe('Medication sheet open while the Meds tab moves to the new day (story #80)', () => {
+describe('Medication sheet open while the Meds tab moves to the new day', () => {
   const nameField = () =>
     screen.getByPlaceholderText('e.g. the name on the label');
 

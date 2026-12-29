@@ -1,4 +1,4 @@
-// The check for leftover names (issue #15). This file is exempt from it, so it can spell them.
+// The check for leftover names. This file is exempt from it, so it can spell them.
 import { spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -106,7 +106,6 @@ describe('npm run check:names', () => {
     },
   );
 
-  // Issue #44.
   it.each(
     ['riluzole', 'rilutek', 'edaravone', 'radicava'].flatMap((name) => [
       name,
@@ -146,8 +145,6 @@ describe('npm run check:names', () => {
   it('criterion 6: the exempt paths pass', () => {
     expect(
       checkRepo({
-        'docs/history.md': 'ALS Ally',
-        '.claude/agents/alsli.md': 'ALSFRS',
         'scripts/check-names.test.ts': 'amyotrophic',
       }),
     ).toMatchObject({ status: 0 });
@@ -155,47 +152,13 @@ describe('npm run check:names', () => {
 
   it.each([
     'README.md',
-    'features/docs/a.md',
+    'docs/a.md',
     'scripts/other.js',
     'tools/check-names.js',
   ])('criterion 6: the same term in %s fails', (file) => {
     const { status, output } = checkRepo({ [file]: 'ALS Ally' });
     expect(status).toBe(1);
     expect(output).toContain(file);
-  });
-
-  it('allows the README its one link to the project this was copied from, and nothing else', () => {
-    const link = '[ALS Ally Mobile](https://alsally.harmishpatel.com/)';
-    expect(
-      checkRepo({ 'README.md': `A copy of ${link}, another project.` }),
-    ).toMatchObject({ status: 0 });
-
-    const other = checkRepo({
-      'README.md': [
-        `A copy of ${link}.`,
-        'ALS Ally again.',
-        '[ALS Ally Mobile](https://alsally.harmishpatel.com/other)',
-        'https://alsally.harmishpatel.com/',
-      ].join('\n'),
-      'app.config.js': link,
-    });
-    expect(other.status).toBe(1);
-    for (const at of ['README.md:2', 'README.md:3', 'README.md:4']) {
-      expect(other.output).toContain(at);
-    }
-    expect(other.output).not.toContain('README.md:1:');
-    expect(other.output).toContain('app.config.js:1');
-
-    const app = path.join(temp, 'ipa', 'Payload', 'DayHelper.app');
-    write(path.relative(temp, path.join(app, 'README.md')), link);
-    const ipa = path.join(temp, 'app.ipa');
-    expect(
-      spawnSync('zip', ['-qr', ipa, 'Payload'], { cwd: path.join(temp, 'ipa') })
-        .status,
-    ).toBe(0);
-    const built = run(SCRIPT, '--ipa', ipa);
-    expect(built.status).toBe(1);
-    expect(built.output).toContain('Payload/DayHelper.app/README.md:1');
   });
 
   it('skips the hashes in the lockfile and nothing else in it', () => {

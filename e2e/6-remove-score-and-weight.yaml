@@ -1,4 +1,4 @@
-# Issue #6: no disease score or body weight anywhere. From a first launch, loads the demo data,
+# No disease score or body weight anywhere. From a first launch, loads the demo data,
 # reads Profile to the bottom, then logs the one visit still waiting for an outcome and follows its
 # link to medications. Run with APP_ID: com.harmishpatel.dayhelper.dev and Metro from `npm start`
 # (port 8083).

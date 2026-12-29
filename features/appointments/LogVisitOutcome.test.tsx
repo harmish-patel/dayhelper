@@ -115,7 +115,7 @@ function renderScreen(install: () => void) {
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('Appointments tab, logging a visit outcome (issue #18)', () => {
+describe('Appointments tab, logging a visit outcome', () => {
   it('criterion 1: the card of a visit today with nothing logged says "Add outcome" first, not "View in Journal"', async () => {
     await renderScreen(
       phone({
@@ -145,7 +145,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.queryByText('Add outcome')).not.toBeOnTheScreen();
   });
 
-  it('issue #52: opening the outcome sheet after the Edit sheet does not warn about duplicate keys', async () => {
+  it('opening the outcome sheet after the Edit sheet does not warn about duplicate keys', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     await renderScreen(
       phone({
@@ -405,7 +405,7 @@ describe('Appointments tab, logging a visit outcome (issue #18)', () => {
     expect(screen.getByDisplayValue('Swallow study booked')).toBeOnTheScreen();
   });
 
-  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+  it("criterion 4: a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
     await renderScreen(
       phone({
         upcoming: [QA_OUTCOME],

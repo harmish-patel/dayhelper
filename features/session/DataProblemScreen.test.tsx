@@ -90,7 +90,7 @@ beforeEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('the data problem screens (issue #74)', () => {
+describe('the data problem screens', () => {
   it('criterion 9: a file the app cannot update shows the problem screen with its four buttons and nothing else', async () => {
     await makeFailingFile();
 
@@ -323,7 +323,7 @@ describe('the data problem screens (issue #74)', () => {
     }
   });
 
-  it('criterion 2 (#144): the newer-data screen names the App Store on iOS and Google Play on Android', async () => {
+  it('criterion 2: the newer-data screen names the App Store on iOS and Google Play on Android', async () => {
     await makeNewerFile();
     const original = Platform.OS;
     try {
@@ -374,7 +374,7 @@ describe('the data problem screens (issue #74)', () => {
   });
 });
 
-describe('the data problem screen is DayHelper (issue #3)', () => {
+describe('the data problem screen is DayHelper', () => {
   // Every text on the screen and in its dialogs.
   const shown = () =>
     JSON.stringify([

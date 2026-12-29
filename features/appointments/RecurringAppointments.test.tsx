@@ -317,7 +317,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe('add a recurring appointment (issue #20)', () => {
+describe('add a recurring appointment', () => {
   it('criterion 1: the add sheet shows its fields, Repeat set to Never, and Save is disabled until there is a title', async () => {
     await renderScreen();
     await openAdd();
@@ -604,7 +604,7 @@ describe('add a recurring appointment (issue #20)', () => {
     expect(isDisabled(saveButton())).toBe(true);
   });
 
-  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+  it("criterion 4: a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
     await renderScreen();
     await openAdd();
     await fireEvent.changeText(titleField(), 'QA offline');
@@ -624,7 +624,7 @@ describe('add a recurring appointment (issue #20)', () => {
   });
 });
 
-describe('edit a recurring appointment (issue #20)', () => {
+describe('edit a recurring appointment', () => {
   it('criterion 10: Edit opens the series on its next occurrence date with the repeat filled in', async () => {
     await renderScreen();
     await openEdit();

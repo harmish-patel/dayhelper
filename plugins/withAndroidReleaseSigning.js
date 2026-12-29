@@ -1,6 +1,6 @@
 const { withAppBuildGradle } = require('expo/config-plugins');
 
-// Signing, version number and variant of the store build made on the Mac (docs/RELEASE.md). The generated
+// Signing, version number and variant of the store build made on the Mac. The generated
 // project signs release builds with the debug key; this gives them the upload key instead, read
 // from Gradle properties kept outside the repo (~/.gradle/gradle.properties).
 //

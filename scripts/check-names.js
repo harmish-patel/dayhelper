@@ -10,19 +10,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// The only exempt paths (git history is never read). A trailing slash means the whole folder.
-const EXEMPT = [
-  'docs/',
-  '.claude/',
-  'scripts/check-names.js',
-  'scripts/check-names.test.ts',
-];
-
-// The only allowed mentions elsewhere: these exact strings, each in its one file. The README says
-// which project DayHelper was copied from and links to it.
-const ALLOWED = {
-  'README.md': '[ALS Ally Mobile](https://alsally.harmishpatel.com/)',
-};
+// The only exempt paths (git history is never read).
+const EXEMPT = ['scripts/check-names.js', 'scripts/check-names.test.ts'];
 
 // The three letters alone, in capitals and not part of a longer word. `_`, `-`, digits and
 // punctuation end a word, and so does a camelCase step (`isALS`, `ALSClinic`).
@@ -81,10 +70,7 @@ function nameProblems(file) {
   return termsIn(file).map((term) => `${file}: file name has "${term}"`);
 }
 
-const isExempt = (file) =>
-  EXEMPT.some((entry) =>
-    entry.endsWith('/') ? file.startsWith(entry) : file === entry,
-  );
+const isExempt = (file) => EXEMPT.includes(file);
 
 // A git hook hands its own repo down in GIT_DIR and friends, which would override `cwd`.
 /** @returns {NodeJS.ProcessEnv} */
@@ -117,9 +103,6 @@ function checkRepo(root) {
       return problems;
     }
     let text = fs.readFileSync(full, 'utf8');
-    if (Object.hasOwn(ALLOWED, file)) {
-      text = text.replaceAll(ALLOWED[file], '');
-    }
     // Integrity hashes are random letters.
     if (file === 'package-lock.json') {
       text = text.replace(/("integrity": )"[^"]*"/g, '$1""');

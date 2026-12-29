@@ -49,7 +49,7 @@ const renderScreen = () => {
 const styleOf = (node: { props: { style?: unknown } }) =>
   StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
-describe('Journal colours (#62)', () => {
+describe('Journal colours', () => {
   it('criterion 2: the Manage medications link and the selected week-strip day use the accent', async () => {
     await renderScreen();
     const link = await screen.findByText('Manage medications');

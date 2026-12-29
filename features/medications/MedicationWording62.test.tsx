@@ -19,7 +19,7 @@ import {
 } from './hooks/medicationEditLine';
 import MedicationsScreen from './MedicationsScreen';
 
-// The medication form and messages of a personal organizer (issue #62).
+// The medication form and messages of a personal organizer.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -67,7 +67,7 @@ function expectNewForm() {
   expect(screen.queryByLabelText(/prescriber|instructions|dose/i)).toBeNull();
 }
 
-describe('the medication form and list (issue #62)', () => {
+describe('the medication form and list', () => {
   it('criterion 12: the add form has "NOTES" and "STARTS" and no prescriber', async () => {
     await renderScreen(false);
     await fireEvent.press(screen.getByText('Add first medication'));
@@ -135,7 +135,7 @@ const preview = (
     })),
   }) as never;
 
-describe('messages say "time" (issue #62)', () => {
+describe('messages say "time"', () => {
   it('criterion 13: the lines under the edit and add forms', () => {
     const original = { ...INPUT, scheduleTimes: ['08:00', '13:00'] };
     expect(

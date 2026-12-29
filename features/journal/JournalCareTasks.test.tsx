@@ -135,7 +135,7 @@ async function goBackThreeWeeks() {
   }
 }
 
-describe('JournalScreen care tasks card (issue #13)', () => {
+describe('JournalScreen care tasks card', () => {
   it('criterion 1: today lists each routine with an empty circle, its detail line and "Add note", under a "<done>/<total> complete" header', async () => {
     await renderScreen([
       dayMock(TODAY, [

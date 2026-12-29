@@ -115,7 +115,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 afterAll(restoreLocalClock);
 
-describe('Delete all my data (issue #87)', () => {
+describe('Delete all my data', () => {
   it('criterion 1: "Delete all my data" opens a dialog that says everything on this phone will be removed and offers "Export my data first", "Cancel" and "Continue"', async () => {
     await setUpAndOpenSheet();
 
@@ -260,7 +260,7 @@ describe('Delete all my data (issue #87)', () => {
   });
 });
 
-describe('the setup title (issue #58)', () => {
+describe('the setup title', () => {
   it('criterion 3: a fresh install opens on "Create your profile"', async () => {
     await render(<App />);
 

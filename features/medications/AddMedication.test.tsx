@@ -162,7 +162,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe('visible form labels (issue #65)', () => {
+describe('visible form labels', () => {
   it('criterion 1: the name field has a MEDICATION NAME label above it and is a box', async () => {
     await renderScreen();
     await openSheet();
@@ -202,7 +202,7 @@ describe('visible form labels (issue #65)', () => {
   });
 });
 
-describe('add medication (issue #6)', () => {
+describe('add medication', () => {
   it('criterion 2: Add medication is the primary button and opens the Add medication sheet', async () => {
     await renderScreen();
     await fireEvent.press(expectPrimaryAddButton('Add medication'));
@@ -244,7 +244,7 @@ describe('add medication (issue #6)', () => {
     expect(isDisabled(saveButton())).toBe(true);
   });
 
-  it('issue #51: a fresh form asks the server nothing and shows no error until a name is typed', async () => {
+  it('a fresh form asks the server nothing and shows no error until a name is typed', async () => {
     await renderScreen();
     await openSheet();
     // Longer than the debounce before the dry run is sent.
@@ -461,7 +461,7 @@ describe('add medication (issue #6)', () => {
     expect(saved).toHaveLength(0);
   });
 
-  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+  it("criterion 4: a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(nameField(), 'QA Offline');

@@ -83,7 +83,7 @@ const openAbout = async () => {
   await screen.findByText('Support');
 };
 
-describe('Medical notice and About (issue #141)', () => {
+describe('Medical notice and About', () => {
   it('criterion 1: the notice carries all five ideas and shows on the first-launch setup screen', async () => {
     await render(
       <LocalDbHarness>
@@ -135,7 +135,7 @@ describe('Medical notice and About (issue #141)', () => {
     await openAbout();
 
     expect(screen.getByText('DayHelper')).toBeOnTheScreen();
-    // The header's mark is not on the Profile screen alone, so this is About's (issue #14).
+    // The header's mark is not on the Profile screen alone, so this is About's.
     expect(screen.getByTestId('brand-mark')).toBeOnTheScreen();
     expect(screen.getByText('Version 1.2.3')).toBeOnTheScreen();
     expect(screen.getByText(SUPPORT_EMAIL)).toBeOnTheScreen();
@@ -304,7 +304,7 @@ describe('Medical notice and About (issue #141)', () => {
   });
 });
 
-describe("About's links (issue #3)", () => {
+describe("About's links", () => {
   it('criterion 7: privacy policy, terms and support each open an address under the DayHelper pages', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderProfile();
@@ -324,7 +324,7 @@ describe("About's links (issue #3)", () => {
   });
 });
 
-describe('the medical notice wording (issue #58)', () => {
+describe('the medical notice wording', () => {
   // Written out, not imported, so a changed constant cannot agree with itself.
   const NOTICE =
     'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.';

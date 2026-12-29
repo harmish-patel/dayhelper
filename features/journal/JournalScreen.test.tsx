@@ -176,7 +176,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('Try again')).toBeOnTheScreen();
   });
 
-  it('today: one chip per dose with its time, a count and a progress bar (story #1 criterion 1)', async () => {
+  it('today: one chip per dose with its time, a count and a progress bar (criterion 1)', async () => {
     await renderScreen([dayMock(TODAY, [true, false], [true, false, false])]);
 
     expect(await screen.findByText('2/5 taken')).toBeOnTheScreen();
@@ -204,7 +204,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.queryByText('Future')).toBeNull();
   });
 
-  it("today: tapping an unticked chip ticks it, sending the dose's id (story #1 criterion 2)", async () => {
+  it("today: tapping an unticked chip ticks it, sending the dose's id (criterion 2)", async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
     ]);
@@ -230,7 +230,7 @@ describe('JournalScreen medications card', () => {
     );
   });
 
-  it('today: tapping a ticked chip unticks it (story #1 criterion 3)', async () => {
+  it('today: tapping a ticked chip unticks it (criterion 3)', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, true, false]),
     ]);
@@ -269,7 +269,7 @@ describe('JournalScreen medications card', () => {
     );
   });
 
-  it('a past day: tapping an unticked chip ticks it (story #1 criterion 4)', async () => {
+  it('a past day: tapping an unticked chip ticks it (criterion 4)', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock(YESTERDAY, [true, true], [false, true, true]),
@@ -291,7 +291,7 @@ describe('JournalScreen medications card', () => {
     );
   });
 
-  it('a future day: Future tag, clock icons, "n scheduled", no bar, taps do nothing (story #1 criterion 9)', async () => {
+  it('a future day: Future tag, clock icons, "n scheduled", no bar, taps do nothing (criterion 9)', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
       dayMock('2026-12-05', [false, false], [false, false, false]),
@@ -318,7 +318,7 @@ describe('JournalScreen medications card', () => {
     expect(screen.getByText('5 scheduled')).toBeOnTheScreen();
   });
 
-  it('when the save fails the chip goes back and a message says so (story #1 criterion 12)', async () => {
+  it('when the save fails the chip goes back and a message says so (criterion 12)', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
     ]);
@@ -356,7 +356,7 @@ async function goBackThreeWeeks() {
   }
 }
 
-describe('JournalScreen medications card, dose rows (issue #3)', () => {
+describe('JournalScreen medications card, dose rows', () => {
   it('criterion 5: on today, tapping an unticked dose ticks it and the count goes up by one; tapping again unticks it', async () => {
     const data = await renderScreen([
       dayMock(TODAY, [true, false], [true, false, false]),
@@ -428,7 +428,7 @@ describe('JournalScreen medications card, dose rows (issue #3)', () => {
   });
 });
 
-describe('JournalScreen "Open Journal" request (issue #5)', () => {
+describe('JournalScreen "Open Journal" request', () => {
   it('shows today again when another tab asks for it, and keeps its day otherwise', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
@@ -461,7 +461,7 @@ describe('JournalScreen "Open Journal" request (issue #5)', () => {
   });
 });
 
-describe('JournalScreen "View in Journal" request (issue #17)', () => {
+describe('JournalScreen "View in Journal" request', () => {
   it('opens on the day another tab asks for, and a later "today" request returns to today', async () => {
     await renderScreen([
       dayMock(TODAY, [true, true], [true, true, true]),
@@ -485,7 +485,7 @@ describe('JournalScreen "View in Journal" request (issue #17)', () => {
   });
 });
 
-describe('JournalScreen appointments card (issue #4)', () => {
+describe('JournalScreen appointments card', () => {
   it('criterion 5: a visit shows on its day with its title and its local time of day', async () => {
     const day = dayView(TODAY, [true, false], [true, false, false]);
     await renderScreen([
@@ -583,7 +583,7 @@ function button(name: string) {
 const noteField = () => screen.getByLabelText('Journal entry');
 const topicsField = () => screen.getByLabelText('Topics');
 
-describe('JournalScreen reflection (issue #10)', () => {
+describe('JournalScreen reflection', () => {
   it('criterion 1: a past day with no entry shows the whole new-entry form', async () => {
     await openReflectionDay(YESTERDAY, { entry: null });
 
@@ -734,7 +734,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(screen.queryByText('JOURNAL ENTRY')).toBeNull();
   });
 
-  it('issue #72 criterion 1: a note of 10,001 characters is refused with the limit named, the form stays open and nothing is sent', async () => {
+  it('criterion 1: a note of 10,001 characters is refused with the limit named, the form stays open and nothing is sent', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
     await screen.findByText('NEW ENTRY');
     await type(noteField(), 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH + 1));
@@ -754,7 +754,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     expect(Toast.show).not.toHaveBeenCalled();
   });
 
-  it('issue #72 criterion 1: editing the note clears the too-long message, and it replaces an earlier save error', async () => {
+  it('criterion 1: editing the note clears the too-long message, and it replaces an earlier save error', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
     data.saveEntry.mockRejectedValue(new Error('Unavailable'));
     await screen.findByText('NEW ENTRY');
@@ -780,7 +780,7 @@ describe('JournalScreen reflection (issue #10)', () => {
     ).toBeNull();
   });
 
-  it('issue #72 criterion 1: a note of exactly 10,000 characters is saved', async () => {
+  it('criterion 1: a note of exactly 10,000 characters is saved', async () => {
     const data = await openReflectionDay(YESTERDAY, { entry: null });
     await screen.findByText('NEW ENTRY');
     await type(noteField(), 'a'.repeat(JOURNAL_NOTE_MAX_LENGTH));
@@ -839,7 +839,7 @@ describe('JournalScreen reflection (issue #10)', () => {
   });
 });
 
-describe('JournalScreen future day (issue #11)', () => {
+describe('JournalScreen future day', () => {
   const MESSAGE = 'Journal entries can only be made for today or past dates.';
 
   function expectNoReflectionForm() {
@@ -906,7 +906,7 @@ describe('JournalScreen future day (issue #11)', () => {
   });
 });
 
-describe('JournalScreen medication day note (issue #9)', () => {
+describe('JournalScreen medication day note', () => {
   const NOTE = 'Took evening dose an hour late';
   const NONE: Taken = [false, false];
   const NONE3: Taken = [false, false, false];
@@ -1170,7 +1170,7 @@ describe('JournalScreen medication day note (issue #9)', () => {
   });
 });
 
-describe('JournalScreen after midnight (story #28)', () => {
+describe('JournalScreen after midnight', () => {
   // Captures the screen's AppState listener so a test can bring the app "back to the front".
   let appStateHandler: (state: string) => void;
   beforeEach(() => {

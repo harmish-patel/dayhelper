@@ -108,7 +108,7 @@ beforeEach(async () => {
 afterEach(() => alert.mockRestore());
 afterAll(restoreLocalClock);
 
-describe("DayHelper's own files only (issue #3)", () => {
+describe("DayHelper's own files only", () => {
   it('criterion 6: a DayHelper export restores the data', async () => {
     const text = await exportOfDemoPhone();
     expect(JSON.parse(text).format).toBe('dayhelper-export');
@@ -162,7 +162,7 @@ describe("DayHelper's own files only (issue #3)", () => {
   });
 });
 
-describe('Import from a file (issue #85)', () => {
+describe('Import from a file', () => {
   it('criterion 4: the confirmation lists these counts and none for scores', async () => {
     setPickedImportFile(await exportOfDemoPhone());
     await renderOtherPhone();

@@ -346,7 +346,7 @@ describe('Local medication hooks', () => {
   });
 });
 
-describe('the schedule as typed (issue #41)', () => {
+describe('the schedule as typed', () => {
   const tab = () =>
     render(
       <LocalDbHarness>

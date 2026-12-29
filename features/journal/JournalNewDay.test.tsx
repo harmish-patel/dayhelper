@@ -104,7 +104,7 @@ afterEach(() => {
   restoreLocalClock();
 });
 
-describe('Journal left open past midnight (story #55)', () => {
+describe('Journal left open past midnight', () => {
   it('criterion 1: shows the new day as Today without a tap, and a dose ticked then is stored under it', async () => {
     const db = await openJournal();
 

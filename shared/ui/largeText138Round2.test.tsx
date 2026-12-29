@@ -105,7 +105,7 @@ async function renderEditMedication() {
   );
 }
 
-describe('iOS large text, QA round 1 (issue #138)', () => {
+describe('iOS large text, whole words', () => {
   it('criterion 1: at the largest text the Add button has no side padding, so "appointment" gets the whole width', async () => {
     setScale(XXXL);
     await render(
@@ -292,7 +292,7 @@ describe('iOS large text, QA round 1 (issue #138)', () => {
 });
 
 // Second pass: "appointment" (iPhone SE) was still one letter too wide.
-describe('iOS large text, QA round 2 (issue #138)', () => {
+describe('iOS large text, labels that just miss fitting', () => {
   // The font scales iOS reports at its two largest Accessibility sizes.
   const AX5 = 3.571;
   const AX4 = 3.143;

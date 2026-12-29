@@ -83,7 +83,7 @@ const field = (label: string) => screen.getByLabelText(label);
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('Profile tab, edit the profile (issue #21)', () => {
+describe('Profile tab, edit the profile', () => {
   it('criterion 2: the sheet shows every field and button, filled in', async () => {
     await renderScreen();
     await openSheet();
@@ -104,7 +104,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     expect(field('Date of birth year').props.value).toBe('1958');
   });
 
-  it('criterion 5 (issue #49): an impossible date of birth says why the save failed above the form, not at its end', async () => {
+  it('criterion 5: an impossible date of birth says why the save failed above the form, not at its end', async () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(field('Date of birth month'), '13');
@@ -248,7 +248,7 @@ describe('Profile tab, edit the profile (issue #21)', () => {
     ).not.toBeOnTheScreen();
   });
 
-  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+  it("criterion 4: a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
     await renderScreen({ network: true });
     await openSheet();
     await fireEvent.changeText(field('Full name'), 'Margaret Q Chen');

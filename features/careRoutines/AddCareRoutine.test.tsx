@@ -153,7 +153,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe('add care routine (issue #14)', () => {
+describe('add care routine', () => {
   it('criterion 1: the sheet opens with its labels, defaults and footer', async () => {
     await renderScreen();
     await openSheet();
@@ -203,7 +203,7 @@ describe('add care routine (issue #14)', () => {
     expect(isDisabled(saveButton())).toBe(true);
   });
 
-  it('criterion 2 (#100): the time picker is wheels that stay open until Close picker, a date closes when picked', async () => {
+  it('criterion 2: the time picker is wheels that stay open until Close picker, a date closes when picked', async () => {
     await renderScreen();
     await openSheet();
 
@@ -404,7 +404,7 @@ describe('add care routine (issue #14)', () => {
     expect(saved).toHaveLength(0);
   });
 
-  it("criterion 4 (#51): a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
+  it("criterion 4: a failed save shows its message in the title's place, keeps the form and what was typed, and typing clears it", async () => {
     await renderScreen();
     await openSheet();
     await fireEvent.changeText(titleField(), 'QA Offline');
@@ -425,7 +425,7 @@ describe('add care routine (issue #14)', () => {
   });
 });
 
-describe('visible form labels (issue #65)', () => {
+describe('visible form labels', () => {
   it('criterion 3: the title field has a TASK NAME label, like CATEGORY, and is a box', async () => {
     await renderScreen();
     await openSheet();

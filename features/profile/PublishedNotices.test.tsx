@@ -16,7 +16,7 @@ import MedicationsScreen from '../medications/MedicationsScreen';
 import LocalSetupScreen from './LocalSetupScreen';
 import ProfileScreen from './ProfileScreen';
 
-// Issue #17: the notices and links in the app match the published pages. The wording is written
+// The notices and links in the app match the published pages. The wording is written
 // out here rather than imported, so a changed constant cannot agree with itself.
 const NOTICE =
   'A record-keeping tool. Not a medical device and not medical advice. It shows only what you entered. Talk to a health professional about your care and before making medical decisions.';
@@ -68,7 +68,7 @@ const ABOUT_LINKS = [
 ] as const;
 const YOUR_DATA_LINKS = ABOUT_LINKS.slice(0, 3);
 
-describe('published notices (issue #17)', () => {
+describe('published notices', () => {
   it('criterion 1: first launch shows the approved privacy line and medical notice', async () => {
     await render(
       <LocalDbHarness>

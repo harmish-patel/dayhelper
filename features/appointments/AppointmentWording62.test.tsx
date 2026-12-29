@@ -11,7 +11,7 @@ import {
 } from '../../localdb/testing/localDbTestUtils';
 import AppointmentsScreen from './AppointmentsScreen';
 
-// The Appointments tab of a personal organizer (issue #62).
+// The Appointments tab of a personal organizer.
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: jest.fn() }),
 }));
@@ -53,7 +53,7 @@ async function renderScreen(days: string[]) {
 const openPast = () =>
   fireEvent.press(screen.getByRole('button', { name: /Past appointments/ }));
 
-describe('Appointments wording (issue #62)', () => {
+describe('Appointments wording', () => {
   it('criterion 18: an upcoming appointment has "Notes"', async () => {
     await renderScreen(['2026-12-20']);
 

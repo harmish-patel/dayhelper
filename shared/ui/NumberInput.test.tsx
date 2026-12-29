@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import NumberInput from './NumberInput';
 
-describe('NumberInput (issue #49)', () => {
+describe('NumberInput', () => {
   it('criterion 6: the number pad has a "Done" button that closes it and keeps what was typed', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await render(<NumberInput value="1950" accessibilityLabel="Year" />);

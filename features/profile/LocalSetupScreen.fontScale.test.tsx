@@ -44,7 +44,7 @@ async function renderAt(fontScale: number) {
   };
 }
 
-describe('setup finish button at large text sizes (issue #9)', () => {
+describe('setup finish button at large text sizes', () => {
   it('criterion 3: at normal text the button shares a row that wraps when it runs out of room', async () => {
     const { row, button } = await renderAt(1);
     expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });

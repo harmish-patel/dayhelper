@@ -66,7 +66,7 @@ const emit = (name: string, height: number, type = 'default') =>
   act(async () => listeners.get(name)?.forEach((l) => l({ height, type })));
 
 describe('BottomSheet', () => {
-  it('criterion 4 (#100): the footer wraps its buttons, so a third one is never pushed off a narrow screen', async () => {
+  it('criterion 4: the footer wraps its buttons, so a third one is never pushed off a narrow screen', async () => {
     await renderSheet(true);
     const footer = screen.getByTestId('sheet-footer');
     expect(StyleSheet.flatten(footer.props.style).flexWrap).toBe('wrap');
@@ -119,7 +119,7 @@ describe('BottomSheet', () => {
     expect(screen.queryByText('Body')).not.toBeOnTheScreen();
   });
 
-  describe('the footer and the keyboard (issue #49)', () => {
+  describe('the footer and the keyboard', () => {
     beforeEach(() => fakeKeyboard());
 
     const layoutFooter = (height: number) =>
@@ -378,7 +378,7 @@ describe('BottomSheet', () => {
     });
   });
 
-  describe('#137: one keyboard mover (the body scroller), so typing does not bounce', () => {
+  describe('one keyboard mover (the body scroller), so typing does not bounce', () => {
     beforeEach(() => fakeKeyboard());
 
     it('the sheet keeps its size and bottom inset while the keyboard is open (no lift, no shrink)', async () => {
@@ -433,7 +433,7 @@ describe('BottomSheet', () => {
     });
   });
 
-  describe('a failed save keeps the focused field in view (issue #51)', () => {
+  describe('a failed save keeps the focused field in view', () => {
     const window = Dimensions.get('window');
     const MESSAGE = 'Could not save. Try again.';
     // The jest stand-in for the library's scroller is a plain ScrollView: it gets the method the real

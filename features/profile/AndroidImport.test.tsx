@@ -31,7 +31,7 @@ jest.mock('expo-sharing', () => ({
   shareAsync: jest.fn(),
 }));
 
-// Importing on the Android app, which has no medications (issue #72).
+// Importing on the Android app, which has no medications.
 
 const LEFT_OUT =
   'This file also holds records the Android app does not use. They will not be imported, so keep the file if you need them.';
@@ -133,7 +133,7 @@ afterEach(() => {
 });
 afterAll(restoreLocalClock);
 
-describe('importing on Android (issue #72)', () => {
+describe('importing on Android', () => {
   it('criterion 7: the sheet lists no medication rows and says what is left behind, also to a screen reader', async () => {
     const file = await iPhoneExport();
     await renderPhone();

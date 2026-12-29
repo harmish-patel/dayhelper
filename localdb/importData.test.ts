@@ -134,7 +134,7 @@ function edit(
 
 afterAll(restoreLocalClock);
 
-describe('no condition or diagnosis in an export (issue #9)', () => {
+describe('no condition or diagnosis in an export', () => {
   const REMOVED = /condition|diagnos|evaluation/i;
 
   it('criterion 4: the demo export names no condition or diagnosis, and importing it into an empty app restores the profile', async () => {
@@ -153,7 +153,7 @@ describe('no condition or diagnosis in an export (issue #9)', () => {
   });
 });
 
-describe('no dose amount or medicine category in an export (issue #11)', () => {
+describe('no dose amount or medicine category in an export', () => {
   const MEDICATION_TABLE_NAMES = [
     'medications',
     'medication_schedule_times',
@@ -217,7 +217,7 @@ describe('no dose amount or medicine category in an export (issue #11)', () => {
   });
 });
 
-describe('no score or body measure in an export (issue #6)', () => {
+describe('no score or body measure in an export', () => {
   const REMOVED =
     /als.?frs|weight|score|functional|bulbar|fine_motor|gross_motor/i;
 
@@ -280,7 +280,7 @@ describe('no score or body measure in an export (issue #6)', () => {
   });
 });
 
-describe('import (issue #85)', () => {
+describe('import', () => {
   it('criterion 1: a good file is checked into counts of what it holds and nothing on the phone changes', async () => {
     const source = await seededExport();
     const db = await otherPhone();

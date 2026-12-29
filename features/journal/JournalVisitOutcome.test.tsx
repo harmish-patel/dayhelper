@@ -119,7 +119,7 @@ function outcomeButton(name: string) {
   return screen.getByRole('button', { name });
 }
 
-describe('Journal, logging a visit (issue #18)', () => {
+describe('Journal, logging a visit', () => {
   it('criterion 7: a past visit with nothing logged has the orange "Not filled in yet" chip, the three buttons and "0/1 filled in"', async () => {
     await renderDay(YESTERDAY, { ...NONE });
 

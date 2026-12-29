@@ -21,7 +21,7 @@ function minWidthOfMonthBox() {
   };
 }
 
-describe('Date of birth boxes at large text sizes (issue #123)', () => {
+describe('Date of birth boxes at large text sizes', () => {
   it('criterion 4: a box grows with the font scale (up to 2x) and its label stays on one line', async () => {
     mockDims.mockReturnValue({
       width: 393,

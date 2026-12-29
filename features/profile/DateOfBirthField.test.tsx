@@ -24,7 +24,7 @@ afterEach(() => {
   Platform.OS = realOS;
 });
 
-describe('Date of birth calendar on Android (issue #120)', () => {
+describe('Date of birth calendar on Android', () => {
   it('criterion 2: the dialog gets a minimumDate as well as the maximumDate, so a pre-1970 pick is not moved to Dec 31, 1969', async () => {
     await render(
       <DateOfBirthField initial={null} now={NOW} onChange={jest.fn()} />,
