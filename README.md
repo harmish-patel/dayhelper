@@ -139,7 +139,3 @@ With more than one simulator running, add `--device <identifier>` to that comman
 ## Copyright
 
 Copyright © 2026 Harmish Patel. All rights reserved.
-
-You're welcome to read the code. Please ask before you use any of it, or the app's name, icon or
-pictures, in your own project: [open an issue](https://github.com/harmish-patel/dayhelper/issues/new)
-and say what you'd like to use. The libraries the app uses keep their own licenses.
