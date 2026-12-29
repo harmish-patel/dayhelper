@@ -45,8 +45,7 @@ DayHelper started as a copy of [ALS Ally Mobile](https://alsally.harmishpatel.co
 by the same owner. The history before 2026-12-22 comes from that project. The app is built with
 React Native and Expo.
 
-- [docs/PLAN.md](./docs/PLAN.md): what is done and what comes next
-- [docs/DECISIONS.md](./docs/DECISIONS.md): what was decided, and why
+- [docs/DECISIONS.md](./docs/DECISIONS.md): technical decisions, and why
 - [docs/RELEASE.md](./docs/RELEASE.md): how a release is built and uploaded, and what was released
 - [docs/WORKFLOW.md](./docs/WORKFLOW.md): how the work is done
 - Store texts: [App Store](./docs/store-listing.md) and [Google Play](./docs/play-listing.md)
